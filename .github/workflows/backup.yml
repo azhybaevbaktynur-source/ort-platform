@@ -87,6 +87,13 @@ jobs:
           set +x
           set -euo pipefail
           umask 077
+          # Pasted secrets often end in a newline or space; B2 then answers SignatureDoesNotMatch. Trim them.
+          AWS_ACCESS_KEY_ID=$(printf '%s' "$AWS_ACCESS_KEY_ID" | tr -d '[:space:]')
+          AWS_SECRET_ACCESS_KEY=$(printf '%s' "$AWS_SECRET_ACCESS_KEY" | tr -d '[:space:]')
+          echo "::add-mask::$AWS_ACCESS_KEY_ID"
+          echo "::add-mask::$AWS_SECRET_ACCESS_KEY"
+          export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
+          AGE_RECIPIENT=$(printf '%s' "$AGE_RECIPIENT" | tr -d '[:space:]')
           out="$RUNNER_TEMP/ort.dump.age"
           printf '%s\n' "$AGE_RECIPIENT" > "$RUNNER_TEMP/recipient.txt"
           # Plaintext never hits the disk: pg_dump streams into age. pipefail fails the step if either side fails.
