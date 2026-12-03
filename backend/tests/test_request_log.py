@@ -121,6 +121,26 @@ def test_sentry_scrub_drops_request_data_and_user():
     assert sentry._scrub_event(event, {}) == {"request": {"url": "u"}}
 
 
+def test_sentry_self_test_captures_one_exception(monkeypatch):
+    monkeypatch.setattr(settings, "SENTRY_SELF_TEST", "drill-1")
+
+    class _Sdk:
+        captured = []
+        flushed = False
+
+        def capture_exception(self, exc):
+            self.captured.append(exc)
+            return "evt-1"
+
+        def flush(self, timeout):
+            self.flushed = True
+
+    sdk = _Sdk()
+    assert sentry.send_self_test(sdk) == "evt-1"
+    assert len(sdk.captured) == 1 and isinstance(sdk.captured[0], sentry.SentrySelfTestError)
+    assert "drill-1" in str(sdk.captured[0]) and sdk.flushed
+
+
 def _drill():
     path = Path(__file__).resolve().parents[2] / "scripts" / "restore_drill.py"
     spec = importlib.util.spec_from_file_location("restore_drill", path)

@@ -223,6 +223,8 @@ class Settings(BaseSettings):
     PRACTICE_RETENTION_DAYS: int = 0  # 0 = off
     SECRET_KEY_PREVIOUS: str = ""
     SENTRY_DSN: str = ""
+    # Any non-empty value: each process sends one test error to Sentry at start (docs/runbooks/SENTRY.md). Remove after.
+    SENTRY_SELF_TEST: str = ""
     LOG_SAMPLE_2XX: float = 0.1
     # --- Phase 11 S1 end ---
     # --- S1 admin security begin --- (docs/ROADMAP_EXAM_PREP.md S1, docs/DISCUSSION_ADMIN_CENTER.md A2/A3)

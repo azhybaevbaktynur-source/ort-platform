@@ -804,3 +804,21 @@ live videos per course, the R2 free-tier guard for everything. Possible future c
 - **Secret scan 2026-12** (`SECRET_SCAN_2026-12.md`): one real finding, the old Firebase web API key from 2026-09-29
   (Firebase was removed in Phase 5). Firebase web keys are not secret by design, but the owner deletes the key or the
   unused Firebase project in Google Cloud.
+
+## Owner 2026-12-03: domain bilimspace.org
+- **Domain `bilimspace.org`**, bought by the owner on 2026-12-03 through Cloudflare Registrar, in the same Cloudflare
+  account as the Workers frontend (zone Active, Free plan; registry expiry 2027-12-03, auto-renew on). Replaces the
+  "domain not decided" placeholder of 2026-11-13.
+- Addresses: site `bilimspace.org` (Worker custom domain; `www` 301 to it), backend `api.bilimspace.org` (Render custom
+  domain, Cloudflare **DNS only**), optional images `img.bilimspace.org` (R2 custom domain), mail From
+  `no-reply@bilimspace.org` (Brevo; SPF, DKIM, DMARC `p=none` first), optional `support@bilimspace.org` forwarded by
+  Cloudflare Email Routing. Plan and clicks: `runbooks/CUSTOM_DOMAIN.md`, `runbooks/EMAIL_DOMAIN.md`.
+- **Order** (agent decision): email moves to the domain now (it moves no user; stops sending from the owner's personal
+  Gmail). No web record for `@`, `www` or `api` exists until the owner's OK for the Workers switch; the site, `api` and
+  the Render env change on the same day, so students change address and sign in again only once.
+- Platform name unchanged ("ORT Platform" in code) until the owner decides; renaming is one commit
+  (`CUSTOM_DOMAIN.md` phase 3).
+- Off-vendor backup live (owner set up B2, age key, Neon role `backup_ro`, GitHub secrets/variables on 2026-12-03;
+  `backup_ro` checked from the catalog: member of `pg_read_all_data` only, SELECT on all 78 tables, no write, no CREATE).
+  Sentry EU on (`runbooks/SENTRY.md`, one-shot `SENTRY_SELF_TEST` to prove delivery). UptimeRobot watches `/health`
+  (keyword `healthy`) and `/ru/login`.

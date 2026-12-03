@@ -1,12 +1,47 @@
 # Email from our own domain (Brevo + Cloudflare Email Routing)
 
-Owner round 2026-11-13, item 6. Today the platform sends from the owner's personal address (set in Render's env, never
-in the repository). This runbook moves sending to `noreply@<domain>` and forwards `support@<domain>` to the owner's
-inbox. **Do not start until the owner has given the domain and the platform name.** Placeholders: `<domain>` (for example
-`example.kg`, no `www`), `<platform name>`, `<owner inbox>` (the owner's personal address, never written into the repo).
+Owner round 2026-11-13, item 6; domain decided 2026-12-03: **`bilimspace.org`** (Cloudflare zone, `CUSTOM_DOMAIN.md`).
+Today the platform sends from the owner's personal Gmail (set in Render's env, never in the repository). This runbook
+moves sending to **`no-reply@bilimspace.org`** and optionally forwards **`support@bilimspace.org`** to the owner's inbox.
+It does not depend on the Workers switch: do it now (`CUSTOM_DOMAIN.md` phase 0). The general steps below still say
+`<domain>`; for us `<domain>` = `bilimspace.org`, `<domain with dots as dashes>` = `bilimspace-org`.
 
-Part of the domain switch in `CUSTOM_DOMAIN.md` (step 6 there). Prerequisite: the domain's DNS is on Cloudflare
-(`CUSTOM_DOMAIN.md` step 1); Email Routing only works with Cloudflare DNS.
+## bilimspace.org: the exact records
+
+Cloudflare → bilimspace.org → DNS → Records → Add record, every one **DNS only** (grey cloud), TTL Auto. The Brevo code
+and (rarely) the DKIM targets come from Brevo's screen (step 1): if Brevo shows a different value, Brevo wins.
+
+| # | Type | Name | Content | From |
+|---|---|---|---|---|
+| 1 | TXT | `@` | `brevo-code:<the code Brevo shows>` | Brevo, ownership |
+| 2 | CNAME | `brevo1._domainkey` | `b1.bilimspace-org.dkim.brevo.com` | Brevo, DKIM key 1 |
+| 3 | CNAME | `brevo2._domainkey` | `b2.bilimspace-org.dkim.brevo.com` | Brevo, DKIM key 2 |
+| 4 | TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com` | DMARC, monitoring only (step 3) |
+| 5 | TXT | `@` | with Email Routing: `v=spf1 include:_spf.mx.cloudflare.net include:spf.brevo.com ~all`; without it: `v=spf1 include:spf.brevo.com ~all` | SPF, **only one** `v=spf1` record (step 2) |
+| 6 | MX ×3, TXT `cf2024-1._domainkey` | added by Cloudflare itself when Email Routing is enabled (step 4) | | Email Routing |
+
+Records 1 and 5 are two separate TXT records on `@`; that is fine (only two `v=spf1` records would be wrong). If Brevo
+offers **"Authenticate automatically"** with Cloudflare, use it: it writes 1–4 for you; then add 5 yourself.
+
+Owner clicks, in order:
+1. Brevo → Senders, domains & dedicated IPs → **Domains → Add a domain** → `bilimspace.org` → manual setup → copy the
+   values → add records 1–4 in Cloudflare → back in Brevo **Authenticate this email domain** (green within minutes,
+   Brevo allows 24–48 h).
+2. Optional `support@`: Cloudflare → bilimspace.org → **Email → Email Routing → Get started** → Add records and enable
+   (Cloudflare adds MX and its own SPF) → **edit** that SPF record to the "with Email Routing" value of row 5 (do not add a
+   second one) → Destination addresses → add your inbox → click the link in Cloudflare's verification mail → Routing rules
+   → Create address `support` → Send to an email → your inbox. Also `no-reply` → **Drop**. No catch-all.
+   Without Email Routing: add row 5 "without it" value yourself.
+3. Brevo → Senders → **Add a sender**: name = the platform name, email `no-reply@bilimspace.org`. With the domain
+   authenticated Brevo does not need a code; if it ever sends one, temporarily route `no-reply` → your inbox (step 2),
+   read the code, and set the rule back to Drop.
+4. Tell the agent "Brevo is green". The agent then sets on Render `EMAIL_PROVIDER=brevo`,
+   `EMAIL_FROM=no-reply@bilimspace.org`, removes `EMAIL_FROM_NAME` (per-language platform name) and any leftover
+   `SMTP_*`/`SMTP_FROM_EMAIL` (step 5), keeps `BREVO_API_KEY`, saves (one redeploy), and runs step 6 with you (you read
+   the test mail in Gmail → Show original). The old Gmail sender stays verified in Brevo for one week as the rollback.
+
+A domain registered on 2026-12-03 has no sending history: the first days some mail may land in spam. That is why DMARC
+starts at `p=none`; volume is small (codes and notices only). Check Gmail's "Show original" (step 6) on day one.
 
 ## How the code picks the sender (no code change needed for the switch)
 

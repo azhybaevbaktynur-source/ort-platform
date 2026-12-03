@@ -1,212 +1,200 @@
-# Custom domain: one short session
+# Custom domain: bilimspace.org
 
-Owner round 2026-11-13, item 7. The domain and the platform name are **not decided**; nothing here is live. When the owner
-gives them, this checklist moves the whole platform in one session (about 1–2 hours of work, plus DNS and certificate
-waits). Placeholders: `<domain>` (for example `example.kg`), `<platform name>`.
+The owner bought **`bilimspace.org`** on 2026-12-03 through Cloudflare Registrar, in the same Cloudflare account that will
+run the frontend on Workers (zone Active, Free plan, nameservers `dan`/`penny.ns.cloudflare.com`, registry expiry
+2027-12-03). Decision record: `PRODUCT_DECISIONS.md` "Owner 2026-12-03: domain bilimspace.org".
+Frontend move to Workers: `CLOUDFLARE_WORKERS.md` (branch `cf-workers` until the switch). Email: `EMAIL_DOMAIN.md`.
 
-Today: frontend `https://ort-platform-nu.vercel.app` (Vercel), backend `https://ort-platform-w77q.onrender.com` (Render
-Frankfurt), public images on an `r2.dev` address (`R2_PUBLIC_BASE_URL`), email from the owner's personal address.
+**Production does not switch until the owner says OK to the Workers switch.** Until then no web record (`@`, `www`,
+`api`) exists in the zone, and nothing on the domain points to production. Only the email records (phase 0) go in now.
 
-**Target (decided, `PRODUCT_DECISIONS.md` "Domain and email readiness"):**
+| What | Address | Served by | Cloudflare proxy |
+|---|---|---|---|
+| Site | `https://bilimspace.org` (canonical) | Worker `ort-web`, Custom Domain | Proxied (Cloudflare creates the record) |
+| `www` | `https://www.bilimspace.org` → 301 to `https://bilimspace.org` | Cloudflare Redirect Rule | Proxied |
+| Backend | `https://api.bilimspace.org` | Render custom domain; `ort-platform-w77q.onrender.com` stays enabled | **DNS only** (grey cloud) |
+| Images (optional) | `https://img.bilimspace.org` | R2 public bucket, Custom Domain | Proxied (Cloudflare creates it) |
+| Email out | `no-reply@bilimspace.org` | Brevo | DNS only (records) |
+| Email in (optional) | `support@bilimspace.org` → owner's inbox | Cloudflare Email Routing | n/a |
 
-| What | Address | Why |
-|---|---|---|
-| Site | `https://<domain>` (canonical), `https://www.<domain>` redirects to it | Short address for students; Vercel serves both |
-| Backend | `https://api.<domain>` (Render custom domain, CNAME, DNS only) | Same site as the frontend; Google's consent screen and redirect URI show our domain, not `onrender.com`; the host can move later without touching Google, Vercel or the PWA. Keep `onrender.com` enabled as a fallback |
-| Images | `https://img.<domain>` (R2 custom domain on the public bucket) | r2.dev is rate-limited and has no cache (Admin → Storage warns about it); free on Cloudflare |
-| Email | `noreply@<domain>` (Brevo), `support@<domain>` forwarded (Cloudflare Email Routing) | `EMAIL_DOMAIN.md` |
-| DNS | Cloudflare (free plan), the registrar only points the nameservers there | Email Routing and the R2 custom domain both require the zone on Cloudflare |
+Why `api` is DNS only: Render issues and renews its own certificate and must see the requests; a Cloudflare proxy would
+also add a hop to `X-Forwarded-For`, so the rate limiter's `RATE_LIMIT_PROXY_HOPS` (`IP_CHAIN.md`) would have to be
+measured again. Render's Cloudflare guide allows proxying later; we do not need it.
 
-Who does what: **[owner]** = needs the owner (paying, registrar, a dashboard login the agent does not have, Google Cloud
-Console). **[agent]** = an agent can do it (code, Vercel MCP, Neon MCP, docs); Render env changes need the Render
-dashboard (or the Render MCP when it connects).
+Who does what: **[owner]** = a dashboard the agent has no access to, or paying. **[agent]** = code, docs, Render env
+(Render MCP), Neon (MCP), GitHub (gh).
 
-## 0. Before the session
+---
 
-- [owner] Decide the name and the domain; buy the domain at a registrar (`.kg` names: a registrar accredited for `.kg`;
-  Cloudflare Registrar does not sell `.kg`). Paying is the owner's action.
-- [agent] Read `GOOGLE_SIGN_IN.md`, `EMAIL_DOMAIN.md`, `IP_CHAIN.md`, `SERVICE_WORKER.md` once.
-- [agent] Write down the current values (privately, not in the repo) of every variable this runbook changes, for the rollback.
-- Pick a quiet hour: users signed in on the old address are signed out once (the token lives in the browser storage of
-  the old origin), and an installed app (PWA) must be reinstalled from the new address.
+## Phase 0. Now, before any switch (safe: moves no user)
 
-## 1. DNS on Cloudflare [owner]
+### 0.1 Zone settings [owner, Cloudflare → bilimspace.org]
+1. **SSL/TLS → Overview → Configure → Custom SSL/TLS → Full (strict)** → Save. (New zones start on "Automatic"; set it
+   explicitly so a later proxied record can never fall back to plain HTTP to an origin.)
+2. **SSL/TLS → Edge Certificates**: Always Use HTTPS **On**; Minimum TLS Version **TLS 1.2**; Automatic HTTPS Rewrites
+   **On**. Leave **HSTS off** for now (turn it on, without preload, a month after the switch).
+3. **Security → Bots**: Bot Fight Mode **Off** (it can challenge students behind one school or mobile-carrier IP and
+   it cannot be skipped per path on the Free plan).
+4. **Domain Registration → Manage → bilimspace.org**: Auto-renew **On**; check the registrant email is one the owner
+   reads. Account → two-factor login on (passkey or key), PLATFORM_STRATEGY §4.1.
 
-1. Cloudflare → Add a site → `<domain>` → Free plan. Cloudflare imports existing records (a new domain has none).
-2. At the registrar: replace the nameservers with the two Cloudflare gives. Wait until Cloudflare says "Active"
-   (minutes to 24 h; `.kg` can be slower).
-3. Cloudflare → SSL/TLS → mode **Full (strict)**.
+### 0.2 Email [owner, then agent]
+All of `EMAIL_DOMAIN.md` (filled in for `bilimspace.org`): Brevo domain, DKIM, one SPF, DMARC, optional Email Routing
+for `support@`. Then [agent] switches the sender on Render (`EMAIL_FROM=no-reply@bilimspace.org`) and checks the headers.
+This changes only the From address; links in emails keep pointing to the current site until switch day.
 
-Verify: `dig +short NS <domain>` shows the Cloudflare nameservers.
-Rollback: nothing points to the domain yet; nothing to undo.
+---
 
-## 2. Frontend on Vercel
+## Phase 1. The day before the switch (after the owner's OK; adds addresses, moves nobody)
 
-1. [owner or agent via Vercel MCP] Vercel → project → Settings → **Domains** → add `<domain>` and `www.<domain>`; set
-   `www.<domain>` to **redirect (308) to `<domain>`**.
-2. [owner] Cloudflare DNS, both **DNS only** (grey cloud; Vercel issues its own certificate and must see the requests):
-   - `A` `@` → the IP Vercel shows for this project (often `76.76.21.21`; newer projects show another address: copy it);
-   - `CNAME` `www` → the target Vercel shows (`cname.vercel-dns.com` or a project-specific `*.vercel-dns-*.com`).
-   Remove any `AAAA` record for `@` or `www`.
-3. [agent] Vercel → Settings → Environment Variables (Production), then **redeploy** (`NEXT_PUBLIC_*` values are built in):
-   - `NEXT_PUBLIC_API_URL` = `https://api.<domain>` (step 3 must be live first; until then keep the onrender address);
-   - `BACKEND_INTERNAL_URL` (if set) = the same, or leave the onrender address (server-side rewrite only);
-   - `NEXT_PUBLIC_R2_PUBLIC_BASE_URL` = `https://img.<domain>` (CSP `img-src`/`connect-src`; set it **before** step 4
-     switches the backend, `next.config.ts` keeps `https://*.r2.dev` allowed so old image URLs keep loading).
-4. [agent] Redirect the old address: add to `frontend/vercel.json` (commit, deploy):
-   ```json
-   "redirects": [
-     { "source": "/:path*", "has": [{ "type": "host", "value": "ort-platform-nu.vercel.app" }],
-       "destination": "https://<domain>/:path*", "permanent": true }
-   ]
-   ```
-   The host condition matches only the production `vercel.app` name, so preview deployments keep working. Path and query
-   are kept: invitation, password-reset and email-change links already sent (they carry the old `FRONTEND_URL`) still work.
-   Do this **after** steps 3 and 5 (CORS and `FRONTEND_URL`) are live, else the redirected site cannot reach the API.
-5. Nothing else in the frontend holds a host: `manifest.ts` uses relative `start_url`, `scope`, `id`; the service worker
-   (`public/sw.js`) is per origin and installs fresh on the new domain (no version bump needed); the CSP takes its
-   origins from the env above. There is no `metadataBase`, sitemap or canonical link yet (3c landing page: add them from
-   one `NEXT_PUBLIC_SITE_URL` when it is built).
+### 1.1 Backend address [owner: Render and Cloudflare dashboards]
+1. Render → service `ort-platform` → Settings → **Custom Domains → + Add Custom Domain** → `api.bilimspace.org` → Save.
+   Render shows the target `ort-platform-w77q.onrender.com`.
+2. Cloudflare → bilimspace.org → DNS → Records → **Add record**: Type `CNAME`, Name `api`, Target
+   `ort-platform-w77q.onrender.com`, Proxy status **DNS only** (click the orange cloud until it is grey), TTL Auto → Save.
+   No `AAAA`, no `A` for `api`.
+3. Render → Custom Domains → **Verify**; wait for "Certificate issued" (usually minutes).
+4. Keep "Render Subdomain" **enabled** (default): the old address stays the fallback.
 
-Verify: `https://<domain>/ru/login` loads with a valid certificate; `https://www.<domain>/ru/login` and
-`https://ort-platform-nu.vercel.app/ru/login?x=1` both answer 308 to `https://<domain>/ru/login(?x=1)`; browser console has
-no CSP errors on a course page with images.
-Rollback: remove the `redirects` block (redeploy); set the env back and redeploy. The `vercel.app` address never stops
-working while the redirect is removed.
+Verify [agent]: `curl -s https://api.bilimspace.org/health` shows the same `commit` as the onrender address;
+`curl -sI https://api.bilimspace.org/health | grep -i server` shows Render, not cloudflare.
 
-## 3. Backend address on Render
+### 1.2 Google sign-in, additive [owner: Google Cloud Console]
+Credentials → OAuth client "ORT backend" → **Authorized redirect URIs → + Add URI**
+`https://api.bilimspace.org/api/v1/auth/google/callback` → Save. Keep the onrender URI (rollback).
+OAuth consent screen → **Branding**: Authorized domains **+ Add** `bilimspace.org`; App home page
+`https://bilimspace.org/ru`; Privacy policy `https://bilimspace.org/ru/privacy`; Terms `https://bilimspace.org/ru/policies/terms`
+(if Google asks for domain ownership: Google Search Console → Add property → Domain `bilimspace.org` → copy the TXT value
+→ Cloudflare DNS `TXT @ google-site-verification=…`; it coexists with the SPF TXT). "Authorized JavaScript origins" are
+not used by our server-side flow.
 
-1. [owner] Render → backend service → Settings → **Custom Domains → Add** `api.<domain>`. The Hobby workspace includes
-   2 custom domains (more cost $0.25/month each: ask the owner before adding a third).
-2. [owner] Cloudflare DNS: `CNAME` `api` → `ort-platform-w77q.onrender.com`, **DNS only** (grey cloud). Render's
-   Cloudflare guide allows "Proxied" after the certificate is issued; we keep DNS only, because a Cloudflare proxy adds a
-   hop to `X-Forwarded-For` and `RATE_LIMIT_PROXY_HOPS` (see `IP_CHAIN.md`) would have to be measured again. No `AAAA`.
-3. Render → Verify → wait for "Certificate issued".
-4. Keep **Render Subdomain enabled** (the default). It is the fallback, and the uptime/maintenance workflows can keep using
-   it until step 8.
+### 1.3 Images, optional [owner: Cloudflare → R2]
+R2 → the **public** bucket (`R2_BUCKET`) → Settings → Custom Domains → **Add** `img.bilimspace.org` → Connect → wait for
+**Active**. Free; Standard class, no lifecycle rules (AGENTS.md rule 5). Keep `r2.dev` public access **enabled**.
+The env and the one-time SQL rewrite of stored page/announcement image URLs are in phase 2 (2.5).
 
-Verify: `curl -s https://api.<domain>/health` shows the same `commit` as `https://ort-platform-w77q.onrender.com/health`.
-Rollback: point `NEXT_PUBLIC_API_URL` back to the onrender address (redeploy Vercel); the custom domain can stay.
+---
 
-## 4. Backend environment on Render [agent with the Render dashboard; one save = one redeploy]
+## Phase 2. Switch day (only after the owner's OK; quiet hour)
 
-Change all of them in one edit, then save once:
+Everyone signed in is signed out once (the token lives in the old origin's browser storage); an installed app must be
+reinstalled from `bilimspace.org` (`SERVICE_WORKER.md`). [agent] Write down the current values of every variable below
+privately (not in the repo) for the rollback.
+
+### 2.1 Worker build with the new addresses [agent]
+Production build variables (baked in at build time):
+
+| Variable | Value |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | `https://api.bilimspace.org` (also feeds the CSP `connect-src`) |
+| `NEXT_PUBLIC_R2_PUBLIC_BASE_URL` | `https://img.bilimspace.org` if 1.3 is done, else the current value |
+
+`npm run cf:deploy` from the `main` commit (`CLOUDFLARE_WORKERS.md` §3–4). Same values on **Vercel** (Production env) and
+a Vercel redeploy, so the rollback copy talks to the same API.
+
+### 2.2 Site and www on the Worker [owner: Cloudflare dashboard]
+1. Workers & Pages → `ort-web` → Settings → **Domains & Routes → + Add → Custom domain** → `bilimspace.org` → Add.
+   Cloudflare creates the DNS record and the certificate itself (do not add an `A`/`AAAA`/`CNAME` for `@` by hand).
+2. `www`: DNS → Add record: Type `AAAA`, Name `www`, IPv6 `100::`, **Proxied** (orange) → Save. (A placeholder address:
+   the request never leaves Cloudflare, the rule below answers it.)
+3. Rules → **Redirect Rules → Create rule → template "Redirect from WWW to Root"** (or custom): When incoming requests
+   match `Hostname equals www.bilimspace.org` → Dynamic redirect, expression
+   `concat("https://bilimspace.org", http.request.uri.path)`, status **301**, **Preserve query string** on → Deploy.
+
+Verify: `curl -sI https://bilimspace.org/ru/login` 200 with `server: cloudflare`;
+`curl -sI 'https://www.bilimspace.org/ru/login?x=1'` 301 → `https://bilimspace.org/ru/login?x=1`.
+
+### 2.3 Backend environment [agent via Render MCP; all in one save = one redeploy]
 
 | Variable | New value | Note |
 |---|---|---|
-| `ALLOWED_ORIGINS` | `https://<domain>,https://www.<domain>,https://ort-platform-nu.vercel.app` | CORS. This one wins; `BACKEND_CORS_ORIGINS` is read only when `ALLOWED_ORIGINS` is empty. Keep the old origin until the redirect (step 2.4) has run a week, then remove it |
-| `FRONTEND_URL` | `https://<domain>` | Links in every email (reset, email change, invitations, enrollment forms, teacher and catalog emails) and the Google sign-in return address |
-| `OAUTH_PUBLIC_BASE_URL` | `https://api.<domain>` | Google `redirect_uri` = this + `/api/v1/auth/google/callback`. Change only together with step 5 |
-| `R2_PUBLIC_BASE_URL` | `https://img.<domain>` | Only after step 6 is Active |
-| `EMAIL_FROM`, `EMAIL_PROVIDER`, `EMAIL_FROM_NAME` | see `EMAIL_DOMAIN.md` step 5 | Only after Brevo shows the domain authenticated |
+| `ALLOWED_ORIGINS` | `https://bilimspace.org,https://www.bilimspace.org,https://ort-platform-nu.vercel.app` | CORS; wins over `BACKEND_CORS_ORIGINS`. Vercel stays for the two-week rollback |
+| `FRONTEND_URL` | `https://bilimspace.org` | Every link in every email (codes, reset, email change, invitations, enrollment forms, teacher and catalog mail) and the landing page after Google sign-in |
+| `OAUTH_PUBLIC_BASE_URL` | `https://api.bilimspace.org` | Google `redirect_uri` = this + `/api/v1/auth/google/callback` (must already be listed: 1.2) |
+| `R2_PUBLIC_BASE_URL` | `https://img.bilimspace.org` | Only if 1.3 is Active and `NEXT_PUBLIC_R2_PUBLIC_BASE_URL` is already deployed (2.1) |
+| `EMAIL_FROM` | `no-reply@bilimspace.org` | Already done in phase 0 |
 
-No cookie needs a domain change: sign-in uses a bearer token, and the only cookie (the Google sign-in flow cookie) is
-host-only on the API origin, `SameSite=Lax`, with `api.<domain>` same-site with `<domain>`. No `TrustedHost` list exists.
+No cookie needs a domain: sign-in is a bearer token; the only cookie (Google sign-in flow) is host-only on the API,
+`SameSite=Lax`, and `api.bilimspace.org` is same-site with `bilimspace.org`. Wait for `/health` to show the commit.
 
-Verify: sign in on `https://<domain>` (password); the Network tab shows API calls to `https://api.<domain>` with
-`access-control-allow-origin: https://<domain>`.
-Rollback: put back the old values from step 0 and save.
+### 2.4 Monitoring [owner: UptimeRobot; agent: GitHub]
+- [owner] UptimeRobot → the `/health` monitor → Edit → URL `https://api.bilimspace.org/health` (keyword `healthy`
+  unchanged); the login monitor → `https://bilimspace.org/ru/login`. Keep the two old monitors **paused**, not deleted,
+  for the two weeks (resume them on rollback). Free plan allows 50 monitors.
+- [agent] GitHub → Actions **variables** `API_ORIGIN=https://api.bilimspace.org`, `WEB_ORIGIN=https://bilimspace.org`
+  (`gh variable set`); `uptime.yml` and `maintenance.yml` read them. Then run Uptime once.
+- Sentry: **no change needed.** We only send backend events (server SDK, no Origin header); "Allowed Domains" (Project →
+  Settings → Security & Privacy) filters browser events only. If you ever narrow it from `*`, list `bilimspace.org` and
+  `*.bilimspace.org`. Optional: Sentry → Settings → Organization → keep the same environment name `production`.
 
-## 5. Google sign-in [owner: Google Cloud Console]
+### 2.5 Images, if 1.3 was done [agent]
+Neon backup branch `backup-YYYY-MM-DD-before-img-domain` first. Pages and announcements store the image URL of upload
+time in `body_md`/`body_html`; the page sanitizer accepts only the current `R2_PUBLIC_BASE_URL`, so re-saving an old page
+would drop its `r2.dev` images. Rewrite once (`<old>` = the previous `R2_PUBLIC_BASE_URL` without trailing slash):
+```sql
+SELECT count(*) FROM pages WHERE body_md LIKE '%<old>/%' OR body_html LIKE '%<old>/%';
+SELECT count(*) FROM announcements WHERE body_md LIKE '%<old>/%' OR body_html LIKE '%<old>/%';
+UPDATE pages SET body_md = replace(body_md, '<old>/', 'https://img.bilimspace.org/'),
+                 body_html = replace(body_html, '<old>/', 'https://img.bilimspace.org/')
+ WHERE body_md LIKE '%<old>/%' OR body_html LIKE '%<old>/%';
+UPDATE announcements SET body_md = replace(body_md, '<old>/', 'https://img.bilimspace.org/'),
+                         body_html = replace(body_html, '<old>/', 'https://img.bilimspace.org/')
+ WHERE body_md LIKE '%<old>/%' OR body_html LIKE '%<old>/%';
+```
+Question, cover and asset image URLs are computed at read time and follow the env at once.
 
-Cross-reference `GOOGLE_SIGN_IN.md`.
+### 2.6 Old address [agent, after 2.3 is live]
+`frontend/vercel.json` → redirect the production `vercel.app` host only (previews keep working), path and query kept, so
+bookmarks and links in emails sent before today still work:
+```json
+"redirects": [
+  { "source": "/:path*", "has": [{ "type": "host", "value": "ort-platform-nu.vercel.app" }],
+    "destination": "https://bilimspace.org/:path*", "permanent": false }
+]
+```
+`permanent: false` (307) during the two rollback weeks, so browsers do not cache it; make it `true` after.
 
-1. Google Cloud Console → APIs & Services → Credentials → the OAuth client → **Authorized redirect URIs → add**
-   `https://api.<domain>/api/v1/auth/google/callback`. Keep the onrender URI until the switch has worked for a week.
-2. **Authorized JavaScript origins**: not used by our server-side flow (no Google script runs in the browser); add
-   `https://<domain>` anyway only if Google asks for it.
-3. OAuth consent screen → Branding → **Authorized domains**: add `<domain>`; set the home page and privacy policy links to
-   `https://<domain>/ru` and `https://<domain>/ru/privacy`, and the app name to `<platform name>`. Google may ask to verify
-   domain ownership through Search Console (a TXT record on Cloudflare).
-4. Then step 4's `OAUTH_PUBLIC_BASE_URL` (one save).
+### 2.7 Checks [agent; role link check as in `CLOUDFLARE_WORKERS.md` §4.6]
+`/ru/login` loads; password sign-in; Google sign-in (lands on `bilimspace.org`); student opens a course, starts and
+finishes a test; teacher and admin pages; role link check against `https://bilimspace.org`; an email (password reset)
+arrives From `no-reply@bilimspace.org` with a link to `bilimspace.org`; PWA install; browser console has no CSP errors on
+a course page with images; `https://ort-platform-w77q.onrender.com/health` and `https://api.bilimspace.org/health` same
+commit.
 
-Verify: `GOOGLE_SIGN_IN.md` "What to check" 1–4 with the new addresses (`redirect_uri_mismatch` = step 1 missing or a typo).
-Rollback: set `OAUTH_PUBLIC_BASE_URL` back to the onrender origin (its URI is still listed at Google).
+### Rollback (any time in the two weeks)
+1. Render: `FRONTEND_URL=https://ort-platform-nu.vercel.app`, `OAUTH_PUBLIC_BASE_URL=https://ort-platform-w77q.onrender.com`
+   (`ALLOWED_ORIGINS` already lists Vercel). One save.
+2. Remove the `redirects` block from `vercel.json` (deploy).
+3. Cloudflare → `ort-web` → Domains & Routes → remove `bilimspace.org` (the site address then shows nothing; optionally
+   point it to Vercel: Vercel → Domains → add `bilimspace.org`, DNS `A @` to the IP Vercel shows, **DNS only**).
+4. UptimeRobot: resume the old monitors; GitHub: delete `API_ORIGIN`/`WEB_ORIGIN`.
+5. `api.bilimspace.org` and the email records can stay; they do not depend on the frontend host.
 
-## 6. Images: R2 custom domain [owner: Cloudflare dashboard]
+---
 
-1. Cloudflare → R2 → the public bucket (`R2_BUCKET`) → Settings → **Custom Domains → Add** `img.<domain>` → Connect. The
-   zone must be in the same Cloudflare account as the bucket (it is, after step 1). Wait for **Active**. Free; no
-   lifecycle rules, Standard class (AGENTS.md hard rule 5).
-2. [agent] Set `NEXT_PUBLIC_R2_PUBLIC_BASE_URL` on Vercel (step 2.3) and redeploy **first**, then `R2_PUBLIC_BASE_URL`
-   on Render (step 4).
-3. **Keep the bucket's `r2.dev` public access enabled.** Image URLs of questions, covers and assets are computed at read
-   time (`files/storage.py` `media_url`, never stored), so they switch to `img.<domain>` at once. But Pages and
-   Announcements store the author's Markdown and the rendered HTML (`pages.body_md`/`body_html`,
-   `announcements.body_md`/`body_html`) with the full image URL of the time of upload: those keep the `r2.dev` address.
-   They keep loading while `r2.dev` stays enabled (`next.config.ts` always allows `https://*.r2.dev`). One catch: the page
-   sanitizer accepts only the current `R2_PUBLIC_BASE_URL` (and `/api/v1/media/`), so **re-saving** an old page or
-   announcement would drop its `r2.dev` images. So, in the same session:
-4. [agent] Rewrite the stored addresses once (Neon backup branch first, `backup-YYYY-MM-DD-before-img-domain`):
-   ```sql
-   -- <old> = the current R2_PUBLIC_BASE_URL without trailing slash, e.g. https://pub-xxxx.r2.dev
-   SELECT count(*) FROM pages WHERE body_md LIKE '%<old>/%';
-   SELECT count(*) FROM announcements WHERE body_md LIKE '%<old>/%';
-   UPDATE pages SET body_md = replace(body_md, '<old>/', 'https://img.<domain>/'),
-                    body_html = replace(body_html, '<old>/', 'https://img.<domain>/') WHERE body_md LIKE '%<old>/%' OR body_html LIKE '%<old>/%';
-   UPDATE announcements SET body_md = replace(body_md, '<old>/', 'https://img.<domain>/'),
-                            body_html = replace(body_html, '<old>/', 'https://img.<domain>/') WHERE body_md LIKE '%<old>/%' OR body_html LIKE '%<old>/%';
-   ```
-   The HTML is the server's own sanitized output; swapping one trusted prefix for another keeps it valid. `rev` is not
-   bumped on purpose (no edit conflict for an author with the page open).
-5. Only weeks later, and after the counts above are 0: optionally disable `r2.dev` public access.
+## Phase 3. After the switch
 
-Verify: Admin → Storage → "Run R2 check" passes and no longer warns about `r2.dev`; a question image and a course cover
-load from `img.<domain>`; an old page with an image still shows it; `curl -I https://img.<domain>/img/<sha>.webp` = 200.
-Rollback: set `R2_PUBLIC_BASE_URL` back to the `r2.dev` address (computed URLs follow at once). If step 4 ran, run the same
-`UPDATE` with the two addresses swapped, or restore the two tables from the backup branch.
-
-## 7. Email
-
-`EMAIL_DOMAIN.md`, all of it (Brevo domain, one SPF record, DMARC `p=none`, Email Routing for `support@`, Render env,
-header check). It can run before the rest: it only needs step 1.
-
-## 8. Health check, uptime and maintenance workflows [agent; GitHub]
-
-1. GitHub → repo → Settings → Secrets and variables → Actions → **Variables**: `API_ORIGIN` = `https://api.<domain>`,
-   `WEB_ORIGIN` = `https://<domain>`. The workflows `uptime.yml` and `maintenance.yml` read them and fall back to today's
-   addresses when they are not set, so no code change is needed.
-2. If an outside pinger keeps Render awake (UptimeRobot or a Cloudflare Worker, `FIX_ROUND_2026-11-12.md` finding),
-   point it at `https://api.<domain>/health`.
-3. The deploy check (AGENTS.md hard rule 7, `DEPLOY.md` step 4) may keep using the onrender `/health` (same service);
-   update the address in `AGENTS.md`, `DEPLOY.md`, `ROLLBACK.md`, `INCIDENT.md` in the docs commit (step 10).
-
-Verify: Actions → Uptime → Run workflow → green; Maintenance → Run workflow (dry run) → green.
-Rollback: delete the two variables.
-
-## 9. Platform name (if it changed)
-
-One commit: `common.appName` in `en.json`, `ky.json`, `ru.json` (also the installed app's name, `manifest.ts`),
-`APP_NAME` in `backend/app/services/email_service.py`, `MFA_ISSUER` in `config.py` (shown in authenticator apps; existing
-entries keep the old label until re-enrolled), `PROJECT_NAME` (API docs title). Google consent screen name: step 5.3.
-Brevo sender name: `EMAIL_DOMAIN.md` step 5.
-
-## 10. After the session
-
-- [agent] Docs that name the old hosts (update the live instructions, leave historical phase docs as they are):
-  `AGENTS.md` (§6 rule 7), `docs/HANDOFF_NEXT_AGENT.md`, `docs/runbooks/DEPLOY.md`, `GOOGLE_SIGN_IN.md`, `INCIDENT.md`,
-  `IP_CHAIN.md`, `MAINTENANCE.md`; historical only: `PRODUCT_DECISIONS.md`, `phases/AUTH_SOCIAL_DESIGN.md`,
-  `CHECKPOINT_8B.md`, `PERFORMANCE_AUDIT.md`, `PHASE_11_DESIGN.md`, `PHASE_5_DESIGN.md`.
-- Code and tests with hosts: `.github/workflows/uptime.yml`, `maintenance.yml` (from repository variables since
-  2026-11-13, fallback = today's hosts); `backend/tests/lms/test_storage_guard.py` and `frontend/e2e/security.spec.ts` use
-  made-up `pub-*.r2.dev` addresses as fixtures (keep them; they test the r2.dev warning and the CSP);
-  `backend/app/lms/files/smoke.py` recognises `r2.dev` on purpose. The e2e suite runs on `127.0.0.1` only.
-- One week later: remove `https://ort-platform-nu.vercel.app` from `ALLOWED_ORIGINS` (the redirect never needs CORS) and
-  the onrender redirect URI at Google. Keep the Render subdomain enabled.
-- Record the domain and the date in `PRODUCT_DECISIONS.md` and `HANDOFF_NEXT_AGENT.md`.
+- **+1 week** [owner]: remove the onrender redirect URI at Google. [agent] remove nothing else yet.
+- **+2 weeks without rollback**: [agent] `ALLOWED_ORIGINS` without the Vercel origin; `vercel.json` redirect
+  `permanent: true`; [owner] decides about deleting the Vercel project (record in `PRODUCT_DECISIONS.md`).
+- **+1 month**: HSTS on (max-age 6 months, include subdomains, **no** preload); DMARC to `p=quarantine` (`EMAIL_DOMAIN.md` §3).
+- Platform name: if it becomes "BilimSpace" (owner's call; not decided), one commit: `common.appName` in `en.json`,
+  `ky.json`, `ru.json` (also the installed app name), `APP_NAME` in `backend/app/services/email_service.py`, `MFA_ISSUER`
+  and `PROJECT_NAME` in `config.py`, the Google consent screen app name, Brevo sender name.
+- Docs that name the live hosts [agent]: `AGENTS.md` §6 rule 7 (health URL), `HANDOFF_NEXT_AGENT.md`, runbooks
+  `DEPLOY.md`, `ROLLBACK.md`, `INCIDENT.md`, `GOOGLE_SIGN_IN.md`, `IP_CHAIN.md`, `MAINTENANCE.md`, `EXAM_DAY.md`. Leave
+  historical phase docs as they are. The Render subdomain stays enabled for good (fallback and deploy check).
 
 ## Order on the day (summary)
+0 (now): zone settings, email. 1 (day before): `api` CNAME + Render domain, Google URI, optional `img`.
+2 (switch): Worker build → Worker custom domain + www redirect → Render env (one save) → monitors and GitHub vars →
+optional SQL rewrite → `vercel.app` redirect → checks. On failure: Rollback.
 
-1 DNS → 7 email records (can start early) → 3 Render custom domain → 6 R2 custom domain → 2.1–2.3 Vercel domain and env
-(redeploy) → 5.1–5.3 Google URIs → 4 Render env (one save) → 6.4 SQL rewrite → 2.4 `vercel.app` redirect → 8 workflow
-variables → 9 name → 10 docs. After each step, its "Verify"; on failure, its "Rollback".
-
-## Sources (checked 2026-11-13)
-
-- Vercel, add a custom domain: https://vercel.com/docs/domains/working-with-domains/add-a-domain
-- Vercel, redirects (host condition): https://vercel.com/docs/routing/redirects ;
-  deploying and redirecting domains: https://vercel.com/docs/domains/working-with-domains/deploying-and-redirecting
-- Render, custom domains (plan limits, AAAA, Render subdomain): https://render.com/docs/custom-domains
-- Render, Cloudflare DNS (CNAME, DNS only, Full mode): https://render.com/docs/configure-cloudflare-dns
-- Cloudflare R2, public buckets and custom domains: https://developers.cloudflare.com/r2/buckets/public-buckets/
-- Cloudflare Email Routing: https://developers.cloudflare.com/email-routing/get-started/enable-email-routing/
+## Sources (checked 2026-12-03)
+- Workers Custom Domains: https://developers.cloudflare.com/workers/configuration/routing/custom-domains/
+- Redirect www to apex: https://developers.cloudflare.com/rules/url-forwarding/examples/redirect-www-to-root/
+- SSL/TLS encryption modes: https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/
+- Render custom domains: https://render.com/docs/custom-domains ; Cloudflare DNS for Render:
+  https://render.com/docs/configure-cloudflare-dns
+- R2 custom domains: https://developers.cloudflare.com/r2/buckets/public-buckets/
+- Vercel redirects (host condition): https://vercel.com/docs/routing/redirects

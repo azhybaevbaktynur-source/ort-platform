@@ -34,4 +34,21 @@ def init_sentry() -> bool:
         traces_sample_rate=0.0,
         before_send=_scrub_event,
     )
+    if settings.SENTRY_SELF_TEST:
+        send_self_test(sentry_sdk)
     return True
+
+
+class SentrySelfTestError(RuntimeError):
+    """Raised on purpose so the owner can see one event arrive from production."""
+
+
+def send_self_test(sentry_sdk) -> str | None:
+    """Capture one deliberate exception and wait briefly for delivery; the label is the env value (no personal data)."""
+    try:
+        raise SentrySelfTestError(f"Sentry self-test from {settings.ENVIRONMENT}: {settings.SENTRY_SELF_TEST[:40]}")
+    except SentrySelfTestError as exc:
+        event_id = sentry_sdk.capture_exception(exc)
+    sentry_sdk.flush(timeout=5)
+    logger.warning("sentry self-test sent", extra={"event_id": event_id})
+    return event_id
