@@ -782,3 +782,25 @@ Paid-module videos are MP4 files in the private R2 bucket, played through 20-min
 the module (no shareable link; not DRM). YouTube/Vimeo links stay for free videos. Limits: 50 MB per file, 3 GB of
 live videos per course, the R2 free-tier guard for everything. Possible future cost: R2 read operations beyond
 10 M/month (~$0.36 per million) at thousands of daily viewers; nothing paid is enabled. Detail: `docs/phases/LESSON_VIDEOS.md`.
+
+## Owner 2026-12-03: platform strategy decided (`PLATFORM_STRATEGY.md`, "Owner decisions 2026-12-03")
+- **End state B.** Render (backend), Neon (database) and R2 (files) stay. The frontend moves from Vercel to Cloudflare
+  Workers (OpenNext) before launch, built on branch `cf-workers` and checked per role with the link check on the Workers
+  runtime. Production switches only after the owner's OK; Vercel stays deployed from `main` as the rollback for two
+  weeks after the switch.
+- **$0 work first**, in this order: sweep lock (pooler-safe advisory lock), email off the request path, Dockerfile +
+  `render.yaml`, pooler-safe statement timeout; weekly encrypted backup to Backblaze B2 with a restore drill; GitHub
+  security switches and a full-history secret scan; the 72-hour regulator step in `runbooks/INCIDENT.md`.
+- **Paid plans are prepared, never bought by the agent**: Render Starter, Neon Launch, Cloudflare Workers Paid and the
+  exam-day scale-up/down steps are runbooks (`runbooks/PLAN_UPGRADES.md`, `runbooks/EXAM_DAY.md`); the owner pays and
+  switches.
+- **Frankfurt load test** is prepared (script + cost estimate) and runs only after the owner's OK. Until then the
+  platform promises 3,000 concurrent students, not 6,000.
+- Supersedes the study's recommendation A (Vercel Pro) and the 2026-11-14 "waiting for the owner" note.
+- **`main` moves by fast-forward only** (agent decision 2026-12-03, for the `main` ruleset in
+  `runbooks/GITHUB_SECURITY.md`): `main` is merged into `lms` once, then every deploy is
+  `git push origin <green lms commit>:main` after CI on `lms` passed. No locally made merge commits on `main`, so the
+  ruleset can require the CI checks. Replaces "merge `lms` into `main` from a scratch worktree" in the handoff.
+- **Secret scan 2026-12** (`SECRET_SCAN_2026-12.md`): one real finding, the old Firebase web API key from 2026-09-29
+  (Firebase was removed in Phase 5). Firebase web keys are not secret by design, but the owner deletes the key or the
+  unused Firebase project in Google Cloud.
