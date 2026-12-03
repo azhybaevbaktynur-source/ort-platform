@@ -11,7 +11,11 @@ Only the backend reports; the frontend has no Sentry SDK.
    flushes, and logs `sentry self-test sent` with the `event_id` (Render logs).
 3. [owner] Sentry → Issues (environment `production`) shows the issue `SentrySelfTestError`; its event id matches the log.
    Resolve it.
-4. [agent] **delete** `SENTRY_SELF_TEST` on Render (else every restart and deploy sends one more event).
+4. [agent] set `SENTRY_SELF_TEST` to empty (Render MCP merges, it cannot delete) or delete it in the dashboard; else
+   every restart sends one more event (the free instance restarts after each idle sleep).
+
+Done 2026-12-03 (commit `7afa37c`): log `sentry self-test sent`, `event_id a0f1fbbac9c5497491233ad161a745eb`, label
+`drill-2026-12-04`; the variable was set back to empty right after.
 
 No event in Sentry but the log line is there: wrong DSN (copy it again from Sentry → Project → Client Keys), or the DSN
 points to another project. No log line: `SENTRY_DSN` is not set, or the log says `sentry-sdk is not installed`.
