@@ -142,6 +142,31 @@ jobs:
           NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
         run: npx next build
 
+  # Cloudflare Workers build (docs/runbooks/CLOUDFLARE_WORKERS.md): build only, no credentials, never deploys
+  frontend-workers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22   # wrangler needs >= 22.12
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: OpenNext build (prebuild + next build + worker bundle + _headers)
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: npm run cf:build
+      - name: Bundle size (dry run, no upload)
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: npx wrangler deploy --dry-run --outdir /tmp/cf_dry
+
   # Phase 11 S4: findings are fixed or accepted with a reason in docs/SECURITY_AUDIT.md
   audit:
     runs-on: ubuntu-latest
