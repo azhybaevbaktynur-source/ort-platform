@@ -1,6 +1,6 @@
 # Platform strategy study: from prototype to a professional product
 
-**Date:** 2026-11-14. **Status:** a study, not a plan in force. Nothing in production was changed; nothing here is decided until the owner decides. **Not legal or tax advice:** every statement about Kyrgyz law, tax or contracts must be confirmed by a Kyrgyz lawyer and accountant before launch of paid access.
+**Date:** 2026-11-14. **Status:** study 2026-11-14; **owner decided 2026-12-03, see "Owner decisions 2026-12-03" below** (end state B, $0 work first, paid plans prepared but bought by the owner, load test only after the owner's OK). The study text below is unchanged; where it says "recommend A", the owner's decision B wins. **Not legal or tax advice:** every statement about Kyrgyz law, tax or contracts must be confirmed by a Kyrgyz lawyer and accountant before launch of paid access.
 
 Evidence: our own measurements (`docs/phases/PERFORMANCE_AUDIT.md`, `PHASE_11_LOADTEST.md`, `PHASE_3_LOADTEST.md`, `docs/LOAD_TEST_PRE_PHASE3.md`, `DB_STORAGE_REVIEW.md`, `CAPACITY_REVIEW.md`), the code paths that decide scale (`backend/app/lms/attempts/`, `core/ratelimit.py`, `db/session.py`, `lms/infra/`, the workflows, the service worker), and four research notes (comparables, hosting, data services, security/law/payments) whose facts were re-checked on the vendors' own pages where a recommendation depends on them. Sources are numbered at the end and cited inline like [12]. **UNVERIFIED** marks a fact that could not be confirmed on an official page. Web content was treated as untrusted data.
 
@@ -546,6 +546,24 @@ Kubernetes; microservices or a rewrite in another language; self-managed Postgre
 
 ---
 
+## Owner decisions 2026-12-03
+
+Verbatim brief: Appendix B. These replace the recommendation in section 7.2 (A) where they differ.
+
+| # | Decision | What the agent does | What the owner does |
+|---|---|---|---|
+| D1 | **End state B**: keep Render, Neon and R2; move the frontend from Vercel to **Cloudflare Workers (OpenNext) now, before launch**. | Builds it on branch `cf-workers`; tests every role with the link check (`frontend/e2e/role-links.spec.ts`) on the Workers runtime; writes `runbooks/CLOUDFLARE_WORKERS.md`. **Production is not switched until the owner says OK.** After the switch, Vercel stays deployed from `main` as the rollback for **two weeks**. | Says OK to switch; gives Cloudflare access for the first `workers.dev` deploy; pays Workers Paid ($5) before production runs on it. |
+| D2 | **$0 work first, in this order**: section 5.3 items 1 (sweep lock), 2 (email off the request path), 3 (Dockerfile + `render.yaml`), 7 (pooler-safe statement timeout); the **weekly encrypted backup to a second vendor** (Backblaze B2) with a restore drill; **GitHub security switches** and the **full-history secret scan**; the **72-hour step** in `runbooks/INCIDENT.md`. | Code, workflows and runbooks (`runbooks/BACKUP.md`, `GITHUB_SECURITY.md`, `INCIDENT.md`); lists the exact accounts and env var names. | Creates the accounts (Backblaze B2, Sentry EU region, UptimeRobot), clicks the GitHub settings only the repo owner can change, sets the secrets. |
+| D3 | **Prepare, don't buy**: steps for Render Starter, Neon Launch and Cloudflare Workers Paid, and the **exam-day runbook** for scaling Render up and down. | `runbooks/PLAN_UPGRADES.md`, `runbooks/EXAM_DAY.md`. | Pays and switches the plans himself. |
+| D4 | **Frankfurt load test**: prepare the script and the cost estimate, **ask before running it**. | `loadtest/frankfurt/`, `phases/FRANKFURT_LOADTEST_PLAN.md`; a local dry run only. Until the test runs, promise 3,000 students, not 6,000. | Approves the run and its cost. |
+| D5 | This document and `PRODUCT_DECISIONS.md` record these decisions. | Done 2026-12-03. | – |
+
+Effect on section 7: 7.2 "the pick" is now **B**; 7.3 order becomes: Stage 0 hygiene (D2) → Workers branch tested (D1) → owner buys the domain and the plans (D3) → Frankfurt load test after OK (D4) → lawyer, payments, mock-exam day as written. The "do not do B first" argument in 7.2 (a new runtime during launch) is handled by the two-week Vercel rollback and the per-role link check on the Workers runtime before any switch.
+
+Progress against these decisions is tracked in `docs/phases/PLATFORM_DECISIONS_2026-12.md`.
+
+---
+
 ## Glossary
 
 - **Autoscaling**: the host adds or removes server instances automatically when CPU or memory crosses a threshold. On Render it needs the Pro workspace.
@@ -724,3 +742,12 @@ Internal evidence (not numbered): `docs/phases/PERFORMANCE_AUDIT.md` (§1, §3.4
 > 7. Recommendation: 2–3 complete end-state setups compared in one table, your pick with reasons, what to do first, what never to do early (over-engineering), and the decisions only I can make (money, contracts, legal).
 >
 > Rules: prefer boring, proven technology; every recommendation must say what it costs and what problem it solves; mark facts you could not verify; keep the document readable for a non-engineer, with a one-page summary on top.
+
+## Appendix B: the owner's decisions 2026-12-03 (verbatim)
+
+Decisions on docs/PLATFORM_STRATEGY.md:
+1. End state B: keep Render, Neon and R2; move the frontend from Vercel to Cloudflare Workers (OpenNext) now, before launch. Build it on a branch, test every role with the link check, keep Vercel as the rollback for two weeks. Don't switch production until I say OK.
+2. Do the $0 work first, in this order: section 5.3 items 1, 2, 3 and 7; the weekly encrypted backup to a second vendor with a restore drill; GitHub security switches and the full-history secret scan; the 72-hour step in INCIDENT.md. Tell me exactly which accounts I must create (Backblaze, Sentry EU, UptimeRobot) and the env var names.
+3. Prepare, but don't buy: the steps for Render Starter, Neon Launch and the Cloudflare Workers paid plan, and the exam-day runbook for scaling Render up and down. I pay and switch the plans myself.
+4. Frankfurt load test: prepare the script and the cost estimate, then ask me before running it.
+5. Update PLATFORM_STRATEGY.md and PRODUCT_DECISIONS.md with these decisions.
