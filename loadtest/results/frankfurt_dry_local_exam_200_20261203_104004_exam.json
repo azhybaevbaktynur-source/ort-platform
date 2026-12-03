@@ -1,0 +1,250 @@
+{
+ "label": "dry_local_exam_200_20261203_104004",
+ "scenario": "exam",
+ "plan": "dry_local",
+ "students": 200,
+ "readers": 4,
+ "verdict": "pass",
+ "checks": {
+  "lost_answers": true,
+  "autosave_p95": true,
+  "start_p95": true,
+  "all_finalized": true,
+  "rate_503": true,
+  "integrity_other": true
+ },
+ "metrics": {
+  "lost_answers": 0,
+  "autosave_p95_ms": 188.91,
+  "start_p95_ms": 813.54,
+  "submit_p95_ms": 99.73,
+  "rate_503_pct": 0.0,
+  "rate_5xx_or_transport_pct": 0.0,
+  "started_ok": 200,
+  "attempts": 200,
+  "in_progress_left": 0,
+  "generator_loop_lag_p99_ms": 32.4,
+  "requests": 13234
+ },
+ "criteria": {
+  "lost_answers": 0,
+  "autosave_p95_ms": 500,
+  "start_p95_ms": 2000,
+  "rate_503_pct": 0.5,
+  "generator_loop_lag_p99_ms": 250
+ },
+ "finalize": {
+  "in_progress_after_wait": 0,
+  "finalize_wait_s": 0.2
+ },
+ "reader_endpoints": {
+  "home": {
+   "n": 317,
+   "rps": 0.3,
+   "p50_ms": 105.82,
+   "p95_ms": 594.15,
+   "p99_ms": 2630.46,
+   "max_ms": 4520.22,
+   "err_pct": 0.0,
+   "codes": {}
+  },
+  "catalog_exams": {
+   "n": 387,
+   "rps": 0.4,
+   "p50_ms": 28.3,
+   "p95_ms": 228.34,
+   "p99_ms": 641.03,
+   "max_ms": 912.1,
+   "err_pct": 0.0,
+   "codes": {}
+  },
+  "catalog_courses": {
+   "n": 324,
+   "rps": 0.3,
+   "p50_ms": 34.51,
+   "p95_ms": 235.05,
+   "p99_ms": 552.39,
+   "max_ms": 2782.65,
+   "err_pct": 0.0,
+   "codes": {}
+  },
+  "result": {
+   "n": 96,
+   "rps": 1.6,
+   "p50_ms": 7.45,
+   "p95_ms": 19.59,
+   "p99_ms": 52.16,
+   "max_ms": 52.16,
+   "err_pct": 0.0,
+   "codes": {}
+  }
+ },
+ "bytes_down": 17438227,
+ "bytes_up": 7401975,
+ "bytes_per_student": {
+  "bytes_down": 87191,
+  "bytes_up": 37010
+ },
+ "wall_s": 1267.5,
+ "exam": {
+  "assessment_id": "04113d20-62ec-4c90-b003-1b1c17744e4b",
+  "version_id": "dc9a329a-7177-442d-9647-2bb491c01a56",
+  "t0": 1796294426.634102,
+  "until": 1796295566.634102,
+  "ramp_s": 300,
+  "section_s": 180,
+  "last_min_s": 120
+ },
+ "phases": {
+  "a_start_ramp": {
+   "window_s": [
+    0,
+    300
+   ],
+   "requests": 2366,
+   "server_cpu_s": 42.13,
+   "server_cpu_util": 0.14,
+   "server_cpu_ms_per_req": 17.81,
+   "pg_cpu_s": -1.33,
+   "pg_cpu_ms_per_req": -0.56,
+   "p95_ms": {
+    "autosave": 379.08,
+    "catalog_courses": 475.23,
+    "catalog_exams": 478.04,
+    "content": 117.81,
+    "content_304": 69.8,
+    "home": 3848.17,
+    "section_close": 534.34,
+    "start": 813.54,
+    "state_lazy": 241.31,
+    "state_reload": 238.58
+   }
+  },
+  "b_steady": {
+   "window_s": [
+    300,
+    1050
+   ],
+   "requests": 9869,
+   "server_cpu_s": 127.47,
+   "server_cpu_util": 0.17,
+   "server_cpu_ms_per_req": 12.92,
+   "pg_cpu_s": 70.16,
+   "pg_cpu_ms_per_req": 7.11,
+   "p95_ms": {
+    "autosave": 167.52,
+    "autosave_replay": 68.17,
+    "catalog_courses": 195.61,
+    "catalog_exams": 228.34,
+    "content": 86.76,
+    "content_304": 148.65,
+    "home": 583.25,
+    "section_close": 177.78,
+    "state_lazy": 363.96,
+    "state_reload": 425.41
+   }
+  },
+  "d_submit_burst": {
+   "window_s": [
+    1050,
+    1170
+   ],
+   "requests": 977,
+   "server_cpu_s": 11.35,
+   "server_cpu_util": 0.1,
+   "server_cpu_ms_per_req": 11.62,
+   "pg_cpu_s": -12.01,
+   "pg_cpu_ms_per_req": -12.29,
+   "p95_ms": {
+    "autosave": 52.66,
+    "autosave_replay": 17.99,
+    "catalog_courses": 48.39,
+    "catalog_exams": 87.68,
+    "home": 109.95,
+    "result": 19.59,
+    "submit": 99.73,
+    "submit_dup": 239.77
+   }
+  },
+  "e_after_deadline": {
+   "window_s": [
+    1170,
+    1267
+   ],
+   "requests": 22,
+   "server_cpu_s": 0.77,
+   "server_cpu_util": 0.01,
+   "server_cpu_ms_per_req": 35.0,
+   "pg_cpu_s": -61.92,
+   "pg_cpu_ms_per_req": -2814.55,
+   "p95_ms": {
+    "state_after_deadline": 45.17,
+    "state_post": 79.62
+   }
+  }
+ },
+ "verify": {
+  "label": "dry_local_exam_200_20261203_104004",
+  "assessment_id": "04113d20-62ec-4c90-b003-1b1c17744e4b",
+  "attempts": 200,
+  "attempts_per_user_max": 1,
+  "status": {
+   "graded": 200
+  },
+  "submit_reason": {
+   "manual": 197,
+   "sweep": 3
+  },
+  "in_progress_left": 0,
+  "graded_at_missing": 0,
+  "hook_checks": "skipped (LT_HOOKS=0)",
+  "hook_calls": 200,
+  "hook_double": 0,
+  "hook_missing": 0,
+  "hook_on_unfinalized": 0,
+  "items_total": 30000,
+  "attempts_with_ungraded_items": 0,
+  "raw_score_mismatch": 0,
+  "answers_after_grading": 0,
+  "open_sections_on_finalized": 0,
+  "key_mismatch": 0,
+  "acked_positions_checked": 17206,
+  "acked_exact": 17206,
+  "acked_superseded": 0,
+  "submit_body_rejected_late": 0,
+  "lost_answers": 0,
+  "lost_by_src": {},
+  "acked_entries_total": 27521,
+  "started_ok": 200,
+  "5xx_or_transport": {},
+  "ok": true
+ },
+ "db_bytes": {
+  "exam_to_client": 63306208,
+  "exam_to_server": 90028781,
+  "finalize_to_client": 1218,
+  "verify_to_client": 1630742
+ },
+ "db_bytes_per_student": {
+  "exam_to_client": 316531,
+  "exam_to_server": 450144,
+  "finalize_to_client": 6,
+  "verify_to_client": 8154
+ },
+ "tokens": {
+  "reused": 204,
+  "signed_in": 0
+ },
+ "egress_budget": {
+  "budget_gb": 4.5,
+  "estimated_used_gb": 0.0,
+  "this_run_gb": 0.08
+ },
+ "health": {
+  "status": "healthy",
+  "service": "ORT / \u0416\u0420\u0422 Test-Prep Platform",
+  "environment": "production",
+  "database": "not_checked",
+  "commit": null
+ }
+}

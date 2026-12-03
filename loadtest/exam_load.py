@@ -19,6 +19,11 @@ left to the sweep); 1 % open a second tab (GET state, content 304, autosave); 1 
 their attempt after the deadline (this also triggers the sweep).
 Output: loadtest/results/exam_<label>.json (per endpoint and per phase latency, codes, server CPU per request;
 with LT_PROBE_DIR also the server-side latencies logged by exam_verify.Probe). LT_CONNS = connections per process.
+Frankfurt extensions (loadtest/frankfurt/; all optional and off by default, so local runs behave as before):
+  LT_TOKENS=<json file {user_id: token}>  tokens from a real login instead of minted ones (remote server);
+  LT_READERS=<n>  reader VUs (other seeded students) loop GET /me/home, /catalog/exams, /catalog/courses;
+  LT_RESULT_P=<0..1>  share of students who open GET /attempts/{id}/result right after their submit;
+  remote LT_BASE (no local listening server): no server CPU sampling. Bytes up/down are counted (Render bandwidth).
 """
 import asyncio
 import json
@@ -58,6 +63,7 @@ async def sleep_until(t):
 class Ctx:
     def __init__(self, cl, cfg):
         self.cl, self.cfg = cl, cfg
+        self.tokens = cfg.get("tokens") or {}
         self.t0 = cfg["exam"]["t0"]
         self.until = cfg["exam"]["until"]
         self.ev = defaultdict(list)      # name -> [(t_rel, ms, code)]
@@ -70,6 +76,8 @@ class Ctx:
             async with self.sem:
                 r = await self.cl.request(method, url, headers=hdr, **kw)
             code = r.status_code
+            self.c["bytes_down"] += r.num_bytes_downloaded + 200  # body as sent (gzip) + ~200 B status and headers
+            self.c["bytes_up"] += len(r.request.content or b"") + 400  # body + ~400 B request line and headers
         except Exception as e:  # transport errors count as errors
             r, code = None, type(e).__name__
         self.ev[name].append((round(t - self.t0, 3), round((time.perf_counter() - p) * 1000, 2), code))
@@ -78,9 +86,8 @@ class Ctx:
 
 class Student:
     def __init__(self, i, uid, ctx):
-        from app.core.security import create_access_token
         self.i, self.ctx = i, ctx
-        self.hdr = {"Authorization": f"Bearer {create_access_token({'sub': uid})}"}
+        self.hdr = {"Authorization": f"Bearer {token_for(ctx, uid)}"}
         self.rng = random.Random(i)
         r = self.rng.random()
         self.abandon = r < 0.02
@@ -318,9 +325,31 @@ class Student:
             if good:
                 ctx.c["submitted_ok"] += 1
                 ctx.c["submit_status_" + good[0]["status"]] += 1
+                if self.rng.random() < ctx.cfg.get("result_p", 0):
+                    await ctx.call("result", "GET", f"/attempts/{self.aid}/result", self.hdr)
                 return
             await asyncio.sleep(2 + 2 * k)
         ctx.c["submit_failed"] += 1
+
+
+def token_for(ctx, uid):
+    """A token from a real login (LT_TOKENS, remote server) or minted with the local default key (local runs)."""
+    if uid in ctx.tokens:
+        return ctx.tokens[uid]
+    from app.core.security import create_access_token
+    return create_access_token({"sub": uid})
+
+
+async def reader(ctx, i, uid):
+    """Frankfurt scenario 3: a student who is not in the exam reads home and the catalog every U(2, 5) s."""
+    rng = random.Random(50_000 + i)
+    hdr = {"Authorization": f"Bearer {token_for(ctx, uid)}"}
+    await sleep_until(ctx.t0 + rng.uniform(0, max(ctx.cfg["exam"]["ramp_s"], 1)))
+    routes = [("home", "/me/home"), ("catalog_exams", "/catalog/exams"), ("catalog_courses", "/catalog/courses?limit=25")]
+    while time.time() < ctx.until:
+        name, url = rng.choice(routes)
+        await ctx.call(name, "GET", url, hdr)
+        await asyncio.sleep(rng.uniform(2, 5))
 
 
 async def lag_probe(ctx, stop):
@@ -347,10 +376,12 @@ async def wmain(k, cfg, out_path):
     async with httpx.AsyncClient(base_url=API, limits=limits, timeout=httpx.Timeout(60.0)) as cl:
         ctx = Ctx(cl, cfg)
         studs = [Student(i, cfg["uids"][i], ctx) for i in range(k, cfg["n"], cfg["procs"])]
+        readers = [reader(ctx, i, u) for i, u in enumerate(cfg.get("reader_uids") or []) if i % cfg["procs"] == k]
         stop = asyncio.Event()
         lp = asyncio.create_task(lag_probe(ctx, stop))
         hard = cfg["exam"]["until"] + GRACE + 150 - time.time()  # hard stop: a collapsed server ends the run
-        res = await asyncio.gather(*(asyncio.wait_for(s.run(), hard) for s in studs), return_exceptions=True)
+        res = await asyncio.gather(*(asyncio.wait_for(s.run(), hard) for s in studs),
+                                   *(asyncio.wait_for(r, hard) for r in readers), return_exceptions=True)
         stop.set()
         await lp
         for r in res:
@@ -385,7 +416,10 @@ def _secs(s):
 
 def sample(pid):
     """Server CPU/RSS = uvicorn master + its worker children; Postgres CPU = all postgres processes (approximate:
-    exited backends drop out); load = 1-min load average of the (shared) machine."""
+    exited backends drop out); load = 1-min load average of the (shared) machine. pid None (remote server): only the
+    generator machine's load is sampled."""
+    if pid is None:
+        return {"t": time.time(), "srv": 0.0, "rss_mb": 0, "pg": 0.0, "load1": os.getloadavg()[0]}
     out = subprocess.run(["ps", "-axo", "pid=,ppid=,time=,rss=,comm="], capture_output=True, text=True).stdout
     srv, rss, pg = 0.0, 0, 0.0
     for line in out.splitlines():
@@ -397,7 +431,7 @@ def sample(pid):
             rss = max(rss, int(m.group(4)) // 1024)
         if "postgres" in m.group(5):
             pg += _secs(m.group(3)) or 0
-    load = float(subprocess.run(["sysctl", "-n", "vm.loadavg"], capture_output=True, text=True).stdout.split()[1])
+    load = os.getloadavg()[0]
     return {"t": time.time(), "srv": srv, "rss_mb": rss, "pg": pg, "load1": load}
 
 
@@ -447,13 +481,21 @@ def main():
     state = json.load(open(os.environ["LT_STATE"]))
     outdir = os.environ.get("LT_OUT", "/tmp/lt3_out")
     os.makedirs(outdir, exist_ok=True)
-    port = int(BASE.rsplit(":", 1)[1])
-    pid = int(subprocess.run(["lsof", "-ti", f"tcp:{port}", "-sTCP:LISTEN"], capture_output=True, text=True)
-              .stdout.split()[0])
+    pid = local_server_pid()
+    tokens = json.load(open(os.environ["LT_TOKENS"])) if os.environ.get("LT_TOKENS") else {}
+    if tokens:
+        import exam_seed
+        exam_seed.TOKENS.update(tokens)
+    nread = int(os.environ.get("LT_READERS", "0"))
+    if len(state["students"]) < n + nread:
+        sys.exit(f"the seed has {len(state['students'])} students; the run needs {n} + {nread} readers")
+    uids, reader_uids = state["students"][:n], state["students"][n:n + nread]
     t0 = time.time() + 20
     exam = create_exam(state, t0=t0, ramp_s=ramp, section_s=sec, last_min_s=last, title=f"LT {label}")
-    cfg = {"n": n, "procs": procs, "uids": state["students"][:n], "course_id": state["course_id"], "exam": exam,
-           "conns": int(os.environ.get("LT_CONNS", "48"))}
+    cfg = {"n": n, "procs": procs, "uids": uids, "course_id": state["course_id"], "exam": exam,
+           "conns": int(os.environ.get("LT_CONNS", "48")), "reader_uids": reader_uids,
+           "result_p": float(os.environ.get("LT_RESULT_P", "0")),
+           "tokens": {u: tokens[u] for u in uids + reader_uids if u in tokens}}
     print(f"[{label}] exam {exam['assessment_id']} t0+{ramp}s ramp, until t0+{exam['until'] - t0:.0f}s; pid {pid}",
           flush=True)
     mpc = mp.get_context("spawn")
@@ -520,6 +562,7 @@ def main():
     sub_t = sorted(r[0] for r in evs.get("submit", []))
     out = {"label": label, "students": n, "procs": procs, "exam": exam, "course_id": state["course_id"],
            "server_env": {k: os.environ.get(k) for k in ("LT_SRV_POOL", "LT_SRV_TOKENS")},
+           "readers": nread, "base": BASE, "bytes_down": c["bytes_down"], "bytes_up": c["bytes_up"],
            "wall_s": round(samples[-1]["t"] - t0, 1), "started_ok": c["started_ok"], "acks_total": c["acked_entries"],
            "acks_file": acks_file, "counters": dict(c), "endpoints": summarize(evs), "phases": phases,
            "cpu_ms_per_request_nnls": cost, "autosave_peak_rps_10s": peak,
@@ -638,6 +681,16 @@ async def calib_async(label, n, conc, state, pid):
                           "p50_ms": pct(lat, .5), "p95_ms": pct(lat, .95), "codes": dict(codes)})
             print(steps[-1], flush=True)
     return {"label": label, "students": n, "concurrency": conc, "exam": exam, "steps": steps}
+
+
+def local_server_pid():
+    """PID of the uvicorn listening on LT_BASE's port on this machine, or None for a remote server."""
+    from urllib.parse import urlparse
+    u = urlparse(BASE)
+    if u.hostname not in ("127.0.0.1", "localhost"):
+        return None
+    out = subprocess.run(["lsof", "-ti", f"tcp:{u.port}", "-sTCP:LISTEN"], capture_output=True, text=True).stdout.split()
+    return int(out[0]) if out else None
 
 
 def calib():

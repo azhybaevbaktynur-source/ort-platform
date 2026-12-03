@@ -1,0 +1,40 @@
+{
+ "label": "dry_local_login_200_staggered_20261203_102942",
+ "scenario": "login",
+ "mode": "staggered",
+ "students": 200,
+ "spread_s": 20.0,
+ "conns": 1000,
+ "wall_s": 23.5,
+ "signed_in": 200,
+ "failed": 0,
+ "logins_per_s": 9.8,
+ "login": {
+  "n": 200,
+  "rps": 10.1,
+  "p50_ms": 130.02,
+  "p95_ms": 391.53,
+  "p99_ms": 485.57,
+  "max_ms": 561.83,
+  "err_pct": 0.0,
+  "codes": {}
+ },
+ "codes": {
+  "200": 200
+ },
+ "counters": {
+  "bytes_down": 130400,
+  "bytes_up": 97400
+ },
+ "bytes_down": 130400,
+ "bytes_up": 97400,
+ "rate_503_pct": 0.0,
+ "health": {
+  "status": "healthy",
+  "service": "ORT / \u0416\u0420\u0422 Test-Prep Platform",
+  "environment": "production",
+  "database": "not_checked",
+  "commit": null
+ },
+ "plan": "dry_local"
+}

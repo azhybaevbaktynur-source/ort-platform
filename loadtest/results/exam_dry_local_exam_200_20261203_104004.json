@@ -1,0 +1,580 @@
+{
+ "label": "dry_local_exam_200_20261203_104004",
+ "students": 200,
+ "procs": 2,
+ "exam": {
+  "assessment_id": "04113d20-62ec-4c90-b003-1b1c17744e4b",
+  "version_id": "dc9a329a-7177-442d-9647-2bb491c01a56",
+  "t0": 1796294426.634102,
+  "until": 1796295566.634102,
+  "ramp_s": 300,
+  "section_s": 180,
+  "last_min_s": 120
+ },
+ "course_id": "d4484d24-4c3f-428e-a0c1-d3c962e2a85f",
+ "server_env": {
+  "LT_SRV_POOL": null,
+  "LT_SRV_TOKENS": null
+ },
+ "readers": 4,
+ "base": "http://127.0.0.1:8231",
+ "bytes_down": 17438227,
+ "bytes_up": 7401975,
+ "wall_s": 1267.5,
+ "started_ok": 200,
+ "acks_total": 27521,
+ "acks_file": "/tmp/agy_z6/out/acks_dry_local_exam_200_20261203_104004.jsonl",
+ "counters": {
+  "bytes_down": 17438227,
+  "bytes_up": 7401975,
+  "started_ok": 200,
+  "acked_entries": 27521,
+  "stale_entries": 0,
+  "submitted_ok": 197,
+  "submit_status_graded": 197,
+  "loop_lag_p99_ms_w0": 26.7,
+  "loop_lag_max_ms_w0": 272.2,
+  "gen_cpu_s_w0": 27.3,
+  "abandoned": 3,
+  "abandon_return_status_graded": 1,
+  "loop_lag_p99_ms_w1": 32.4,
+  "loop_lag_max_ms_w1": 324.7,
+  "gen_cpu_s_w1": 27.0
+ },
+ "endpoints": {
+  "autosave": {
+   "n": 9784,
+   "rps": 8.7,
+   "p50_ms": 24.79,
+   "p95_ms": 188.91,
+   "p99_ms": 556.58,
+   "max_ms": 3742.64,
+   "err_pct": 0.0,
+   "codes": {}
+  },
+  "autosave_replay": {
+   "n": 5,
+   "rps": 0.0,
+   "p50_ms": 27.89,
+   "p95_ms": 68.17,
+   "p99_ms": 68.17,
+   "max_ms": 68.17,
+   "err_pct": 0.0,
+   "codes": {}
+  },
+  "catalog_courses": {
+   "n": 324,
+   "rps": 0.3,
+   "p50_ms": 34.51,
+   "p95_ms": 235.05,
+   "p99_ms": 552.39,
+   "max_ms": 2782.65,
+   "err_pct": 0.0,
+   "codes": {}
+  },
+  "catalog_exams": {
+   "n": 387,
+   "rps": 0.4,
+   "p50_ms": 28.3,
+   "p95_ms": 228.34,
+   "p99_ms": 641.03,
+   "max_ms": 912.1,
+   "err_pct": 0.0,
+   "codes": {}
+  },
+  "content": {
+   "n": 994,
+   "rps": 1.0,
+   "p50_ms": 15.14,
+   "p95_ms": 92.46,
+   "p99_ms": 295.52,
+   "max_ms": 520.26,
+   "err_pct": 0.0,
+   "codes": {}
+  },
+  "content_304": {
+   "n": 56,
+   "rps": 0.1,
+   "p50_ms": 26.95,
+   "p95_ms": 124.82,
+   "p99_ms": 275.17,
+   "max_ms": 275.17,
+   "err_pct": 0.0,
+   "codes": {}
+  },
+  "home": {
+   "n": 317,
+   "rps": 0.3,
+   "p50_ms": 105.82,
+   "p95_ms": 594.15,
+   "p99_ms": 2630.46,
+   "max_ms": 4520.22,
+   "err_pct": 0.0,
+   "codes": {}
+  },
+  "result": {
+   "n": 96,
+   "rps": 1.6,
+   "p50_ms": 7.45,
+   "p95_ms": 19.59,
+   "p99_ms": 52.16,
+   "max_ms": 52.16,
+   "err_pct": 0.0,
+   "codes": {}
+  },
+  "section_close": {
+   "n": 782,
+   "rps": 1.0,
+   "p50_ms": 32.29,
+   "p95_ms": 186.65,
+   "p99_ms": 675.31,
+   "max_ms": 3693.8,
+   "err_pct": 0.0,
+   "codes": {}
+  },
+  "start": {
+   "n": 200,
+   "rps": 0.7,
+   "p50_ms": 103.05,
+   "p95_ms": 813.54,
+   "p99_ms": 3702.54,
+   "max_ms": 4468.64,
+   "err_pct": 0.0,
+   "codes": {}
+  },
+  "state_after_deadline": {
+   "n": 1,
+   "rps": 1.0,
+   "p50_ms": 45.17,
+   "p95_ms": 45.17,
+   "p99_ms": 45.17,
+   "max_ms": 45.17,
+   "err_pct": 0.0,
+   "codes": {}
+  },
+  "state_lazy": {
+   "n": 12,
+   "rps": 0.0,
+   "p50_ms": 26.87,
+   "p95_ms": 363.96,
+   "p99_ms": 363.96,
+   "max_ms": 363.96,
+   "err_pct": 0.0,
+   "codes": {}
+  },
+  "state_post": {
+   "n": 21,
+   "rps": 0.3,
+   "p50_ms": 38.66,
+   "p95_ms": 79.62,
+   "p99_ms": 191.62,
+   "max_ms": 191.62,
+   "err_pct": 0.0,
+   "codes": {}
+  },
+  "state_reload": {
+   "n": 56,
+   "rps": 0.1,
+   "p50_ms": 53.59,
+   "p95_ms": 423.25,
+   "p99_ms": 3745.21,
+   "max_ms": 3745.21,
+   "err_pct": 0.0,
+   "codes": {}
+  },
+  "submit": {
+   "n": 197,
+   "rps": 3.3,
+   "p50_ms": 31.29,
+   "p95_ms": 99.73,
+   "p99_ms": 235.96,
+   "max_ms": 592.79,
+   "err_pct": 0.0,
+   "codes": {}
+  },
+  "submit_dup": {
+   "n": 2,
+   "rps": 0.9,
+   "p50_ms": 239.77,
+   "p95_ms": 239.77,
+   "p99_ms": 239.77,
+   "max_ms": 239.77,
+   "err_pct": 0.0,
+   "codes": {}
+  }
+ },
+ "phases": {
+  "a_start_ramp": {
+   "window_s": [
+    0,
+    300
+   ],
+   "requests": 2366,
+   "endpoints": {
+    "autosave": {
+     "n": 1533,
+     "rps": 5.3,
+     "p50_ms": 42.54,
+     "p95_ms": 379.08,
+     "p99_ms": 1938.82,
+     "max_ms": 3742.64,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "catalog_courses": {
+     "n": 44,
+     "rps": 0.3,
+     "p50_ms": 57.99,
+     "p95_ms": 475.23,
+     "p99_ms": 2782.65,
+     "max_ms": 2782.65,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "catalog_exams": {
+     "n": 37,
+     "rps": 0.2,
+     "p50_ms": 56.84,
+     "p95_ms": 478.04,
+     "p99_ms": 779.71,
+     "max_ms": 779.71,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "content": {
+     "n": 317,
+     "rps": 1.1,
+     "p50_ms": 16.57,
+     "p95_ms": 117.81,
+     "p99_ms": 354.61,
+     "max_ms": 520.26,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "content_304": {
+     "n": 46,
+     "rps": 0.2,
+     "p50_ms": 18.18,
+     "p95_ms": 69.8,
+     "p99_ms": 275.17,
+     "max_ms": 275.17,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "home": {
+     "n": 26,
+     "rps": 0.2,
+     "p50_ms": 246.46,
+     "p95_ms": 3848.17,
+     "p99_ms": 4520.22,
+     "max_ms": 4520.22,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "section_close": {
+     "n": 116,
+     "rps": 0.7,
+     "p50_ms": 38.76,
+     "p95_ms": 534.34,
+     "p99_ms": 960.26,
+     "max_ms": 3693.8,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "start": {
+     "n": 200,
+     "rps": 0.7,
+     "p50_ms": 103.05,
+     "p95_ms": 813.54,
+     "p99_ms": 3702.54,
+     "max_ms": 4468.64,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "state_lazy": {
+     "n": 1,
+     "rps": 1.0,
+     "p50_ms": 241.31,
+     "p95_ms": 241.31,
+     "p99_ms": 241.31,
+     "max_ms": 241.31,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "state_reload": {
+     "n": 46,
+     "rps": 0.2,
+     "p50_ms": 45.74,
+     "p95_ms": 238.58,
+     "p99_ms": 3745.21,
+     "max_ms": 3745.21,
+     "err_pct": 0.0,
+     "codes": {}
+    }
+   },
+   "server_cpu_s": 42.13,
+   "server_cpu_util": 0.14,
+   "server_cpu_ms_per_req": 17.81,
+   "pg_cpu_s": -1.33,
+   "pg_cpu_ms_per_req": -0.56
+  },
+  "b_steady": {
+   "window_s": [
+    300,
+    1050
+   ],
+   "requests": 9869,
+   "endpoints": {
+    "autosave": {
+     "n": 7670,
+     "rps": 10.2,
+     "p50_ms": 23.68,
+     "p95_ms": 167.52,
+     "p99_ms": 446.17,
+     "max_ms": 2713.1,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "autosave_replay": {
+     "n": 4,
+     "rps": 0.0,
+     "p50_ms": 41.58,
+     "p95_ms": 68.17,
+     "p99_ms": 68.17,
+     "max_ms": 68.17,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "catalog_courses": {
+     "n": 251,
+     "rps": 0.3,
+     "p50_ms": 32.65,
+     "p95_ms": 195.61,
+     "p99_ms": 552.39,
+     "max_ms": 1306.42,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "catalog_exams": {
+     "n": 310,
+     "rps": 0.4,
+     "p50_ms": 29.22,
+     "p95_ms": 228.34,
+     "p99_ms": 433.82,
+     "max_ms": 912.1,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "content": {
+     "n": 677,
+     "rps": 0.9,
+     "p50_ms": 14.48,
+     "p95_ms": 86.76,
+     "p99_ms": 245.04,
+     "max_ms": 439.61,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "content_304": {
+     "n": 10,
+     "rps": 0.1,
+     "p50_ms": 95.65,
+     "p95_ms": 148.65,
+     "p99_ms": 148.65,
+     "max_ms": 148.65,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "home": {
+     "n": 260,
+     "rps": 0.3,
+     "p50_ms": 107.52,
+     "p95_ms": 583.25,
+     "p99_ms": 1733.2,
+     "max_ms": 4222.65,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "section_close": {
+     "n": 666,
+     "rps": 1.1,
+     "p50_ms": 31.59,
+     "p95_ms": 177.78,
+     "p99_ms": 434.21,
+     "max_ms": 1043.6,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "state_lazy": {
+     "n": 11,
+     "rps": 0.0,
+     "p50_ms": 25.65,
+     "p95_ms": 363.96,
+     "p99_ms": 363.96,
+     "max_ms": 363.96,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "state_reload": {
+     "n": 10,
+     "rps": 0.1,
+     "p50_ms": 182.23,
+     "p95_ms": 425.41,
+     "p99_ms": 425.41,
+     "max_ms": 425.41,
+     "err_pct": 0.0,
+     "codes": {}
+    }
+   },
+   "server_cpu_s": 127.47,
+   "server_cpu_util": 0.17,
+   "server_cpu_ms_per_req": 12.92,
+   "pg_cpu_s": 70.16,
+   "pg_cpu_ms_per_req": 7.11
+  },
+  "d_submit_burst": {
+   "window_s": [
+    1050,
+    1170
+   ],
+   "requests": 977,
+   "endpoints": {
+    "autosave": {
+     "n": 581,
+     "rps": 6.6,
+     "p50_ms": 12.11,
+     "p95_ms": 52.66,
+     "p99_ms": 90.46,
+     "max_ms": 181.16,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "autosave_replay": {
+     "n": 1,
+     "rps": 1.0,
+     "p50_ms": 17.99,
+     "p95_ms": 17.99,
+     "p99_ms": 17.99,
+     "max_ms": 17.99,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "catalog_courses": {
+     "n": 29,
+     "rps": 0.3,
+     "p50_ms": 14.94,
+     "p95_ms": 48.39,
+     "p99_ms": 104.83,
+     "max_ms": 104.83,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "catalog_exams": {
+     "n": 40,
+     "rps": 0.5,
+     "p50_ms": 12.48,
+     "p95_ms": 87.68,
+     "p99_ms": 887.12,
+     "max_ms": 887.12,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "home": {
+     "n": 31,
+     "rps": 0.4,
+     "p50_ms": 57.52,
+     "p95_ms": 109.95,
+     "p99_ms": 122.0,
+     "max_ms": 122.0,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "result": {
+     "n": 96,
+     "rps": 1.6,
+     "p50_ms": 7.45,
+     "p95_ms": 19.59,
+     "p99_ms": 52.16,
+     "max_ms": 52.16,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "submit": {
+     "n": 197,
+     "rps": 3.3,
+     "p50_ms": 31.29,
+     "p95_ms": 99.73,
+     "p99_ms": 235.96,
+     "max_ms": 592.79,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "submit_dup": {
+     "n": 2,
+     "rps": 0.9,
+     "p50_ms": 239.77,
+     "p95_ms": 239.77,
+     "p99_ms": 239.77,
+     "max_ms": 239.77,
+     "err_pct": 0.0,
+     "codes": {}
+    }
+   },
+   "server_cpu_s": 11.35,
+   "server_cpu_util": 0.1,
+   "server_cpu_ms_per_req": 11.62,
+   "pg_cpu_s": -12.01,
+   "pg_cpu_ms_per_req": -12.29
+  },
+  "e_after_deadline": {
+   "window_s": [
+    1170,
+    1267
+   ],
+   "requests": 22,
+   "endpoints": {
+    "state_after_deadline": {
+     "n": 1,
+     "rps": 1.0,
+     "p50_ms": 45.17,
+     "p95_ms": 45.17,
+     "p99_ms": 45.17,
+     "max_ms": 45.17,
+     "err_pct": 0.0,
+     "codes": {}
+    },
+    "state_post": {
+     "n": 21,
+     "rps": 0.3,
+     "p50_ms": 38.66,
+     "p95_ms": 79.62,
+     "p99_ms": 191.62,
+     "max_ms": 191.62,
+     "err_pct": 0.0,
+     "codes": {}
+    }
+   },
+   "server_cpu_s": 0.77,
+   "server_cpu_util": 0.01,
+   "server_cpu_ms_per_req": 35.0,
+   "pg_cpu_s": -61.92,
+   "pg_cpu_ms_per_req": -2814.55
+  }
+ },
+ "cpu_ms_per_request_nnls": {
+  "start": 15.51,
+  "content_200": 47.62,
+  "content_304": 91.37,
+  "autosave": 11.93,
+  "section_close": 0.0,
+  "submit": 24.25,
+  "state_get": 30.13
+ },
+ "autosave_peak_rps_10s": 12.1,
+ "submit_spread_s": 59.7,
+ "server_rss_mb_max": 174,
+ "server_cpu_total_s": 182.7,
+ "pg_cpu_total_s": -13.5,
+ "machine_load1_max": 18.94287109375,
+ "machine_load1_avg": 10.0
+}

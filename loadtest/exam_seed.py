@@ -22,9 +22,12 @@ import httpx  # noqa: E402
 
 BASE = os.environ.get("LT_BASE", "http://127.0.0.1:8111") + "/api/v1"
 SECTION_KEYS = ["math_1", "math_2", "analogies", "reading", "grammar"]
+TOKENS: dict = {}  # user id -> token from a real login (loadtest/frankfurt: remote server, no shared key)
 
 
 def token(uid: str) -> str:
+    if uid in TOKENS:
+        return TOKENS[uid]
     from app.core.security import create_access_token
     return create_access_token({"sub": uid})
 

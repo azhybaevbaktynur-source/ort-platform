@@ -1,0 +1,76 @@
+# Frankfurt load test: TEMPORARY Render services (docs/phases/FRANKFURT_LOADTEST_PLAN.md).
+# The owner creates them from this file (Render dashboard: New > Blueprint, path loadtest/render-loadtest.yaml) on the
+# day of the test and deletes them the same day (loadtest/frankfurt/TEARDOWN.md). It never touches the production
+# service: separate names, no shared env group, no R2 keys, no email keys, its own random SECRET_KEY, its own
+# database (a separate Neon project with synthetic data only). Paste the two DATABASE_URL values by hand (sync: false);
+# nothing secret is in this file.
+# UNVERIFIED until the owner opens it in the dashboard: the plan names below ("starter", "standard", "pro",
+# "pro plus") and that a Hobby workspace may use them (Render pricing lists Hobby as "$0/month + compute").
+services:
+  # The API under test. Same repo and commit as production (branch main, which must contain loadtest/frankfurt/).
+  # Ladder: change `plan` in the dashboard (Settings > Instance type: Starter -> Standard -> Pro -> Pro Plus) and set
+  # UVICORN_WORKERS to the CPU count (1, 1, 2, 4); each change is a redeploy of a few minutes.
+  - type: web
+    name: ort-loadtest-api          # the runner refuses any API host without "loadtest" in its name
+    runtime: python
+    region: frankfurt
+    plan: starter
+    branch: main
+    autoDeploy: false               # a push to main must not restart the service in the middle of a run
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers ${UVICORN_WORKERS:-1}
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: ENVIRONMENT
+        value: production           # production code paths (JSON logs, no sample seed); refuses the default key
+      - key: SECRET_KEY
+        generateValue: true         # random, only for this service; tokens of production never work here
+      - key: DATABASE_URL
+        sync: false                 # POOLED connection string (host contains -pooler) of the load-test Neon project
+      - key: LMS_STORAGE_DRIVER
+        value: db                   # images live in the load-test database; R2 is never touched
+      - key: UVICORN_WORKERS
+        value: "1"
+      - key: DB_POOL_SIZE
+        value: "10"
+      - key: DB_MAX_OVERFLOW
+        value: "10"
+      - key: LMS_THREADPOOL_TOKENS
+        value: "20"
+      # Load-test-only setting, valid on this temporary service and NEVER on production: IP rules count but do not
+      # deny (all virtual students share the generator's address). Successful sign-ins never count, so this only
+      # matters if a run sends wrong passwords by mistake.
+      - key: RATE_LIMIT_IP_ENFORCE
+        value: "false"
+
+  # The load generator: a cron job in the same region, started by hand ("Trigger run" or the Render MCP run_cron_job);
+  # billed per minute only while a step runs. LT_STEP picks the step, LT_RUN_ID makes each trigger run once.
+  - type: cron
+    name: ort-loadtest-generator
+    runtime: python
+    region: frankfurt
+    plan: pro plus                  # 4 CPU / 8 GB: the generator needs about 1-1.6 CPU at 6,000 students (PHASE_3_LOADTEST)
+    branch: main
+    autoDeploy: false
+    schedule: "0 0 1 1 *"           # once a year: in practice only manual triggers
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: bash loadtest/frankfurt/run_frankfurt.sh cron
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: API_ORIGIN
+        sync: false                 # https://ort-loadtest-api.onrender.com (the URL Render shows for the web service)
+      - key: LT_DATABASE_URL
+        sync: false                 # DIRECT connection string (no -pooler) of the same load-test Neon project
+      - key: LT_PLAN_NAME
+        value: starter              # keep equal to the API's current instance type: it goes into every label
+      - key: LT_STEP
+        value: seed 6200
+      - key: LT_RUN_ID
+        value: seed-1
+      - key: LT_PROCS
+        value: "6"
+      - key: LT_OUT
+        value: /tmp/lt_frankfurt
