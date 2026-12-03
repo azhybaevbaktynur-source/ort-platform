@@ -1,0 +1,38 @@
+{
+ "label": "dry_local_exam_200_20261203_103009",
+ "assessment_id": "a6039679-59c8-4646-855d-c57c94e817ed",
+ "attempts": 200,
+ "attempts_per_user_max": 1,
+ "status": {
+  "graded": 200
+ },
+ "submit_reason": {
+  "manual": 197,
+  "timeout": 1,
+  "sweep": 2
+ },
+ "in_progress_left": 0,
+ "graded_at_missing": 0,
+ "hook_checks": "skipped (LT_HOOKS=0)",
+ "hook_calls": 200,
+ "hook_double": 0,
+ "hook_missing": 0,
+ "hook_on_unfinalized": 0,
+ "items_total": 30000,
+ "attempts_with_ungraded_items": 0,
+ "raw_score_mismatch": 0,
+ "answers_after_grading": 0,
+ "open_sections_on_finalized": 0,
+ "key_mismatch": 0,
+ "acked_positions_checked": 7819,
+ "acked_exact": 7819,
+ "acked_superseded": 0,
+ "submit_body_rejected_late": 0,
+ "lost_answers": 0,
+ "lost_by_src": {},
+ "lost_examples": [],
+ "acked_entries_total": 8895,
+ "started_ok": 200,
+ "5xx_or_transport": {},
+ "ok": true
+}

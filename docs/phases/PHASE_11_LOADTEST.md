@@ -33,7 +33,7 @@ Times in ms, steady window only (after the ramp). Raw results: `loadtest/results
 - **Real data.** Seeded rows are shaped like real ones but not produced by the engine. Real distributions of practice use and courses per student will differ.
 - **Cold caches.** The numbers come from a warm local cache. Neon can scale to zero and start cold.
 
-Proving 6,000 needs the same scripts on paid infrastructure near Frankfurt: an owner decision (`PHASE_11_DESIGN.md` §8).
+Proving 6,000 needs the same scripts on paid infrastructure near Frankfurt: an owner decision (`PHASE_11_DESIGN.md` §8). Prepared 2026-12-03, not run: `FRANKFURT_LOADTEST_PLAN.md` (scripts in `loadtest/frankfurt/`).
 
 ## Rerun
 ```bash
