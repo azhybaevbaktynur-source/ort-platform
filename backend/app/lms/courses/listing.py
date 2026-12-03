@@ -12,7 +12,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Optional
 
-from fastapi import Request
+from fastapi import BackgroundTasks, Request
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, aliased
 
@@ -24,6 +24,7 @@ from app.lms.core.models import utcnow
 from app.lms.core.pagination import _coerce, clamp_limit, decode_cursor, encode_cursor
 from app.lms.courses import ids
 from app.lms.courses import listing_emails as emails
+from app.services import email_queue
 from app.lms.courses.models import Course
 from app.models.user import User
 
@@ -168,8 +169,14 @@ def _clean_note(note: Optional[str]) -> Optional[str]:
     return note or None
 
 
+def _send_after(db: Session, background: Optional[BackgroundTasks], mail) -> None:
+    """Z2: the owner's email after the commit and the response (at once without `background`); never fails the call."""
+    if mail is not None:
+        email_queue.queue(background, db, f"listing_{mail.kind}", emails.send, mail)
+
+
 def approve(db: Session, admin: User, course: Course, note: Optional[str], *,
-            request: Optional[Request] = None) -> Course:
+            request: Optional[Request] = None, background: Optional[BackgroundTasks] = None) -> Course:
     """`pending` → `listed` (email to the owner), or `listed` → `listed` again: the re-check that clears the
     content-changed marker (no email). 409 `listing_state` otherwise."""
     from app.lms.courses.service import lock_course
@@ -185,12 +192,12 @@ def approve(db: Session, admin: User, course: Course, note: Optional[str], *,
     mail = emails.for_course(db.get(User, course.owner_id), course, "approved", note=note) if before == "pending" \
         else None
     db.commit()
-    emails.send(mail)
+    _send_after(db, background, mail)
     return course
 
 
 def decline(db: Session, admin: User, course: Course, note: Optional[str], *,
-            request: Optional[Request] = None) -> Course:
+            request: Optional[Request] = None, background: Optional[BackgroundTasks] = None) -> Course:
     """`pending` → `declined`; the note is required (422 `listing_note_required`), stored for course staff and emailed
     to the owner. 409 `listing_state` otherwise."""
     from app.lms.courses.service import lock_course
@@ -207,7 +214,7 @@ def decline(db: Session, admin: User, course: Course, note: Optional[str], *,
                  details={"from": "pending", "note_length": len(note)}, request=request)
     mail = emails.for_course(db.get(User, course.owner_id), course, "declined", note=note)
     db.commit()
-    emails.send(mail)
+    _send_after(db, background, mail)
     return course
 
 

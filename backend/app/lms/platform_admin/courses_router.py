@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
 from sqlalchemy import String, cast, func, or_, select
 from sqlalchemy.orm import Session
 
@@ -146,22 +146,22 @@ def list_catalog_listings(state: Literal["pending", "listed", "declined", "block
 
 
 @router.post("/courses/{course_id}/listing/approve", response_model=AdminCourseOut)
-def approve_listing(course_id: uuid.UUID, data: ListingNoteIn, request: Request,
+def approve_listing(course_id: uuid.UUID, data: ListingNoteIn, request: Request, background: BackgroundTasks,
                     admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
     from app.lms.courses import listing
 
     course = svc.load_course(db, course_id)
-    listing.approve(db, admin, course, data.note, request=request)
+    listing.approve(db, admin, course, data.note, request=request, background=background)
     return _one(db, course_id)
 
 
 @router.post("/courses/{course_id}/listing/decline", response_model=AdminCourseOut)
-def decline_listing(course_id: uuid.UUID, data: ListingNoteIn, request: Request,
+def decline_listing(course_id: uuid.UUID, data: ListingNoteIn, request: Request, background: BackgroundTasks,
                     admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
     from app.lms.courses import listing
 
     course = svc.load_course(db, course_id)
-    listing.decline(db, admin, course, data.note, request=request)
+    listing.decline(db, admin, course, data.note, request=request, background=background)
     return _one(db, course_id)
 # --- step 3b S1 end ---
 

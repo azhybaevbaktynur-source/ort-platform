@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Literal, Optional
 
-from fastapi import Request
+from fastapi import BackgroundTasks, Request
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -15,6 +15,7 @@ from app.lms.core import clock, ratelimit
 from app.lms.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.lms.privacy.gate import aware
 from app.lms.teachers import emails
+from app.services import email_queue
 from app.lms.teachers.models import TeacherRequest
 from app.lms.teachers.schemas import MyTeacherRequestOut, TeacherRequestIn
 from app.models.user import User
@@ -279,7 +280,14 @@ def _ensure_may_become_teacher(user: User) -> None:
         raise Conflict("Independent teachers must be 18 or older", code="teacher_age_required")
 
 
-def approve(db: Session, admin: User, request_id: uuid.UUID, note: Optional[str], request: Request) -> TeacherRequest:
+def _send_after(db: Session, background: Optional[BackgroundTasks], mail) -> None:
+    """Z2: the decision email after the commit and the response (at once without `background`); never fails the call."""
+    if mail is not None:
+        email_queue.queue(background, db, f"teacher_{mail.kind}", emails.send, mail)
+
+
+def approve(db: Session, admin: User, request_id: uuid.UUID, note: Optional[str], request: Request,
+            background: Optional[BackgroundTasks] = None) -> TeacherRequest:
     req = _locked_request(db, request_id)
     user = db.get(User, req.user_id)
     _ensure_may_become_teacher(user)
@@ -300,11 +308,12 @@ def approve(db: Session, admin: User, request_id: uuid.UUID, note: Optional[str]
     )
     mail = _decision_mail(user, "approved")
     db.commit()
-    emails.send(mail)
+    _send_after(db, background, mail)
     return req
 
 
-def reject(db: Session, admin: User, request_id: uuid.UUID, reason: str, request: Request) -> TeacherRequest:
+def reject(db: Session, admin: User, request_id: uuid.UUID, reason: str, request: Request,
+           background: Optional[BackgroundTasks] = None) -> TeacherRequest:
     req = _locked_request(db, request_id)
     user = db.get(User, req.user_id)
     before = user.teacher_status
@@ -322,13 +331,13 @@ def reject(db: Session, admin: User, request_id: uuid.UUID, reason: str, request
     )
     mail = _decision_mail(user, "rejected", reason=reason, reapply_at=reapply_available_at(req))
     db.commit()
-    emails.send(mail)
+    _send_after(db, background, mail)
     return req
 
 
 def set_teacher_status(
     db: Session, admin: User, user_id: str, status: Literal["approved", "revoked"],
-    reason: Optional[str], request: Request,
+    reason: Optional[str], request: Request, background: Optional[BackgroundTasks] = None,
 ) -> User:
     user = db.execute(select(User).where(User.id == user_id).with_for_update()).scalar_one_or_none()
     if user is None:
@@ -379,7 +388,7 @@ def set_teacher_status(
     )
     mail = _decision_mail(user, status)
     db.commit()
-    emails.send(mail)
+    _send_after(db, background, mail)
     return user
 
 

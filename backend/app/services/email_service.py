@@ -180,7 +180,8 @@ def send_email(to_email: str, subject: str, text: str, html: str, *, from_name: 
         return False
     try:
         sender(to_email, subject, text, html, from_name=from_name, reply_to=reply_to)
-        logger.info("Email '%s' sent to %s via %s", subject, who, provider)
+        # Z2: a sign-up code sits in its subject; digits never reach the logs (core/logging.py masks addresses only)
+        logger.info("Email '%s' sent to %s via %s", re.sub(r"\d{4,}", "[n]", subject), who, provider)
         return True
     except httpx.HTTPStatusError as e:
         logger.error("Email provider %s rejected message to %s: %s %s", provider, who,

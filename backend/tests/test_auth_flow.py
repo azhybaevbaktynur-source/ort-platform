@@ -163,24 +163,25 @@ async def test_resend_for_unknown_email_reveals_nothing():
         assert res.status_code == 200 and res.json()["success"] is True and codes == {}
 
 
-async def test_register_reports_email_failure():
+async def test_register_succeeds_when_email_fails():
+    """Z2: the code email goes out after the response; a failed send is logged, never a 5xx (it was 503 before)."""
     email = new_email()
     async with client() as c:
-        with patch("app.api.v1.endpoints.auth.send_verification_code_email", return_value=False):
+        with patch("app.api.v1.endpoints.auth.send_verification_code_email", return_value=False) as mail:
             res = await c.post("/api/v1/auth/register", json={"email": email, "password": PASSWORD,
                                                                **signup_fields()})
-        assert res.status_code == 503 and res.json()["detail"]["code"] == "email_send_failed"
-        # A failed send starts no resend wait and leaves no code behind
+        assert res.status_code == 200 and res.json()["resendAfterSeconds"] == settings.EMAIL_RESEND_COOLDOWN_SECONDS
+        assert mail.call_count == 2  # one quick retry
+        # The code stays: the person asks for a new one after the resend wait
         user = db_user(email)
-        assert user.email_code_sent_at is None and user.email_code_hash is None
+        assert user.email_code_sent_at is not None and user.email_code_hash is not None
 
-        # Logging in reports honestly that no code was sent, with nothing to wait for
-        with patch("app.api.v1.endpoints.auth.send_verification_code_email", return_value=False):
-            res = await c.post("/api/v1/auth/login", json={"email": email, "password": PASSWORD})
-        assert res.status_code == 403
-        assert res.json()["detail"]["codeSent"] is False and res.json()["detail"]["resendAfterSeconds"] == 0
+        res = await c.post("/api/v1/auth/login", json={"email": email, "password": PASSWORD})
+        assert res.status_code == 403 and res.json()["detail"]["codeSent"] is True
+        assert 0 < res.json()["detail"]["resendAfterSeconds"] <= settings.EMAIL_RESEND_COOLDOWN_SECONDS
 
-        # An immediate retry works and keeps one pending account
+        # After the wait, registering again sends a code and keeps one pending account
+        update_user(email, email_code_sent_at=datetime.now(timezone.utc) - timedelta(minutes=5))
         with capture_email_codes() as codes:
             res = await c.post("/api/v1/auth/register", json={"email": email, "password": PASSWORD,
                                                                **signup_fields()})
