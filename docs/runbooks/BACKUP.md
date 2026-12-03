@@ -47,7 +47,8 @@ The workflow refuses a `-pooler` host.
 **4. GitHub** → repository → Settings → Secrets and variables → Actions:
 - *Secrets* tab → New repository secret: `BACKUP_DATABASE_URL` (the URL above), `B2_KEY_ID`, `B2_APPLICATION_KEY`.
 - *Variables* tab → New repository variable: `BACKUP_AGE_RECIPIENT` (the `age1...` public key),
-  `BACKUP_B2_BUCKET` (bucket name), `BACKUP_B2_ENDPOINT` (`https://s3.eu-central-003.backblazeb2.com`).
+  `BACKUP_B2_BUCKET` (bucket name), `BACKUP_B2_ENDPOINT` (`s3.eu-central-003.backblazeb2.com`, `https://` optional). The region in it must be
+  `eu-central-…`: a `us-…` or `us-east-…` endpoint means the B2 account was created in a US region (fixed per account).
 - Then Actions → Backup → Run workflow (branch `main`); expect "uploaded: db/ort-…" and the file in B2 → Browse Files.
 
 ## When it fails

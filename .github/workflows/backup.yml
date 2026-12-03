@@ -27,7 +27,7 @@ jobs:
       B2_APPLICATION_KEY: ${{ secrets.B2_APPLICATION_KEY }}
       AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }} # PUBLIC key (age1...)
       B2_BUCKET: ${{ vars.BACKUP_B2_BUCKET }}
-      B2_ENDPOINT: ${{ vars.BACKUP_B2_ENDPOINT }} # e.g. https://s3.eu-central-003.backblazeb2.com
+      B2_ENDPOINT: ${{ vars.BACKUP_B2_ENDPOINT }} # e.g. s3.eu-central-003.backblazeb2.com (https:// optional)
       AGE_VERSION: v1.3.2
       AGE_SHA256: cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10 # age-v1.3.2-linux-amd64.tar.gz
       WARN_BYTES: "500000000" # Neon Free egress is 5 GB/month: a dump this big needs a plan change first
@@ -101,7 +101,11 @@ jobs:
           if [ "$size" -gt "$WARN_BYTES" ]; then
             echo "::warning title=Backup size::Encrypted dump is $size bytes (> $WARN_BYTES). Neon Free egress is 5 GB/month; review the schedule (docs/runbooks/BACKUP.md)."
           fi
-          region=$(printf '%s' "$B2_ENDPOINT" | sed -E 's#^https?://s3\.([a-z0-9-]+)\.backblazeb2\.com/?$#\1#')
+          # Accept the endpoint with or without https:// (the B2 bucket card shows it without).
+          case "$B2_ENDPOINT" in http*://*) ;; *) B2_ENDPOINT="https://${B2_ENDPOINT}" ;; esac
+          B2_ENDPOINT="${B2_ENDPOINT%/}"
+          region=$(printf '%s' "$B2_ENDPOINT" | sed -E 's#^https?://s3\.([a-z0-9-]+)\.backblazeb2\.com$#\1#')
+          echo "B2 region: $region"
           export AWS_DEFAULT_REGION="$region"
           aws s3 cp "$out" "s3://${B2_BUCKET}/${key}" --endpoint-url "$B2_ENDPOINT" --no-progress --only-show-errors
           echo "uploaded: ${key}"
