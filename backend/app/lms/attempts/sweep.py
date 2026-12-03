@@ -3,7 +3,10 @@
 `maybe_schedule_sweep` runs from student attempt routes (after the response, through BackgroundTasks) at most every
 ATTEMPT_SWEEP_INTERVAL_S per process; `run_sweep` finalizes up to `limit` attempts whose deadline + grace has passed.
 It uses its own two-connection engine on Postgres (like ratelimit) so it never competes with request sessions.
-Finalizing is one-shot (A4), so concurrent sweeps and lazy finalizers are harmless."""
+One sweep at a time: a transaction-level advisory lock held by one open transaction on its own connection for the whole
+sweep, released when that transaction ends (pooler-safe: a transaction-mode pooler pins the server connection while the
+transaction is open; a session-level lock would leak there). Finalizing is one-shot (A4), so concurrent sweeps and lazy
+finalizers are harmless."""
 from __future__ import annotations
 
 import logging
@@ -69,6 +72,7 @@ def _engine():
             if eng is None:
                 eng = create_engine(url, connect_args=dict(db_session.connect_args), pool_size=2, max_overflow=0,
                                     pool_timeout=10, pool_pre_ping=True, pool_recycle=300)
+                db_session.install_statement_timeout(eng)
                 _engines[url] = eng
     return eng
 
@@ -96,40 +100,35 @@ def expired_ids(db: Session, now, limit: int, skip: Optional[set] = None) -> lis
 
 def run_sweep(limit: Optional[int] = None) -> int:
     """Finalize expired attempts (reason `sweep`), each in its own transaction. Never raises. Returns the number
-    this call finalized."""
+    this call finalized (0 when another sweep holds the lock)."""
     limit = limit or settings.ATTEMPT_SWEEP_BATCH
     now = clock.now()
-    lock_conn = None
     try:
         eng = _engine()
-        if eng.dialect.name == "postgresql":
-            # Session-level advisory lock on a dedicated connection, held for the whole sweep (one sweep at a time).
-            lock_conn = eng.connect()
-            if not lock_conn.execute(text("SELECT pg_try_advisory_lock(:k)"), {"k": SWEEP_LOCK_KEY}).scalar():
-                lock_conn.rollback()
-                lock_conn.close()
-                return 0
-            lock_conn.commit()
+        if eng.dialect.name != "postgresql":
+            return _sweep(eng, now, limit)
+        lock_conn = eng.connect()
     except Exception:
         logger.warning("attempt sweep: lock failed", exc_info=True)
-        if lock_conn is not None:
-            try:
-                lock_conn.close()
-            except Exception:
-                pass
         return 0
     try:
+        # The lock transaction stays open (idle) until the sweep is done; the work runs on the engine's other
+        # connection in short transactions of its own.
+        try:
+            got = lock_conn.execute(text("SELECT pg_try_advisory_xact_lock(:k)"), {"k": SWEEP_LOCK_KEY}).scalar()
+        except Exception:
+            logger.warning("attempt sweep: lock failed", exc_info=True)
+            return 0
+        if not got:
+            return 0
         return _sweep(eng, now, limit)
     finally:
-        if lock_conn is not None:
-            try:
-                lock_conn.rollback()
-                lock_conn.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": SWEEP_LOCK_KEY})
-                lock_conn.commit()
-            except Exception:
-                logger.warning("attempt sweep: unlock failed", exc_info=True)
-            finally:
-                lock_conn.close()   # closing the connection also drops a session lock if unlock failed
+        try:
+            lock_conn.rollback()   # ends the lock transaction: the lock is released here
+        except Exception:
+            logger.warning("attempt sweep: unlock failed", exc_info=True)
+        finally:
+            lock_conn.close()      # a failed rollback invalidates the connection, which also ends the transaction
 
 
 def _sweep(eng, now, limit: int) -> int:

@@ -198,6 +198,7 @@ def _engine():
                     url, connect_args=dict(db_session.connect_args),
                     pool_size=2, max_overflow=3, pool_timeout=5, pool_pre_ping=True, pool_recycle=300,
                 )
+                db_session.install_statement_timeout(eng)
                 _rl_engines[url] = eng
     return eng
 

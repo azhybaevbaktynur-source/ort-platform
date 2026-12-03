@@ -586,10 +586,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--report", action="store_true", help="print the last result per export row; no changes")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    from app.db.session import SessionLocal
+    from app.db.session import SessionLocal, no_statement_timeout
     import app.models  # noqa: F401  (registers every model)
 
-    db = SessionLocal()
+    db = no_statement_timeout(SessionLocal())  # maintenance command: no statement cap
     try:
         if args.report:
             _print_report(db)
