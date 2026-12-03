@@ -50,11 +50,13 @@ The lower end of each estimate is used (strategy §6 Stage 1: Starter ≈800–1
 ≈3,200–4,600, Pro Plus 6,000 with headroom). Window cost = month price ÷ 730 hours × hours used. Above 6,000: not
 proven; ask the agent for a plan with several instances (needs the $25 Render Pro workspace).
 
-**2. Workers (agent checks, owner saves).** One Python worker uses about one CPU. The start command (Render →
-Settings → Start Command) must run as many uvicorn workers as the instance has CPUs (Pro: 2, Pro Plus: 4). UNVERIFIED:
-the agent has not read the current start command; read it at T-7 days. Each worker opens up to 26 database connections
+**2. Workers (owner sets one env var).** One Python worker uses about one CPU. The start command (read on
+2026-12-03: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, see `render.yaml`) has no `--workers`, so it runs
+**one** worker. uvicorn reads the env var **`WEB_CONCURRENCY`** as its worker count, so the start command never needs
+editing: Render → service → Environment → add `WEB_CONCURRENCY` = number of CPUs (Pro: 2, Pro Plus: 4). Each worker
+opens up to 26 database connections
 (pool 20 + rate limit 5 + sweep 1, `PHASE_3_LOADTEST.md` §7): the backend must use Neon's **pooled** URL. A start
-command change is one more redeploy; do it together with the size change.
+An env change is one more redeploy; do it together with the size change.
 
 **3. Neon.** On **Launch**: raise compute max to **4 CU**, min **0.5 CU**, scale to zero **OFF** (`PLAN_UPGRADES.md`
 (b)). On **Free**: nothing to change (max 2 CU); the load test showed Neon compute is not the limit (≈0.05 CU at 6,000),
@@ -127,7 +129,7 @@ answers in its queue and retries. Do: watch CPU. If CPU stays near 100 % for min
 ## After the exam
 
 1. **Scale down the same day** (owner): Render → service → Settings → Instance Type → back to **Starter** → Save
-   (UNVERIFIED path). Put the start command's worker count back if it was raised. Neon (Launch): compute back to
+   (UNVERIFIED path). Delete `WEB_CONCURRENCY` (or set it to 1). Neon (Launch): compute back to
    **0.25–2 CU**, scale to zero as before. Keep the bigger size **at most 3 hours after the window closes** (late
    submits and the sweep need only minutes).
 2. **Cost example**: Pro Plus (4 CPU, $175 month rate) for 3 hours ≈ **$0.70** (strategy §5.2). Forgetting to scale
