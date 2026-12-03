@@ -83,7 +83,7 @@ def run(*, dry_run: bool, trigger: str, only: Optional[list[str]] = None,
     for key, task, _safe in TASKS:
         if only is not None and key not in only:
             continue
-        db = factory()
+        db = db_session.no_statement_timeout(factory())  # bounded batches, but a scan may be slow
         try:
             out = task(db, now=now, apply=not dry_run)
             db.commit()

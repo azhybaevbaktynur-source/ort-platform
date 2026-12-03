@@ -14,7 +14,7 @@ from sqlalchemy import inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import OperationalError
 
-from app.db.session import engine as app_engine
+from app.db.session import NO_STATEMENT_TIMEOUT, engine as app_engine
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +66,7 @@ def _upgrade(engine: Engine, cfg: Config, is_pg: bool) -> None:
     # One connection, one transaction: a transaction-scoped advisory lock is released on
     # commit/rollback, so it cannot leak behind a transaction-mode pooler (Neon -pooler).
     with engine.connect() as conn:
+        conn.execution_options(**NO_STATEMENT_TIMEOUT)  # DDL, backfills and the lock wait may take long
         if is_pg:
             conn.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": ADVISORY_LOCK_KEY})
             conn.execute(text(f"SET LOCAL lock_timeout = '{LOCK_TIMEOUT}'"))

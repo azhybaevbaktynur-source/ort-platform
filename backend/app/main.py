@@ -28,10 +28,10 @@ async def _configure_thread_limiter() -> None:
 
 def _seed_grading_schemes() -> None:
     """Phase 4 system grading schemes (P4-6), idempotent; a failure is logged, never fatal."""
-    from app.db.session import SessionLocal
+    from app.db.session import SessionLocal, no_statement_timeout
     from app.lms.grading.seeds import ensure_system_schemes
 
-    db = SessionLocal()
+    db = no_statement_timeout(SessionLocal())  # startup job: no statement cap
     try:
         ensure_system_schemes(db)
     except Exception:
@@ -44,10 +44,10 @@ def _seed_grading_schemes() -> None:
 # --- Phase 6 S1 begin ---
 def _ensure_organizations() -> None:
     """Phase 6 organizations bootstrap (PHASE_6_DESIGN 4), idempotent; never fatal."""
-    from app.db.session import SessionLocal
+    from app.db.session import SessionLocal, no_statement_timeout
     from app.lms.organizations.bootstrap import ensure_organizations
 
-    db = SessionLocal()
+    db = no_statement_timeout(SessionLocal())  # startup job: no statement cap
     try:
         ensure_organizations(db)
     finally:
@@ -58,10 +58,10 @@ def _ensure_organizations() -> None:
 # --- Phase 7a S1 begin ---
 def _ensure_assignments() -> None:
     """Phase 7a quiz assignments bootstrap (PHASE_7A_DESIGN 2.9), idempotent; never fatal."""
-    from app.db.session import SessionLocal
+    from app.db.session import SessionLocal, no_statement_timeout
     from app.lms.assignments.bootstrap import ensure_assignments
 
-    db = SessionLocal()
+    db = no_statement_timeout(SessionLocal())  # startup job: no statement cap
     try:
         ensure_assignments(db)
     finally:
@@ -72,10 +72,10 @@ def _ensure_assignments() -> None:
 # --- Phase 11 S1 begin ---
 def _ensure_policies() -> None:
     """Phase 11 policy versions from `privacy/policies/manifest.json` (PHASE_11_DESIGN 3.1), idempotent; never fatal."""
-    from app.db.session import SessionLocal
+    from app.db.session import SessionLocal, no_statement_timeout
     from app.lms.privacy.seed import ensure_policies
 
-    db = SessionLocal()
+    db = no_statement_timeout(SessionLocal())  # startup job: no statement cap
     try:
         ensure_policies(db)
     except Exception:
@@ -89,10 +89,10 @@ def _ensure_policies() -> None:
 def _seed_ort_courses() -> None:
     """Phase 5 ORT courses and the conversion of legacy_ort_export (P5-2); never fatal (ensure_ort_courses logs
     and stores every failure itself)."""
-    from app.db.session import SessionLocal
+    from app.db.session import SessionLocal, no_statement_timeout
     from app.lms.ort.seed import ensure_ort_courses
 
-    db = SessionLocal()
+    db = no_statement_timeout(SessionLocal())  # startup job: no statement cap
     try:
         ensure_ort_courses(db)
     except Exception:

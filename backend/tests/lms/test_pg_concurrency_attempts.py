@@ -360,14 +360,12 @@ def test_second_sweep_returns_immediately_while_first_holds_lock(setup_db, Sessi
         start_as(Session, u.id, q.course.id, q.assessment.id)
     frozen_clock.advance(2000)
     from sqlalchemy import text
-    holder = sweep._engine().connect()
-    assert holder.execute(text("SELECT pg_try_advisory_lock(:k)"), {"k": sweep.SWEEP_LOCK_KEY}).scalar()
-    holder.commit()
+    holder = sweep._engine().connect()        # another sweep's open lock transaction
+    assert holder.execute(text("SELECT pg_try_advisory_xact_lock(:k)"), {"k": sweep.SWEEP_LOCK_KEY}).scalar()
     try:
         assert sweep.run_sweep() == 0          # lock held elsewhere: returns at once, no work
     finally:
-        holder.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": sweep.SWEEP_LOCK_KEY})
-        holder.commit()
+        holder.rollback()                      # ends the transaction, releasing the lock
         holder.close()
     assert sweep.run_sweep() == 3              # lock released after a sweep, so the next one works
 
