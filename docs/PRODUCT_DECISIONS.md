@@ -797,3 +797,10 @@ live videos per course, the R2 free-tier guard for everything. Possible future c
 - **Frankfurt load test** is prepared (script + cost estimate) and runs only after the owner's OK. Until then the
   platform promises 3,000 concurrent students, not 6,000.
 - Supersedes the study's recommendation A (Vercel Pro) and the 2026-11-14 "waiting for the owner" note.
+- **`main` moves by fast-forward only** (agent decision 2026-12-03, for the `main` ruleset in
+  `runbooks/GITHUB_SECURITY.md`): `main` is merged into `lms` once, then every deploy is
+  `git push origin <green lms commit>:main` after CI on `lms` passed. No locally made merge commits on `main`, so the
+  ruleset can require the CI checks. Replaces "merge `lms` into `main` from a scratch worktree" in the handoff.
+- **Secret scan 2026-12** (`SECRET_SCAN_2026-12.md`): one real finding, the old Firebase web API key from 2026-09-29
+  (Firebase was removed in Phase 5). Firebase web keys are not secret by design, but the owner deletes the key or the
+  unused Firebase project in Google Cloud.
