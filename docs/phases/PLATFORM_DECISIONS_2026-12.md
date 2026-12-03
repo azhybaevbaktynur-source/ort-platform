@@ -5,10 +5,26 @@ Owner brief: `docs/PLATFORM_STRATEGY.md` Appendix B. Decisions: same file, "Owne
 
 | Item | Branch | State |
 |---|---|---|
-| 5.3 #1 sweep lock + #7 statement timeout | `zero-z1-db` | in progress |
+| 5.3 #1 sweep lock + #7 statement timeout | `zero-z1-db` | merged to `lms`; `DB_STATEMENT_TIMEOUT_MS` default 15000 (0 = off), `DB_POOL_TIMEOUT` default 3 s; PgBouncer transaction-mode test catches the old leak |
 | 5.3 #2 email off the request path | `zero-z2-email` | merged to `lms` (SQLite 4954 passed, PG 5050 passed); outbox table is a Stage 2 follow-up |
 | 5.3 #3 Dockerfile + `render.yaml` | `zero-z3-docker` | merged to `lms`; image build not run (no Docker locally) |
 | Weekly encrypted backup to B2 + drill; GitHub security; secret scan | `zero-z4-backup-sec` | merged to `lms`; round trip tested locally; waits for the owner's B2/age/Neon role/GitHub secrets |
 | 72 h step in INCIDENT.md; plan-upgrade and exam-day runbooks | `zero-z5-runbooks` | merged to `lms` |
 | Frankfurt load test: script + cost (not run) | `zero-z6-loadtest` | merged to `lms`; local dry run (200 students) passed; **waiting for the owner's OK to run** (`FRANKFURT_LOADTEST_PLAN.md`) |
 | Frontend on Cloudflare Workers (OpenNext), link check per role | `cf-workers` | built and tested locally (role-links 12/12 twice on workerd, ORT e2e 3/3, pixel-identical screens); Vercel builds with Node 24; **production not switched**, unmerged until the owner's OK |
+
+Gates on `lms` 95cde13 (all `zero-*` merged): SQLite 4955 passed / 60 skipped; PostgreSQL 18 5059 passed / 33 skipped;
+`alembic upgrade head && alembic check` clean (no migration in this round).
+
+## What the owner does (no agent can)
+| Account / place | What | Names |
+|---|---|---|
+| Backblaze B2 | account, private bucket in EU Central, lifecycle 56 days on `db/`, write-only key | `runbooks/BACKUP.md` |
+| age (own computer) | `age-keygen -o ort-backup.key`, key in the password manager + one offline copy | public key → variable `BACKUP_AGE_RECIPIENT` |
+| Neon SQL editor (production) | role `backup_ro` with `pg_read_all_data`, direct (non-pooler) URL | secret `BACKUP_DATABASE_URL` |
+| GitHub → Settings → Secrets and variables → Actions | secrets `BACKUP_DATABASE_URL`, `B2_KEY_ID`, `B2_APPLICATION_KEY`; variables `BACKUP_AGE_RECIPIENT`, `BACKUP_B2_BUCKET`, `BACKUP_B2_ENDPOINT` | |
+| GitHub settings | `runbooks/GITHUB_SECURITY.md` (vulnerability reporting, Dependabot, secret scanning + push protection, `main` ruleset, read-only Actions token) | |
+| Sentry | org in the **EU (Frankfurt) region** (irreversible), Developer plan, project Python/FastAPI | Render env `SENTRY_DSN` |
+| UptimeRobot | free account; HTTP monitors on `https://ort-platform-w77q.onrender.com/health` (keyword `healthy`) and `https://ort-platform-nu.vercel.app/ru/login`, 5 min | none in the app |
+| Google Cloud | delete the old Firebase web API key or the unused Firebase project (`SECRET_SCAN_2026-12.md`) | |
+| Cloudflare (when OK to try Workers) | Workers Paid $5; `npx wrangler login` or API token "Workers Scripts: Edit" | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (shell only); Render `ALLOWED_ORIGINS` + workers.dev |
