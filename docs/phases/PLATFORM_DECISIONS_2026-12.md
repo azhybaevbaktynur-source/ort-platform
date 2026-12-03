@@ -16,6 +16,8 @@ Owner brief: `docs/PLATFORM_STRATEGY.md` Appendix B. Decisions: same file, "Owne
 Gates on `lms` 95cde13 (all `zero-*` merged): SQLite 4955 passed / 60 skipped; PostgreSQL 18 5059 passed / 33 skipped;
 `alembic upgrade head && alembic check` clean (no migration in this round).
 
+**Deployed 2026-12-03**: `main` fast-forwarded to `5283e2e`, `/health` shows it, a DB-backed request answers normally through the pooler. Neon backup `backup-2026-12-03-before-zero-cost` (`br-ancient-hat-b2nc5wkf`, 9/10 branches). CI `ort-e2e` had 3 failing specs already before this round (lms 919a74c: modules-editor, modules ORT flags, teacher-to-student; outdated by the lesson videos/quizzes work); fix on branch `fix-e2e-lessons`. All other CI jobs green.
+
 ## What the owner does (no agent can)
 | Account / place | What | Names |
 |---|---|---|
