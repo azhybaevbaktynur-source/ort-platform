@@ -820,5 +820,8 @@ live videos per course, the R2 free-tier guard for everything. Possible future c
   (`CUSTOM_DOMAIN.md` phase 3).
 - Off-vendor backup live (owner set up B2, age key, Neon role `backup_ro`, GitHub secrets/variables on 2026-12-03;
   `backup_ro` checked from the catalog: member of `pg_read_all_data` only, SELECT on all 78 tables, no write, no CREATE).
+  **B2 region is US East (`us-east-005`), not EU Central** as planned: the owner chose to keep it (2026-12-03); every
+  dump is encrypted with the owner's age key before upload, so Backblaze holds only ciphertext. First run 2026-12-03:
+  `db/ort-2026-12-03-08aaa1883a34.dump.age`, 2,552,522 bytes.
   Sentry EU on (`runbooks/SENTRY.md`, one-shot `SENTRY_SELF_TEST` to prove delivery). UptimeRobot watches `/health`
   (keyword `healthy`) and `/ru/login`.

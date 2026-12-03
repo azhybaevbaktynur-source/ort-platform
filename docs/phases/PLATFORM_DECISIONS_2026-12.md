@@ -18,6 +18,12 @@ Gates on `lms` 95cde13 (all `zero-*` merged): SQLite 4955 passed / 60 skipped; P
 
 **Deployed 2026-12-03**: `main` fast-forwarded to `5283e2e`, `/health` shows it, a DB-backed request answers normally through the pooler. Neon backup `backup-2026-12-03-before-zero-cost` (`br-ancient-hat-b2nc5wkf`, 9/10 branches). CI `ort-e2e` had 3 failing specs already before this round (lms 919a74c: modules-editor, modules ORT flags, teacher-to-student; outdated by the lesson videos/quizzes work); fixed on `fix-e2e-lessons` (tests only, no product bug). **CI fully green on `c4e8401`; `main` fast-forwarded to it 2026-12-03** (Render stays on `5283e2e`: no backend change). The owner can now turn on the `main` ruleset requiring CI.
 
+**Owner setup done 2026-12-03** (B2 in **US East**, kept by the owner; age key; `backup_ro`; GitHub secrets and
+variables; Sentry EU + `SENTRY_DSN`; UptimeRobot; GitHub security switches except the `main` ruleset; Firebase key
+deleted). Agent checks: `backup_ro` = `pg_read_all_data` only (read on all 78 tables, no write); first backup run
+47129926664 uploaded `db/ort-2026-12-03-08aaa1883a34.dump.age` (2.55 MB). Domain `bilimspace.org` bought: plan in
+`runbooks/CUSTOM_DOMAIN.md` and `EMAIL_DOMAIN.md`.
+
 ## What the owner does (no agent can)
 | Account / place | What | Names |
 |---|---|---|

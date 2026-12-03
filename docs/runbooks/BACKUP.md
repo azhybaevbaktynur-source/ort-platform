@@ -51,6 +51,13 @@ The workflow refuses a `-pooler` host.
   `eu-central-…`: a `us-…` or `us-east-…` endpoint means the B2 account was created in a US region (fixed per account).
 - Then Actions → Backup → Run workflow (branch `main`); expect "uploaded: db/ort-…" and the file in B2 → Browse Files.
 
+## Live since 2026-12-03
+Owner's account: bucket `ort-backups`, endpoint `s3.us-east-005.backblazeb2.com` (**US East**: the owner kept it; the
+files are age-encrypted), lifecycle `db/` 56 + 1 days, write-only key. First run (workflow_dispatch on `lms`, run
+47129926664): dump 2,552,522 bytes encrypted, `db/ort-2026-12-03-08aaa1883a34.dump.age`. The CI key is write-only, so
+only the owner can see or download files (B2 → Browse Files). The workflow trims whitespace from pasted keys (a pasted
+newline gave `SignatureDoesNotMatch` on the first try).
+
 ## When it fails
 The run is red and GitHub emails the owner. Common causes: Neon password rotated (update the secret), B2 key deleted,
 the public key variable changed, or Neon suspended for egress (see `INCIDENT.md`). Re-run with Run workflow.
