@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
@@ -47,7 +47,8 @@ def cancel_change(request: Request, user: User = Depends(get_lms_user), db: Sess
 
 
 @router.post("/auth/email-change/confirm", response_model=sch.EmailChangeConfirmedOut)
-def confirm_change(data: sch.EmailChangeConfirmIn, request: Request, db: Session = Depends(get_db)):
+def confirm_change(data: sch.EmailChangeConfirmIn, request: Request, background: BackgroundTasks,
+                   db: Session = Depends(get_db)):
     """Public: the link may be opened on any device, signed in or not. The token is the proof."""
-    user_id, email = svc.confirm(db, data.token, request)
+    user_id, email = svc.confirm(db, data.token, request, background)
     return sch.EmailChangeConfirmedOut(user_id=user_id, email=email)

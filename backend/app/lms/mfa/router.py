@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -68,14 +68,14 @@ def mfa_setup(body: MfaPasswordIn, request: Request, admin: User = Depends(requi
 
 
 @router.post("/security/mfa/confirm", response_model=MfaEnabledOut)
-def mfa_confirm(body: MfaConfirmIn, request: Request, admin: User = Depends(require_platform_admin_enrolling),
-                db: Session = Depends(get_db)):
-    codes = mfa.confirm_setup(db, admin, body.code, body.password, request)
+def mfa_confirm(body: MfaConfirmIn, request: Request, background: BackgroundTasks,
+                admin: User = Depends(require_platform_admin_enrolling), db: Session = Depends(get_db)):
+    codes = mfa.confirm_setup(db, admin, body.code, body.password, request, background)
     token = create_access_token({"sub": admin.id, "tv": admin.token_version or 0})
     return MfaEnabledOut(recovery_codes=codes, access_token=token)
 
 
 @router.post("/security/mfa/recovery-codes", response_model=MfaRecoveryCodesOut)
-def mfa_recovery_codes(body: MfaCodeIn, request: Request, admin: User = Depends(require_platform_admin_enrolling),
-                       db: Session = Depends(get_db)):
-    return MfaRecoveryCodesOut(recovery_codes=mfa.regenerate_recovery_codes(db, admin, body.code, request))
+def mfa_recovery_codes(body: MfaCodeIn, request: Request, background: BackgroundTasks,
+                       admin: User = Depends(require_platform_admin_enrolling), db: Session = Depends(get_db)):
+    return MfaRecoveryCodesOut(recovery_codes=mfa.regenerate_recovery_codes(db, admin, body.code, request, background))

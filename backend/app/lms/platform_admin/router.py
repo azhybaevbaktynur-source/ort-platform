@@ -62,16 +62,16 @@ def list_teacher_requests(
 
 
 @router.post("/teacher-requests/{request_id}/approve", response_model=TeacherRequestAdminOut)
-def approve_request(request_id: uuid.UUID, body: ApproveIn, request: Request,
+def approve_request(request_id: uuid.UUID, body: ApproveIn, request: Request, background: BackgroundTasks,
                     admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
-    req = teacher_service.approve(db, admin, request_id, body.note, request)
+    req = teacher_service.approve(db, admin, request_id, body.note, request, background)
     return us.request_out(db, req)
 
 
 @router.post("/teacher-requests/{request_id}/reject", response_model=TeacherRequestAdminOut)
-def reject_request(request_id: uuid.UUID, body: RejectIn, request: Request,
+def reject_request(request_id: uuid.UUID, body: RejectIn, request: Request, background: BackgroundTasks,
                    admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
-    req = teacher_service.reject(db, admin, request_id, body.reason, request)
+    req = teacher_service.reject(db, admin, request_id, body.reason, request, background)
     return us.request_out(db, req)
 
 
@@ -114,9 +114,9 @@ def get_user(user_id: str, admin: User = Depends(require_platform_admin), db: Se
 
 
 @router.post("/users/{user_id}/teacher-status", response_model=AdminUserOut)
-def set_teacher_status(user_id: str, body: TeacherStatusIn, request: Request,
+def set_teacher_status(user_id: str, body: TeacherStatusIn, request: Request, background: BackgroundTasks,
                        admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
-    user = teacher_service.set_teacher_status(db, admin, user_id, body.status, body.reason, request)
+    user = teacher_service.set_teacher_status(db, admin, user_id, body.status, body.reason, request, background)
     return us.user_out(user)
 
 
@@ -154,15 +154,15 @@ def user_attempts(user_id: str, cursor: Optional[str] = None, limit: Optional[in
 
 
 @router.post("/users/{user_id}/password-reset", response_model=PasswordResetSentOut)
-def user_password_reset(user_id: str, body: ReasonIn, request: Request,
+def user_password_reset(user_id: str, body: ReasonIn, request: Request, background: BackgroundTasks,
                         admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
-    return persons.send_password_reset(db, admin, user_id, body.reason, request)
+    return persons.send_password_reset(db, admin, user_id, body.reason, request, background)
 
 
 @router.post("/users/{user_id}/email-change", response_model=AdminUserDetailOut)
-def user_email_change(user_id: str, body: AdminEmailChangeIn, request: Request,
+def user_email_change(user_id: str, body: AdminEmailChangeIn, request: Request, background: BackgroundTasks,
                       admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
-    email_change.request_by_admin(db, admin, user_id, str(body.new_email), body.reason, request)
+    email_change.request_by_admin(db, admin, user_id, str(body.new_email), body.reason, request, background)
     return us.user_detail(db, us.get_user_or_404(db, user_id))
 @router.post("/users/{user_id}/email-change/cancel", response_model=AdminUserDetailOut)
 def user_email_change_cancel(user_id: str, body: ReasonIn, request: Request,

@@ -5,14 +5,14 @@ from __future__ import annotations
 
 from typing import Optional
 
-from fastapi import Request
+from fastapi import BackgroundTasks, Request
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.lms.assessments.models import Assessment
 from app.lms.attempts.models import Attempt, AttemptItem
 from app.lms.audit import service as audit
-from app.lms.core.errors import Conflict, ServerBusy, ValidationFailed
+from app.lms.core.errors import Conflict, ValidationFailed
 from app.lms.core.pagination import PageOut, _coerce, clamp_limit, decode_cursor, encode_cursor
 from app.lms.courses.models import Course
 from app.lms.email_change import service as email_change
@@ -87,9 +87,10 @@ def attempts_page(db: Session, user_id: str, cursor: Optional[str], limit: Optio
 
 # ------------------------------------------------------------------ actions
 
-def send_password_reset(db: Session, admin: User, user_id: str, reason: str,
-                        request: Optional[Request]) -> PasswordResetSentOut:
-    """The existing reset email (same link, lifetime and cooldown as /auth/forgot-password), audited with a reason."""
+def send_password_reset(db: Session, admin: User, user_id: str, reason: str, request: Optional[Request],
+                        background: Optional[BackgroundTasks] = None) -> PasswordResetSentOut:
+    """The existing reset email (same link, lifetime and cooldown as /auth/forgot-password), audited with a reason.
+    Z2: sent after the response; a provider failure is logged, not reported."""
     from app.api.v1.endpoints.auth import issue_password_reset, reset_cooldown_left
 
     target = get_user_or_404(db, user_id)
@@ -103,6 +104,5 @@ def send_password_reset(db: Session, admin: User, user_id: str, reason: str,
                        details={"retry_after_seconds": wait})
     audit.record(db, actor=admin, action="user.password_reset_sent", target_type="user", target_id=target.id,
                  reason=reason, request=request)
-    if not issue_password_reset(db, target, target.locale or "ky"):  # commits the audit row with the token
-        raise ServerBusy("Could not send the email", code="email_send_failed")
+    issue_password_reset(db, target, target.locale or "ky", background)  # commits the audit row with the token
     return PasswordResetSentOut(sent=True)

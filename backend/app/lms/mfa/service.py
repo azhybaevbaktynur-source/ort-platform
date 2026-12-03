@@ -32,7 +32,7 @@ from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
-from fastapi import Request
+from fastapi import BackgroundTasks, Request
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
@@ -251,14 +251,13 @@ def require_password(db: Session, user: User, password: str, request: Optional[R
         raise WrongPassword("Wrong password")
 
 
-def notify(user: User, kind: str) -> None:
-    """Email the account about a change of its two-step login (after the commit; never fails the caller)."""
+def notify(user: User, kind: str, db: Optional[Session] = None, background: Optional[BackgroundTasks] = None) -> None:
+    """Email the account about a change of its two-step login (after the commit; never fails the caller). Z2: after the
+    response when the route passes `background`, else at once (make_admin.py)."""
+    from app.services import email_queue
     from app.services.email_service import send_security_notice_email
 
-    try:
-        send_security_notice_email(user.email, kind, user.locale)
-    except Exception:  # the change is already saved; the notice is best effort
-        logger.error("two-step login notice not sent (%s)", kind)
+    email_queue.queue(background, db, f"security_{kind}", send_security_notice_email, user.email, kind, user.locale)
 
 
 # --- enrollment ----------------------------------------------------------------------------------------------------
@@ -275,7 +274,8 @@ def start_setup(db: Session, user: User, password: str, request: Optional[Reques
     return secret, otpauth_uri(secret, user.email)
 
 
-def confirm_setup(db: Session, user: User, raw: str, password: str, request: Optional[Request]) -> list[str]:
+def confirm_setup(db: Session, user: User, raw: str, password: str, request: Optional[Request],
+                  background: Optional[BackgroundTasks] = None) -> list[str]:
     """Turns two-step login on with the current password and a code from the pending secret. Every session of the account
     ends (token_version); the caller issues a new token. The account gets an email. Returns the recovery codes."""
     if is_enabled(user):
@@ -300,17 +300,18 @@ def confirm_setup(db: Session, user: User, raw: str, password: str, request: Opt
     codes = new_recovery_codes(db, user)
     audit.record(db, actor=user, action="mfa.enable", target_type="user", target_id=user.id, request=request)
     db.commit()
-    notify(user, "mfa_enabled")
+    notify(user, "mfa_enabled", db, background)
     return codes
 
 
-def regenerate_recovery_codes(db: Session, user: User, raw: str, request: Optional[Request]) -> list[str]:
+def regenerate_recovery_codes(db: Session, user: User, raw: str, request: Optional[Request],
+                              background: Optional[BackgroundTasks] = None) -> list[str]:
     require_code(db, user, raw, allow_recovery=False)
     codes = new_recovery_codes(db, user)
     audit.record(db, actor=user, action="mfa.recovery_codes.regenerate", target_type="user", target_id=user.id,
                  request=request)
     db.commit()
-    notify(user, "recovery_codes")
+    notify(user, "recovery_codes", db, background)
     return codes
 
 

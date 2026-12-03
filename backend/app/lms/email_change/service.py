@@ -16,7 +16,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from fastapi import Request
+from fastapi import BackgroundTasks, Request
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -29,7 +29,7 @@ from app.lms.core.deps import client_ip_hash
 from app.lms.core.errors import Conflict, Forbidden, RateLimited, ServerBusy, ValidationFailed
 from app.lms.email_change.models import EmailChangeRequest
 from app.models.user import User
-from app.services import email_service
+from app.services import email_queue, email_service
 
 TTL_HOURS = 24
 LANGS = ("en", "ky", "ru")
@@ -127,7 +127,7 @@ def request_own(db: Session, user: User, new_email: str, password: str, lang: Op
 
 
 def request_by_admin(db: Session, admin: User, user_id: str, new_email: str, reason: str,
-                     request: Optional[Request]) -> EmailChangeRequest:
+                     request: Optional[Request], background: Optional[BackgroundTasks] = None) -> EmailChangeRequest:
     """The person page: the same link to the new address. Never for a platform admin (they change their own address
     with their password), a deleted or a disabled account."""
     from app.lms.platform_admin.users_service import get_user_or_404
@@ -143,9 +143,11 @@ def request_by_admin(db: Session, admin: User, user_id: str, new_email: str, rea
     row, token = _start(db, target, new_email, admin)
     audit.record(db, actor=admin, action="user.email_change.requested", target_type="user", target_id=target.id,
                  reason=reason, details={"new_email": new_email, "by": "admin"}, request=request)
-    row = _commit_and_send(db, row, token, target.locale)
-    # security review: the current address hears of it too (no link, not the new address)
-    email_service.send_email_change_requested_notice(target.email, target.locale)
+    to_email, locale = target.email, target.locale
+    row = _commit_and_send(db, row, token, locale)
+    # security review: the current address hears of it too (no link, not the new address). Z2: after the response
+    email_queue.queue(background, db, "email_change_requested", email_service.send_email_change_requested_notice,
+                      to_email, locale)
     return row
 
 
@@ -190,7 +192,8 @@ def _drop(db: Session, row: EmailChangeRequest) -> None:
     db.commit()
 
 
-def confirm(db: Session, token: str, request: Optional[Request]) -> tuple[str, str]:
+def confirm(db: Session, token: str, request: Optional[Request],
+            background: Optional[BackgroundTasks] = None) -> tuple[str, str]:
     """Opens the link: returns (user id, new address). Unknown, used or replaced: 422 `email_change_invalid`; past 24
     hours: 422 `email_change_expired`; taken by another account meanwhile: 409 `email_taken` (the link is used up either
     way). An admin-started change of someone who has since become a platform admin is refused (`email_change_invalid`):
@@ -223,7 +226,7 @@ def confirm(db: Session, token: str, request: Optional[Request]) -> tuple[str, s
     if taken is not None:
         _drop(db, row)
         raise Conflict("This email address is already used by another account", code="email_taken")
-    old_email, by_self = user.email, row.requested_by_id == user.id
+    old_email, by_self, locale = user.email, row.requested_by_id == user.id, user.locale
     actor = user if by_self or row.requested_by_id is None else (db.get(User, row.requested_by_id) or user)
     user.email = new_email
     user.email_verified = True
@@ -240,5 +243,5 @@ def confirm(db: Session, token: str, request: Optional[Request]) -> tuple[str, s
     except IntegrityError:  # the address was taken between the check and the write
         db.rollback()
         raise Conflict("This email address is already used by another account", code="email_taken") from None
-    email_service.send_email_changed_notice(old_email, user.locale)
+    email_queue.queue(background, db, "email_changed", email_service.send_email_changed_notice, old_email, locale)
     return user.id, new_email

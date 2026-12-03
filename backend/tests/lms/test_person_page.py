@@ -359,6 +359,19 @@ def test_admin_sends_the_existing_reset_email_with_a_reason(client, db, outbox):
     assert res.status_code == 200, res.text
 
 
+def test_a_failed_reset_email_is_not_a_server_error(client, db, monkeypatch):
+    """Z2: the email goes out after the response; a provider failure is logged and the token stays (was 503)."""
+    calls = []
+    monkeypatch.setattr(email_service, "send_email", lambda *a, **kw: calls.append(1) and False)
+    a = admin(db)
+    u = make_user(db)
+    res = client.post(f"{P}/users/{u.id}/password-reset", json={"reason": "asked by phone"}, headers=auth(a))
+    assert res.status_code == 200 and res.json()["sent"] is True and len(calls) == 2  # one retry
+    db.expire_all()
+    assert db.get(User, u.id).reset_token is not None
+    assert len(audit_rows(db, "user.password_reset_sent", u.id)) == 1
+
+
 def test_no_reset_email_for_a_disabled_account(client, db, outbox):
     a = admin(db)
     u = make_user(db, disabled=True)

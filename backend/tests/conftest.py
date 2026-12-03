@@ -31,7 +31,10 @@ from pathlib import Path
 import pytest
 
 from app.db.init_db import init_db
+from app.services import email_queue
 from tests.auth_helpers import ensure_test_accounts
+
+email_queue.RETRY_DELAY_SECONDS = 0  # Z2: the one retry of a failed email does not pause the suite
 
 
 @pytest.fixture(autouse=True)

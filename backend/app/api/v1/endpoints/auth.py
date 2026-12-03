@@ -6,7 +6,8 @@ from datetime import datetime, timezone, timedelta
 from functools import lru_cache
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
+from fastapi.responses import JSONResponse
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session, object_session
 
@@ -39,12 +40,14 @@ from app.schemas.user import (
     ResetPasswordRequest,
     MfaCompleteRequest,
 )
+from app.services import email_queue
 from app.services.email_service import send_password_reset_email, send_verification_code_email
 
 router = APIRouter()
 
-# All endpoints here are plain `def`: FastAPI runs them in a worker thread, so bcrypt, the database
-# and email delivery never block the event loop (and every other user's request) while they run.
+# All endpoints here are plain `def`: FastAPI runs them in a worker thread, so bcrypt and the database never block
+# the event loop (and every other user's request) while they run. Z2: emails go out after the commit and the response
+# (`app/services/email_queue.py`), so a slow or failing provider holds no database connection and never fails the call.
 
 INVALID_CREDENTIALS = "Incorrect email or password / Туура эмес email же сырсөз"
 
@@ -117,21 +120,18 @@ def _dummy_hash(rounds: int) -> str:
 # --- Phase 11 S4 end ---
 
 
-def _issue_email_code(user: User, db: Session, lang: str) -> bool:
+def _issue_email_code(user: User, db: Session, lang: str, background: Optional[BackgroundTasks]) -> None:
+    """A new code, committed, then emailed after the response (Z2). A failed send is logged, not reported: the person
+    asks for a new code after the resend wait."""
     code = f"{secrets.randbelow(10 ** 6):06d}"
+    to_email = user.email
     user.email_code_hash = _secret_hash(f"{user.id}:{code}")
     user.email_code_expires = _now() + timedelta(minutes=settings.EMAIL_CODE_TTL_MINUTES)
     user.email_code_attempts = 0
     user.email_code_sent_at = _now()
     db.commit()
-    sent = send_verification_code_email(to_email=user.email, code=code, lang=lang if lang in ("en", "ky", "ru") else "ky")
-    if not sent:
-        # Nothing reached the user: no resend wait, and no code that could only be guessed
-        user.email_code_sent_at = None
-        user.email_code_hash = None
-        user.email_code_expires = None
-        db.commit()
-    return sent
+    email_queue.queue(background, db, "verification_code", send_verification_code_email, to_email=to_email, code=code,
+                      lang=lang if lang in ("en", "ky", "ru") else "ky")
 
 
 def _profile(user: User) -> UserProfile:
@@ -190,6 +190,7 @@ def register_user(
     req: UserRegisterRequest,
     db: Session = Depends(get_db),
     request: Request = None,
+    background: BackgroundTasks = None,  # Z2: emails after the response; None (a direct call) sends at once
 ):
     """
     Student self-registration, step 1 of 2:
@@ -239,9 +240,7 @@ def register_user(
                            due_at=privacy.now())  # under 14: gated from the first request after verification
     db.commit()
 
-    if not _issue_email_code(user, db, lang):
-        raise _error(503, "email_send_failed",
-                     "Could not send the verification email. Please try again later.")
+    _issue_email_code(user, db, lang, background)
 
     return RegisterResponse(
         email=clean_email,
@@ -305,6 +304,7 @@ def resend_code(
     req: ResendCodeRequest,
     db: Session = Depends(get_db),
     request: Request = None,
+    background: BackgroundTasks = None,  # Z2: emails after the response; None (a direct call) sends at once
 ):
     """Sends a new registration code (at most once per EMAIL_RESEND_COOLDOWN_SECONDS)."""
     clean_email = req.email.strip().lower()
@@ -314,8 +314,7 @@ def resend_code(
         wait = _cooldown_left(user.email_code_sent_at)
         if wait:
             raise _error(429, "resend_cooldown", "Please wait before requesting a new code.", retryAfterSeconds=wait)
-        if not _issue_email_code(user, db, req.lang or "ky"):
-            raise _error(503, "email_send_failed", "Could not send the verification email. Please try again later.")
+        _issue_email_code(user, db, req.lang or "ky", background)
     # Same answer whether or not the account exists, so this cannot be used to probe emails.
     return {"success": True, "resendAfterSeconds": settings.EMAIL_RESEND_COOLDOWN_SECONDS}
 
@@ -325,6 +324,7 @@ def login_user(
     req: UserLoginRequest,
     db: Session = Depends(get_db),
     request: Request = None,
+    background: BackgroundTasks = None,  # Z2: emails after the response; None (a direct call) sends at once
 ):
     """
     Universal user authentication:
@@ -359,11 +359,14 @@ def login_user(
         db.commit()
 
     if not user.email_verified:
+        email = user.email
         wait = _cooldown_left(user.email_code_sent_at)
-        sent = _issue_email_code(user, db, req.lang or "ky") if not wait else True
-        resend_after = wait or (settings.EMAIL_RESEND_COOLDOWN_SECONDS if sent else 0)
-        raise _error(403, "email_not_verified", "Email is not verified yet. Enter the code we emailed you.",
-                     email=user.email, codeSent=sent, resendAfterSeconds=resend_after)
+        if not wait:
+            _issue_email_code(user, db, req.lang or "ky", background)
+        # Z2: the same 403 body as `_error`, returned (not raised) so the queued email still goes out
+        return JSONResponse(status_code=status.HTTP_403_FORBIDDEN, background=background, content={"detail": {
+            "code": "email_not_verified", "message": "Email is not verified yet. Enter the code we emailed you.",
+            "email": email, "codeSent": True, "resendAfterSeconds": wait or settings.EMAIL_RESEND_COOLDOWN_SECONDS}})
 
     return _sign_in(user)
 
@@ -428,6 +431,7 @@ def forgot_password(
     req: ForgotPasswordRequest,
     db: Session = Depends(get_db),
     request: Request = None,
+    background: BackgroundTasks = None,  # Z2: emails after the response; None (a direct call) sends at once
 ):
     """
     Initiates password reset:
@@ -440,7 +444,7 @@ def forgot_password(
 
     # Disabled accounts (incl. the ORT system teacher) get no token and no email; the answer stays the same
     if user and user.disabled_at is None and not _cooldown_left(user.reset_requested_at):
-        issue_password_reset(db, user, req.lang or "ky")
+        issue_password_reset(db, user, req.lang or "ky", background)
 
     return {
         "success": True,
@@ -453,15 +457,18 @@ def reset_cooldown_left(user: User) -> int:
     return _cooldown_left(user.reset_requested_at)
 
 
-def issue_password_reset(db: Session, user: User, lang: str) -> bool:
-    """A new reset link (only its keyed hash is stored), committed, then emailed. Callers check the account is enabled
-    and the cooldown first. S4: the person page sends the same email."""
+def issue_password_reset(db: Session, user: User, lang: str, background: Optional[BackgroundTasks] = None) -> None:
+    """A new reset link (only its keyed hash is stored), committed, then emailed after the response (Z2; at once
+    without `background`). Callers check the account is enabled and the cooldown first. S4: the person page sends the
+    same email."""
     token = secrets.token_urlsafe(32)
+    to_email = user.email
     user.reset_token = _secret_hash(token)
     user.reset_token_expires = _now() + timedelta(minutes=settings.PASSWORD_RESET_TTL_MINUTES)
     user.reset_requested_at = _now()
     db.commit()
-    return send_password_reset_email(to_email=user.email, token=token, lang=lang)
+    email_queue.queue(background, db, "password_reset", send_password_reset_email, to_email=to_email, token=token,
+                      lang=lang)
 
 
 @router.post("/reset-password")
