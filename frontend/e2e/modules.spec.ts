@@ -456,8 +456,8 @@ test.describe("modules walk (ru)", () => {
       await sp.goto(`${base}/tests`);
       const course0 = await api(ortStudent, "GET", `/courses/${cid}`);
       expect(course0.home_kind).toBe("assignments");
-      // step 3a S1: `tests` and `hand_ins` for every course (published ORT exams, no hand-in)
-      expect(course0.features).toEqual({ modules: false, files: false, announcements: false, practice: false, tests: true, hand_ins: false });
+      // step 3a S1: `tests` and `hand_ins` for every course (published ORT exams, no hand-in); C2: no lesson quiz in a module
+      expect(course0.features).toEqual({ modules: false, files: false, announcements: false, practice: false, tests: true, hand_ins: false, lesson_quizzes: false });
       await review(sp, "ort-student-course-home-before");
       // the home kind is locked on ORT courses
       await api(admin, "PATCH", `/courses/${cid}`, { home_kind: "modules" }, [409]);
@@ -531,7 +531,7 @@ test.describe("modules walk (ru)", () => {
       for (const id of created.modules) await api(admin, "DELETE", `/courses/${cid}/modules/${id}`);
       if (created.file) await api(admin, "DELETE", `/courses/${cid}/course-files/${created.file}`);
       const after = await api(ortStudent, "GET", `/courses/${cid}`);
-      expect(after.features).toEqual({ modules: false, files: false, announcements: false, practice: false, tests: true, hand_ins: false });
+      expect(after.features).toEqual({ modules: false, files: false, announcements: false, practice: false, tests: true, hand_ins: false, lesson_quizzes: false });
     }
   });
 
