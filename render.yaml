@@ -1,0 +1,56 @@
+# Documentation and portability insurance. This file describes the CURRENT Render web service
+# (native Python, as configured in the dashboard on 2026-12-03). Render applies it only if the owner
+# creates a Blueprint from it; it is NOT linked to the service today. Env var NAMES only, never values.
+# To run the same service from the Docker image instead: runtime: docker, dockerfilePath: ./Dockerfile,
+# dockerContext: ., and drop buildCommand/startCommand (see docs/runbooks/DOCKER.md).
+services:
+  - type: web
+    name: ort-platform
+    runtime: python
+    region: frankfurt
+    plan: free            # starter ($7/month) removes the cold start; change only with the owner's OK
+    branch: main
+    rootDir: backend
+    autoDeployTrigger: commit
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    numInstances: 1
+    envVars:
+      # Values live only in the Render dashboard. This list is the core set; tunables with defaults
+      # (limits, rates, TTLs) are in backend/app/core/config.py.
+      - { key: DATABASE_URL, sync: false }
+      - { key: SECRET_KEY, sync: false }
+      - { key: SECRET_KEY_PREVIOUS, sync: false }
+      - { key: ENVIRONMENT, sync: false }
+      - { key: ALLOWED_ORIGINS, sync: false }
+      - { key: FRONTEND_URL, sync: false }
+      - { key: RATE_LIMIT_PROXY_HOPS, sync: false }
+      - { key: RATE_LIMIT_IP_ENFORCE, sync: false }
+      - { key: LMS_STORAGE_DRIVER, sync: false }
+      - { key: R2_ACCOUNT_ID, sync: false }
+      - { key: R2_ACCESS_KEY_ID, sync: false }
+      - { key: R2_SECRET_ACCESS_KEY, sync: false }
+      - { key: R2_BUCKET, sync: false }
+      - { key: R2_PRIVATE_BUCKET, sync: false }
+      - { key: R2_PUBLIC_BASE_URL, sync: false }
+      - { key: MEDIA_BASE_URL, sync: false }
+      - { key: EMAIL_PROVIDER, sync: false }
+      - { key: EMAIL_FROM, sync: false }
+      - { key: RESEND_API_KEY, sync: false }
+      - { key: BREVO_API_KEY, sync: false }
+      - { key: SENTRY_DSN, sync: false }
+      - { key: ATTEMPT_SWEEP_TOKEN, sync: false }
+      - { key: ADMIN_MFA_REQUIRED, sync: false }
+      - { key: OAUTH_PUBLIC_BASE_URL, sync: false }
+      - { key: GOOGLE_SIGN_IN_ENABLED, sync: false }
+      - { key: GOOGLE_OAUTH_CLIENT_ID, sync: false }
+      - { key: GOOGLE_OAUTH_CLIENT_SECRET, sync: false }
+      - { key: NEON_API_KEY, sync: false }
+      - { key: NEON_PROJECT_ID, sync: false }
+      - { key: RENDER_API_KEY, sync: false }
+      - { key: RENDER_SERVICE_ID, sync: false }
+      - { key: VERCEL_TOKEN, sync: false }
+      - { key: VERCEL_PROJECT_ID, sync: false }
+      - { key: VERCEL_TEAM_ID, sync: false }
+      - { key: CLOUDFLARE_API_TOKEN, sync: false }
+      - { key: CLOUDFLARE_ACCOUNT_ID, sync: false }
