@@ -95,6 +95,8 @@ test.describe("F5c teacher module editor", () => {
     // ---- + Видео: the hint follows the address (client guess), minutes go in as seconds
     await addVia(tp, card, MOD, t("modules.editor.addVideo"));
     const dlg = tp.getByRole("dialog", { name: t("modules.editor.video.title") });
+    // lesson videos: the dialog opens on "Файл MP4"; the YouTube / Vimeo path is the second source
+    await dlg.getByRole("radio", { name: t("modules.editor.video.sourceLink") }).check();
     const urlField = dlg.getByLabel(t("modules.editor.video.url"));
     await urlField.fill("https://example.com/watch");
     await expect(dlg.getByText(t("modules.editor.video.notDetected"))).toBeVisible();

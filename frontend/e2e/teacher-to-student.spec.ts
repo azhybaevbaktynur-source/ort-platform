@@ -156,6 +156,8 @@ async function addVia(page: Page, module: string, label: string) {
 async function addVideo(page: Page, module: string, url: string, title: string, minutes: number, shot?: string) {
   await addVia(page, module, t("modules.editor.addVideo"));
   const dlg = page.getByRole("dialog", { name: t("modules.editor.video.title") });
+  // lesson videos: the dialog opens on "Файл MP4"; pick the YouTube / Vimeo source
+  await dlg.getByRole("radio", { name: t("modules.editor.video.sourceLink") }).check();
   await dlg.getByLabel(t("modules.editor.video.url")).fill(url);
   await expect(dlg.getByText(t("modules.editor.video.detected", { provider: "YouTube" }))).toBeVisible();
   await dlg.getByLabel(t("modules.editor.video.name")).fill(title);
