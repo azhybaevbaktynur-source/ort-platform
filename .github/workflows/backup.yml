@@ -1,0 +1,113 @@
+name: Backup
+
+# Weekly encrypted logical backup of production to a second vendor (Backblaze B2). docs/runbooks/BACKUP.md.
+# PUBLIC repository: the logs are public. The database URL is a secret (masked, never echoed); the dump is piped
+# straight into `age` and only the encrypted file touches the runner disk. The private age key never touches GitHub.
+# Retention is a B2 lifecycle rule set by the owner (keep 8 weekly copies); this workflow never deletes anything.
+# Until the owner has set the secrets and variables below, the job ends green with a notice instead of failing.
+on:
+  schedule:
+    - cron: "0 2 * * 0" # Sunday 02:00 UTC (GitHub runs schedules only on the default branch and may delay them)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  dump:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }} # read-only role, Neon DIRECT host (not -pooler)
+      B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
+      B2_APPLICATION_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+      AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }} # PUBLIC key (age1...)
+      B2_BUCKET: ${{ vars.BACKUP_B2_BUCKET }}
+      B2_ENDPOINT: ${{ vars.BACKUP_B2_ENDPOINT }} # e.g. https://s3.eu-central-003.backblazeb2.com
+      AGE_VERSION: v1.3.2
+      AGE_SHA256: cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10 # age-v1.3.2-linux-amd64.tar.gz
+      WARN_BYTES: "500000000" # Neon Free egress is 5 GB/month: a dump this big needs a plan change first
+    steps:
+      - name: Check configuration
+        id: cfg
+        run: |
+          set +x
+          missing=""
+          for name in BACKUP_DATABASE_URL B2_KEY_ID B2_APPLICATION_KEY AGE_RECIPIENT B2_BUCKET B2_ENDPOINT; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice title=Backup skipped::Not configured yet, missing:$missing (docs/runbooks/BACKUP.md)"
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Mask the password on its own too (the whole URL is masked by GitHub as a secret).
+          pw=$(python3 -c 'import os, urllib.parse as u; print(u.unquote(u.urlsplit(os.environ["BACKUP_DATABASE_URL"]).password or ""))')
+          if [ -n "$pw" ]; then echo "::add-mask::$pw"; fi
+          host=$(python3 -c 'import os, urllib.parse as u; print(u.urlsplit(os.environ["BACKUP_DATABASE_URL"]).hostname or "")')
+          case "$host" in
+            *-pooler.*) echo "::error title=Backup::BACKUP_DATABASE_URL uses the pooler host; use the direct host (drop -pooler)"; exit 1 ;;
+          esac
+          case "$AGE_RECIPIENT" in
+            age1*) ;;
+            *) echo "::error title=Backup::BACKUP_AGE_RECIPIENT must be an age public key (age1...)"; exit 1 ;;
+          esac
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+      - name: Install PostgreSQL 18 client and age
+        if: steps.cfg.outputs.configured == 'true'
+        run: |
+          set -euo pipefail
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends postgresql-client-18 > /dev/null
+          /usr/lib/postgresql/18/bin/pg_dump --version
+          curl -fsSL -o "$RUNNER_TEMP/age.tgz" "https://github.com/FiloSottile/age/releases/download/${AGE_VERSION}/age-${AGE_VERSION}-linux-amd64.tar.gz"
+          echo "${AGE_SHA256}  $RUNNER_TEMP/age.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/age/age" --version
+          aws --version
+
+      - name: Dump, encrypt, upload
+        if: steps.cfg.outputs.configured == 'true'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.B2_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+          # B2 does not need the newer default CRC checksums of the AWS CLI; send them only when required.
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          set +x
+          set -euo pipefail
+          umask 077
+          out="$RUNNER_TEMP/ort.dump.age"
+          printf '%s\n' "$AGE_RECIPIENT" > "$RUNNER_TEMP/recipient.txt"
+          # Plaintext never hits the disk: pg_dump streams into age. pipefail fails the step if either side fails.
+          /usr/lib/postgresql/18/bin/pg_dump --format=custom --no-owner --no-privileges --dbname="$BACKUP_DATABASE_URL" \
+            | "$RUNNER_TEMP/age/age" --encrypt --recipients-file "$RUNNER_TEMP/recipient.txt" --output "$out"
+          [ "$(head -c 21 "$out")" = "age-encryption.org/v1" ] || { echo "::error::output is not an age file"; exit 1; }
+          size=$(stat -c %s "$out")
+          sum=$(sha256sum "$out" | cut -c1-64)
+          key="db/ort-$(date -u +%F)-${sum:0:12}.dump.age"
+          echo "encrypted size: $size bytes"
+          echo "encrypted sha256: $sum"
+          if [ "$size" -gt "$WARN_BYTES" ]; then
+            echo "::warning title=Backup size::Encrypted dump is $size bytes (> $WARN_BYTES). Neon Free egress is 5 GB/month; review the schedule (docs/runbooks/BACKUP.md)."
+          fi
+          region=$(printf '%s' "$B2_ENDPOINT" | sed -E 's#^https?://s3\.([a-z0-9-]+)\.backblazeb2\.com/?$#\1#')
+          export AWS_DEFAULT_REGION="$region"
+          aws s3 cp "$out" "s3://${B2_BUCKET}/${key}" --endpoint-url "$B2_ENDPOINT" --no-progress --only-show-errors
+          echo "uploaded: ${key}"
+          echo "### Backup uploaded" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`${key}\` (${size} bytes, sha256 \`${sum}\`)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove local files
+        if: always()
+        run: /bin/rm -f "$RUNNER_TEMP/ort.dump.age" "$RUNNER_TEMP/recipient.txt" "$RUNNER_TEMP/age.tgz"

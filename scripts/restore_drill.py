@@ -11,12 +11,25 @@ prints the database URL:
 
 `--skip-head` is for a dev database made by create_all (no alembic_version table); never use it on a restored branch.
 Exit code 0 only if every check passed. The script only reads the database.
+
+Off-vendor copy (docs/runbooks/BACKUP.md): restore the weekly encrypted dump the owner downloaded from Backblaze B2
+into an EMPTY LOCAL database, migrate it to head, then run the same checks. No network calls; the plaintext dump lives
+only in a private temp dir and is deleted before the checks run.
+
+    createdb -h 127.0.0.1 -p 5432 -T template0 -E UTF8 ort_drill
+    DRILL_DATABASE_URL='postgresql+psycopg2://postgres@127.0.0.1:5432/ort_drill' backend/venv/bin/python \
+        scripts/restore_drill.py --from-dump ~/Downloads/ort-2026-12-06-abcdef123456.dump.age \
+        --identity ~/secure/ort-backup.key [--pg-bin /opt/homebrew/opt/postgresql@18/bin]
+
+It refuses a non-local host or a database that already has tables. Needs `age` and a `pg_restore` of major 18 or newer.
 """
 from __future__ import annotations
 
 import argparse
 import os
+import re
 import secrets
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -104,18 +117,122 @@ def student_read(url: str, student: tuple[str, int], port: int) -> tuple[bool, s
         proc.wait(timeout=15)
 
 
+LOCAL_HOSTS = {None, "", "localhost", "127.0.0.1", "::1"}
+_TOC_EXTENSION = re.compile(r"\b(?:EXTENSION - |COMMENT - EXTENSION )(\S+)")
+
+
+def _run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, capture_output=True, text=True, **kw)
+
+
+def restore_from_dump(url: str, dump: Path, identity: Path, pg_bin: Path | None) -> tuple[bool, str]:
+    """Decrypt an age-encrypted `pg_dump -Fc` file, restore it into an empty local database and migrate to head.
+
+    The plaintext dump is written only inside a private temp dir (mode 0700) and removed before returning. Messages never
+    contain the URL or the password."""
+    from sqlalchemy import create_engine, inspect, text
+    from sqlalchemy.engine import make_url
+
+    target = make_url(url)
+    if not target.drivername.startswith("postgresql"):
+        return False, "--from-dump needs a PostgreSQL DRILL_DATABASE_URL"
+    if target.host not in LOCAL_HOSTS:
+        return False, "--from-dump restores only into a local database (localhost, 127.0.0.1, ::1 or a socket)"
+    age = shutil.which("age")
+    pg_restore = str(pg_bin / "pg_restore") if pg_bin else shutil.which("pg_restore")
+    if not age:
+        return False, "age not found (brew install age)"
+    if not pg_restore or not Path(pg_restore).exists():
+        return False, "pg_restore not found (pass --pg-bin, PostgreSQL 18 client)"
+    if not dump.is_file() or not identity.is_file():
+        return False, "dump file or identity file not found"
+
+    engine = create_engine(url)
+    try:
+        if inspect(engine).get_table_names():
+            return False, "DRILL_DATABASE_URL is not empty: create a fresh database for the drill"
+        with engine.connect() as conn:
+            available = {r[0] for r in conn.execute(text("SELECT name FROM pg_available_extensions"))}
+    finally:
+        engine.dispose()
+
+    env = {**os.environ}
+    if target.password:
+        env["PGPASSWORD"] = str(target.password)
+    libpq_url = target.set(drivername="postgresql", password=None).render_as_string(hide_password=False)
+    tmp = Path(tempfile.mkdtemp(prefix="drill_dump_"))
+    plain = tmp / "db.dump"
+    t0 = time.time()
+    try:
+        r = _run([age, "--decrypt", "--identity", str(identity), "--output", str(plain), str(dump)])
+        if r.returncode != 0:
+            return False, "age could not decrypt the file (wrong identity or damaged file)"
+        r = _run([pg_restore, "--list", str(plain)])
+        if r.returncode != 0:
+            return False, "pg_restore --list failed: " + r.stderr.strip()[-300:]
+        kept, skipped = [], set()
+        for line in r.stdout.splitlines():
+            m = _TOC_EXTENSION.search(line)
+            if m and not line.lstrip().startswith(";") and m.group(1) not in available:
+                skipped.add(m.group(1))
+                continue
+            kept.append(line)
+        toc = tmp / "toc.list"
+        toc.write_text("\n".join(kept) + "\n")
+        for name in sorted(skipped):
+            print(f"note extension {name}: not installed locally, skipped (the app does not use it)")
+        r = _run([pg_restore, "--no-owner", "--no-acl", "--exit-on-error", "--single-transaction",
+                  "--use-list", str(toc), "--dbname", libpq_url, str(plain)], env=env)
+        if r.returncode != 0:
+            return False, "pg_restore failed: " + r.stderr.strip()[-300:]
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    if tmp.exists():
+        return False, "could not delete the plaintext dump in " + str(tmp)
+    restored = time.time() - t0
+
+    from alembic import command
+    from alembic.config import Config
+
+    cfg = Config(str(BACKEND / "alembic.ini"))
+    cfg.set_main_option("script_location", str(BACKEND / "alembic"))
+    cfg.attributes["sqlalchemy_url"] = url
+    cfg.attributes["configure_logger"] = False
+    os.environ["DATABASE_URL"] = url  # the app settings imported by alembic/env.py point at the drill database too
+    try:
+        command.upgrade(cfg, "head")
+    except Exception as exc:  # noqa: BLE001
+        return False, f"alembic upgrade head failed: {type(exc).__name__}"
+    return True, f"decrypted, restored ({restored:.1f} s), plaintext deleted, alembic upgrade head done"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--skip-head", action="store_true")
     parser.add_argument("--port", type=int, default=8188)
+    parser.add_argument("--from-dump", type=Path, help="encrypted dump (.dump.age) downloaded from B2")
+    parser.add_argument("--identity", type=Path, help="the owner's age identity file (private key)")
+    parser.add_argument("--pg-bin", type=Path, help="directory holding pg_restore (default: from PATH)")
     args = parser.parse_args()
     url = os.environ.get("DRILL_DATABASE_URL", "")
     if not url:
-        print("Set DRILL_DATABASE_URL (the restored branch).")
+        print("Set DRILL_DATABASE_URL (the restored branch, or an empty local database with --from-dump).")
+        return 2
+    if bool(args.from_dump) != bool(args.identity):
+        print("--from-dump and --identity go together.")
+        return 2
+    if args.skip_head and args.from_dump:
+        print("--skip-head cannot be used with --from-dump.")
         return 2
     from sqlalchemy import create_engine
 
     started = time.time()
+    if args.from_dump:
+        good, msg = restore_from_dump(url, args.from_dump.expanduser(), args.identity.expanduser(), args.pg_bin)
+        print(("OK   " if good else "FAIL ") + msg)
+        if not good:
+            print("RESULT: FAIL")
+            return 1
     engine = create_engine(url)
     ok = True
     if args.skip_head:

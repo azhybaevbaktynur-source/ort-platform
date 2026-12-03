@@ -139,3 +139,16 @@ def test_restore_drill_helpers_on_local_db_and_needs_url():
     env = {k: v for k, v in os.environ.items() if k != "DRILL_DATABASE_URL"}
     res = subprocess.run([sys.executable, str(path)], env=env, capture_output=True, text=True, timeout=60)
     assert res.returncode == 2
+
+
+def test_restore_drill_from_dump_refuses_remote_hosts_and_half_arguments(tmp_path):
+    mod, path = _drill()
+    missing = tmp_path / "missing"
+    ok, msg = mod.restore_from_dump("postgresql+psycopg2://u:p@ep-x.eu-central-1.aws.neon.tech/neondb", missing, missing, None)
+    assert not ok and "local" in msg and "ep-x" not in msg and ":p@" not in msg
+    ok, msg = mod.restore_from_dump("sqlite:///x.db", missing, missing, None)
+    assert not ok and "PostgreSQL" in msg
+    env = {**os.environ, "DRILL_DATABASE_URL": "postgresql+psycopg2://u@127.0.0.1:1/x"}
+    res = subprocess.run([sys.executable, str(path), "--from-dump", str(missing)], env=env, capture_output=True,
+                         text=True, timeout=60)
+    assert res.returncode == 2 and "go together" in res.stdout
