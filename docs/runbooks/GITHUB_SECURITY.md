@@ -28,6 +28,11 @@ analysis" before).
   A merge commit made locally has no checks and is refused; merge `main` into `lms` first, wait for CI, then
   fast-forward. If `audit` goes red for a new advisory, fix or record it in `SECURITY_AUDIT.md` on `lms`.
 
+**Status 2026-12-04:** ruleset `main` is active (id 28716252, checked through the API): default branch, bypass list
+empty, deletion and force pushes blocked, required checks `backend-sqlite`, `ort-parity`, `backend-postgres`,
+`frontend`, `audit`, `i18n`, `ort-e2e` (not strict). When `cf-workers` is merged, decide whether `frontend-workers`
+joins the list.
+
 **3. Settings → Actions → General**
 - Actions permissions: **Allow enterprise, and select non-enterprise, actions** → tick "Allow actions created by
   GitHub"; tick **Require actions to be pinned to a full-length commit SHA**.

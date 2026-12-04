@@ -16,6 +16,7 @@ Only the backend reports; the frontend has no Sentry SDK.
 
 Done 2026-12-03 (commit `7afa37c`): log `sentry self-test sent`, `event_id a0f1fbbac9c5497491233ad161a745eb`, label
 `drill-2026-12-04`; the variable was set back to empty right after.
+Owner confirmed 2026-12-04: the event arrived in Sentry as issue **ORT-BACKEND-1** (production) and was resolved.
 
 No event in Sentry but the log line is there: wrong DSN (copy it again from Sentry → Project → Client Keys), or the DSN
 points to another project. No log line: `SENTRY_DSN` is not set, or the log says `sentry-sdk is not installed`.

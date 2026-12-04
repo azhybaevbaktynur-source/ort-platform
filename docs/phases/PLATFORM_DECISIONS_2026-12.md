@@ -24,6 +24,10 @@ deleted). Agent checks: `backup_ro` = `pg_read_all_data` only (read on all 78 ta
 47129926664 uploaded `db/ort-2026-12-03-08aaa1883a34.dump.age` (2.55 MB). Domain `bilimspace.org` bought: plan in
 `runbooks/CUSTOM_DOMAIN.md` and `EMAIL_DOMAIN.md`.
 
+**2026-12-04:** Sentry self-test arrived (issue ORT-BACKEND-1, resolved by the owner); `main` ruleset active (7
+required checks, no bypass). Email to `no-reply@bilimspace.org`: Brevo domain added by the owner, DNS records next
+(`runbooks/EMAIL_DOMAIN.md`).
+
 ## What the owner does (no agent can)
 | Account / place | What | Names |
 |---|---|---|
