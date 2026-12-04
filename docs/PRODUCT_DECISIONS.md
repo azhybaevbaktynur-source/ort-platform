@@ -848,3 +848,18 @@ live videos per course, the R2 free-tier guard for everything. Possible future c
   entries in authenticator apps keep the old label ("ORT Platform") until the person re-enrolls. The Google OAuth
   consent screen app name is BilimSpace (owner sets it in Google Cloud). ORT baselines re-recorded for the brand text
   (`docs/phases/ORT_BASELINE/README.md` history).
+
+## Owner 2026-12-04: frontend on Cloudflare Workers, bilimspace.org live
+- Owner OK for the Workers switch (Workers Paid on, spending limit set by the owner). Site `https://bilimspace.org` on
+  Worker `ort-web` (OpenNext), `www` redirects; API `https://api.bilimspace.org`. Vercel stays deployed and untouched as
+  the rollback for two weeks (until 2026-12-18); the owner then decides about it.
+- Checks before calling it live: the per-role link check, ORT exam rules, login, student links and lesson video e2e (18/18)
+  ran on the same build deployed to Cloudflare (temporary worker, seeded test backend; the suite needs its seeded data, so
+  it cannot run against production accounts); on production, every public page at 375 and 1440 px without console errors,
+  CORS, `www` redirect, uptime workflow; the owner checked login, sign-up email and a lesson video.
+- Email Routing: `support@bilimspace.org` forwards to the owner's inbox; `no-reply@` is dropped; one SPF record
+  `v=spf1 include:_spf.mx.cloudflare.net include:spf.brevo.com ~all`.
+- Agent decision: release of grades locks a chunk's ids before the UPDATE (a CI flake showed the one-statement form could
+  stop early on Postgres; `grading/actions.py`).
+- Cloudflare Web Analytics (automatic RUM beacon) stays **off**: no third-party tracker on the site (landing D5 counts
+  visits first-party).

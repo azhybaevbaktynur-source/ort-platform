@@ -5,7 +5,15 @@ run the frontend on Workers (zone Active, Free plan, nameservers `dan`/`penny.ns
 2027-12-03). Decision record: `PRODUCT_DECISIONS.md` "Owner 2026-12-03: domain bilimspace.org".
 Frontend move to Workers: `CLOUDFLARE_WORKERS.md` (branch `cf-workers` until the switch). Email: `EMAIL_DOMAIN.md`.
 
-**Production does not switch until the owner says OK to the Workers switch.** Until then no web record (`@`, `www`,
+**Switched 2026-12-04** (owner's OK the same day): site `https://bilimspace.org` on the Worker `ort-web` (Custom Domain),
+`www` 301 by a Redirect Rule, API `https://api.bilimspace.org` (Render custom domain, CNAME DNS only, certificate
+issued). Render env set by the owner in one save: `ALLOWED_ORIGINS` (bilimspace.org, www, and the Vercel origin for
+rollback), `FRONTEND_URL=https://bilimspace.org`, `OAUTH_PUBLIC_BASE_URL=https://api.bilimspace.org`. GitHub
+variables `API_ORIGIN`/`WEB_ORIGIN` set. Vercel untouched (`ort-platform-nu.vercel.app` keeps calling the onrender
+API) as the rollback until 2026-12-18; per the owner, no `vercel.app` redirect (2.6 skipped). Zone: SSL Full (strict),
+Always Use HTTPS, TLS 1.2 minimum, Bot Fight Mode off. Email Routing on (`support@` → owner, `no-reply@` dropped).
+
+Original plan text (kept for the rollback steps): production does not switch until the owner says OK to the Workers switch. Until then no web record (`@`, `www`,
 `api`) exists in the zone, and nothing on the domain points to production. Only the email records (phase 0) go in now.
 
 | What | Address | Served by | Cloudflare proxy |
