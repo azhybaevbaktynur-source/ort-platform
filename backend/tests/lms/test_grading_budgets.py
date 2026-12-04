@@ -125,6 +125,7 @@ def test_release_500_budget(client, db, frozen_clock):
         r = client.post(url, json={}, headers=auth(w.teacher))
     assert r.status_code == 200 and r.json() == {"released": 500}
     # request: 2 user lookups + course + role; then the assessment; then 3 chunks of <= 200 rows (P4-14), each
-    # one lock+update statement and one events insert. The design's <= 8 assumed fewer request-level lookups.
-    assert c.n <= 11, c.dump()
+    # a lock statement, an update and one events insert (2026-12-04: lock first, then UPDATE those ids; one combined
+    # statement was plan-dependent and could release a short chunk). The design's <= 8 assumed fewer lookups.
+    assert c.n <= 14, c.dump()
     assert db.scalar(select(func.count()).select_from(Submission).where(Submission.released_at.is_(None))) == 0

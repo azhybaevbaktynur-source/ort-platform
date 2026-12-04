@@ -266,9 +266,12 @@ def _release_chunks(db: Session, ctx: AuthzContext, course: Course, assignment_i
             sel = sel.where(S.c.id > last)
         sel = sel.order_by(S.c.id).limit(chunk).with_for_update()
         if release:
-            # one statement: the subquery locks the chunk in id order, the UPDATE writes it
-            rows = db.execute(update(S).where(S.c.id.in_(sel)).values(released_at=now)
-                              .returning(S.c.id, real)).all()
+            # Lock the chunk first, then write exactly those ids. One `UPDATE ... WHERE id IN (SELECT ... LIMIT n FOR
+            # UPDATE)` is plan-dependent: a plan that rescans the subquery skips rows this statement already updated,
+            # the chunk comes back short and the loop stops early (seen on CI Postgres, 4 of 5 released).
+            locked_ids = list(db.execute(sel).scalars().all())
+            rows = db.execute(update(S).where(S.c.id.in_(locked_ids)).values(released_at=now)
+                              .returning(S.c.id, real)).all() if locked_ids else []
             pairs = [(r[0], None) for r in rows]
         else:
             rows = locked = db.execute(sel.with_only_columns(S.c.id, S.c.released_at, real)).all()
