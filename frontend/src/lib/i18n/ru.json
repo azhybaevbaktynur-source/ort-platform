@@ -7531,6 +7531,7 @@
         "test_student_attempts": "Попытки тестового ученика",
         "test_student_files": "Файлы удалённых тестовых учеников",
         "retired_test_students": "Удалённые тестовые ученики",
+        "infra_alert_purge": "Старые записи об оповещениях (90 дней)",
         "measure_storage": "Измерен размер базы"
       }
     },

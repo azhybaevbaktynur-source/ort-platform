@@ -7531,6 +7531,7 @@
         "test_student_attempts": "Test student attempts",
         "test_student_files": "Files of removed test students",
         "retired_test_students": "Removed test students",
+        "infra_alert_purge": "Old usage alert records (90 days)",
         "measure_storage": "Database size measured"
       }
     },

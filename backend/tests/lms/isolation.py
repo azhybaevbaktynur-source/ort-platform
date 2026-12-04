@@ -71,9 +71,10 @@ def reset_lms_state() -> None:
         conn.execute(delete(UserIdentity.__table__))
 
         # --- I5a infrastructure panel --- cached provider snapshots (no references)
-        from app.lms.infra.models import InfraSnapshot
+        from app.lms.infra.models import InfraAlert, InfraSnapshot
 
         conn.execute(delete(InfraSnapshot.__table__))
+        conn.execute(delete(InfraAlert.__table__))  # usage alerts dedup rows (no references)
         # --- Phase 11 S1 end ---
         # --- Phase 7a S1 begin --- hand-ins, rubric scores, overrides, accommodations before the submissions
         from app.lms.accommodations.models import EnrollmentAccommodation
