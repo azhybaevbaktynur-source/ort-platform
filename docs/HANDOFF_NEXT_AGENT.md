@@ -2,6 +2,44 @@
 
 **Rewritten 2026-10-26, updated 2026-11-06 (new direction)** (end of a long session; the owner starts a fresh chat to save tokens). This file + `AGENTS.md` + the memory notes are enough to continue. Treat this file as the source of truth for "where we are".
 
+## 0. NEXT SESSION PLAN (owner 2026-12-04, items 9 and 10; read this first)
+
+State at hand-off: **BilimSpace is live on https://bilimspace.org** (Cloudflare Worker `ort-web`, API
+`https://api.bilimspace.org`, `main` 2583cd7 + docs on `lms`). Vercel is the untouched rollback until 2026-12-18.
+Done today: backup + drill, Sentry, `main` ruleset, email `no-reply@`/`support@bilimspace.org`, zone settings, the
+switch, the name BilimSpace, Google client steps (`runbooks/GOOGLE_SIGN_IN.md`, owner creates it). Tracker:
+`docs/phases/PLATFORM_DECISIONS_2026-12.md`. Frontend changes need a manual worker deploy until the owner connects
+Workers Builds (`runbooks/CLOUDFLARE_WORKERS.md` §8; the owner's Cloudflare token `~/.config/ort/cf-token` expires
+2026-12-18).
+
+**Item 9: usage and cost monitoring in Admin → Services** (owner's words: "I never want to pass a free or included
+limit by surprise"). Builds on the existing panel: `backend/app/lms/infra/` (`cards.py` levels, `providers/`,
+`costs.py`, `capacity.py`, snapshots in `InfraSnapshot`), design `docs/phases/INFRA_PANEL_DESIGN.md`.
+- Every service against its plan limit with % used and the reset date: Cloudflare Workers (requests of 10 M, CPU ms
+  of 30 M per month, Workers Paid), Render, Neon (storage, compute hours, data transfer), R2 (storage, class A/B
+  operations), Backblaze B2 (storage), Brevo (emails today of 300/day), Sentry (events of the plan quota), Vercel while it
+  is the rollback.
+- Colours: green < 70 %, yellow 70–90 %, red > 90 % (the database card keeps its own 50/70/85 rule unless the owner
+  says otherwise: ask). Email alert to platform admins at 70 % and 90 %, at most one per metric and level per day
+  (scheduled through the existing maintenance workflow/internal endpoint; uses `email_queue`).
+- "Last backup: date, size, OK/failed" from the `backup.yml` runs (public repo: GitHub API without a token, or a
+  fine-grained read-only token for rate limits); alert when no successful backup for 8 days.
+- Read-only API tokens only. First deliver to the owner **the exact list**: per service the token, the minimum
+  read-only permissions and the Render env var names (existing names: `NEON_API_KEY`, `RENDER_API_KEY`,
+  `RENDER_SERVICE_ID`, `VERCEL_TOKEN`, `VERCEL_PROJECT_ID`, `CLOUDFLARE_API_TOKEN` (Account Analytics Read; also covers
+  Workers analytics via GraphQL), `CLOUDFLARE_ACCOUNT_ID`; new ones to define for B2, Brevo (a separate read-only key
+  is not available in Brevo: check), Sentry (org token with `org:read`), GitHub). The owner creates them and sets them
+  on Render; never ask to paste them in chat. A service without a usage API: show the limit and a link to its dashboard
+  and say so.
+- en/ky/ru like the rest of the admin; tests; UX check at 375/1440/1920 (ru).
+
+**Item 10: admin pages review** (after item 9): walk through every admin page as platform admin and give the owner a
+short ranked list of what is missing, confusing or broken, one line of fix each. **Build nothing** until the owner
+chooses.
+
+After that: landing page step 3c (unblocked by the name), Frankfurt load test when the owner names the day (option a,
+extra free Neon projects; `docs/phases/FRANKFURT_LOADTEST_PLAN.md`).
+
 ## 1. Mission (one paragraph)
 
 **Direction changed 2026-11-06 (owner): an exam-prep platform for individual students in Kyrgyzstan.** ORT first, then olympiads and НЦТ tests (Национальный центр тестирования), on one exam-prep course layout. One platform ORT course per language. Some exams free; a payment (activation codes first) unlocks all exams. Tutors and schools come later, once there are enough students. The plan and its slices S1–S6 are in **`docs/ROADMAP_EXAM_PREP.md`**; it replaces `IMPLEMENTATION_PLAN.md` for what comes next. The LMS built in Phases 0–11 (organizations, teacher courses, exam templates, gradebook, parents) stays as the foundation. ORT itself must not change (locked `ort` course template): player, imports, scoring, result page. Strategy research lives outside the public repo in `docs/strategy/` (git-excluded, local only). The owner is a cost-sensitive founder; budget ~$30/month; target ~6,000 concurrent students.
