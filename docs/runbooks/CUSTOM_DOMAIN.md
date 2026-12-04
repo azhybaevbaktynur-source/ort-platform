@@ -63,7 +63,7 @@ Verify [agent]: `curl -s https://api.bilimspace.org/health` shows the same `comm
 Credentials → OAuth client "ORT backend" → **Authorized redirect URIs → + Add URI**
 `https://api.bilimspace.org/api/v1/auth/google/callback` → Save. Keep the onrender URI (rollback).
 OAuth consent screen → **Branding**: Authorized domains **+ Add** `bilimspace.org`; App home page
-`https://bilimspace.org/ru`; Privacy policy `https://bilimspace.org/ru/privacy`; Terms `https://bilimspace.org/ru/policies/terms`
+`https://bilimspace.org/ru`; Privacy policy `https://bilimspace.org/ru/policies/privacy`; Terms `https://bilimspace.org/ru/policies/terms`
 (if Google asks for domain ownership: Google Search Console → Add property → Domain `bilimspace.org` → copy the TXT value
 → Cloudflare DNS `TXT @ google-site-verification=…`; it coexists with the SPF TXT). "Authorized JavaScript origins" are
 not used by our server-side flow.

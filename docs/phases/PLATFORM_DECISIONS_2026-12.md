@@ -30,6 +30,18 @@ required checks, no bypass). **Email from `BilimSpace <no-reply@bilimspace.org>`
 deleted; live sign-up email: DKIM, SPF and DMARC pass; `runbooks/EMAIL_DOMAIN.md` "Live since 2026-12-04"). Next for
 email: delete the old Gmail sender 2026-12-11; DMARC to `p=quarantine` from 2026-12-18.
 
+## Plan after the switch (owner 2026-12-04)
+1. Google sign-in client (`runbooks/GOOGLE_SIGN_IN.md` "Create the client for BilimSpace"), owner creates it.
+2. Platform name **BilimSpace** in the product (branch `platform-name`).
+3. Usage and cost monitoring in Admin → Services (owner item 9: every service against its plan limit, % and reset
+   date, green/yellow/red at 70/90 %, email alerts at 70 and 90 % once a day, last backup and an 8-day alert,
+   read-only tokens only, en/ky/ru).
+4. Admin pages review as platform admin: ranked list of missing/confusing/broken, one-line fix each; nothing built
+   until the owner chooses (owner item 10).
+5. **Landing page, step 3c** (`FIX_ROUND_2026-11-12.md` 3c, `LANDING_DESIGN.md` direction A with B's road, D2 and D5
+   as decided): unblocked now that the name is final; plan it after items 3–4.
+6. Frankfurt load test: approved with option (a), extra free Neon projects; the owner names the day.
+
 ## What the owner does (no agent can)
 | Account / place | What | Names |
 |---|---|---|
