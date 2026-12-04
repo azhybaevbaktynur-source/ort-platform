@@ -2,11 +2,14 @@
 
 import React from "react";
 import Link from "next/link";
-import { ExternalLink, Loader2, PlugZap, TriangleAlert, XCircle } from "lucide-react";
+import { ExternalLink, Info, Loader2, PlugZap, TriangleAlert, XCircle } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
-import { INFRA_EMAIL_ENV, INFRA_ENV, cardTone, type InfraCard } from "@/lib/lms/infra";
+import { INFRA_EMAIL_ENV, INFRA_ENV, cardTone, type InfraCard, type InfraLevel } from "@/lib/lms/infra";
 import { Badge, Card } from "@/components/ui";
 import { MetricBar } from "./MetricBar";
+import { BackupCard } from "./BackupCard";
+
+const FLAG_TONE: Record<InfraLevel, "danger" | "warning" | "neutral"> = { critical: "danger", warning: "warning", notice: "warning", ok: "neutral" };
 
 const BORDER = {
   ok: "", muted: "bg-slate-50", notice: "border-warning-200", warning: "border-warning-300", critical: "border-danger-300",
@@ -21,6 +24,11 @@ export function ago(iso: string | null, lang: string, never: string): string {
   if (Math.abs(min) < 60) return rtf.format(min, "minute");
   if (Math.abs(min) < 1440) return rtf.format(Math.round(min / 60), "hour");
   return rtf.format(Math.round(min / 1440), "day");
+}
+
+/** A flag's date ("18 дек. 2026"), or "-" when the server sent none. */
+function flagDate(iso: string | null | undefined, lang: string): string {
+  return iso ? new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso)) : "-";
 }
 
 export function ServiceCard({ card }: { card: InfraCard }) {
@@ -51,7 +59,9 @@ export function ServiceCard({ card }: { card: InfraCard }) {
             </span>
           </p>
         ) : null}
-        {card.status === "unavailable" ? <p className="text-sm leading-6 text-slate-700">{t("infra.unavailable")}</p> : null}
+        {card.status === "unavailable" ? (
+          <p className="text-sm leading-6 text-slate-700">{t(card.provider === "email" ? "infra.unavailable" : "infra.unavailableOff")}</p>
+        ) : null}
         {card.status === "error" ? (
           <p role="alert" className="flex gap-2 rounded-xl border border-danger-200 bg-danger-50 px-3 py-2 text-sm leading-5 text-danger-800">
             <XCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
@@ -61,20 +71,29 @@ export function ServiceCard({ card }: { card: InfraCard }) {
             </span>
           </p>
         ) : null}
+        {card.status !== "error" && card.error_code === "partial" ? (
+          <p data-testid="infra-partial" className="flex gap-2 rounded-xl border border-warning-200 bg-warning-50 px-3 py-2 text-sm leading-5 text-warning-900">
+            <TriangleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{t("infra.errorLine", { reason: t("infra.error.partial") })}</span>
+          </p>
+        ) : null}
         {card.status === "refreshing" ? (
           <p role="status" className="flex items-center gap-2 text-sm text-slate-700">
             <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />{t("infra.status.refreshing")}
           </p>
         ) : null}
 
-        {card.metrics.length > 0 ? (
-          <div className="space-y-3">{card.metrics.map((m) => <MetricBar key={`${m.key}-${m.source ?? ""}`} metric={m} />)}</div>
+        {card.provider === "backup" && showData ? <BackupCard card={card} /> : card.metrics.length > 0 ? (
+          <div className="space-y-3">{card.metrics.map((m) => <MetricBar key={`${m.key}-${m.source ?? ""}`} metric={m} dashboardUrl={card.dashboard_url} />)}</div>
         ) : null}
         {showData && card.flags.length > 0 ? (
           <ul className="flex flex-wrap gap-2" aria-label={t("infra.flags")}>
             {card.flags.map((f) => (
               <li key={f.key}>
-                <Badge tone={f.level === "critical" ? "danger" : "warning"} icon={<TriangleAlert aria-hidden="true" className="h-3.5 w-3.5" />}>{t(`infra.flag.${f.key}`)}</Badge>
+                <Badge data-testid={`flag-${f.key}`} data-level={f.level} tone={FLAG_TONE[f.level] ?? "warning"} className="whitespace-normal"
+                  icon={f.level === "ok" ? <Info aria-hidden="true" className="h-3.5 w-3.5" /> : <TriangleAlert aria-hidden="true" className="h-3.5 w-3.5" />}>
+                  {t(`infra.flag.${f.key}`, { date: flagDate(f.at, lang) })}
+                </Badge>
               </li>
             ))}
           </ul>

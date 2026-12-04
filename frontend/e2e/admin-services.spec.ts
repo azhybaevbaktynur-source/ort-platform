@@ -31,19 +31,27 @@ const GB = 1_000_000_000;
 const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
-const metric = (key: string, value: number, limit: number | null, unit: string, source: string | null = null) => {
+// USAGE_MONITORING_DESIGN 1, 4: levels 70 / 90 %; every metric carries its reset (`reset_at`, `period`), `measured` and
+// `estimated`.
+const metric = (key: string, value: number, limit: number | null, unit: string, source: string | null = null, over: Record<string, unknown> = {}) => {
   const percent = limit ? Math.round((1000 * value) / limit) / 10 : null;
-  const level = percent === null ? "ok" : percent >= 95 ? "critical" : percent >= 80 ? "warning" : "ok";
-  return { key, value, limit, unit, percent, level, source };
+  const level = percent === null ? "ok" : percent >= 90 ? "critical" : percent >= 70 ? "warning" : "ok";
+  return { key, value, limit, unit, percent, level, source, reset_at: null, period: "none", measured: true, estimated: false, ...over };
 };
+/** A plan allowance the provider's API does not report (`measured=false`): only the limit is known. */
+const unmeasured = (key: string, limit: number, unit: string) =>
+  ({ key, value: null, limit, unit, percent: null, level: "ok", source: null, reset_at: null, period: "month", measured: false, estimated: false });
+const MONTH_END = "2027-01-01T00:00:00Z";
 const card = (provider: string, over: Record<string, unknown> = {}): Any => ({
   provider, status: "ok", plan: null, fetched_at: ago(4), duration_ms: 320, error_code: null, error_status: null,
   dashboard_url: `https://example.test/${provider}`, metrics: [], flags: [], details: {}, ...over,
 });
 
-function infra(cards: Any[], capacity: Record<string, unknown> = {}): Any {
+const NO_ALERTS = { last_check_at: null, sent_today: [], thresholds: { warning: 70, critical: 90 } };
+
+function infra(cards: Any[], capacity: Record<string, unknown> = {}, alerts: Any = NO_ALERTS): Any {
   return {
-    generated_at: ago(4), ttl_seconds: 1200, cards,
+    generated_at: ago(4), ttl_seconds: 1200, cards, alerts,
     capacity: {
       fits: 4, students: 6000, exam_bytes: 226_000_000, used_bytes: 41_451_520, limit_bytes: 1_073_741_824, used_source: "neon",
       percent: 3.9, level: "ok", measured_at: ago(4), estimated: true, history_seconds: 21600, branches: 6, branches_limit: 10,
@@ -66,10 +74,30 @@ const OK_NEON = card("neon", { plan: "free", metrics: [
 const WARN_R2 = card("r2", { plan: "free", metrics: [
   metric("storage", 8_500_000_000, 10 * GB, "bytes", "cloudflare"), metric("class_a", 120_000, 1_000_000, "requests", "cloudflare"),
   metric("storage", 6_000_000_000, 10 * GB, "bytes", "counter"),
-], flags: [{ key: "counter_drift", level: "warning" }], details: { storage_page: "/admin/storage" } });
-const CRIT_EMAIL = card("email", { plan: "free", metrics: [metric("sent_today", 290, 300, "emails")], details: { provider: "brevo" } });
+], flags: [{ key: "counter_drift", level: "warning", at: null }], details: { storage_page: "/admin/storage" } });
+const CRIT_EMAIL = card("email", { plan: "free", metrics: [metric("sent_today", 290, 300, "emails", null, { period: "day", reset_at: "2026-12-06T00:00:00Z" })], details: { provider: "brevo" } });
 const NOT_CONN_VERCEL = card("vercel", { status: "not_connected", fetched_at: null, duration_ms: null });
-const ERROR_RENDER = card("render", { status: "error", plan: "free", error_code: "timeout", fetched_at: ago(95), metrics: [], flags: [{ key: "sleeps", level: "warning" }] });
+const OK_RENDER = card("render", { plan: "free", metrics: [
+  metric("bandwidth", 1_200_000_000, 5 * GB, "bytes", null, { period: "month", reset_at: MONTH_END }),
+  unmeasured("instance_hours", 750, "hours"), unmeasured("build_minutes", 500, "minutes"),
+], flags: [{ key: "sleeps", level: "warning", at: null }] });
+const WORKERS = card("workers", { plan: "Paid", metrics: [
+  metric("requests", 7_400_000, 10_000_000, "requests", null, { period: "month", reset_at: MONTH_END }),
+  metric("cpu_ms", 2_900_000, 30_000_000, "ms", null, { period: "month", reset_at: MONTH_END, estimated: true }),
+  metric("errors", 312, null, "count", null, { period: "month", reset_at: MONTH_END }),
+] });
+const STALE_BACKUP = card("backup", { metrics: [
+  metric("storage", 2_550_000, 10 * GB, "bytes"), metric("copies", 1, null, "count"),
+], flags: [{ key: "backup_stale", level: "critical", at: "2026-11-25T03:10:00Z" }, { key: "runs_unavailable", level: "ok", at: null }],
+details: {
+  last_backup_at: "2026-11-25T03:10:00Z", last_backup_bytes: 2_550_000, last_backup_key: "db/ort-2026-11-25-0123456789ab.dump.age",
+  last_run_conclusion: "failure", last_run_at: "2026-12-02T03:05:00Z", last_run_url: "https://github.com/example/runs/1", days_since: 10,
+} });
+const ALERTS = {
+  last_check_at: ago(25), thresholds: { warning: 70, critical: 90 },
+  sent_today: [{ metric_key: "workers.requests", level: "warning", sent_at: ago(25) }, { metric_key: "backup.backup_stale", level: "critical", sent_at: ago(25) }],
+};
+const ERROR_RENDER = card("render", { status: "error", plan: "free", error_code: "timeout", fetched_at: ago(95), metrics: [], flags: [{ key: "sleeps", level: "warning", at: null }] });
 
 async function mock(page: Page, body: Any, refresh?: (route: import("@playwright/test").Route) => Promise<void>): Promise<void> {
   await page.route("**/api/v1/platform/infra", (route) => route.fulfill({ json: body }));
@@ -87,6 +115,8 @@ test("all card states render with levels, flags, hints and no secrets", async ({
   await page.goto("/ru/admin/services");
   await expect(page.getByRole("heading", { level: 1, name: t("infra.title") })).toBeVisible();
   await expect(page.getByTestId("infra-updated")).toContainText("4");
+  await expect(page.getByTestId("infra-alerts")).toContainText(t("infra.alerts.never"));
+  await expect(page.getByTestId("infra-alerts")).toContainText(t("infra.alerts.thresholds", { warning: 70, critical: 90 }));
 
   // menu entry in the System group
   await expect(page.getByRole("link", { name: t("infra.nav") }).first()).toBeVisible();
@@ -114,6 +144,7 @@ test("all card states render with levels, flags, hints and no secrets", async ({
   const email = page.getByTestId("service-email");
   await expect(email).toHaveAttribute("data-tone", "critical");
   await expect(email.getByTestId("metric-sent_today")).toHaveAttribute("data-level", "critical");
+  await expect(email.getByTestId("metric-sent_today").getByTestId("metric-reset")).toHaveText(t("infra.resetsDaily"));
 
   // error keeps the flags/time and says why
   const render = page.getByTestId("service-render");
@@ -135,6 +166,52 @@ test("all card states render with levels, flags, hints and no secrets", async ({
   await expect(page.getByTestId("infra-costs")).toContainText(t("infra.costs.title"));
   await expect(page.getByTestId("infra-costs")).toContainText("Render · Free");
   await shots(page, "01-services-mixed");
+});
+
+// USAGE_MONITORING_DESIGN 6, 7: resets per metric, limits the API does not report, "≈" for estimates, the backup card
+// (stale: critical tone, failed run, days ago) and the alerts line in the header.
+test("usage: resets, unmeasured limits, estimates, a stale backup and the alerts line", async ({ page }) => {
+  await mock(page, infra([OK_RENDER, WORKERS, STALE_BACKUP, CRIT_EMAIL], {}, ALERTS));
+  await page.goto("/ru/admin/services");
+
+  const alerts = page.getByTestId("infra-alerts");
+  await expect(alerts).toHaveAttribute("data-sent", "2");
+  await expect(alerts).toContainText(t("infra.alerts.title"));
+  await expect(alerts).toContainText(t("infra.alerts.sentToday", { n: 2 }));
+  await expect(alerts).toContainText(t("infra.alerts.lastCheck", { when: "" }).trim());
+
+  // measured=false: the limit, the note and the dashboard link, no bar
+  const render = page.getByTestId("service-render");
+  const hours = render.getByTestId("metric-instance_hours");
+  await expect(hours).toHaveAttribute("data-measured", "false");
+  await expect(hours).toContainText(t("infra.limit", { limit: t("infra.units.hours", { n: 750 }) }));
+  await expect(hours.getByTestId("metric-not-measured")).toContainText(t("infra.notMeasured"));
+  await expect(hours.getByRole("link", { name: t("infra.openDashboard") })).toHaveAttribute("href", "https://example.test/render");
+  await expect(hours.getByRole("progressbar")).toHaveCount(0);
+  await expect(render.getByTestId("metric-bandwidth").getByTestId("metric-reset")).toHaveText(t("infra.resetAt", { date: "1 янв." }));
+  await expect(render.getByTestId("metric-bandwidth").getByRole("progressbar")).toHaveAttribute("aria-valuenow", "24");
+
+  // Workers: 74 % is a warning at the new 70 % level; estimated CPU carries "≈"
+  const workers = page.getByTestId("service-workers");
+  await expect(workers).toHaveAttribute("data-tone", "warning");
+  await expect(workers.getByTestId("metric-requests")).toHaveAttribute("data-level", "warning");
+  await expect(workers.getByTestId("metric-cpu_ms")).toContainText("≈");
+  await expect(workers.getByTestId("metric-errors")).not.toContainText(t("infra.noLimit"));
+
+  // stale backup: critical tone, last copy, failed run linked, days ago, copies, B2 bar, flags with tone
+  const backup = page.getByTestId("service-backup");
+  await expect(backup).toHaveAttribute("data-tone", "critical");
+  const last = backup.getByTestId("backup-last");
+  await expect(last).toHaveAttribute("data-stale", "true");
+  await expect(last).toContainText(t("infra.backup.last", { date: new Intl.DateTimeFormat("ru", { day: "numeric", month: "short", year: "numeric" }).format(new Date("2026-11-25T03:10:00Z")), size: "2,55 МБ" }));
+  await expect(last).toContainText(new Intl.RelativeTimeFormat("ru", { numeric: "auto" }).format(-10, "day"));
+  await expect(last).toContainText(t("infra.backup.copies", { n: 1 }));
+  await expect(backup.getByRole("link", { name: t("infra.backup.failed") })).toHaveAttribute("href", "https://github.com/example/runs/1");
+  await expect(backup.getByRole("progressbar", { name: t("infra.backup.storage") })).toBeVisible();
+  await expect(backup.getByTestId("flag-backup_stale")).toHaveAttribute("data-level", "critical");
+  await expect(backup.getByTestId("flag-backup_stale")).toContainText(t("infra.flag.backup_stale"));
+  await expect(backup.getByTestId("flag-runs_unavailable")).toHaveAttribute("data-level", "ok");
+  await shots(page, "05-services-usage");
 });
 
 test("refresh button posts, disables while in flight and shows new data", async ({ page }) => {

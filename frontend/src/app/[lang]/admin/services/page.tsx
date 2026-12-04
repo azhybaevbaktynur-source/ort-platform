@@ -10,6 +10,7 @@ import { ServiceCard, ago } from "@/components/lms/admin/infra/ServiceCard";
 import { CapacityCard } from "@/components/lms/admin/infra/CapacityCard";
 import { CostCard } from "@/components/lms/admin/infra/CostCard";
 import { MaintenanceCard } from "@/components/lms/admin/infra/MaintenanceCard";
+import { AlertsLine } from "@/components/lms/admin/infra/AlertsLine";
 import { LoadError, OrgError } from "@/components/lms/org/OrgUi";
 import { Button, LoadingState, PageHeader, STAFF_WIDTH } from "@/components/ui";
 
@@ -66,6 +67,7 @@ export default function AdminServicesPage() {
           </Button>
         }>
         {data ? <p data-testid="infra-updated" className="mt-2 text-sm text-slate-600">{t("infra.updated", { when: ago(data.generated_at, lang, t("infra.never")) })}</p> : null}
+        {data ? <AlertsLine alerts={data.alerts} /> : null}
       </PageHeader>
       {error && !data ? <LoadError error={error} onRetry={() => void load()} /> : null}
       {error && data ? <OrgError error={error} onRetry={() => void load()} className="mb-4" /> : null}

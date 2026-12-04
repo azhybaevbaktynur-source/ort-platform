@@ -7364,7 +7364,9 @@
     "deploy": "Последний деплой: {status}, коммит {commit}",
     "units": {
       "cuHours": "{n} CU-ч",
-      "hours": "{n} ч"
+      "hours": "{n} ч",
+      "ms": "{n} мс",
+      "minutes": "{n} мин"
     },
     "level": {
       "ok": "норма",
@@ -7391,7 +7393,7 @@
       },
       "vercel": {
         "name": "Vercel",
-        "role": "Хостинг сайта"
+        "role": "Хостинг сайта (резерв)"
       },
       "r2": {
         "name": "Cloudflare R2",
@@ -7400,6 +7402,18 @@
       "email": {
         "name": "Почта",
         "role": "Коды регистрации и сброс пароля"
+      },
+      "workers": {
+        "name": "Cloudflare Workers",
+        "role": "Хостинг сайта"
+      },
+      "backup": {
+        "name": "Резервные копии",
+        "role": "Копии базы данных в Backblaze B2"
+      },
+      "sentry": {
+        "name": "Sentry",
+        "role": "Отслеживание ошибок"
       }
     },
     "metric": {
@@ -7411,7 +7425,19 @@
       "class_b": "Операции класса B",
       "sent_today": "Отправлено сегодня",
       "sent_month": "Отправлено за месяц",
-      "credits": "Осталось кредитов"
+      "credits": "Осталось кредитов",
+      "requests": "Запросы",
+      "cpu_ms": "Время CPU",
+      "errors": "Ошибки",
+      "bandwidth": "Трафик",
+      "instance_hours": "Часы работы сервера",
+      "build_minutes": "Минуты сборки",
+      "copies": "Копии",
+      "errors_month": "Ошибки за месяц",
+      "fast_data_transfer": "Быстрая передача данных",
+      "cdn_requests": "Запросы CDN",
+      "function_invocations": "Вызовы функций",
+      "active_cpu": "Активное время CPU"
     },
     "source": {
       "cloudflare": "по Cloudflare",
@@ -7422,7 +7448,12 @@
       "suspended": "Приостановлен",
       "deploy_failed": "Последний деплой не удался",
       "commit_mismatch": "Работающий коммит отличается от последнего деплоя",
-      "counter_drift": "Наш счётчик расходится с Cloudflare"
+      "counter_drift": "Наш счётчик расходится с Cloudflare",
+      "backup_stale": "Последняя копия устарела",
+      "backup_failed": "Последний запуск копирования не удался",
+      "no_backup_yet": "Копий ещё нет",
+      "runs_unavailable": "Статус запусков в GitHub недоступен",
+      "rollback_until": "Резерв для отката до {date}"
     },
     "error": {
       "timeout": "таймаут",
@@ -7433,7 +7464,8 @@
       "http_error": "ошибка провайдера",
       "bad_response": "неожиданный ответ",
       "graphql_error": "запрос отклонён",
-      "unknown": "неизвестная ошибка"
+      "unknown": "неизвестная ошибка",
+      "partial": "часть источников не ответила"
     },
     "capacity": {
       "fits": "Полных экзаменов на {students} учеников ещё поместится в базе",
@@ -7501,6 +7533,27 @@
         "retired_test_students": "Удалённые тестовые ученики",
         "measure_storage": "Измерен размер базы"
       }
+    },
+    "limit": "лимит {limit}",
+    "notMeasured": "API не сообщает расход.",
+    "estimated": "оценка",
+    "resetAt": "сброс {date}",
+    "resetsDaily": "сбрасывается каждый день",
+    "unavailableOff": "Отключено на сервере, измерять нечего.",
+    "backup": {
+      "last": "Последняя копия: {date}, {size}",
+      "ok": "Последний запуск: успешно",
+      "failed": "Последний запуск: ошибка",
+      "copies": "Копий: {n}",
+      "storage": "Хранилище B2"
+    },
+    "alerts": {
+      "title": "Оповещения",
+      "lastCheck": "проверено {when}",
+      "never": "ещё не проверялось",
+      "sentToday": "писем сегодня: {n}",
+      "none": "сегодня писем не было",
+      "thresholds": "письмо при {warning}% и {critical}%"
     }
   },
   "exam": {
