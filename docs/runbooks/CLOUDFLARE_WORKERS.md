@@ -5,6 +5,13 @@ frontend from Vercel to Cloudflare Workers with the OpenNext adapter **before la
 Vercel stays production and the rollback for two weeks after the switch. **Production does not switch until the owner
 says OK.** Nothing in this runbook has been deployed yet.
 
+**Status 2026-12-04: production.** `cf-workers` is merged into `lms`/`main`. Worker `ort-web` (account
+`a95ce0176ee9bcb5c859d47a626743e6`, workers.dev subdomain `azhybaev-baktynur`) serves `https://bilimspace.org` as a
+Custom Domain; first deploy from `main` 2583cd7 (upload 20,075 KiB, gzip 3,113 KiB, startup 15 ms). Workers Paid is on
+(owner). Before the switch the e2e (role links for every role on desktop and phone, ORT exam rules, login, student links,
+lesson video: 18/18) ran on the same bundle deployed to Cloudflare as a temporary worker `ort-web-e2e` (deleted after)
+with `E2E_REMOTE_WEB_ORIGIN` (§2) and the seeded local backend.
+
 ## 1. What the branch contains
 
 | File | What |
@@ -154,3 +161,29 @@ added only at the switch.
 
 The adapter follows Next.js releases: before a Next.js upgrade, check `npm view @opennextjs/cloudflare@<v> peerDependencies`
 (1.20.16+ need Next ≥ 15.5.29), then run `cf:build` and the Workers e2e (role links, ORT exam rules, PWA) before merging.
+
+## 8. How a frontend change reaches production (since 2026-12-04)
+
+Until the owner connects **Workers Builds** (below), the worker does NOT follow `main` by itself; Vercel still does.
+After `main` moves with frontend changes, the agent deploys from a clean worktree of that exact commit:
+```bash
+git worktree add --detach <scratch>/cfbuild <main sha> && cd <scratch>/cfbuild/frontend && npm ci
+NEXT_PUBLIC_API_URL=https://api.bilimspace.org npm run cf:build
+CLOUDFLARE_ACCOUNT_ID=a95ce0176ee9bcb5c859d47a626743e6 CLOUDFLARE_API_TOKEN="$(tr -d '[:space:]' < ~/.config/ort/cf-token)" \
+  npx opennextjs-cloudflare deploy
+```
+The token file is the owner's (`~/.config/ort/cf-token`, expires 2026-12-18); never print it. Then check
+`https://bilimspace.org/ru/login` and the role links. Rollback of one deploy: `npx wrangler rollback` (previous version)
+or Cloudflare → `ort-web` → Deployments → Rollback.
+
+**Workers Builds (owner, once; recommended):** Cloudflare → Workers & Pages → `ort-web` → Settings → Build → Connect →
+GitHub → `azhybaevbaktynur-source/ort-platform`, production branch `main`; Root directory `frontend`; Build command
+`npm run cf:build`; Deploy command `npx opennextjs-cloudflare deploy`; Build watch paths: include `frontend/*`;
+non-production branch builds **off**; Build variables `NEXT_PUBLIC_API_URL=https://api.bilimspace.org` and
+`NODE_VERSION=22.12.0`. `main` only receives commits whose CI passed (ruleset), so every build is of a green commit.
+The `NEXT_PUBLIC_*` values must stay the same on Vercel (rollback copy) except the API origin (Vercel keeps the onrender one).
+
+**E2E on a deployed worker:** build with `NEXT_PUBLIC_API_URL=http://127.0.0.1:<port>`, deploy with
+`npx wrangler deploy --name ort-web-e2e`, run
+`E2E_REMOTE_WEB_ORIGIN=https://ort-web-e2e.azhybaev-baktynur.workers.dev E2E_API_PORT=<port> npx playwright test …`,
+then delete the worker (API `DELETE /accounts/<id>/workers/scripts/ort-web-e2e`).
