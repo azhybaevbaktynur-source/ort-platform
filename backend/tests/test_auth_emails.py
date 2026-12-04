@@ -22,9 +22,9 @@ def outbox(monkeypatch):
 
 
 @pytest.mark.parametrize("lang,app,subject_word", [
-    ("en", "Platform", "your confirmation code"),
-    ("ru", "Платформа", "код подтверждения"),
-    ("ky", "Платформа", "ырастоо коду"),
+    ("en", "BilimSpace", "your confirmation code"),
+    ("ru", "BilimSpace", "код подтверждения"),
+    ("ky", "BilimSpace", "ырастоо коду"),
 ])
 def test_verification_email_is_neutral(outbox, lang, app, subject_word):
     assert email_service.send_verification_code_email("a@example.com", "123456", lang)
@@ -36,7 +36,7 @@ def test_verification_email_is_neutral(outbox, lang, app, subject_word):
         assert word not in mail["subject"] and word not in mail["text"] and word not in mail["html"]
 
 
-@pytest.mark.parametrize("lang,app", [("en", "Platform"), ("ru", "Платформа"), ("ky", "Платформа")])
+@pytest.mark.parametrize("lang,app", [("en", "BilimSpace"), ("ru", "BilimSpace"), ("ky", "BilimSpace")])
 def test_reset_email_is_neutral(outbox, lang, app):
     assert email_service.send_password_reset_email("a@example.com", "tok", lang)
     mail = outbox[-1]

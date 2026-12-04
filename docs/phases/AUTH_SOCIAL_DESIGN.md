@@ -353,9 +353,9 @@ no keys set, the screens look exactly as if the feature did not exist: no "or" d
 
 ### 7.3 Google Cloud Console, step by step (owner)
 
-1. `console.cloud.google.com` → project selector → **New project** "ORT Platform" (or reuse one).
+1. `console.cloud.google.com` → project selector → **New project** "BilimSpace" (or reuse one).
 2. **APIs & Services → OAuth consent screen** (Google now calls it "Google Auth Platform → Branding / Audience"):
-   User type **External**; app name "ORT Platform" (what the Google screen shows), user support email = the owner's,
+   User type **External**; app name "BilimSpace" (what the Google screen shows), user support email = the owner's,
    developer contact = the owner's. App logo optional (adding one can trigger a review: skip for now).
    **Scopes**: add `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile` only (all non-sensitive: no
    verification review needed). **Audience**: while **Testing**, only the listed **test users** (up to 100 addresses) can

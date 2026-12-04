@@ -151,3 +151,11 @@ owner. Never to make a failing run green without looking.
   «Организация» has a chevron). That drift comes from earlier rounds, is not S9's, and is not re-recorded here. Before/after pairs
   (`<name>-before.png` / `<name>-after.png`) in `docs/phases/STUDENT_IA_screens/s9-ort/`; awaiting the orchestrator's
   review.
+- 2026-12-04: `lobby-desktop-{ru,ky}`, `review-desktop-{ru,ky}` and `teacher-{attempts,bank,builder,import,passage,question-comparison}-desktop-ru`
+  (10 images) re-recorded for the platform name BilimSpace (owner decision, PRODUCT_DECISIONS "Owner 2026-12-04"): the
+  brand text in the student sidebar (diff box 65,36-154,51) and in the staff AppHeader. Every one was within the 0.5 %
+  threshold (largest 0.243 %). The teacher desktop images also take in the earlier AppHeader drift noted for S9, and
+  `teacher-attempts` / `teacher-question-comparison` small body drift. Player screens, phone images (the phone headers
+  show no name) and `PHASE_8B_screens/general-player/*` are not re-recorded (their small diffs are not the brand).
+  Every DOM assertion of `ort-visual.spec.ts` passes unchanged; the rerun after recording has zero failures.
+

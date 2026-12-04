@@ -6,7 +6,7 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    PROJECT_NAME: str = "ORT / ЖРТ Test-Prep Platform"
+    PROJECT_NAME: str = "BilimSpace"
     API_V1_STR: str = "/api/v1"
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
@@ -232,7 +232,7 @@ class Settings(BaseSettings):
     # the enrollment ones. The test suite turns it off (tests/conftest.py); the MFA tests turn it back on.
     ADMIN_MFA_REQUIRED: bool = True
     MFA_CHALLENGE_TTL_SECONDS: int = 300  # the step between the password and the code
-    MFA_ISSUER: str = "ORT Platform"  # the name the authenticator app shows next to the account
+    MFA_ISSUER: str = "BilimSpace"  # the name the authenticator app shows next to the account
     # --- S1 admin security end ---
     # --- Social sign-in begin --- (docs/phases/AUTH_SOCIAL_DESIGN.md 7.1; app/lms/oauth). Secrets only in the host's env.
     # The backend's own public origin; redirect_uri = this + /api/v1/auth/<provider>/callback. Never derived from headers.

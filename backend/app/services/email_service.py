@@ -203,7 +203,7 @@ def _wrap_html(title: str, body_html: str, footer: str) -> str:
 
 # --- Phase 6 UX F3 begin --- (neutral auth emails: the platform-name placeholder instead of ORT branding)
 # Placeholder for the frontend i18n key `common.appName` (one value per language) until the platform name is final.
-APP_NAME: dict[str, str] = {"en": "Platform", "ru": "Платформа", "ky": "Платформа"}
+APP_NAME: dict[str, str] = {"en": "BilimSpace", "ru": "BilimSpace", "ky": "BilimSpace"}
 DEFAULT_FROM_NAME = "Platform"  # = config default of EMAIL_FROM_NAME
 AUTH_LANGUAGES = ("en", "ky", "ru")
 
