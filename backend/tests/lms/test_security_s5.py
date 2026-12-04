@@ -174,7 +174,7 @@ def test_invitation_email_headers_strip_line_breaks():
         course_title=None, message=None, expires_at=datetime(2026, 11, 1, tzinfo=timezone.utc))
     for header in (mail.subject, mail.from_name):
         assert "\r" not in header and "\n" not in header and '"' not in header
-    assert mail.from_name.endswith(" via Platform") and "Eve" in mail.from_name
+    assert mail.from_name.endswith(" via BilimSpace") and "Eve" in mail.from_name
     assert "Org Subject: spoof" in mail.subject
 
 

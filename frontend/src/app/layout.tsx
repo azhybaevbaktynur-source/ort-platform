@@ -4,7 +4,7 @@ import ruDict from "@/lib/i18n/ru.json";
 import "@/styles/globals.css";
 
 export const metadata: Metadata = {
-  title: "ОРТ / ЖРТ Даярдоо Платформасы",
+  title: ruDict.common.appName, // the platform name; [lang]/layout.tsx sets it per language
   description: "Кыргызстандын окуучулары үчүн бекер ЖРТ даярдоо жана сыноо платформасы",
   // S5 installable app: icons (public/icons, scripts/pwa_icons.mjs) and the iOS home screen tags; the manifest is app/manifest.ts
   icons: {

@@ -835,3 +835,16 @@ live videos per course, the R2 free-tier guard for everything. Possible future c
   show the book form, so all ky pages use one wording.
 - ky comparison option Г text (player, review, previews): «Бар болгон маалыматтын негизинде аныктоо мүмкүн эмес»
   (book wording) instead of «Маалымат жетишсиз». Stored keys and imported question text are unchanged.
+
+## Owner 2026-12-04: platform name BilimSpace
+
+- The platform name is final: **BilimSpace**, the same spelling in en, ky and ru. Changed: `common.appName` in
+  `en/ky/ru.json` (header, student sidebar, footer, auth pages, browser tab titles, root `<title>`, PWA manifest name
+  and iOS home-screen title), `email_service.APP_NAME` (auth, invitation, teacher and listing emails; the
+  `EMAIL_FROM_NAME="Platform"` default still means "use APP_NAME"), `PROJECT_NAME` (FastAPI title, `/health`
+  `service`; UptimeRobot checks only the keyword `healthy`) and the `MFA_ISSUER` default. Generic uses of
+  «Платформа» stay (`courses.home.providerPlatform`, `landing.footer.platform`, `platformAdmin.catalog.platform`,
+  `organizations.kind.platform`, `examTemplates.scope.platform`, the platform organization's name). Existing MFA
+  entries in authenticator apps keep the old label ("ORT Platform") until the person re-enrolls. The Google OAuth
+  consent screen app name is BilimSpace (owner sets it in Google Cloud). ORT baselines re-recorded for the brand text
+  (`docs/phases/ORT_BASELINE/README.md` history).

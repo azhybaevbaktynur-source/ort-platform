@@ -141,7 +141,7 @@ init_sentry()  # Phase 11 S6: no-op without SENTRY_DSN
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
-    description="Backend API for Kyrgyz National Scholarship Test (ОРТ / ЖРТ) Test-Prep Platform",
+    description="BilimSpace backend API: exam prep for the Kyrgyz National Scholarship Test (ОРТ / ЖРТ)",
     version="1.0.0",
     lifespan=lifespan,
 )

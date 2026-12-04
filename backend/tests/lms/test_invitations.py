@@ -451,7 +451,7 @@ async def test_email_failure_keeps_the_invitation(db, api, monkeypatch):
 async def test_sender_name_and_reply_to(db, api, outbox):
     org = make_org(db, name="School 7")
     admin = org_admin(db, org, display_name="Bakyt", email="bakyt@school7.example")
-    for lang, app_name in (("en", "Platform"), ("ru", "Платформа"), ("ky", "Платформа")):
+    for lang, app_name in (("en", "BilimSpace"), ("ru", "BilimSpace"), ("ky", "BilimSpace")):
         await invite(api, admin, org, f"{lang}@example.com", language=lang)
         mail = outbox[-1]
         assert mail["from_name"] == f"Bakyt via {app_name}"

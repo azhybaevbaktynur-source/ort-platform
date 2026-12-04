@@ -21,9 +21,9 @@ def build(lang, **kw):
 
 
 @pytest.mark.parametrize("lang,subject,button,app_name", [
-    ("en", "Aida invites you to Lyceum 61 on Platform", "Accept the invitation", "Platform"),
-    ("ru", "Aida приглашает вас в Lyceum 61 на Платформа", "Принять приглашение", "Платформа"),
-    ("ky", "Aida сизди Платформа платформасындагы Lyceum 61 уюмуна чакырат", "Чакырууну кабыл алуу", "Платформа"),
+    ("en", "Aida invites you to Lyceum 61 on BilimSpace", "Accept the invitation", "BilimSpace"),
+    ("ru", "Aida приглашает вас в Lyceum 61 на BilimSpace", "Принять приглашение", "BilimSpace"),
+    ("ky", "Aida сизди BilimSpace платформасындагы Lyceum 61 уюмуна чакырат", "Чакырууну кабыл алуу", "BilimSpace"),
 ])
 def test_texts_per_language(lang, subject, button, app_name, monkeypatch):
     monkeypatch.setattr(settings, "FRONTEND_URL", "https://app.example/")
