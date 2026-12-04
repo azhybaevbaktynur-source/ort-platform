@@ -1,12 +1,13 @@
-"""`InfraOut` (INFRA_PANEL_DESIGN 5). Levels are computed server-side so every client agrees: `ok` < 80 %,
-`warning` >= 80 %, `critical` >= 95 % of the limit; the database (Neon storage and the capacity block) uses `notice`
->= 50 %, `warning` >= 70 %, `critical` >= 85 % and the exams-that-fit rule (`capacity.db_level`, DB_STORAGE_REVIEW 7)."""
+"""`InfraOut` (INFRA_PANEL_DESIGN 5, USAGE_MONITORING_DESIGN 4). Levels are computed server-side so every client agrees:
+`ok` < 70 %, `warning` >= 70 %, `critical` >= 90 % of the limit (`cards.WARNING_PERCENT`, `cards.CRITICAL_PERCENT`); the
+database (Neon storage and the capacity block) uses `notice` >= 50 %, `warning` >= 70 %, `critical` >= 85 % and the
+exams-that-fit rule (`capacity.db_level`, DB_STORAGE_REVIEW 7)."""
 from __future__ import annotations
 
 from datetime import datetime
 from typing import Literal, Optional, Union
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 Level = Literal["ok", "notice", "warning", "critical"]
 CardStatus = Literal["ok", "warning", "error", "not_connected", "unavailable", "refreshing"]
@@ -18,15 +19,20 @@ class MetricOut(BaseModel):
     key: str
     value: Optional[Number] = None
     limit: Optional[Number] = None  # None: the provider publishes no limit
-    unit: str  # bytes | cu_hours | count | requests | emails | seconds
+    unit: str  # bytes | cu_hours | count | requests | emails | seconds | ms | minutes | hours
     percent: Optional[float] = None
     level: Level = "ok"
     source: Optional[str] = None  # R2: "cloudflare" or "counter" (our own count)
+    reset_at: Optional[datetime] = None  # when the included amount resets; None: not periodic
+    period: Literal["month", "day", "none"] = "none"
+    measured: bool = True  # False: the provider's API does not report usage; `value` and `percent` are None
+    estimated: bool = False  # True: derived, not read (Workers CPU from the P50 fallback)
 
 
 class FlagOut(BaseModel):
     key: str
     level: Level
+    at: Optional[datetime] = None  # the date a flag is about (last backup, rollback end)
 
 
 class CardOut(BaseModel):
@@ -80,9 +86,29 @@ class CostsOut(BaseModel):
     as_of: str
 
 
+class AlertSentOut(BaseModel):
+    metric_key: str
+    level: Level
+    sent_at: datetime
+
+
+class AlertThresholdsOut(BaseModel):
+    warning: float = 70.0
+    critical: float = 90.0
+
+
+class AlertsOut(BaseModel):
+    """USAGE_MONITORING_DESIGN 4, 5: read from `infra_alerts` (today, UTC) and `platform_settings`
+    `infra.alerts_last_check`."""
+    last_check_at: Optional[datetime] = None
+    sent_today: list[AlertSentOut] = []
+    thresholds: AlertThresholdsOut = Field(default_factory=AlertThresholdsOut)
+
+
 class InfraOut(BaseModel):
     generated_at: datetime
     ttl_seconds: int
     cards: list[CardOut]
     capacity: CapacityOut
     costs: CostsOut
+    alerts: AlertsOut = Field(default_factory=AlertsOut)
