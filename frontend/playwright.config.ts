@@ -12,7 +12,11 @@ const API_PORT = Number(process.env.E2E_API_PORT || 8765);
 const WEB_PORT = Number(process.env.E2E_WEB_PORT || 3765);
 const E2E_DIR = process.env.E2E_DIR || "/tmp/ort_e2e";
 const WEB_DIR = process.env.E2E_WEB_DIR || __dirname;
-const WEB_ORIGIN = `http://127.0.0.1:${WEB_PORT}`;
+// E2E_REMOTE_WEB_ORIGIN: the frontend is already deployed (e.g. a Cloudflare Worker built with
+// NEXT_PUBLIC_API_URL=http://127.0.0.1:<E2E_API_PORT>); only the seeded local backend is started and the browser on
+// this machine loads the remote pages (docs/runbooks/CLOUDFLARE_WORKERS.md "E2E on the deployed worker").
+const REMOTE_WEB_ORIGIN = process.env.E2E_REMOTE_WEB_ORIGIN?.replace(/\/+$/, "");
+const WEB_ORIGIN = REMOTE_WEB_ORIGIN || `http://127.0.0.1:${WEB_PORT}`;
 const CI = !!process.env.CI;
 // E2E_WEB_RUNTIME=workers: serve E2E_WEB_DIR's OpenNext build (`npm run cf:build`) in the local Workers runtime
 // (workerd, `opennextjs-cloudflare preview`) instead of `next start` (docs/runbooks/CLOUDFLARE_WORKERS.md).
@@ -45,6 +49,8 @@ export default defineConfig({
     deviceScaleFactor: 1,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    // a public https page calling the local API: Chrome's local-network-access prompt would block it headless
+    ...(REMOTE_WEB_ORIGIN ? { launchOptions: { args: ["--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessRespectPreflightResults"] } } : {}),
   },
   // Item 4: the phone-sheet spec runs on iPhone (WebKit) and Pixel 7 (Chromium) only; every other spec keeps the
   // desktop project exactly as before.
@@ -72,14 +78,14 @@ export default defineConfig({
         ...(process.env.E2E_OAUTH_STUB_PORT ? { E2E_OAUTH_STUB_PORT: process.env.E2E_OAUTH_STUB_PORT } : {}),
       },
     },
-    {
+    ...(REMOTE_WEB_ORIGIN ? [] : [{
       command: WEB_COMMAND,
       cwd: WEB_DIR,
       url: `${WEB_ORIGIN}/ru`,
       timeout: 120_000,
       reuseExistingServer: false,
-      stdout: "ignore",
-      stderr: "pipe",
-    },
+      stdout: "ignore" as const,
+      stderr: "pipe" as const,
+    }]),
   ],
 });
