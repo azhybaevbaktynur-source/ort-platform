@@ -6,7 +6,10 @@ total), then upserted. `force=True` (the manual refresh) ignores the TTL. The do
 UPDATE to `status='refreshing'`: a caller that does not win it serves the stored row. A provider without a key is
 `not_connected` and is never called. An error keeps the previous payload and `fetched_at`.
 
-Keys stay in the provider modules' request headers: nothing here logs, stores or returns them (errors are fixed codes)."""
+Keys stay in the provider modules' request headers: nothing here logs, stores or returns them (errors are fixed codes).
+
+`read` also returns the alerts block (USAGE_MONITORING_DESIGN 4, 5): today's `infra_alerts` rows (UTC day) and the last
+check stored by the alerts run in `platform_settings` under `ALERTS_LAST_CHECK_KEY`."""
 from __future__ import annotations
 
 import logging
@@ -25,12 +28,19 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.lms.core import clock
 from app.lms.infra import capacity, cards, costs
-from app.lms.infra.models import InfraSnapshot
-from app.lms.infra.providers import TIMEOUT_SECONDS, ProviderError, cloudflare, email, neon, render, vercel
+from app.lms.access.models import PlatformSetting
+from app.lms.infra.models import InfraAlert, InfraSnapshot
+from app.lms.infra.providers import (
+    TIMEOUT_SECONDS, ProviderError, backup, cloudflare, email, neon, render, sentry, vercel, workers,
+)
 
 logger = logging.getLogger(__name__)
 
-PROVIDERS = {"neon": neon, "render": render, "vercel": vercel, "r2": cloudflare, "email": email}
+# Order = card order (USAGE_MONITORING_DESIGN 3).
+PROVIDERS = {"neon": neon, "render": render, "vercel": vercel, "r2": cloudflare, "email": email, "workers": workers,
+             "backup": backup, "sentry": sentry}
+# platform_settings row written by the alerts run; the same literal as S2's `alerts.LAST_CHECK_KEY` (not imported here)
+ALERTS_LAST_CHECK_KEY = "infra.alerts_last_check"
 GUARD_SECONDS = 60  # a `refreshing` row older than this is taken over (the refresher died)
 TOTAL_TIMEOUT_SECONDS = 6.0
 
@@ -145,6 +155,8 @@ def _card(row: InfraSnapshot, db: Session, email_provider: str, db_fits: Optiona
     if row.status == "error" and row.error:
         code, _, status = row.error.partition(":")
         error_code, error_status = code, int(status) if status.isdigit() else None
+    elif row.status not in ("not_connected", "unavailable") and payload.get("partial"):  # one call of several failed
+        error_code = "partial"
     if row.status in ("not_connected", "unavailable", "error"):
         status = row.status
     elif row.status in ("empty", "refreshing") and not payload:
@@ -159,6 +171,20 @@ def _card(row: InfraSnapshot, db: Session, email_provider: str, db_fits: Optiona
         "provider": row.provider, "status": status, "plan": plan, "fetched_at": _aware(row.fetched_at),
         "duration_ms": row.duration_ms, "error_code": error_code, "error_status": error_status,
         "dashboard_url": mod.dashboard_url(), "metrics": metrics, "flags": flags, "details": details,
+    }
+
+
+def alerts(db: Session) -> dict:
+    """The page's alerts line: last check, today's sent alerts (UTC day), the thresholds."""
+    today = clock.now().date()
+    sent = db.execute(select(InfraAlert.metric_key, InfraAlert.level, InfraAlert.sent_at)
+                      .where(InfraAlert.sent_on == today)
+                      .order_by(InfraAlert.sent_at, InfraAlert.metric_key, InfraAlert.level)).all()
+    last = db.execute(select(PlatformSetting.value).where(PlatformSetting.key == ALERTS_LAST_CHECK_KEY)).scalar()
+    return {
+        "last_check_at": cards.parse_dt(last.get("checked_at")) if isinstance(last, dict) else None,
+        "sent_today": [{"metric_key": k, "level": lvl, "sent_at": _aware(at)} for k, lvl, at in sent],
+        "thresholds": {"warning": cards.WARNING_PERCENT, "critical": cards.CRITICAL_PERCENT},
     }
 
 
@@ -177,6 +203,7 @@ def read(db: Session) -> dict:
         "cards": out_cards,
         "capacity": cap,
         "costs": costs.summary(),
+        "alerts": alerts(db),
     }
 
 

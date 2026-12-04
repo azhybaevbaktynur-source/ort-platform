@@ -6,16 +6,22 @@
 
 Tokens travel only in request headers, never in URLs. A failure is a `ProviderError(code, http_status)`: the code is a
 fixed word and nothing of the response body, the URL or the exception text is kept, so a key cannot leak through an
-error, a log line or the stored row."""
+error, a log line or the stored row.
+
+`partial` (USAGE_MONITORING_DESIGN 3) is never raised for a whole card: a payload with `partial=True` means one of the
+provider's calls failed and the others answered (Render bandwidth, the backup card's GitHub runs); the card keeps the
+figures it has and shows the code. Billing periods for monthly included usage: `billing_period`."""
 from __future__ import annotations
 
+import calendar
+from datetime import date, datetime, timezone
 from typing import Any, Optional
 
 import httpx
 
 TIMEOUT_SECONDS = 5.0
 ERROR_CODES = ("timeout", "network", "unauthorized", "not_found", "rate_limited", "http_error", "bad_response",
-               "graphql_error")
+               "graphql_error", "partial")
 
 
 class ProviderError(Exception):
@@ -89,3 +95,24 @@ def opt_str(value: Any, max_len: int = 64) -> Optional[str]:
     if not isinstance(value, str):
         raise ProviderError("bad_response")
     return value[:max_len]
+
+
+def _on_day(year: int, month: int, day: int) -> date:
+    return date(year, month, min(day, calendar.monthrange(year, month)[1]))
+
+
+def billing_period(today: date, day: int = 1) -> tuple[date, date]:
+    """(start, reset) of a monthly period that renews on `day` of the month (clamped to the month's last day): the
+    period containing `today` starts on or before it and resets strictly after it. `day=1` is the calendar month."""
+    day = max(1, min(int(day), 31))
+    this = _on_day(today.year, today.month, day)
+    if today >= this:
+        year, month = (today.year + 1, 1) if today.month == 12 else (today.year, today.month + 1)
+        return this, _on_day(year, month, day)
+    year, month = (today.year - 1, 12) if today.month == 1 else (today.year, today.month - 1)
+    return _on_day(year, month, day), this
+
+
+def midnight(d: date) -> datetime:
+    """00:00 UTC of a day."""
+    return datetime(d.year, d.month, d.day, tzinfo=timezone.utc)

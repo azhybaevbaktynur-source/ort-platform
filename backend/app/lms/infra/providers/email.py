@@ -1,5 +1,9 @@
 """Email: Brevo or Resend, whichever `EMAIL_PROVIDER` (or the credentials) selects (INFRA_PANEL_DESIGN 2). SMTP and
-the console provider have no usage API: the card says "unavailable" and nothing is called."""
+the console provider have no usage API: the card says "unavailable" and nothing is called.
+
+Brevo (USAGE_MONITORING_DESIGN 2, 9): the panel prefers the restricted read-only `BREVO_PANEL_API_KEY` and falls back to
+the sending key `BREVO_API_KEY`; "today" is the UTC calendar day (`startDate=endDate=today`), not a rolling 24 h, as the
+Free cap of 300 resets daily (time zone not stated by Brevo, assumed UTC)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -8,6 +12,7 @@ from typing import Optional
 import httpx
 
 from app.core.config import settings
+from app.lms.core import clock
 from app.lms.infra.providers import ProviderError, obj, opt_int, opt_str, request_json
 from app.services.email_service import active_provider
 
@@ -29,16 +34,21 @@ class EmailUsage:
     delivered_today: Optional[int]
     bounced_today: Optional[int]
     blocked_today: Optional[int]
+    day: Optional[str] = None  # ISO date (UTC) the daily figures belong to
 
 
 def selected() -> str:
     return active_provider()
 
 
+def brevo_key() -> str:
+    return settings.BREVO_PANEL_API_KEY or settings.BREVO_API_KEY
+
+
 def connection() -> str:
     p = selected()
     if p == "brevo":
-        return "connected" if settings.BREVO_API_KEY else "not_connected"
+        return "connected" if brevo_key() else "not_connected"
     if p == "resend":
         return "connected" if settings.RESEND_API_KEY else "not_connected"
     return "unavailable"
@@ -49,7 +59,8 @@ def dashboard_url() -> Optional[str]:
 
 
 def _brevo(client: httpx.Client) -> EmailUsage:
-    headers = {"api-key": settings.BREVO_API_KEY, "Accept": "application/json"}
+    today = clock.now().date().isoformat()
+    headers = {"api-key": brevo_key(), "Accept": "application/json"}
     account = obj(request_json(client, "GET", f"{BREVO_API}/account", headers=headers))
     plans = account.get("plan")
     if not isinstance(plans, list):
@@ -62,12 +73,13 @@ def _brevo(client: httpx.Client) -> EmailUsage:
         if p.get("creditsType") == "sendLimit" and credits is None:
             credits = opt_int(p.get("credits"))
     report = obj(request_json(client, "GET", f"{BREVO_API}/smtp/statistics/aggregatedReport", headers=headers,
-                              params={"days": 1}))
+                              params={"startDate": today, "endDate": today}))
     free = (plan_type or "").lower() == "free"
     return EmailUsage(provider="brevo", plan=plan_type, sent_today=opt_int(report.get("requests")),
                       daily_limit=EMAIL_DAILY_LIMIT_FREE if free else None, sent_month=None, monthly_limit=None,
                       credits=credits, delivered_today=opt_int(report.get("delivered")),
-                      bounced_today=opt_int(report.get("hardBounces")), blocked_today=opt_int(report.get("blocked")))
+                      bounced_today=opt_int(report.get("hardBounces")), blocked_today=opt_int(report.get("blocked")),
+                      day=today)
 
 
 def _resend(client: httpx.Client) -> EmailUsage:
@@ -79,7 +91,8 @@ def _resend(client: httpx.Client) -> EmailUsage:
     return EmailUsage(provider="resend", plan="free" if daily_limit is not None else "paid",
                       sent_today=opt_int(daily.get("used")), daily_limit=daily_limit,
                       sent_month=opt_int(monthly.get("used")), monthly_limit=opt_int(monthly.get("limit")),
-                      credits=None, delivered_today=None, bounced_today=None, blocked_today=None)
+                      credits=None, delivered_today=None, bounced_today=None, blocked_today=None,
+                      day=clock.now().date().isoformat())
 
 
 def fetch(client: httpx.Client) -> EmailUsage:

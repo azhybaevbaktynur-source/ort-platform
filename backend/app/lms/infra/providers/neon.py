@@ -1,4 +1,5 @@
-"""Neon (database): the project and its branches (INFRA_PANEL_DESIGN 2). Two GETs per refresh."""
+"""Neon (database): the project and its branches (INFRA_PANEL_DESIGN 2). Two GETs per refresh. Compute and data
+transfer reset at `consumption_period_end` (USAGE_MONITORING_DESIGN 2)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -13,6 +14,7 @@ NAME = "neon"
 API = "https://console.neon.tech/api/v2"
 FREE_COMPUTE_CU_HOURS = 100  # Free plan, per month (https://neon.com/docs/introduction/plans)
 DEFAULT_STORAGE_LIMIT_BYTES = 1_073_741_824  # 1 GiB, Free (verified on this project 2026-11-09)
+FREE_DATA_TRANSFER_BYTES = 5_000_000_000  # Free: "5 GB per project per month" (USAGE_MONITORING_DESIGN 2)
 
 
 @dataclass(frozen=True)

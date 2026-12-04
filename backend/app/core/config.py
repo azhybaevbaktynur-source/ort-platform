@@ -266,6 +266,20 @@ class Settings(BaseSettings):
     CLOUDFLARE_ACCOUNT_ID: str = ""  # empty: R2_ACCOUNT_ID
     INFRA_TTL_SECONDS: int = 1200  # snapshots older than this are refreshed on GET /platform/infra
     INFRA_REFRESH_RATE_PER_HOUR: int = 6  # manual refreshes per admin (infra_refresh_1h)
+    # Usage monitoring (docs/phases/USAGE_MONITORING_DESIGN.md 3, 9): read-only tokens; empty = "not connected".
+    CLOUDFLARE_WORKER_NAME: str = "ort-web"  # the Workers card reuses CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID
+    WORKERS_BILLING_DAY: int = 1  # day of month the Workers Paid included usage resets (the subscription day)
+    BACKUP_B2_KEY_ID: str = ""  # Backblaze B2 application key: the backup bucket, Read Only, prefix db/
+    BACKUP_B2_APPLICATION_KEY: str = ""
+    BACKUP_B2_BUCKET: str = ""  # bucket name, for picking the bucket when the key allows several
+    GITHUB_REPO: str = "azhybaevbaktynur-source/ort-platform"
+    GITHUB_API_TOKEN: str = ""  # optional fine-grained PAT, Actions: Read-only (60 -> 5,000 requests/hour)
+    SENTRY_API_TOKEN: str = ""  # internal integration token, org:read
+    SENTRY_ORG_SLUG: str = ""
+    SENTRY_API_BASE: str = "https://de.sentry.io"  # EU region organization
+    SENTRY_BILLING_DAY: int = 1
+    BACKUP_STALE_DAYS: int = 8  # no B2 object newer than this: `backup_stale` (critical)
+    BREVO_PANEL_API_KEY: str = ""  # restricted read-only Brevo key for the panel; empty: BREVO_API_KEY
     # --- I5a infrastructure panel end ---
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
