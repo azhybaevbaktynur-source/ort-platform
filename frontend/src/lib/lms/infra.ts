@@ -1,10 +1,12 @@
 import { lmsFetch } from "./client";
 
 /** Infrastructure panel (INFRA_PANEL_DESIGN): GET /platform/infra, POST /platform/infra/refresh (platform admin). */
-/** `notice` only for the database (50 %; DB_STORAGE_REVIEW 7.2); other metrics are ok / warning (80 %) / critical (95 %). */
+/** `notice` only for the database (50 %; DB_STORAGE_REVIEW 7.2); other metrics are ok / warning (70 %) / critical (90 %)
+ *  (USAGE_MONITORING_DESIGN 1). */
 export type InfraLevel = "ok" | "notice" | "warning" | "critical";
 export type InfraCardStatus = "ok" | "warning" | "error" | "not_connected" | "unavailable" | "refreshing";
-export type InfraUnit = "bytes" | "cu_hours" | "count" | "requests" | "emails" | "seconds";
+export type InfraUnit = "bytes" | "cu_hours" | "count" | "requests" | "emails" | "seconds" | "ms" | "minutes" | "hours";
+export type InfraPeriod = "month" | "day" | "none";
 
 export interface InfraMetric {
   key: string;
@@ -14,15 +16,24 @@ export interface InfraMetric {
   percent: number | null;
   level: InfraLevel;
   source: "cloudflare" | "counter" | null;
+  /** When the included usage resets (null: no reset, e.g. storage). */
+  reset_at: string | null;
+  period: InfraPeriod;
+  /** false: the provider's API does not report usage; only the plan limit is known (value and percent are null). */
+  measured: boolean;
+  /** The value is derived, not reported (shown with "≈"). */
+  estimated: boolean;
 }
 
 export interface InfraFlag {
   key: string;
   level: InfraLevel;
+  /** A date the flag refers to (backup dates, rollback end). */
+  at: string | null;
 }
 
 export interface InfraCard {
-  provider: string; // neon | render | vercel | r2 | email
+  provider: string; // neon | render | vercel | r2 | email | workers | backup | sentry
   status: InfraCardStatus;
   plan: string | null;
   fetched_at: string | null;
@@ -75,12 +86,26 @@ export interface InfraCosts {
   as_of: string;
 }
 
+export interface InfraAlertSent {
+  metric_key: string;
+  level: InfraLevel;
+  sent_at: string;
+}
+
+/** Usage alert emails (USAGE_MONITORING_DESIGN 5): last check by the cron or a refresh, mails sent today (UTC). */
+export interface InfraAlerts {
+  last_check_at: string | null;
+  sent_today: InfraAlertSent[];
+  thresholds: { warning: number; critical: number };
+}
+
 export interface InfraOut {
   generated_at: string;
   ttl_seconds: number;
   cards: InfraCard[];
   capacity: InfraCapacity;
   costs: InfraCosts;
+  alerts: InfraAlerts;
 }
 
 export const getInfra = () => lmsFetch<InfraOut>("/platform/infra");
@@ -92,8 +117,11 @@ export const INFRA_ENV: Record<string, string[]> = {
   render: ["RENDER_API_KEY", "RENDER_SERVICE_ID"],
   vercel: ["VERCEL_TOKEN", "VERCEL_PROJECT_ID", "VERCEL_TEAM_ID"],
   r2: ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"],
+  workers: ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_WORKER_NAME"],
+  backup: ["BACKUP_B2_KEY_ID", "BACKUP_B2_APPLICATION_KEY", "GITHUB_API_TOKEN"],
+  sentry: ["SENTRY_API_TOKEN", "SENTRY_ORG_SLUG"],
 };
-export const INFRA_EMAIL_ENV: Record<string, string[]> = { brevo: ["BREVO_API_KEY"], resend: ["RESEND_API_KEY"] };
+export const INFRA_EMAIL_ENV: Record<string, string[]> = { brevo: ["BREVO_PANEL_API_KEY"], resend: ["RESEND_API_KEY"] };
 
 /** The card's tone: the server's status, raised by the worst metric or flag level. */
 export function cardTone(c: InfraCard): "ok" | "notice" | "warning" | "critical" | "error" | "muted" {
