@@ -30,6 +30,10 @@ MAX_FILES = 1000
 FREE_STORAGE_BYTES = 10_000_000_000  # B2: "first 10 GB always free" (https://www.backblaze.com/cloud-storage/pricing)
 KEY_PATTERN = re.compile(r"^db/ort-\d{4}-\d{2}-\d{2}-[0-9a-f]{12}\.dump\.age$")  # scripts/backup naming
 
+# GitHub's documented values; anything else is stored as "other" (no provider text reaches the payload)
+RUN_CONCLUSIONS = frozenset({"success", "failure", "cancelled", "skipped", "timed_out", "action_required", "neutral",
+                             "stale", "startup_failure"})
+RUN_EVENTS = frozenset({"schedule", "workflow_dispatch", "push"})
 
 @dataclass(frozen=True)
 class BackupStatus:
@@ -134,9 +138,11 @@ def _github(client: httpx.Client) -> dict:
         return {"last_run_conclusion": None, "last_run_at": None, "last_run_url": None, "last_run_event": None}
     run = obj(runs[0])  # newest first
     url = opt_str(run.get("html_url"), 200)
-    return {"last_run_conclusion": opt_str(run.get("conclusion"), 32), "last_run_at": opt_str(run.get("run_started_at")),
+    conclusion = opt_str(run.get("conclusion"), 32)
+    event = opt_str(run.get("event"), 32)
+    return {"last_run_conclusion": conclusion if conclusion in RUN_CONCLUSIONS else ("other" if conclusion else None), "last_run_at": opt_str(run.get("run_started_at")),
             "last_run_url": url if url and url.startswith("https://github.com/") else None,
-            "last_run_event": opt_str(run.get("event"), 32)}
+            "last_run_event": event if event in RUN_EVENTS else ("other" if event else None)}
 
 
 def fetch(client: httpx.Client) -> BackupStatus:

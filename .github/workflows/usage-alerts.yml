@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Evaluate only: send nothing and record nothing (1) or send (0)"
+        description: "Evaluate only: no alert rows, no email (1; the panel snapshots still refresh) or send (0)"
         required: false
         default: "0"
         type: choice

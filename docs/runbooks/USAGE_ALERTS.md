@@ -28,7 +28,7 @@ are older than the 20-minute TTL, reads the panel and mails the new alerts. It w
 the same check after the refresh (never fails the page). No timer inside the backend (Render Free sleeps).
 
 **Run it by hand.**
-- GitHub: Actions → Usage alerts → Run workflow; `dry_run = 1` evaluates and reports, inserts nothing, sends nothing
+- GitHub: Actions → Usage alerts → Run workflow; `dry_run = 1` evaluates and reports, writes no alert row, sends nothing (the panel snapshots still refresh)
   and does not update the "last check"; `0` sends.
 - curl (token from the password manager, never pasted into chat or logs):
   `curl -X POST -H "X-Sweep-Token: $SWEEP_TOKEN" "$API_ORIGIN/api/v1/internal/infra/alerts?dry_run=1"`.
