@@ -1,0 +1,83 @@
+name: Usage alerts
+
+# Service usage alerts by email (docs/phases/USAGE_MONITORING_DESIGN.md 5; runbook docs/runbooks/USAGE_ALERTS.md).
+# Calls POST /api/v1/internal/infra/alerts with the header X-Sweep-Token. The repository secret SWEEP_TOKEN must equal
+# ATTEMPT_SWEEP_TOKEN on Render; without the secret the job skips with a notice instead of failing every run.
+# Every 2 hours at :20 (GitHub may delay scheduled runs). Each run wakes Neon for about 5 minutes (~0.02 CU-h): 12 runs a
+# day stay well inside the free 100 CU-h. The server sends at most one email per metric and level per UTC day, so a
+# retried or doubled run never mails twice. The answer holds metric keys and counts only, no personal data.
+# A failure (no 200, or "errors" not empty) opens or updates ONE issue titled "Usage alerts: check failed"; a success
+# closes it. Manual run: Actions -> Usage alerts -> Run workflow; "dry_run" evaluates without sending.
+on:
+  schedule:
+    - cron: "20 */2 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Evaluate only: send nothing and record nothing (1) or send (0)"
+        required: false
+        default: "0"
+        type: choice
+        options: ["0", "1"]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: usage-alerts
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Host: repository variable API_ORIGIN when set, else today's address (docs/runbooks/CUSTOM_DOMAIN.md)
+      API_URL: ${{ vars.API_ORIGIN || 'https://ort-platform-w77q.onrender.com' }}/api/v1/internal/infra/alerts?dry_run=${{ inputs.dry_run || '0' }}
+      SWEEP_TOKEN: ${{ secrets.SWEEP_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check usage and send alerts
+        id: run
+        run: |
+          if [ -z "$SWEEP_TOKEN" ]; then
+            echo "::notice title=Usage alerts skipped::The repository secret SWEEP_TOKEN is not set (it must equal ATTEMPT_SWEEP_TOKEN on Render). See docs/runbooks/USAGE_ALERTS.md."
+            echo "skipped=1" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          fail=""
+          ok=0
+          # Render may be asleep: the first call can time out while it wakes; try twice.
+          for i in 1 2; do
+            code=$(curl -sS --max-time 120 -o /tmp/usage-alerts.json -w '%{http_code}' -X POST \
+              -H "X-Sweep-Token: $SWEEP_TOKEN" "$API_URL") || true
+            code=${code:-000}
+            if [ "$code" = "200" ]; then ok=1; break; fi
+            echo "Try $i answered HTTP $code."
+          done
+          if [ "$ok" != 1 ]; then
+            fail="The usage alerts route did not answer 200 in two tries (last HTTP $code; 404 means the token is unset or differs)."
+          elif ! grep -q '"errors":\[\]' /tmp/usage-alerts.json; then
+            fail="The check reported errors: $(grep -o '"errors":\[[^]]*\]' /tmp/usage-alerts.json)."
+          fi
+          # metric keys and counts only: the answer holds no personal data
+          [ -f /tmp/usage-alerts.json ] && [ "$ok" = 1 ] && cat /tmp/usage-alerts.json && echo
+          echo "fail=$fail" >> "$GITHUB_OUTPUT"
+          [ -z "$fail" ] || echo "$fail"
+      - name: Open, update or close the issue
+        if: steps.run.outputs.skipped != '1'
+        env:
+          FAIL: ${{ steps.run.outputs.fail }}
+        run: |
+          title="Usage alerts: check failed"
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [ -n "$FAIL" ]; then
+            body="$(date -u +%FT%TZ): $FAIL Run: $run_url"
+            if [ -n "$number" ]; then gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "$body"
+            else gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"; fi
+            exit 1
+          elif [ -n "$number" ]; then
+            gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Usage check ran at $(date -u +%FT%TZ)."
+          fi

@@ -15,6 +15,7 @@ import re
 import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from datetime import datetime
 from email.utils import formataddr
 from html import escape
 from typing import Optional
@@ -450,3 +451,212 @@ def send_email_change_requested_notice(to_email: str, lang: Optional[str] = None
     """To the current address when an administrator starts a change: no link, not the new address. Never fails."""
     return _change_notice(to_email, lang, "requested")
 # --- S4 email change end ---
+
+
+# --- Usage alerts begin --- (USAGE_MONITORING_DESIGN 5) one email per platform admin per run, in the admin's language.
+# Keys, levels and numbers only: no token, no URL with credentials, no person.
+_USAGE_ALERT_TEXTS: dict[str, dict[str, str]] = {
+    "en": {
+        "subject_warning": "{app}: {count} service limit(s) at 70 % or more",
+        "subject_critical": "{app}: {count} service limit(s) need attention, 90 % or more",
+        "title": "Service usage alert",
+        "intro": "These services are close to the limit of their plan:",
+        "level_warning": "Warning",
+        "level_critical": "Critical",
+        "line": "{level}: {service} · {metric}: {value} of {limit} ({percent} %)",
+        "line_value": "{level}: {service} · {metric}: {value}",
+        "reset": ", resets {reset}",
+        "flag_line": "{level}: {service} · {metric}",
+        "backup_line": "{level}: {service} · {metric} (last copy {date})",
+        "footer_link": "Details:",
+        "footer": "You get this email because you are a platform administrator. One email per limit and level per day.",
+    },
+    "ru": {
+        "subject_warning": "{app}: лимитов сервисов на 70 % и выше: {count}",
+        "subject_critical": "{app}: лимиты сервисов на 90 % и выше, нужно действие: {count}",
+        "title": "Оповещение об использовании сервисов",
+        "intro": "Эти сервисы близки к лимиту своего тарифа:",
+        "level_warning": "Внимание",
+        "level_critical": "Критично",
+        "line": "{level}: {service} · {metric}: {value} из {limit} ({percent} %)",
+        "line_value": "{level}: {service} · {metric}: {value}",
+        "reset": ", сброс {reset}",
+        "flag_line": "{level}: {service} · {metric}",
+        "backup_line": "{level}: {service} · {metric} (последняя копия {date})",
+        "footer_link": "Подробнее:",
+        "footer": "Вы получили это письмо как администратор платформы. Не больше одного письма в день на лимит и уровень.",
+    },
+    "ky": {
+        "subject_warning": "{app}: 70 % же андан көп колдонулган кызмат лимиттери: {count}",
+        "subject_critical": "{app}: 90 % же андан көп колдонулган кызмат лимиттери, чара көрүү керек: {count}",
+        "title": "Кызматтарды колдонуу боюнча эскертүү",
+        "intro": "Бул кызматтар тарифинин лимитине жакындады:",
+        "level_warning": "Көңүл буруңуз",
+        "level_critical": "Өтө маанилүү",
+        "line": "{level}: {service} · {metric}: {value} / {limit} ({percent} %)",
+        "line_value": "{level}: {service} · {metric}: {value}",
+        "reset": ", жаңыланат {reset}",
+        "flag_line": "{level}: {service} · {metric}",
+        "backup_line": "{level}: {service} · {metric} (акыркы көчүрмө {date})",
+        "footer_link": "Толугураак:",
+        "footer": "Бул кат сизге платформанын администратору катары келди. Бир лимит жана деңгээл үчүн күнүнө бирден ашык кат келбейт.",
+    },
+}
+
+_SERVICE_NAMES: dict[str, dict[str, str]] = {
+    "en": {"neon": "Neon (database)", "render": "Render (backend)", "vercel": "Vercel (old frontend)",
+           "r2": "Cloudflare R2 (files)", "email": "Email", "workers": "Cloudflare Workers (frontend)",
+           "backup": "Backups (Backblaze B2)", "sentry": "Sentry (errors)"},
+    "ru": {"neon": "Neon (база данных)", "render": "Render (бэкенд)", "vercel": "Vercel (старый фронтенд)",
+           "r2": "Cloudflare R2 (файлы)", "email": "Почта", "workers": "Cloudflare Workers (фронтенд)",
+           "backup": "Резервные копии (Backblaze B2)", "sentry": "Sentry (ошибки)"},
+    "ky": {"neon": "Neon (маалымат базасы)", "render": "Render (бэкенд)", "vercel": "Vercel (эски фронтенд)",
+           "r2": "Cloudflare R2 (файлдар)", "email": "Почта", "workers": "Cloudflare Workers (фронтенд)",
+           "backup": "Резервдик көчүрмөлөр (Backblaze B2)", "sentry": "Sentry (каталар)"},
+}
+
+_METRIC_NAMES: dict[str, dict[str, str]] = {
+    "en": {
+        "neon.storage": "database size", "neon.compute": "compute hours", "neon.branches": "branches",
+        "neon.data_transfer": "data transfer", "render.bandwidth": "bandwidth",
+        "render.instance_hours": "instance hours", "render.build_minutes": "build minutes",
+        "render.suspended": "the service is suspended", "render.deploy_failed": "the last deploy failed",
+        "render.commit_mismatch": "the running commit differs from the last deploy",
+        "vercel.deploy_failed": "the last deploy failed",
+        "r2.storage": "stored data", "r2.class_a": "Class A operations", "r2.class_b": "Class B operations",
+        "r2.counter_drift": "Cloudflare and our counter disagree",
+        "email.sent_today": "emails sent today", "email.sent_month": "emails sent this month",
+        "workers.requests": "requests", "workers.cpu_ms": "CPU time",
+        "backup.storage": "backup storage", "backup.backup_stale": "no fresh backup for more than 8 days",
+        "backup.backup_failed": "the last backup run failed", "backup.no_backup_yet": "no backup yet",
+        "sentry.errors_month": "errors this month",
+    },
+    "ru": {
+        "neon.storage": "размер базы", "neon.compute": "часы вычислений", "neon.branches": "ветки",
+        "neon.data_transfer": "исходящий трафик", "render.bandwidth": "трафик",
+        "render.instance_hours": "часы работы", "render.build_minutes": "минуты сборки",
+        "render.suspended": "сервис приостановлен", "render.deploy_failed": "последний деплой не удался",
+        "render.commit_mismatch": "работает не тот коммит, что в последнем деплое",
+        "vercel.deploy_failed": "последний деплой не удался",
+        "r2.storage": "хранимые данные", "r2.class_a": "операции класса A", "r2.class_b": "операции класса B",
+        "r2.counter_drift": "Cloudflare и наш счётчик расходятся",
+        "email.sent_today": "писем отправлено сегодня", "email.sent_month": "писем отправлено за месяц",
+        "workers.requests": "запросы", "workers.cpu_ms": "время CPU",
+        "backup.storage": "место под копии", "backup.backup_stale": "нет свежей копии больше 8 дней",
+        "backup.backup_failed": "последний запуск копирования не удался", "backup.no_backup_yet": "копий ещё нет",
+        "sentry.errors_month": "ошибок за месяц",
+    },
+    "ky": {
+        "neon.storage": "базанын көлөмү", "neon.compute": "эсептөө сааттары", "neon.branches": "бутактар",
+        "neon.data_transfer": "чыгуучу трафик", "render.bandwidth": "трафик",
+        "render.instance_hours": "иштөө сааттары", "render.build_minutes": "куруу мүнөттөрү",
+        "render.suspended": "кызмат токтотулган", "render.deploy_failed": "акыркы деплой ишке ашкан жок",
+        "render.commit_mismatch": "акыркы деплойдогу эмес коммит иштеп жатат",
+        "vercel.deploy_failed": "акыркы деплой ишке ашкан жок",
+        "r2.storage": "сакталган маалымат", "r2.class_a": "A классындагы операциялар",
+        "r2.class_b": "B классындагы операциялар", "r2.counter_drift": "Cloudflare менен биздин эсептегич дал келбейт",
+        "email.sent_today": "бүгүн жөнөтүлгөн каттар", "email.sent_month": "айда жөнөтүлгөн каттар",
+        "workers.requests": "суроо-талаптар", "workers.cpu_ms": "CPU убактысы",
+        "backup.storage": "көчүрмөлөрдүн орду", "backup.backup_stale": "8 күндөн ашык жаңы көчүрмө жок",
+        "backup.backup_failed": "акыркы көчүрүү ишке ашкан жок", "backup.no_backup_yet": "азырынча көчүрмө жок",
+        "sentry.errors_month": "айдагы каталар",
+    },
+}
+
+_UNIT_NAMES: dict[str, dict[str, str]] = {
+    "en": {"GB": "GB", "MB": "MB", "cu_hours": "CU-h", "hours": "h", "minutes": "min", "ms": "ms", "seconds": "s"},
+    "ru": {"GB": "ГБ", "MB": "МБ", "cu_hours": "CU-ч", "hours": "ч", "minutes": "мин", "ms": "мс", "seconds": "с"},
+    "ky": {"GB": "ГБ", "MB": "МБ", "cu_hours": "CU-саат", "hours": "саат", "minutes": "мүн", "ms": "мс",
+           "seconds": "сек"},
+}
+_GIB = 1 << 30
+
+
+def _num(x: float, lang: str, decimals: int) -> str:
+    s = f"{x:,.{decimals}f}"
+    if lang == "en":
+        return s
+    return s.replace(",", " ").replace(".", ",")
+
+
+def _usage_amount(value, unit: Optional[str], lang: str, limit=None) -> str:
+    """Formatted server-side: bytes -> GB with one decimal (MB below 0.1 GB); GiB when the limit is whole GiB."""
+    if value is None:
+        return "-"
+    u = _UNIT_NAMES[lang]
+    if unit == "bytes":
+        base = _GIB if limit and int(limit) % _GIB == 0 else 1_000_000_000
+        if value >= base / 10:
+            return f"{_num(value / base, lang, 1)} {u['GB']}"
+        return f"{_num(value / (base / 1000), lang, 0)} {u['MB']}"
+    if unit in ("cu_hours", "hours"):
+        return f"{_num(value, lang, 1)} {u[unit]}"
+    if unit in ("ms", "minutes", "seconds"):
+        return f"{_num(value, lang, 0)} {u[unit]}"
+    return _num(value, lang, 0 if float(value).is_integer() else 1)
+
+
+def _usage_date(iso: Optional[str], lang: str) -> Optional[str]:
+    if not iso:
+        return None
+    try:
+        d = datetime.fromisoformat(iso)
+    except (TypeError, ValueError):
+        return None
+    return d.strftime("%Y-%m-%d") if lang == "en" else d.strftime("%d.%m.%Y")
+
+
+def usage_alert_lines(lang: str, lines: list[dict]) -> list[str]:
+    """One text line per alert (plain dicts of `app/lms/infra/alerts.Candidate`)."""
+    t = _USAGE_ALERT_TEXTS[lang]
+    out = []
+    for c in lines:
+        provider, key = c.get("provider", ""), c.get("metric_key", "")
+        level = c.get("level")
+        fmt = {
+            "level": t[f"level_{level}"] if level in ("warning", "critical") else level,
+            "service": _SERVICE_NAMES[lang].get(provider, provider),
+            "metric": _METRIC_NAMES[lang].get(key, key.split(".", 1)[-1]),
+        }
+        if c.get("kind") == "flag":
+            date = _usage_date(c.get("at"), lang)
+            out.append(t["backup_line"].format(date=date, **fmt) if provider == "backup" and date
+                       else t["flag_line"].format(**fmt))
+            continue
+        unit, limit = c.get("unit"), c.get("limit")
+        if limit is not None and c.get("percent") is not None:
+            line = t["line"].format(value=_usage_amount(c.get("value"), unit, lang, limit),
+                                    limit=_usage_amount(limit, unit, lang, limit),
+                                    percent=_num(c["percent"], lang, 1), **fmt)
+        else:
+            line = t["line_value"].format(value=_usage_amount(c.get("value"), unit, lang, limit), **fmt)
+        reset = _usage_date(c.get("reset_at"), lang)
+        if reset:
+            line += t["reset"].format(reset=reset + (" 00:00 UTC" if c.get("period") == "day" else ""))
+        out.append(line)
+    return out
+
+
+def send_usage_alert_email(to_email: str, lang: Optional[str], lines: list[dict]) -> bool:
+    """`lines`: plain dicts of `alerts.Candidate`; the subject carries the worst level and the count. Nothing about the
+    recipient reaches the logs. Never raises."""
+    clean_lang = _auth_lang(lang)
+    t = _USAGE_ALERT_TEXTS[clean_lang]
+    worst = "critical" if any(c.get("level") == "critical" for c in lines) else "warning"
+    subject = t[f"subject_{worst}"].format(app=APP_NAME[clean_lang], count=len(lines))
+    url = f"{(settings.FRONTEND_URL or 'http://localhost:3000').rstrip('/')}/{clean_lang}/admin/services"
+    body = usage_alert_lines(clean_lang, lines)
+    text = t["intro"] + "\n\n" + "\n".join(f"- {b}" for b in body) + f"\n\n{t['footer_link']} {url}\n\n{t['footer']}\n"
+    items = "".join(f'<li style="margin: 4px 0;">{escape(b)}</li>' for b in body)
+    safe_url = escape(url, quote=True)
+    html = _wrap_html(t["title"], f"""
+  <p style="color: #475569; font-size: 14px;">{escape(t['intro'])}</p>
+  <ul style="color: #1e293b; font-size: 14px; padding-left: 18px;">{items}</ul>
+  <p style="color: #64748b; font-size: 13px;">{escape(t['footer_link'])} <a href="{safe_url}">{safe_url}</a></p>
+""", t["footer"])
+    try:
+        return send_email(to_email, subject, text, html, from_name=_auth_from_name(clean_lang), private=True)
+    except Exception:
+        logger.error("usage alert email failed")
+        return False
+# --- Usage alerts end ---

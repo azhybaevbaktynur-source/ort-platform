@@ -160,5 +160,8 @@ from app.lms.maintenance.router import admin_router as _maintenance_admin_router
 from app.lms.maintenance.router import internal_router as _maintenance_internal_router  # noqa: E402
 
 api_router.include_router(_maintenance_internal_router, prefix="/internal", tags=["Internal"])
+from app.lms.infra.alerts_router import router as _infra_alerts_router  # noqa: E402  (USAGE_MONITORING 5)
+
+api_router.include_router(_infra_alerts_router, prefix="/internal", tags=["Internal"])
 api_router.include_router(_maintenance_admin_router, prefix="/platform", tags=["Platform Admin"])
 # --- Fix round 2026-11-12 D2 end ---
