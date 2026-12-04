@@ -35,3 +35,4 @@ About 10 minutes, no network use by the script, nothing goes to production.
 | Date | Backup file (date part) | Result | Row counts (users / courses / attempts) | Who |
 |---|---|---|---|---|
 | 2026-12-03 | synthetic seed at `0035`, throwaway key (round-trip test, no production data) | PASS: decrypt, restore 1.6 s, upgrade to `0036`, `/me/home` 200 | 5 / 3 / 0 | agent |
+| 2026-12-04 | `ort-2026-12-03-08aaa1883a34` (first production backup) | PASS in 4.9 s: decrypt, restore 1.1 s, head `0036_course_videos`, student `GET /me/home` 200; `pg_session_jwt` skipped (not installed locally) | 26 / 15 / 23 (organizations 4, enrollments 48, assessments 223, attempt items 1707, grade events 0, assets 409, bank questions 2206, question versions 2222) | owner (key file from the laptop; matches the password-manager copy) |

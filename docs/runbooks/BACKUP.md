@@ -58,6 +58,9 @@ files are age-encrypted), lifecycle `db/` 56 + 1 days, write-only key. First run
 only the owner can see or download files (B2 → Browse Files). The workflow trims whitespace from pasted keys (a pasted
 newline gave `SignatureDoesNotMatch` on the first try).
 
+**Restore drill from B2 passed 2026-12-04** (owner, real production backup): `RESTORE_DRILL.md` table. Next drill: first
+Monday of January 2027.
+
 ## When it fails
 The run is red and GitHub emails the owner. Common causes: Neon password rotated (update the secret), B2 key deleted,
 the public key variable changed, or Neon suspended for egress (see `INCIDENT.md`). Re-run with Run workflow.
