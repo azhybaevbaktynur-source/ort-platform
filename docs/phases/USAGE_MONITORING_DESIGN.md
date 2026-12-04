@@ -1,5 +1,8 @@
 # Usage and cost monitoring in Admin → Services (design, 2026-12-05, Fable; owner item 9)
 
+**Status:** built (slices usage-s1/s2/s3) and deployed 2026-12-05, `main` 14acffa, worker version fb9f4da4. Live
+provider calls not yet checked: they wait for the owner's tokens (§9).
+
 Owner goal: "I never want to pass a free or included limit by surprise." Extends `INFRA_PANEL_DESIGN.md` (the
 Services page, `app/lms/infra/`, `infra_snapshots`, migration 0031): every service against its plan limit with
 % used and the reset date, levels 70 / 90 %, email alerts to platform admins at 70 and 90 % (one per metric and

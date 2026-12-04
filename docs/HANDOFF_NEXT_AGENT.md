@@ -12,7 +12,14 @@ switch, the name BilimSpace, Google client steps (`runbooks/GOOGLE_SIGN_IN.md`, 
 Workers Builds (`runbooks/CLOUDFLARE_WORKERS.md` §8; the owner's Cloudflare token `~/.config/ort/cf-token` expires
 2026-12-18).
 
-**Item 9: usage and cost monitoring in Admin → Services** (owner's words: "I never want to pass a free or included
+**Item 9 DONE and DEPLOYED 2026-12-05** (`main` 14acffa, Neon head `0037_infra_alerts`, backup branch
+`backup-2026-12-05-before-infra-alerts-0037`; Neon branches now **10/10**: the next migration needs the owner's OK to
+delete an old backup). Design + token list: `docs/phases/USAGE_MONITORING_DESIGN.md` (§9 tokens, §8 defaults Q1–Q8 in
+`PRODUCT_DECISIONS.md`); alerts runbook `docs/runbooks/USAGE_ALERTS.md`; workflow `usage-alerts.yml` every 2 h.
+Waiting on the owner: create the §9 tokens on Render. Then the agent checks each card turns `ok` and confirms the
+unverified points (Workers `sum.cpuTimeUs` else `workers.CPU_SOURCE = "p50"`; Cloudflare token covers Workers; Render
+bandwidth unit; Sentry `de.sentry.io`), runs `usage-alerts.yml` once with dry_run=1, then for real.
+Original brief: **Item 9: usage and cost monitoring in Admin → Services** (owner's words: "I never want to pass a free or included
 limit by surprise"). Builds on the existing panel: `backend/app/lms/infra/` (`cards.py` levels, `providers/`,
 `costs.py`, `capacity.py`, snapshots in `InfraSnapshot`), design `docs/phases/INFRA_PANEL_DESIGN.md`.
 - Every service against its plan limit with % used and the reset date: Cloudflare Workers (requests of 10 M, CPU ms
