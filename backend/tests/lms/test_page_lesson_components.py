@@ -101,8 +101,8 @@ RU_HTML = """<section class="lesson-card">
 </figure>
 </section>"""
 
-KY = (RU.replace("Главное", "Негизгиси").replace("Приём", "Ыкма").replace("Ловушка", "Тузак")
-      .replace("Вспомни", "Эсиңе түшүр").replace("Проверь себя", "Өзүңдү текшер").replace("Ответ", "Жообу")
+KY = (RU.replace("Главное", "Маанилүү").replace("Приём", "Ыкма").replace("Ловушка", "Тузак")
+      .replace("Вспомни", "Эскертүү").replace("Проверь себя", "Тапшырма").replace("Ответ", "Жообу")
       .replace("Почему так", "Эмне үчүн").replace("Разбор", "Талдоо"))
 
 
@@ -120,7 +120,7 @@ def test_all_components_ru():
 def test_all_components_ky():
     out = render(KY)
     assert "<summary>Жоопту көрсөт</summary>" in out and "<summary>Эмне үчүн?</summary>" in out
-    for label in ("Негизгиси", "Ыкма", "Тузак", "Эсиңе түшүр", "Өзүңдү текшер", "Талдоо"):
+    for label in ("Маанилүү", "Ыкма", "Тузак", "Эскертүү", "Тапшырма", "Талдоо"):
         assert f'<p class="callout__label">{label}</p>' in out, label
     assert out.count("<section ") == 3 and '<div class="worked">' in out and '<details class="why">' in out
     assert '<p class="worked__answer"><strong>Жообу:</strong> $x = 2$.</p>' in out
@@ -169,6 +169,38 @@ def test_code_is_not_touched():
     assert "<code>&lt;aside&gt;</code>" in out and "&lt;details class=\"why\"&gt;" in out
 
 
+@pytest.mark.parametrize("md", [
+    "> **Тапшырма.** Канча болот $1/2 + 1/2$?\n>\n> **Жообу.** $1$.",
+    "> **Тапшырма.** Канча болот $1/2 + 1/2$?\n\n> **Жообу.** $1$.",
+])
+def test_ky_book_check_hides_answer(md):
+    """R9: a Kyrgyz «Тапшырма» is a self-check; its «Жообу» is hidden behind «Жоопту көрсөт»."""
+    out = render(md)
+    assert out == (
+        '<aside class="callout callout--check" role="note">\n<p class="callout__label">Тапшырма</p>\n'
+        "<p>Канча болот $1/2 + 1/2$?</p>\n<details>\n<summary>Жоопту көрсөт</summary>\n"
+        "<p><strong>Жообу.</strong> $1$.</p>\n</details>\n</aside>"
+    )
+
+
+@pytest.mark.parametrize(("label", "role", "shown"), [
+    ("Маанилүү!", "key", "Маанилүү"), ("Маанилүү", "key", "Маанилүү"), ("маанилүү.", "key", "Маанилүү"),
+    ("Эскертүү.", "recall", "Эскертүү"), ("Тапшырма.", "check", "Тапшырма"),
+    # the provisional labels stay accepted and show the book form
+    ("Негизгиси.", "key", "Маанилүү"), ("Эсиңе түшүр.", "recall", "Эскертүү"), ("Өзүңдү текшер.", "check", "Тапшырма"),
+])
+def test_ky_book_labels(label, role, shown):
+    out = render(f"> **{label}** текст")
+    assert out.startswith(f'<aside class="callout callout--{role}" role="note">\n<p class="callout__label">{shown}</p>')
+    assert "<p>текст</p>" in out
+
+
+@pytest.mark.parametrize("label", ["Эмне үчүн?", "Эмне үчүн", "эмне үчүн?"])
+def test_ky_why_with_question_mark(label):
+    out = render(f"> **{label}** Себеби ушундай.")
+    assert out == '<details class="why">\n<summary>Эмне үчүн?</summary>\n<p>Себеби ушундай.</p>\n</details>'
+
+
 def test_unknown_label_stays_blockquote():
     out = render("> **Неизвестно.** Обычная цитата.")
     assert out == "<blockquote>\n<p><strong>Неизвестно.</strong> Обычная цитата.</p>\n</blockquote>"
@@ -187,7 +219,7 @@ def test_label_variants_and_tail_punctuation():
     assert '<p class="callout__label">Приём</p>' in render("> **Прием** текст")
     out = render("> **Главное**: текст")
     assert "<p>текст</p>" in out
-    assert '<p class="callout__label">Эсиңе түшүр</p>' in render("> **эсиңе  түшүр.** текст")
+    assert '<p class="callout__label">Эскертүү</p>' in render("> **эсиңе  түшүр.** текст")
 
 
 def test_hr_without_components_yields_sections():

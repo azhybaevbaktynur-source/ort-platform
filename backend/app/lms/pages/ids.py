@@ -45,13 +45,14 @@ LESSON_CLASSES = frozenset({
 LESSON_ROLES = frozenset({"note"})  # `role` values, on `aside` only
 LABEL_TRIM_CHARS = " \t\n .:?!"  # trimmed from both ends of a label before matching (case-insensitive)
 # role -> language -> accepted spellings; the first spelling is the canonical label shown on the page.
-# Kyrgyz labels: pending a native speaker check (content studio `ky_review`).
+# Kyrgyz: the book forms come first (content studio R9, glossary_ky §1); the provisional labels stay as aliases.
+# Trailing `.:?!` is trimmed, so «Маанилүү!» and «Эмне үчүн?» match too.
 LESSON_LABELS: dict[str, dict[str, tuple[str, ...]]] = {
-    "key": {"ru": ("Главное",), "ky": ("Негизгиси",)},
+    "key": {"ru": ("Главное",), "ky": ("Маанилүү", "Негизгиси")},
     "tip": {"ru": ("Приём", "Прием"), "ky": ("Ыкма",)},
     "trap": {"ru": ("Ловушка",), "ky": ("Тузак",)},
-    "recall": {"ru": ("Вспомни",), "ky": ("Эсиңе түшүр",)},
-    "check": {"ru": ("Проверь себя",), "ky": ("Өзүңдү текшер",)},
+    "recall": {"ru": ("Вспомни",), "ky": ("Эскертүү", "Эсиңе түшүр")},
+    "check": {"ru": ("Проверь себя",), "ky": ("Тапшырма", "Өзүңдү текшер")},
     "answer": {"ru": ("Ответ",), "ky": ("Жообу",)},
     "why": {"ru": ("Почему так",), "ky": ("Эмне үчүн",)},
     "worked": {"ru": ("Разбор",), "ky": ("Талдоо",)},

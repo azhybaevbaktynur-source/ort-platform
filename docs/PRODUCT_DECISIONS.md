@@ -825,3 +825,11 @@ live videos per course, the R2 free-tier guard for everything. Possible future c
   `db/ort-2026-12-03-08aaa1883a34.dump.age`, 2,552,522 bytes.
   Sentry EU on (`runbooks/SENTRY.md`, one-shot `SENTRY_SELF_TEST` to prove delivery). UptimeRobot watches `/health`
   (keyword `healthy`) and `/ru/login`.
+
+## 2026-12-04 — Kyrgyz lesson labels and comparison option Г (content studio R9)
+- Lesson callout labels (`pages/ids.py`) accept the Kyrgyz book forms: key «Маанилүү(!)», recall «Эскертүү», check
+  «Тапшырма»; «Эмне үчүн?» already matched (trailing `?!.:` is trimmed). **Agent decision:** the book forms are the
+  canonical (shown) ky labels; the provisional «Негизгиси», «Эсиңе түшүр», «Өзүңдү текшер» stay accepted and now
+  show the book form, so all ky pages use one wording.
+- ky comparison option Г text (player, review, previews): «Бар болгон маалыматтын негизинде аныктоо мүмкүн эмес»
+  (book wording) instead of «Маалымат жетишсиз». Stored keys and imported question text are unchanged.
