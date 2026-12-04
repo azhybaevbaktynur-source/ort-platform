@@ -863,3 +863,12 @@ live videos per course, the R2 free-tier guard for everything. Possible future c
   stop early on Postgres; `grading/actions.py`).
 - Cloudflare Web Analytics (automatic RUM beacon) stays **off**: no third-party tracker on the site (landing D5 counts
   visits first-party).
+
+## Agent 2026-12-05: usage and cost monitoring (owner item 9; `docs/phases/USAGE_MONITORING_DESIGN.md`)
+- Defaults taken for the design's owner questions (the owner may change any): Q1 the database keeps 50/70/85 + exams-
+  that-fit, every other plan metric 70/90; Q2 `WORKERS_BILLING_DAY` / `SENTRY_BILLING_DAY` = 1 until the owner sets the
+  renewal day; Q3 a metric that stays at or above 70 % mails again once a day; Q4 alert check every 2 hours
+  (`usage-alerts.yml`); Q5 GitHub token optional; Q6 Render scoped key with Services/Deploys/Monitoring Read (not the
+  "Read only" preset); Q7 Sentry card now; Q8 Vercel card until 2026-12-18.
+- Brevo: a separate restricted read-only key `BREVO_PANEL_API_KEY` for the panel; the sending key is not reused (falls
+  back to it until the owner creates the new one).
