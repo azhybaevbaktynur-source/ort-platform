@@ -48,6 +48,7 @@ TASKS: list[tuple[str, Callable, bool]] = [
     ("test_student_attempts", t.student_view_attempts, False),
     ("test_student_files", t.student_view_files, False),
     ("retired_test_students", t.retired_student_view, False),
+    ("infra_alert_purge", t.infra_alert_purge, False),  # daily workflow only: SAFE_KEYS (and its test) stay as they are
     ("measure_storage", t.measure_storage, False),
 ]
 TASK_KEYS = [k for k, _, _ in TASKS]

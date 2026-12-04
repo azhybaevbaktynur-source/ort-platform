@@ -410,6 +410,28 @@ def retired_student_view(db: Session, *, now: datetime, apply: bool) -> dict:
     return _out(len(users), len(users))
 
 
+# ------------------------------------------------------------------------------- 6b. usage alert dedup rows (90 days)
+
+INFRA_ALERT_DAYS = 90  # USAGE_MONITORING_DESIGN 5: `infra_alerts` keeps 90 days of history
+
+
+def infra_alert_purge(db: Session, *, now: datetime, apply: bool) -> dict:
+    """`infra_alerts` rows sent more than INFRA_ALERT_DAYS ago (metric keys and numbers only, no personal data)."""
+    from app.lms.infra.models import InfraAlert
+
+    t = InfraAlert.__table__
+    where = t.c.sent_on < (now - timedelta(days=INFRA_ALERT_DAYS)).date()
+    if not apply:
+        return _out(db.execute(select(func.count()).select_from(t).where(where)).scalar_one(), 0)
+    stmt = select(t.c.metric_key, t.c.level, t.c.sent_on).where(where).order_by(t.c.sent_on).limit(BATCH)
+    if _pg(db):
+        stmt = stmt.with_for_update(skip_locked=True)
+    keys = [tuple(r) for r in db.execute(stmt).all()]
+    if keys:
+        db.execute(delete(t).where(tuple_(t.c.metric_key, t.c.level, t.c.sent_on).in_(keys)))
+    return _out(len(keys), len(keys))
+
+
 # --------------------------------------------------------------------------------------------- 7. measure storage
 
 

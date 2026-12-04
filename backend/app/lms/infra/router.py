@@ -10,7 +10,7 @@ from app.db.session import get_db
 from app.lms.audit import service as audit
 from app.lms.core import ratelimit
 from app.lms.core.deps import require_platform_admin
-from app.lms.infra import service
+from app.lms.infra import alerts, service
 from app.lms.infra.schemas import InfraOut
 from app.models.user import User
 
@@ -38,4 +38,5 @@ def refresh_infra(request: Request, admin: User = Depends(require_platform_admin
         "durations_ms": {p: r["duration_ms"] for p, r in report.items()},
     }, request=request)
     db.commit()
+    alerts.check_safely(db, out)  # USAGE_MONITORING 5: the same dedup as the cron; never fails the refresh
     return out
