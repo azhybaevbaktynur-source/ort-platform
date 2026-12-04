@@ -816,6 +816,8 @@ live videos per course, the R2 free-tier guard for everything. Possible future c
 - **Order** (agent decision): email moves to the domain now (it moves no user; stops sending from the owner's personal
   Gmail). No web record for `@`, `www` or `api` exists until the owner's OK for the Workers switch; the site, `api` and
   the Render env change on the same day, so students change address and sign in again only once.
+- **Email live 2026-12-04**: From `BilimSpace <no-reply@bilimspace.org>` (Render `EMAIL_FROM_NAME=BilimSpace`, the
+  owner's choice for the sender name), DKIM/SPF/DMARC pass; Brevo key rotated (`render-2026-12`, expires 2027-12-04).
 - Platform name unchanged ("ORT Platform" in code) until the owner decides; renaming is one commit
   (`CUSTOM_DOMAIN.md` phase 3).
 - Off-vendor backup live (owner set up B2, age key, Neon role `backup_ro`, GitHub secrets/variables on 2026-12-03;

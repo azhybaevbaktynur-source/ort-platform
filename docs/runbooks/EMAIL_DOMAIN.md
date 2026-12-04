@@ -6,6 +6,32 @@ moves sending to **`no-reply@bilimspace.org`** and optionally forwards **`suppor
 It does not depend on the Workers switch: do it now (`CUSTOM_DOMAIN.md` phase 0). The general steps below still say
 `<domain>`; for us `<domain>` = `bilimspace.org`, `<domain with dots as dashes>` = `bilimspace-org`.
 
+## Live since 2026-12-04
+
+Owner and agent, 2026-12-04. Cloudflare zone `bilimspace.org`, every record DNS only, TTL Auto:
+
+| Type | Name | Content |
+|---|---|---|
+| TXT | `@` | `brevo-code:05be612756ac85af2e640e6b30d431be` |
+| CNAME | `brevo1._domainkey` | `b1.bilimspace-org.dkim.brevo.com` |
+| CNAME | `brevo2._domainkey` | `b2.bilimspace-org.dkim.brevo.com` |
+| TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com` |
+| TXT | `@` | `v=spf1 include:spf.brevo.com ~all` (the only SPF record; no Email Routing, no MX yet) |
+
+Agent check: all five answer the same on 1.1.1.1 and 8.8.8.8; the DKIM CNAMEs resolve to Brevo keys
+(`brevo7`/`brevo8.dkim.brevo.com`). Brevo: domain authenticated (4/4), sender `BilimSpace <no-reply@bilimspace.org>`
+active. Render: `EMAIL_PROVIDER=brevo`, `EMAIL_FROM=no-reply@bilimspace.org`, `EMAIL_FROM_NAME=BilimSpace`,
+`BREVO_API_KEY` = Brevo key `render-2026-12` (expires **2027-12-04**: rotate before; also in the owner's `backend/.env`);
+the old key was deleted; no `SMTP_*` variables. Live sign-up test: code in Gmail's Primary inbox within about 1 s, From
+`BilimSpace <no-reply@bilimspace.org>`, `dkim=pass header.i=@bilimspace.org header.s=brevo1`, `spf=pass` (Brevo's bounce
+domain `sender-sib.com`, as expected on shared IPs), `dmarc=pass (p=NONE)` `header.from=bilimspace.org`. No email
+errors in the Render log after the switch.
+
+Still to do: **2026-12-11** delete the old Gmail sender in Brevo (rollback until then: Render `EMAIL_FROM` back to it).
+**From 2026-12-18** (2 weeks of clean DMARC reports): `_dmarc` → `p=quarantine; pct=100` (step 3). Optional: Email
+Routing for `support@` (step 4; edit the one SPF record to add `include:_spf.mx.cloudflare.net`), then
+`NEXT_PUBLIC_SUPPORT_EMAIL` ("Support address in the product").
+
 ## bilimspace.org: the exact records
 
 Cloudflare → bilimspace.org → DNS → Records → Add record, every one **DNS only** (grey cloud), TTL Auto. The Brevo code

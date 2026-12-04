@@ -25,8 +25,10 @@ deleted). Agent checks: `backup_ro` = `pg_read_all_data` only (read on all 78 ta
 `runbooks/CUSTOM_DOMAIN.md` and `EMAIL_DOMAIN.md`.
 
 **2026-12-04:** Sentry self-test arrived (issue ORT-BACKEND-1, resolved by the owner); `main` ruleset active (7
-required checks, no bypass). Email to `no-reply@bilimspace.org`: Brevo domain added by the owner, DNS records next
-(`runbooks/EMAIL_DOMAIN.md`).
+required checks, no bypass). **Email from `BilimSpace <no-reply@bilimspace.org>` is live**
+(Brevo domain authenticated, SPF/DKIM/DMARC records on Cloudflare, Brevo key rotated to `render-2026-12`, old key
+deleted; live sign-up email: DKIM, SPF and DMARC pass; `runbooks/EMAIL_DOMAIN.md` "Live since 2026-12-04"). Next for
+email: delete the old Gmail sender 2026-12-11; DMARC to `p=quarantine` from 2026-12-18.
 
 ## What the owner does (no agent can)
 | Account / place | What | Names |
