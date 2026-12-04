@@ -12,7 +12,10 @@
     "pretype-check": "node scripts/split_dictionaries.mjs",
     "type-check": "tsc --noEmit",
     "e2e": "playwright test",
-    "e2e:update": "UPDATE_BASELINES=1 playwright test e2e/ort-visual.spec.ts"
+    "e2e:update": "UPDATE_BASELINES=1 playwright test e2e/ort-visual.spec.ts",
+    "cf:build": "opennextjs-cloudflare build && node scripts/cf_headers.mjs",
+    "cf:preview": "opennextjs-cloudflare preview",
+    "cf:deploy": "npm run cf:build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "clsx": "^2.1.1",
@@ -25,6 +28,7 @@
     "tailwind-merge": "^2.3.0"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "1.20.15",
     "@playwright/test": "1.63.0",
     "@types/katex": "^0.16.7",
     "@types/node": "^20.12.12",
@@ -39,7 +43,8 @@
     "pngjs": "7.0.0",
     "postcss": "^8.4.38",
     "tailwindcss": "^3.4.3",
-    "typescript": "^5.4.5"
+    "typescript": "^5.4.5",
+    "wrangler": "4.163.0"
   },
   "overrides": {
     "next": {

@@ -1,0 +1,18 @@
+// Cloudflare Workers (OpenNext) build of this frontend: docs/runbooks/CLOUDFLARE_WORKERS.md.
+// Vercel ignores this file. No account_id here (public repo): wrangler takes the account from `wrangler login`
+// or from CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN in the environment.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ort-web",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-15",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    // Static files (/_next/static, public/, prerendered pages for the read-only cache). Their headers come from
+    // .open-next/assets/_headers, written by scripts/cf_headers.mjs after the build (same values as next.config.ts).
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  // No R2/KV/D1/Images bindings: the app has no ISR, no next/image and no server data (open-next.config.ts).
+  "observability": { "enabled": true }
+}

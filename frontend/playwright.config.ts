@@ -14,6 +14,12 @@ const E2E_DIR = process.env.E2E_DIR || "/tmp/ort_e2e";
 const WEB_DIR = process.env.E2E_WEB_DIR || __dirname;
 const WEB_ORIGIN = `http://127.0.0.1:${WEB_PORT}`;
 const CI = !!process.env.CI;
+// E2E_WEB_RUNTIME=workers: serve E2E_WEB_DIR's OpenNext build (`npm run cf:build`) in the local Workers runtime
+// (workerd, `opennextjs-cloudflare preview`) instead of `next start` (docs/runbooks/CLOUDFLARE_WORKERS.md).
+const WEB_COMMAND =
+  process.env.E2E_WEB_RUNTIME === "workers"
+    ? `npx opennextjs-cloudflare preview --ip 127.0.0.1 --port ${WEB_PORT} --inspector-port 0 --show-interactive-dev-session=false`
+    : `npx next start -H 127.0.0.1 -p ${WEB_PORT}`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -67,7 +73,7 @@ export default defineConfig({
       },
     },
     {
-      command: `npx next start -H 127.0.0.1 -p ${WEB_PORT}`,
+      command: WEB_COMMAND,
       cwd: WEB_DIR,
       url: `${WEB_ORIGIN}/ru`,
       timeout: 120_000,

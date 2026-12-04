@@ -59,7 +59,9 @@ function mascotSvgPoses(): string {
 
 // S5 installable app: one build id for the service worker loader (src/app/service-worker.js) and the page that
 // registers it. Kept on process.env so the build's worker processes, which load this file again, see the same value.
-process.env.NEXT_PUBLIC_SW_VERSION ||= (process.env.VERCEL_GIT_COMMIT_SHA || "").slice(0, 12) || Date.now().toString(36);
+// WORKERS_CI_COMMIT_SHA: the same commit on Cloudflare Workers Builds (docs/runbooks/CLOUDFLARE_WORKERS.md).
+process.env.NEXT_PUBLIC_SW_VERSION ||=
+  (process.env.VERCEL_GIT_COMMIT_SHA || process.env.WORKERS_CI_COMMIT_SHA || "").slice(0, 12) || Date.now().toString(36);
 const NO_CACHE = [{ key: "Cache-Control", value: "no-cache" }];
 
 const nextConfig: NextConfig = {
