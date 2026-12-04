@@ -336,7 +336,7 @@ test("database cleanup: check, then clean up after the confirmation", async ({ p
   await expect(last).toContainText(t("infra.maintenance.mode.dryRun"));
   await expect(last).toContainText(t("infra.maintenance.trigger.admin"));
   const counts = block.getByTestId("maintenance-counts");
-  await expect(counts.locator("[data-task]")).toHaveCount(14);
+  await expect(counts.locator("[data-task]")).toHaveCount(15);
   await expect(counts.locator('[data-task="preview_attempts"]')).toContainText(t("infra.maintenance.task.preview_attempts"));
   await expect(counts.locator('[data-task="measure_storage"]')).toContainText(t("infra.maintenance.measured"));
   await shots(page, "04-services-maintenance");
