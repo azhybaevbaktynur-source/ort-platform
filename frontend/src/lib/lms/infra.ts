@@ -28,12 +28,12 @@ export interface InfraMetric {
 export interface InfraFlag {
   key: string;
   level: InfraLevel;
-  /** A date the flag refers to (backup dates, rollback end). */
+  /** A date the flag refers to (backup dates). */
   at: string | null;
 }
 
 export interface InfraCard {
-  provider: string; // neon | render | vercel | r2 | email | workers | backup | sentry
+  provider: string; // neon | render | r2 | email | workers | backup | sentry
   status: InfraCardStatus;
   plan: string | null;
   fetched_at: string | null;
@@ -115,7 +115,6 @@ export const refreshInfra = () => lmsFetch<InfraOut>("/platform/infra/refresh", 
 export const INFRA_ENV: Record<string, string[]> = {
   neon: ["NEON_API_KEY", "NEON_PROJECT_ID"],
   render: ["RENDER_API_KEY", "RENDER_SERVICE_ID"],
-  vercel: ["VERCEL_TOKEN", "VERCEL_PROJECT_ID", "VERCEL_TEAM_ID"],
   r2: ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"],
   workers: ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_WORKER_NAME"],
   backup: ["BACKUP_B2_KEY_ID", "BACKUP_B2_APPLICATION_KEY", "GITHUB_API_TOKEN"],

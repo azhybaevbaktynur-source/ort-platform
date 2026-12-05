@@ -23,7 +23,7 @@ jobs:
     # when set, else today's addresses (docs/runbooks/CUSTOM_DOMAIN.md).
     env:
       API_URL: ${{ vars.API_ORIGIN || 'https://ort-platform-w77q.onrender.com' }}/health
-      WEB_URL: ${{ vars.WEB_ORIGIN || 'https://ort-platform-nu.vercel.app' }}/ru/login
+      WEB_URL: ${{ vars.WEB_ORIGIN || 'https://bilimspace.org' }}/ru/login
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Check API and frontend

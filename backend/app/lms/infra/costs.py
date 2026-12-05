@@ -30,7 +30,6 @@ COST_ROWS: tuple[CostRow, ...] = (
     CostRow("neon", "Neon (database)", "Free", 0, "Launch", None, "usage"),
     # $5 minimum, 10 M requests + 30 M CPU-ms included, then $0.30/M requests and $0.02/M CPU-ms (USAGE_MONITORING 10)
     CostRow("workers", "Cloudflare Workers (frontend)", "Paid", 5, None, None, "usage", verified=True),
-    CostRow("vercel", "Vercel (frontend)", "Hobby (rollback until 2026-12-18)", 0, "Pro", 20, "seat"),
     CostRow("r2", "Cloudflare R2", "Free tier", 0, None, None, "usage"),
     # 10 GB free, egress free up to 3x storage, Class A/B/C transactions free
     CostRow("b2", "Backblaze B2 (backups)", "Free tier", 0, None, None, "usage", verified=True),

@@ -7391,10 +7391,6 @@
         "name": "Render",
         "role": "Сервердин хостингу"
       },
-      "vercel": {
-        "name": "Vercel",
-        "role": "Сайттын хостингу (резерв)"
-      },
       "r2": {
         "name": "Cloudflare R2",
         "role": "Сүрөттөр жана файлдар сактагычы"
@@ -7433,11 +7429,7 @@
       "instance_hours": "Сервердин иштеген сааттары",
       "build_minutes": "Курамдоо мүнөттөрү",
       "copies": "Көчүрмөлөр",
-      "errors_month": "Бул айдагы каталар",
-      "fast_data_transfer": "Ылдам маалымат өткөрүү",
-      "cdn_requests": "CDN суроо-талаптары",
-      "function_invocations": "Функцияларды чакыруу",
-      "active_cpu": "CPU активдүү убактысы"
+      "errors_month": "Бул айдагы каталар"
     },
     "source": {
       "cloudflare": "Cloudflare боюнча",
@@ -7452,8 +7444,7 @@
       "backup_stale": "Акыркы көчүрмө эскирип калды",
       "backup_failed": "Акыркы көчүрүү ишке ашкан жок",
       "no_backup_yet": "Көчүрмөлөр али жок",
-      "runs_unavailable": "GitHub'дагы иштетүүлөрдүн абалы жеткиликсиз",
-      "rollback_until": "{date} чейин кайтаруу үчүн резерв"
+      "runs_unavailable": "GitHub'дагы иштетүүлөрдүн абалы жеткиликсиз"
     },
     "error": {
       "timeout": "убакыт бүттү",

@@ -20,24 +20,13 @@ from app.core.config import settings
 from app.lms.core import clock
 from app.lms.infra import capacity
 from app.lms.infra.providers import (
-    backup, billing_period, cloudflare, midnight, neon, render, sentry, vercel, workers,
+    backup, billing_period, cloudflare, midnight, neon, render, sentry, workers,
 )
 
 WARNING_PERCENT = 70.0
 CRITICAL_PERCENT = 90.0
 DRIFT_RATIO = 0.2  # Cloudflare vs our counter
 DRIFT_MIN_BYTES = 1_000_000  # below 1 MB a 20 % gap is noise (one smoke object)
-
-# Vercel Hobby allowances (https://vercel.com/docs/plans/hobby, 2026-12-05): no usage API on Hobby, so they are shown as
-# not measured. Hobby has no billing cycle (a 30-day pause when exceeded): period "none".
-VERCEL_HOBBY_ALLOWANCES = (
-    ("fast_data_transfer", 100_000_000_000, "bytes"),
-    ("cdn_requests", 1_000_000, "requests"),
-    ("function_invocations", 1_000_000, "requests"),
-    ("active_cpu", 4, "hours"),
-)
-VERCEL_ROLLBACK_UNTIL = datetime(2026, 12, 18, tzinfo=timezone.utc)  # Vercel stays the rollback until then
-
 
 def level(percent: Optional[float]) -> str:
     if percent is None:
@@ -140,16 +129,6 @@ def _render(p: dict) -> tuple[Optional[str], list, list, dict]:
     details = {k: p.get(k) for k in ("region", "auto_deploy", "deploy_status", "deploy_commit", "deploy_message",
                                      "deploy_finished_at", "bandwidth_error")}
     details["running_commit"] = running
-    return p.get("plan"), metrics, flags, details
-
-
-def _vercel(p: dict) -> tuple[Optional[str], list, list, dict]:
-    flags = [flag("deploy_failed", "warning")] if p.get("deploy_state") in vercel.FAILED_STATES else []
-    flags.append(flag("rollback_until", "ok", VERCEL_ROLLBACK_UNTIL))
-    metrics = []
-    if (p.get("plan") or "").lower() == "hobby":
-        metrics = [metric(k, None, limit, unit, measured=False) for k, limit, unit in VERCEL_HOBBY_ALLOWANCES]
-    details = {k: p.get(k) for k in ("project_name", "deploy_state", "deploy_commit", "deploy_created_ms")}
     return p.get("plan"), metrics, flags, details
 
 
@@ -260,8 +239,6 @@ def build(provider: str, payload: dict, db: Session, *, email_provider: str = ""
         return _neon(payload, db_fits) if payload else (None, [], [], {})
     if provider == "render":
         return _render(payload) if payload else (None, [], [], {})
-    if provider == "vercel":
-        return _vercel(payload) if payload else (None, [], [], {})
     if provider == "r2":
         return _r2(payload, db)
     if provider == "email":

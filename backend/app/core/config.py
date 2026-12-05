@@ -259,9 +259,6 @@ class Settings(BaseSettings):
     NEON_PROJECT_ID: str = "noisy-sound-20763725"
     RENDER_API_KEY: str = ""
     RENDER_SERVICE_ID: str = ""
-    VERCEL_TOKEN: str = ""
-    VERCEL_PROJECT_ID: str = ""
-    VERCEL_TEAM_ID: str = ""  # empty for a personal Hobby account
     CLOUDFLARE_API_TOKEN: str = ""  # Account Analytics Read only
     CLOUDFLARE_ACCOUNT_ID: str = ""  # empty: R2_ACCOUNT_ID
     INFRA_TTL_SECONDS: int = 1200  # snapshots older than this are refreshed on GET /platform/infra

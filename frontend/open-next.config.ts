@@ -1,4 +1,4 @@
-// OpenNext adapter for Cloudflare Workers (docs/runbooks/CLOUDFLARE_WORKERS.md). Vercel ignores this file.
+// OpenNext adapter for Cloudflare Workers (docs/runbooks/CLOUDFLARE_WORKERS.md); `next dev` and `next start` ignore it.
 // The app has no ISR, no revalidation and no Server Actions, so prerendered pages are read from the Workers static
 // assets (read-only cache, no R2/KV bucket to create or pay for).
 import { defineCloudflareConfig } from "@opennextjs/cloudflare";

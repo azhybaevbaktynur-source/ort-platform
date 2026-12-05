@@ -1,5 +1,5 @@
 // Cloudflare Workers (OpenNext) build of this frontend: docs/runbooks/CLOUDFLARE_WORKERS.md.
-// Vercel ignores this file. No account_id here (public repo): wrangler takes the account from `wrangler login`
+// `next dev` and `next start` ignore this file. No account_id here (public repo): wrangler takes the account from `wrangler login`
 // or from CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN in the environment.
 {
   "$schema": "node_modules/wrangler/config-schema.json",

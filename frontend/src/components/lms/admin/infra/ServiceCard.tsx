@@ -38,7 +38,7 @@ export function ServiceCard({ card }: { card: InfraCard }) {
   const envVars = card.provider === "email" ? INFRA_EMAIL_ENV[emailProvider] : INFRA_ENV[card.provider];
   const when = ago(card.fetched_at, lang, t("infra.never"));
   const reason = t(`infra.error.${card.error_code ?? "unknown"}`);
-  const deployStatus = card.details.deploy_state ?? card.details.deploy_status;
+  const deployStatus = card.details.deploy_status;
   const commit = card.details.deploy_commit;
   const storagePage = card.provider === "r2" && typeof card.details.storage_page === "string" ? `/${lang}${card.details.storage_page}` : null;
   const hasData = card.metrics.length > 0 || card.flags.length > 0 || card.plan !== null;

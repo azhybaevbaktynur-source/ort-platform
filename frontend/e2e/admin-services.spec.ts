@@ -76,7 +76,7 @@ const WARN_R2 = card("r2", { plan: "free", metrics: [
   metric("storage", 6_000_000_000, 10 * GB, "bytes", "counter"),
 ], flags: [{ key: "counter_drift", level: "warning", at: null }], details: { storage_page: "/admin/storage" } });
 const CRIT_EMAIL = card("email", { plan: "free", metrics: [metric("sent_today", 290, 300, "emails", null, { period: "day", reset_at: "2026-12-06T00:00:00Z" })], details: { provider: "brevo" } });
-const NOT_CONN_VERCEL = card("vercel", { status: "not_connected", fetched_at: null, duration_ms: null });
+const NOT_CONN_WORKERS = card("workers", { status: "not_connected", fetched_at: null, duration_ms: null });
 const OK_RENDER = card("render", { plan: "free", metrics: [
   metric("bandwidth", 1_200_000_000, 5 * GB, "bytes", null, { period: "month", reset_at: MONTH_END }),
   unmeasured("instance_hours", 750, "hours"), unmeasured("build_minutes", 500, "minutes"),
@@ -110,7 +110,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("all card states render with levels, flags, hints and no secrets", async ({ page }) => {
-  const body = infra([OK_NEON, ERROR_RENDER, NOT_CONN_VERCEL, WARN_R2, CRIT_EMAIL]);
+  const body = infra([OK_NEON, ERROR_RENDER, NOT_CONN_WORKERS, WARN_R2, CRIT_EMAIL]);
   await mock(page, body);
   await page.goto("/ru/admin/services");
   await expect(page.getByRole("heading", { level: 1, name: t("infra.title") })).toBeVisible();
@@ -154,11 +154,11 @@ test("all card states render with levels, flags, hints and no secrets", async ({
   await expect(render.getByText(t("infra.flag.sleeps"))).toBeVisible();
 
   // not connected: what to set on the server + dashboard link, never a key
-  const vercel = page.getByTestId("service-vercel");
-  await expect(vercel).toHaveAttribute("data-tone", "muted");
-  await expect(vercel).toContainText(t("infra.status.not_connected"));
-  await expect(vercel).toContainText("VERCEL_TOKEN");
-  await expect(vercel.getByRole("link", { name: t("infra.openDashboard") })).toBeVisible();
+  const workers = page.getByTestId("service-workers");
+  await expect(workers).toHaveAttribute("data-tone", "muted");
+  await expect(workers).toContainText(t("infra.status.not_connected"));
+  await expect(workers).toContainText("CLOUDFLARE_WORKER_NAME");
+  await expect(workers.getByRole("link", { name: t("infra.openDashboard") })).toBeVisible();
 
   // capacity and cost tiles
   await expect(page.getByTestId("infra-capacity")).toContainText(t("infra.capacity.fits", { students: "6 000" }));
@@ -259,7 +259,7 @@ test("a refreshing card shows progress, the button waits, and the page polls unt
 test("unmocked: the scratch backend has nothing connected except our R2 counter", async ({ page }) => {
   await page.goto("/ru/admin/services");
   await expect(page.getByRole("heading", { level: 1, name: t("infra.title") })).toBeVisible();
-  for (const p of ["neon", "render", "vercel"]) {
+  for (const p of ["neon", "render", "workers"]) {
     await expect(page.getByTestId(`service-${p}`)).toHaveAttribute("data-status", "not_connected");
   }
   const r2 = page.getByTestId("service-r2");

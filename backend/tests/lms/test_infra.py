@@ -26,7 +26,7 @@ from app.lms.infra import capacity, cards, costs, service
 from app.lms.access.models import PlatformSetting
 from app.lms.infra.models import InfraAlert, InfraSnapshot
 from app.lms.infra.providers import (
-    ProviderError, backup, billing_period, cloudflare, email, neon, render, sentry, vercel, workers,
+    ProviderError, backup, billing_period, cloudflare, email, neon, render, sentry, workers,
 )
 from app.main import app
 from tests.lms.factories import auth
@@ -37,7 +37,6 @@ T0 = datetime(2026, 11, 9, 12, 0, tzinfo=timezone.utc)
 SECRETS = {
     "NEON_API_KEY": "neon-SECRET-a1b2c3d4e5",
     "RENDER_API_KEY": "rnd-SECRET-f6g7h8i9j0",
-    "VERCEL_TOKEN": "vcl-SECRET-k1l2m3n4o5",
     "CLOUDFLARE_API_TOKEN": "cf-SECRET-p6q7r8s9t0",
     "BREVO_API_KEY": "xkeysib-SECRET-u1v2w3x4y5",
     "RESEND_API_KEY": "re_SECRET_z6a7b8c9d0",
@@ -77,11 +76,6 @@ RENDER_SERVICE = {"id": "srv-1", "name": "ort", "suspended": "not_suspended", "a
 RENDER_DEPLOYS = [{"deploy": {"id": "dep-1", "status": "live", "finishedAt": "2026-11-09T10:00:00Z",
                               "commit": {"id": "abcdef1234567", "message": "Fix the thing\n\nlong body"}},
                    "cursor": "c1"}]
-VERCEL_PROJECT = {"id": "prj_1", "name": "ort-platform", "env": [{"key": "X", "value": "never-copied"}]}
-VERCEL_DEPLOYS = {"deployments": [{"uid": "dpl_1", "readyState": "READY", "created": 1_762_680_000_000,
-                                   "meta": {"githubCommitSha": "1234567abcdef"}}]}
-VERCEL_USER = {"user": {"email": "owner@example.com", "billing": {"plan": "hobby"}}}
-VERCEL_TEAM = {"id": "team_1", "billing": {"plan": "pro"}}
 
 
 def cf_body(stored=5_000_000):
@@ -165,10 +159,6 @@ ROUTES = {
     ("console.neon.tech", "/api/v2/projects/noisy-test/branches"): ("NEON_API_KEY", neon_branches()),
     ("api.render.com", "/v1/services/srv-1"): ("RENDER_API_KEY", RENDER_SERVICE),
     ("api.render.com", "/v1/services/srv-1/deploys"): ("RENDER_API_KEY", RENDER_DEPLOYS),
-    ("api.vercel.com", "/v9/projects/prj_1"): ("VERCEL_TOKEN", VERCEL_PROJECT),
-    ("api.vercel.com", "/v7/deployments"): ("VERCEL_TOKEN", VERCEL_DEPLOYS),
-    ("api.vercel.com", "/v2/user"): ("VERCEL_TOKEN", VERCEL_USER),
-    ("api.vercel.com", "/v2/teams/team_1"): ("VERCEL_TOKEN", VERCEL_TEAM),
     ("api.cloudflare.com", "/client/v4/graphql"): ("CLOUDFLARE_API_TOKEN", cf_body()),
     ("api.cloudflare.com", "/client/v4/graphql#workers"): ("CLOUDFLARE_API_TOKEN", workers_body()),
     ("api.render.com", "/v1/metrics/bandwidth"): ("RENDER_API_KEY", RENDER_BANDWIDTH),
@@ -181,8 +171,8 @@ ROUTES = {
     ("api.brevo.com", "/v3/smtp/statistics/aggregatedReport"): ("BREVO_API_KEY", BREVO_REPORT),
     ("api.resend.com", "/usage"): ("RESEND_API_KEY", RESEND_USAGE),
 }
-PROVIDER_OF_HOST = {"console.neon.tech": "neon", "api.render.com": "render", "api.vercel.com": "vercel",
-                    "api.cloudflare.com": "r2", "api.brevo.com": "email", "api.resend.com": "email",
+PROVIDER_OF_HOST = {"console.neon.tech": "neon", "api.render.com": "render", "api.cloudflare.com": "r2",
+                    "api.brevo.com": "email", "api.resend.com": "email",
                     "api.backblazeb2.com": "backup", "api001.backblazeb2.com": "backup", "api.github.com": "backup",
                     "de.sentry.io": "sentry"}
 
@@ -264,8 +254,6 @@ def keys(monkeypatch):
     monkeypatch.setattr(settings, "SENTRY_ORG_SLUG", "bilim")
     monkeypatch.setattr(settings, "NEON_PROJECT_ID", "noisy-test")
     monkeypatch.setattr(settings, "RENDER_SERVICE_ID", "srv-1")
-    monkeypatch.setattr(settings, "VERCEL_PROJECT_ID", "prj_1")
-    monkeypatch.setattr(settings, "VERCEL_TEAM_ID", "")
     monkeypatch.setattr(settings, "CLOUDFLARE_ACCOUNT_ID", "acct123")
     monkeypatch.setattr(settings, "EMAIL_PROVIDER", "brevo")
 
@@ -322,19 +310,6 @@ def test_render_reads_plan_and_last_deploy(keys):
     assert (r.plan, r.region, r.suspended) == ("free", "frankfurt", False)
     assert r.deploy_status == "live" and r.deploy_commit == "abcdef1" and r.deploy_message == "Fix the thing"
     assert "never-copied" not in repr(r)
-
-
-def test_vercel_plan_personal_and_team(keys, monkeypatch):
-    m = Mock()
-    with client_for(m) as c:
-        r = vercel.fetch(c)
-    assert (r.plan, r.deploy_state, r.deploy_commit, r.project_name) == ("hobby", "READY", "1234567", "ort-platform")
-    assert ("api.vercel.com", "/v2/user") in m.calls and "never-copied" not in repr(r)
-    monkeypatch.setattr(settings, "VERCEL_TEAM_ID", "team_1")
-    m = Mock()
-    with client_for(m) as c:
-        assert vercel.fetch(c).plan == "pro"
-    assert ("api.vercel.com", "/v2/teams/team_1") in m.calls
 
 
 def test_cloudflare_sums_classes_and_latest_storage_per_bucket(keys, now):
@@ -409,7 +384,7 @@ FAILURES = [
 ]
 
 
-@pytest.mark.parametrize("mod", [neon, render, vercel, cloudflare, email, workers, backup, sentry],
+@pytest.mark.parametrize("mod", [neon, render, cloudflare, email, workers, backup, sentry],
                          ids=lambda m: m.NAME)
 @pytest.mark.parametrize("answer,code,status", FAILURES)
 def test_provider_errors_are_fixed_codes(keys, now, mod, answer, code, status):
@@ -445,9 +420,8 @@ async def test_not_connected_without_keys_and_no_call(db, mock, now):
     assert r.status_code == 200, r.text
     body = r.json()
     assert mock.calls == []
-    assert [c["provider"] for c in body["cards"]] == ["neon", "render", "vercel", "r2", "email", "workers", "backup",
-                                                     "sentry"]
-    for p in ("neon", "render", "vercel", "r2", "workers", "backup"):
+    assert [c["provider"] for c in body["cards"]] == ["neon", "render", "r2", "email", "workers", "backup", "sentry"]
+    for p in ("neon", "render", "r2", "workers", "backup"):
         c = card(body, p)
         assert c["status"] == "not_connected" and c["dashboard_url"].startswith("https://")
         assert c["fetched_at"] is None
@@ -461,8 +435,8 @@ async def test_not_connected_without_keys_and_no_call(db, mock, now):
 async def test_ttl_fresh_rows_are_not_refetched(db, keys, mock, now):
     admin = make_user(db, platform_admin=True)
     body = (await call(admin, "GET", "/platform/infra")).json()
-    assert mock.providers_called() == ["backup", "email", "neon", "r2", "render", "sentry", "vercel", "workers"]
-    assert len(mock.calls) == 2 + 3 + 3 + 1 + 2 + 1 + 3 + 1 == 16  # <= 16 provider requests per refresh
+    assert mock.providers_called() == ["backup", "email", "neon", "r2", "render", "sentry", "workers"]
+    assert len(mock.calls) == 2 + 3 + 1 + 2 + 1 + 3 + 1 == 13  # <= 13 provider requests per refresh
     assert all(c["status"] in ("ok", "warning") for c in body["cards"])
     n = len(mock.calls)
     now["t"] = T0 + timedelta(seconds=1199)
@@ -501,13 +475,6 @@ async def test_full_cards_shapes(db, keys, mock, now):
     rd = card(body, "render")
     assert rd["status"] == "warning" and {"key": "sleeps", "level": "warning", "at": None} in rd["flags"]  # sleeps
     assert rd["details"]["deploy_commit"] == "abcdef1" and rd["dashboard_url"].endswith("/web/srv-1")
-    v = card(body, "vercel")
-    assert v["status"] == "ok" and v["plan"] == "hobby"
-    assert [m["key"] for m in v["metrics"]] == ["fast_data_transfer", "cdn_requests", "function_invocations",
-                                                "active_cpu"]
-    assert all(m["measured"] is False and m["value"] is None and m["percent"] is None and m["level"] == "ok"
-               and m["period"] == "none" for m in v["metrics"])
-    assert v["flags"] == [{"key": "rollback_until", "level": "ok", "at": "2026-12-18T00:00:00Z"}]
     r2 = card(body, "r2")
     assert metric(r2, "storage", "cloudflare")["value"] == 5_003_000
     assert metric(r2, "class_a", "cloudflare")["limit"] == 1_000_000
@@ -634,12 +601,12 @@ async def test_manual_refresh_ignores_ttl_is_rate_limited_and_audited(db, keys, 
     for _ in range(7):
         codes.append((await call(admin, "POST", "/platform/infra/refresh")).status_code)
     assert codes == [200] * 6 + [429]
-    assert len(mock.calls) == 7 * n  # every allowed refresh fetched all eight providers despite the TTL
+    assert len(mock.calls) == 7 * n  # every allowed refresh fetched all seven providers despite the TTL
     entries = db.execute(select(AdminAuditLog).where(AdminAuditLog.action == "infra.refresh")).scalars().all()
     assert len(entries) == 6
     e = entries[0]
     assert e.actor_id == admin.id and e.target_type == "user" and e.target_id == admin.id
-    assert e.details["providers"] == ["backup", "email", "neon", "r2", "render", "sentry", "vercel", "workers"]
+    assert e.details["providers"] == ["backup", "email", "neon", "r2", "render", "sentry", "workers"]
     assert e.details["statuses"] == {p: "ok" for p in e.details["providers"]}
     assert set(e.details["durations_ms"]) == set(e.details["providers"])
 
@@ -682,9 +649,9 @@ async def test_keys_never_appear_in_responses_logs_audit_or_rows(db, keys, monke
     gql_echo = lambda r: httpx.Response(200, json={"errors": [{"message": r.headers["authorization"]}]})  # noqa: E731
     rounds = [
         {},
-        {"neon": echo(401), "render": echo(200), "vercel": echo(500), "email": echo(429), "r2": gql_echo,
+        {"neon": echo(401), "render": echo(200), "email": echo(429), "r2": gql_echo,
          "api001.backblazeb2.com": echo(500), "sentry": echo(401)},
-        {"neon": _timeout, "render": echo(403), "vercel": echo(200), "r2": echo(404), "email": _connect_error,
+        {"neon": _timeout, "render": echo(403), "r2": echo(404), "email": _connect_error,
          "api.github.com": echo(403), "api.backblazeb2.com": echo(401), "sentry": echo(200)},
         {"api.github.com": echo(429), "api001.backblazeb2.com": echo(200), "api.cloudflare.com": gql_echo},
         {"api.render.com": lambda r: (echo(404) if r.url.path.endswith("/bandwidth") else Mock())(r)},
@@ -864,7 +831,7 @@ def test_cost_rows_match_docs_costs_md():
     rows = {r.key: r for r in costs.COST_ROWS}
     assert (rows["workers"].plan, rows["workers"].usd_per_month) == ("Paid", 5)
     assert (rows["sentry"].plan, rows["sentry"].next_plan, rows["sentry"].next_usd_per_month) == ("Developer", "Team", 29)
-    assert rows["vercel"].plan == "Hobby (rollback until 2026-12-18)" and rows["b2"].usd_per_month == 0
+    assert rows["b2"].usd_per_month == 0
     assert "**Current total: $5/month**" in (Path(__file__).resolve().parents[3] / "docs" / "COSTS.md").read_text()
 
 
@@ -1335,4 +1302,26 @@ async def test_alerts_block_reads_today_and_the_last_check(db, mock, now):
     finally:
         db.rollback()
         db.execute(InfraAlert.__table__.delete())  # tests/lms/isolation.py does not know this table
+        db.commit()
+
+
+async def test_rows_of_a_removed_provider_are_ignored(db, mock, now):
+    """Production may still hold an `infra_snapshots` row and `infra_alerts` rows of the Vercel provider (removed
+    2026-12-05): the panel neither crashes nor shows them, and a refresh does not call it."""
+    admin = make_user(db, platform_admin=True)
+    try:
+        db.add(InfraSnapshot(provider="vercel", status="ok", payload={"plan": "hobby", "deploy_state": "ERROR"},
+                             fetched_at=T0 - timedelta(minutes=5), updated_at=T0 - timedelta(days=1)))
+        db.add(InfraAlert(metric_key="vercel.deploy_failed", level="warning", sent_on=date(2026, 11, 9),
+                          sent_at=T0 - timedelta(hours=1), percent=None, value=None, recipients=1))
+        db.commit()
+        r = await call(admin, "POST", "/platform/infra/refresh", {})
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert "vercel" not in [c["provider"] for c in body["cards"]] and body["alerts"]["sent_today"] == []
+        assert "vercel" not in mock.providers_called()
+    finally:
+        db.rollback()
+        db.execute(InfraAlert.__table__.delete())
+        db.execute(InfraSnapshot.__table__.delete().where(InfraSnapshot.provider == "vercel"))
         db.commit()

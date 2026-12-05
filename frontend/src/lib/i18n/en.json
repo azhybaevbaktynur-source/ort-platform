@@ -7391,10 +7391,6 @@
         "name": "Render",
         "role": "Backend hosting"
       },
-      "vercel": {
-        "name": "Vercel",
-        "role": "Frontend hosting (rollback)"
-      },
       "r2": {
         "name": "Cloudflare R2",
         "role": "Image and file storage"
@@ -7433,11 +7429,7 @@
       "instance_hours": "Instance hours",
       "build_minutes": "Build minutes",
       "copies": "Copies",
-      "errors_month": "Errors this month",
-      "fast_data_transfer": "Fast data transfer",
-      "cdn_requests": "CDN requests",
-      "function_invocations": "Function invocations",
-      "active_cpu": "Active CPU"
+      "errors_month": "Errors this month"
     },
     "source": {
       "cloudflare": "by Cloudflare",
@@ -7452,8 +7444,7 @@
       "backup_stale": "The last copy is too old",
       "backup_failed": "The last backup run failed",
       "no_backup_yet": "No copies yet",
-      "runs_unavailable": "GitHub run status is unavailable",
-      "rollback_until": "Kept as a rollback until {date}"
+      "runs_unavailable": "GitHub run status is unavailable"
     },
     "error": {
       "timeout": "timeout",

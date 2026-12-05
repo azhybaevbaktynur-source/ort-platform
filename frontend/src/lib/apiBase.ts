@@ -1,6 +1,6 @@
 /**
  * Base URL for every backend call. Unset: relative "/api/v1" (Next.js rewrites proxy it to FastAPI).
- * NEXT_PUBLIC_API_URL may be the bare backend origin (as on Vercel) or already end in /api/v1; both work,
+ * NEXT_PUBLIC_API_URL may be the bare backend origin (as in production) or already end in /api/v1; both work,
  * the same way next.config.ts normalizes it for the rewrite.
  */
 function normalize(raw: string | undefined): string {

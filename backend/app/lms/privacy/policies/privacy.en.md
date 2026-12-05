@@ -11,7 +11,7 @@ This text is a draft awaiting legal review.
 To run your courses and exams, show your results to you and your teachers, and keep the service safe. We do not sell your data and show no advertising.
 
 ## Who sees it
-Your teachers and the administrators of your course's organization see your work in that course. A parent you link can see a summary. Our service providers host the data: Vercel (website), Render (server, Frankfurt), Neon (database), Cloudflare R2 (files) and an email provider.
+Your teachers and the administrators of your course's organization see your work in that course. A parent you link can see a summary. Our service providers host the data: Cloudflare (website), Render (server, Frankfurt), Neon (database), Cloudflare R2 (files) and an email provider.
 
 ## Your rights
 On the Privacy page you can download your data and ask to delete your account.

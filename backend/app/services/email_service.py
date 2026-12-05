@@ -504,13 +504,13 @@ _USAGE_ALERT_TEXTS: dict[str, dict[str, str]] = {
 }
 
 _SERVICE_NAMES: dict[str, dict[str, str]] = {
-    "en": {"neon": "Neon (database)", "render": "Render (backend)", "vercel": "Vercel (old frontend)",
+    "en": {"neon": "Neon (database)", "render": "Render (backend)",
            "r2": "Cloudflare R2 (files)", "email": "Email", "workers": "Cloudflare Workers (frontend)",
            "backup": "Backups (Backblaze B2)", "sentry": "Sentry (errors)"},
-    "ru": {"neon": "Neon (база данных)", "render": "Render (бэкенд)", "vercel": "Vercel (старый фронтенд)",
+    "ru": {"neon": "Neon (база данных)", "render": "Render (бэкенд)",
            "r2": "Cloudflare R2 (файлы)", "email": "Почта", "workers": "Cloudflare Workers (фронтенд)",
            "backup": "Резервные копии (Backblaze B2)", "sentry": "Sentry (ошибки)"},
-    "ky": {"neon": "Neon (маалымат базасы)", "render": "Render (бэкенд)", "vercel": "Vercel (эски фронтенд)",
+    "ky": {"neon": "Neon (маалымат базасы)", "render": "Render (бэкенд)",
            "r2": "Cloudflare R2 (файлдар)", "email": "Почта", "workers": "Cloudflare Workers (фронтенд)",
            "backup": "Резервдик көчүрмөлөр (Backblaze B2)", "sentry": "Sentry (каталар)"},
 }
@@ -522,7 +522,6 @@ _METRIC_NAMES: dict[str, dict[str, str]] = {
         "render.instance_hours": "instance hours", "render.build_minutes": "build minutes",
         "render.suspended": "the service is suspended", "render.deploy_failed": "the last deploy failed",
         "render.commit_mismatch": "the running commit differs from the last deploy",
-        "vercel.deploy_failed": "the last deploy failed",
         "r2.storage": "stored data", "r2.class_a": "Class A operations", "r2.class_b": "Class B operations",
         "r2.counter_drift": "Cloudflare and our counter disagree",
         "email.sent_today": "emails sent today", "email.sent_month": "emails sent this month",
@@ -537,7 +536,6 @@ _METRIC_NAMES: dict[str, dict[str, str]] = {
         "render.instance_hours": "часы работы", "render.build_minutes": "минуты сборки",
         "render.suspended": "сервис приостановлен", "render.deploy_failed": "последний деплой не удался",
         "render.commit_mismatch": "работает не тот коммит, что в последнем деплое",
-        "vercel.deploy_failed": "последний деплой не удался",
         "r2.storage": "хранимые данные", "r2.class_a": "операции класса A", "r2.class_b": "операции класса B",
         "r2.counter_drift": "Cloudflare и наш счётчик расходятся",
         "email.sent_today": "писем отправлено сегодня", "email.sent_month": "писем отправлено за месяц",
@@ -552,7 +550,6 @@ _METRIC_NAMES: dict[str, dict[str, str]] = {
         "render.instance_hours": "иштөө сааттары", "render.build_minutes": "куруу мүнөттөрү",
         "render.suspended": "кызмат токтотулган", "render.deploy_failed": "акыркы деплой ишке ашкан жок",
         "render.commit_mismatch": "акыркы деплойдогу эмес коммит иштеп жатат",
-        "vercel.deploy_failed": "акыркы деплой ишке ашкан жок",
         "r2.storage": "сакталган маалымат", "r2.class_a": "A классындагы операциялар",
         "r2.class_b": "B классындагы операциялар", "r2.counter_drift": "Cloudflare менен биздин эсептегич дал келбейт",
         "email.sent_today": "бүгүн жөнөтүлгөн каттар", "email.sent_month": "айда жөнөтүлгөн каттар",

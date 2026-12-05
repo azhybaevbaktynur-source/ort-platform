@@ -95,7 +95,7 @@ const PROFILE_KEY = "ort_dev_auth_user";
 // PERFORMANCE_AUDIT S2 (§5.2): when the stored profile was last confirmed; younger than PROFILE_FRESH_MS: no /auth/me
 const PROFILE_AT_KEY = "ort_dev_auth_user_at";
 const PROFILE_FRESH_MS = 10 * 60_000;
-const ME_URL = `${API_BASE_URL}/auth/me`; // directly to the API like every other call, not through the Vercel rewrite
+const ME_URL = `${API_BASE_URL}/auth/me`; // directly to the API like every other call, not through the Next.js rewrite
 
 /** Runs `fn` after the first paint, when the browser is idle (at the latest after two seconds). */
 function afterPaint(fn: () => void): () => void {
@@ -145,8 +145,8 @@ function toAuthUser(profile: AuthUserProfile, token: string): AuthUser {
   };
 }
 
-// Phase 11 S4: directly to the API, like every other call. Through the Vercel rewrite all students would share a few
-// Vercel addresses, and one school's failed logins would count against everyone (docs/runbooks/IP_CHAIN.md).
+// Phase 11 S4: directly to the API, like every other call. Through the Next.js rewrite all students would share a few
+// frontend server addresses, and one school's failed logins would count against everyone (docs/runbooks/IP_CHAIN.md).
 async function postJson(path: string, body: unknown): Promise<any> {
   const res = await fetch(`${API_BASE_URL}${path}`, {
     method: "POST",

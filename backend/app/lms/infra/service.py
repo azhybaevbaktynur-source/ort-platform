@@ -31,14 +31,15 @@ from app.lms.infra import capacity, cards, costs
 from app.lms.access.models import PlatformSetting
 from app.lms.infra.models import InfraAlert, InfraSnapshot
 from app.lms.infra.providers import (
-    TIMEOUT_SECONDS, ProviderError, backup, cloudflare, email, neon, render, sentry, vercel, workers,
+    TIMEOUT_SECONDS, ProviderError, backup, cloudflare, email, neon, render, sentry, workers,
 )
 
 logger = logging.getLogger(__name__)
 
 # Order = card order (USAGE_MONITORING_DESIGN 3).
-PROVIDERS = {"neon": neon, "render": render, "vercel": vercel, "r2": cloudflare, "email": email, "workers": workers,
-             "backup": backup, "sentry": sentry}
+# A stored row of a provider not listed here (e.g. `vercel`, removed 2026-12-05) is never read, refreshed or shown.
+PROVIDERS = {"neon": neon, "render": render, "r2": cloudflare, "email": email, "workers": workers, "backup": backup,
+             "sentry": sentry}
 # platform_settings row written by the alerts run; the same literal as S2's `alerts.LAST_CHECK_KEY` (not imported here)
 ALERTS_LAST_CHECK_KEY = "infra.alerts_last_check"
 GUARD_SECONDS = 60  # a `refreshing` row older than this is taken over (the refresher died)
@@ -183,7 +184,8 @@ def alerts(db: Session) -> dict:
     last = db.execute(select(PlatformSetting.value).where(PlatformSetting.key == ALERTS_LAST_CHECK_KEY)).scalar()
     return {
         "last_check_at": cards.parse_dt(last.get("checked_at")) if isinstance(last, dict) else None,
-        "sent_today": [{"metric_key": k, "level": lvl, "sent_at": _aware(at)} for k, lvl, at in sent],
+        "sent_today": [{"metric_key": k, "level": lvl, "sent_at": _aware(at)} for k, lvl, at in sent
+                       if k.partition(".")[0] in PROVIDERS],  # rows of a removed provider are not shown
         "thresholds": {"warning": cards.WARNING_PERCENT, "critical": cards.CRITICAL_PERCENT},
     }
 

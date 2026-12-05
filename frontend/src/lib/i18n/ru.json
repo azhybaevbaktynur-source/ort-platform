@@ -7391,10 +7391,6 @@
         "name": "Render",
         "role": "Хостинг сервера"
       },
-      "vercel": {
-        "name": "Vercel",
-        "role": "Хостинг сайта (резерв)"
-      },
       "r2": {
         "name": "Cloudflare R2",
         "role": "Хранилище картинок и файлов"
@@ -7433,11 +7429,7 @@
       "instance_hours": "Часы работы сервера",
       "build_minutes": "Минуты сборки",
       "copies": "Копии",
-      "errors_month": "Ошибки за месяц",
-      "fast_data_transfer": "Быстрая передача данных",
-      "cdn_requests": "Запросы CDN",
-      "function_invocations": "Вызовы функций",
-      "active_cpu": "Активное время CPU"
+      "errors_month": "Ошибки за месяц"
     },
     "source": {
       "cloudflare": "по Cloudflare",
@@ -7452,8 +7444,7 @@
       "backup_stale": "Последняя копия устарела",
       "backup_failed": "Последний запуск копирования не удался",
       "no_backup_yet": "Копий ещё нет",
-      "runs_unavailable": "Статус запусков в GitHub недоступен",
-      "rollback_until": "Резерв для отката до {date}"
+      "runs_unavailable": "Статус запусков в GitHub недоступен"
     },
     "error": {
       "timeout": "таймаут",

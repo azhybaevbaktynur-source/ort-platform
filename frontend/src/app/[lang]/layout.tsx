@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 }
 
 // Pre-render every page for both languages at build time, so pages such as /ky/login are served
-// as static files from Vercel's CDN instead of running a server function on each visit.
+// as static assets by Cloudflare Workers instead of running a server function on each visit.
 export function generateStaticParams() {
   return [{ lang: "en" }, { lang: "ky" }, { lang: "ru" }];
 }
