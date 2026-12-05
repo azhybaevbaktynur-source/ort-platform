@@ -165,3 +165,12 @@ from app.lms.infra.alerts_router import router as _infra_alerts_router  # noqa: 
 api_router.include_router(_infra_alerts_router, prefix="/internal", tags=["Internal"])
 api_router.include_router(_maintenance_admin_router, prefix="/platform", tags=["Platform Admin"])
 # --- Fix round 2026-11-12 D2 end ---
+# --- Admin review #14 begin --- (platform announcements: admin routes, the student's banners, the email batch run)
+from app.lms.platform_announcements.router import admin_router as _pa_admin_router  # noqa: E402
+from app.lms.platform_announcements.router import internal_router as _pa_internal_router  # noqa: E402
+from app.lms.platform_announcements.router import me_router as _pa_me_router  # noqa: E402
+
+api_router.include_router(_pa_admin_router, prefix="/platform", tags=["Platform Admin"])
+api_router.include_router(_pa_me_router, tags=["Me"])
+api_router.include_router(_pa_internal_router, prefix="/internal", tags=["Internal"])
+# --- Admin review #14 end ---

@@ -893,7 +893,8 @@
         "access_batch": "Gift-code batch",
         "access_code": "Gift code",
         "access_pass": "Pro access",
-        "platform_setting": "Platform setting"
+        "platform_setting": "Platform setting",
+        "platform_announcement": "Platform announcement"
       },
       "apply": "Apply filters",
       "empty": "No entries.",
@@ -1104,7 +1105,12 @@
       "user_email_change_cancelled": "Email change cancelled",
       "user_email_changed": "Email changed",
       "user_enrollment_add": "Added to a course",
-      "user_enrollment_remove": "Removed from a course"
+      "user_enrollment_remove": "Removed from a course",
+      "platform_announcement_create": "Announcement created",
+      "platform_announcement_update": "Announcement edited",
+      "platform_announcement_archive": "Announcement archived",
+      "platform_announcement_email_start": "Announcement emails started",
+      "platform_announcement_email_cancel": "Announcement emails stopped"
     },
     "toast": {
       "approved": "Request approved: {name} can now teach.",
@@ -7869,6 +7875,83 @@
     },
     "analytics": {
       "gradesSection": "Grades"
+    }
+  },
+  "platformAnnouncements": {
+    "admin": {
+      "nav": "Announcements",
+      "title": "Announcements to students",
+      "intro": "A banner at the top of every student's home page, and an email if you choose.",
+      "create": "New announcement",
+      "editTitle": "Edit announcement",
+      "save": "Save",
+      "publish": "Publish",
+      "empty": "No announcements yet",
+      "textRu": "Text in Russian",
+      "textKy": "Text in Kyrgyz",
+      "textEn": "Text in English",
+      "textHint": "Without a translation, students see the Russian text.",
+      "textRuMissing": "Write the Russian text.",
+      "level": "Kind",
+      "levelInfo": "Regular",
+      "levelWarning": "Important (yellow)",
+      "startsAt": "Show from",
+      "startsHint": "Empty: right away.",
+      "endsAt": "Show until",
+      "endsHint": "Empty: until you archive it.",
+      "sendEmail": "Also send by email",
+      "sendEmailHint": "Students with a confirmed email get it in their account's language.",
+      "colText": "Text",
+      "colStatus": "Status",
+      "colShown": "Shown",
+      "colEmail": "Email",
+      "colActions": "Actions",
+      "windowOpen": "from {from}",
+      "window": "{from} – {to}",
+      "progress": "{sent} of {total} sent",
+      "failed": "not delivered: {n}",
+      "edit": "Edit",
+      "archive": "Archive",
+      "startEmail": "Send by email",
+      "cancelEmail": "Stop emails",
+      "confirmEmailTitle": "Email the students?",
+      "confirmEmailBody": "{n} students will get it. At most {limit} emails go out a day, so sending takes about {days} day(s).",
+      "confirmEmailNone": "No student has a confirmed email right now: no email will go out.",
+      "confirmEmailAction": "Send",
+      "estimateLoading": "Counting students…",
+      "confirmArchiveTitle": "Archive the announcement?",
+      "confirmArchiveBody": "The banner disappears for every student. Emails not sent yet will not go out.",
+      "confirmCancelTitle": "Stop the emails?",
+      "confirmCancelBody": "{sent} of {total} sent already. The others will not get it; the banner stays.",
+      "toastSaved": "Saved",
+      "toastArchived": "Announcement archived",
+      "toastEmailStarted": "Emails queued",
+      "toastEmailCancelled": "Emails stopped",
+      "status": {
+        "scheduled": "Scheduled",
+        "active": "Showing",
+        "ended": "Ended",
+        "archived": "Archived"
+      },
+      "email": {
+        "none": "No email",
+        "queued": "Queued",
+        "sending": "Sending",
+        "done": "Sent",
+        "cancelled": "Stopped"
+      },
+      "errors": {
+        "announcement_window_invalid": "The end must be after the start.",
+        "announcement_text_ru_required": "Write the Russian text.",
+        "announcement_archived": "The announcement is archived.",
+        "announcement_ended": "The announcement has already ended.",
+        "announcement_email_started": "Emails for this announcement were started already.",
+        "announcement_email_not_running": "No emails are being sent."
+      }
+    },
+    "banner": {
+      "label": "Announcement",
+      "dismiss": "Hide announcement"
     }
   }
 }

@@ -108,6 +108,7 @@ These point at the tombstone row, which holds nothing personal after deletion.
 | `pages` | `created_by_id`, `deleted_by_id`, `updated_by_id` |
 | `passage_versions` | `created_by_id` |
 | `passages` | `deleted_by_id` |
+| `platform_announcements` | `created_by_id` |
 | `platform_settings` | `updated_by_id` |
 | `question_banks` | `deleted_by_id`, `owner_id`, `shared_by_id` |
 | `question_drafts` | `created_by_id`, `updated_by_id` |
@@ -142,6 +143,11 @@ These point at the tombstone row, which holds nothing personal after deletion.
 | `pages` | `body_html` | course content written by staff |
 | `pages` | `body_md` | course content written by staff |
 | `passage_versions` | `body` | question content |
+| `platform_announcements` | `email_cursor` | the sending cursor: the id of the last account mailed (no address) |
+| `platform_announcements` | `email_state` | a fixed code |
+| `platform_announcements` | `text_en` | a platform announcement written by a platform admin |
+| `platform_announcements` | `text_ky` | a platform announcement written by a platform admin |
+| `platform_announcements` | `text_ru` | a platform announcement written by a platform admin |
 | `policy_versions` | `body_en` | policy text |
 | `policy_versions` | `body_ky` | policy text |
 | `policy_versions` | `body_ru` | policy text |

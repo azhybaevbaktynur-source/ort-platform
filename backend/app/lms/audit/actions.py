@@ -41,6 +41,9 @@ AUDIT_ACTIONS: frozenset[str] = frozenset({
     # platform operations
     "infra.refresh", "maintenance.run", "practice_retention.sweep", "practice_retention.swept", "storage.smoke",
     "storage.test_student_sweep", "student_view.enter", "student_view.reset",
+    # platform announcements (admin review #14)
+    "platform_announcement.create", "platform_announcement.update", "platform_announcement.archive",
+    "platform_announcement.email_start", "platform_announcement.email_cancel",
     # privacy
     "privacy.age_band_corrected", "privacy.delete_executed", "privacy.request_rejected",
     # teachers and accounts

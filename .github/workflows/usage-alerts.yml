@@ -8,6 +8,10 @@ name: Usage alerts
 # retried or doubled run never mails twice. The answer holds metric keys and counts only, no personal data.
 # A failure (no 200, or "errors" not empty) opens or updates ONE issue titled "Usage alerts: check failed"; a success
 # closes it. Manual run: Actions -> Usage alerts -> Run workflow; "dry_run" evaluates without sending.
+# The same run then sends the next batch of platform announcement emails (admin review 2026-12 #14):
+# POST /api/v1/internal/announcements/email, at most ANNOUNCEMENT_EMAIL_BATCH a run and ANNOUNCEMENT_EMAIL_DAILY_LIMIT a
+# UTC day (the server counts from stored state and claims each batch before mailing, so a repeated run never mails twice).
+# Skipped on a dry run. The answer holds counts only.
 on:
   schedule:
     - cron: "20 */2 * * *"
@@ -35,6 +39,8 @@ jobs:
     env:
       # Host: repository variable API_ORIGIN when set, else today's address (docs/runbooks/CUSTOM_DOMAIN.md)
       API_URL: ${{ vars.API_ORIGIN || 'https://ort-platform-w77q.onrender.com' }}/api/v1/internal/infra/alerts?dry_run=${{ inputs.dry_run || '0' }}
+      ANNOUNCE_URL: ${{ vars.API_ORIGIN || 'https://ort-platform-w77q.onrender.com' }}/api/v1/internal/announcements/email
+      DRY_RUN: ${{ inputs.dry_run || '0' }}
       SWEEP_TOKEN: ${{ secrets.SWEEP_TOKEN }}
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -63,6 +69,17 @@ jobs:
           fi
           # metric keys and counts only: the answer holds no personal data
           [ -f /tmp/usage-alerts.json ] && [ "$ok" = 1 ] && cat /tmp/usage-alerts.json && echo
+          # platform announcement emails: the next batch (the server wakes already from the call above)
+          if [ "$DRY_RUN" != "1" ]; then
+            acode=$(curl -sS --max-time 120 -o /tmp/announcements.json -w '%{http_code}' -X POST \
+              -H "X-Sweep-Token: $SWEEP_TOKEN" "$ANNOUNCE_URL") || true
+            acode=${acode:-000}
+            if [ "$acode" != "200" ]; then
+              fail="${fail:+$fail }The announcement emails route answered HTTP $acode."
+            else
+              cat /tmp/announcements.json && echo  # counts only
+            fi
+          fi
           echo "fail=$fail" >> "$GITHUB_OUTPUT"
           [ -z "$fail" ] || echo "$fail"
       - name: Open, update or close the issue
