@@ -890,3 +890,15 @@ live videos per course, the R2 free-tier guard for everything. Possible future c
 - Safety net: roll back to an earlier Worker version (`runbooks/CUSTOM_DOMAIN.md` "Rollback").
 - **Vercel deletion moves from 2026-12-18 to 2026-12-11**: if bilimspace.org runs cleanly until then, the owner deletes
   the Vercel project and Render `ALLOWED_ORIGINS` becomes `https://bilimspace.org,https://www.bilimspace.org`.
+
+## Owner 2026-12-05: admin fix round (accepts `docs/phases/ADMIN_REVIEW_2026-12.md`)
+- Two sessions: session 1 = rows #1–#7, #15–#26 (broken + small); session 2 = #8, #9, #10, #12, #13, #14 (plan in the
+  handoff §0). #17: «Сделать преподавателем» and «Добавить в организацию» go into the «…» menu, «Выдать Pro» is the main
+  button for students (teacher and student accounts stay separate).
+- #11 (sales view) moves to the Finik payments work: it counts real Finik payments first, then gift codes and manual
+  grants. Manual Pro and gift codes stay (support, refunds, school invoices, promotions).
+- #25: the platform organization is named **BilimSpace** (production row renamed 2026-12-05 after backup branch
+  `backup-2026-12-05-before-org-rename`; `PLATFORM_ORG_NAME` default changed in code).
+- Neon (owner: "delete not required branches"): deleted `triage-2026-11-12` and the backups before migrations
+  0031–0034 (3+ weeks old, production 3–6 migrations past them); kept the 4 newest backups (0035, 0036, zero-cost,
+  0037). Neon 6/10 after the new backup.

@@ -11,6 +11,24 @@ message** (builds on `docs/phases/ADMIN_REVIEW_2026-12.md`). **2026-12-11:** giv
 and the new `ALLOWED_ORIGINS` (`runbooks/CUSTOM_DOMAIN.md` Phase 3). Open: `usage-alerts.yml` fails with 404 until the
 owner sets the item-9 tokens on Render (issue #27); a Postgres flake `test_capacity_fallbacks_below_1000_rows` seen once.
 
+**Admin fix round (owner 2026-12-05, accepts `docs/phases/ADMIN_REVIEW_2026-12.md`; two sessions).**
+Session 1 (2026-12-05): rows #1–#7 and #15–#26 (all broken + small). Neon: 5 old branches deleted (owner: "delete not
+required branches"; kept the 4 newest backups), backup `backup-2026-12-05-before-org-rename`
+(br-billowing-firefly-b2oow9af), platform organization renamed «Platform» → «BilimSpace» in production.
+**Session 2 (next): #8, #9, #10, #12, #13, #14**, then the usual rules (full tests, `role-links.spec.ts`, Neon backup
+before data changes, deploy, before/after report):
+- #8 «Требует внимания»: rows for usage cards in yellow/red (item 9 levels), a failed or missing backup (> 8 days),
+  and data requests near or past their deadline; each links to Services or Data requests.
+- #9 user page: «Курсы» card (course, since, status, link) with add and remove.
+- #10 audit filters: person by name/email, action from a list (labels from #1), date range; «История» link on the
+  user page filtered to that person.
+- #12 overview: one 30-day chart (sign-ups, active students, submitted tests) from existing tables.
+- #13 course page «Открыть курс» + organization row; course list: organization column, status and catalog filters.
+- #14 platform announcements: banner on the student home + optional email through `email_queue`; respect Brevo's
+  300/day (queue the rest over the following days, show progress «отправлено N из M»); en/ky/ru.
+- #11 (sales view) is NOT in session 2: it moves to the Finik payments work and must count real Finik payments first,
+  then gift codes and manual grants. Manual Pro and gift codes stay (support, refunds, school invoices, promotions).
+
 State at hand-off: **BilimSpace is live on https://bilimspace.org** (Cloudflare Worker `ort-web`, API
 `https://api.bilimspace.org`). **Owner 2026-12-05: Cloudflare Workers is the only
 frontend**: Workers Builds deploys `main`; Vercel disconnected from GitHub, its last build redirects to bilimspace.org,
