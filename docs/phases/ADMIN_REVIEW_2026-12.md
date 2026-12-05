@@ -58,3 +58,33 @@ dialog, the code reveal and «Ещё» menu (CSV, revoke), «Пользоват�
 search by name or email), the organizations list and «Создать организацию», the other organization tabs, the users
 list and search (works at 375 px), the teacher requests tab, the old `/admin/teacher-requests` redirect, and the health
 page's checks.
+
+## Session 1 results (2026-12-05; branches adm-a…adm-d merged into `lms`, deployed from 2310658)
+
+| # | Before | After |
+|---|--------|-------|
+| 1 | 19 of 98 audited actions labelled; the rest raw codes | all 98 in `audit/actions.py` with en/ky/ru labels; `test_audit_actions.py` fails on an unlabelled write; unknown → «Другое действие» |
+| 2 | object = raw id, «Детали» = raw JSON | name + link to its admin page (user, course, organization, batch), deleted → «удалено»; details as labelled rows, JSON behind «Для разработчиков» |
+| 3 | org Журнал matched only the org itself | also entries with `details.organization_id` (paginated) |
+| 4 | status `active`, only active people, no link | every state translated, each name links to the person page |
+| 5 | «email не найден» / «поля заполнены неверно» + «Повторить» | API 404 (`organization_not_found`, `batch_not_found`) and one not-found state with a link back to the list |
+| 6 | batch under «Пользователи Pro» | «Админ-панель › Коды Pro › batch» |
+| 7 | React #418 on every unknown URL (404 page prerendered once in Kyrgyz); admin nav lost | 404 rendered on the server in the URL's language; admin 404 keeps the admin navigation |
+| 15 | «Тренировки бесплатны» next to an off switch | «Сделать тренировки бесплатными» + «Платные» / «Бесплатные» badge |
+| 16 | exports under «Ожидают» with «Отклонить» | «Ожидают» lists only deletions (`?kind=`); exports «Ученик скачивает сам»; emails link to the person |
+| 17 | «Сделать преподавателем» main button, add-to-org card | «Выдать Pro» main for students; both actions in «…», add-to-org dialog without a preselected staff role |
+| 18 | mixed names | «Pro», «Есть Pro», «Коды Pro», «Состояние системы», «Хранилище» in menu, titles, filters (ru/en/ky) |
+| 19 | draft marked «В каталоге», no «Открыть» | «В каталоге после публикации»; «Открыть» on every row |
+| 20 | org admins with status «—», system account red «Заблокирован» | «Админ организации» label; neutral «Системный» |
+| 21 | 17-tab strip on phones | «Меню · page» button opening a sheet with four groups |
+| 22 | separate storage page with developer text | R2 card on Services (objects, limits, «декабрь 2026», R2 check); `/admin/storage` → Services |
+| 23 | «Источник: docs/COSTS.md» | «Цены тарифов на 05.12.2026» |
+| 24 | health problem twice + «…» menu | one attention row |
+| 25 | «Platform» | «BilimSpace» in production (backup `backup-2026-12-05-before-org-rename`) and the config default |
+| 26 | no owner column, raw JSON field | «Организация / автор» column; JSON behind «Для разработчиков» |
+
+Checks: backend SQLite 5093 passed / 61 skipped, PostgreSQL 5197 passed / 34 skipped + migrations and concurrency 48
+passed, `alembic check` clean; tsc and i18n parity (6312 keys) clean; 83 e2e passed (all admin specs incl. new
+admin-audit, admin-not-found, admin-people, role-links, student-links, privacy, access, person, mobile-sheets); screens
+checked in ru/ky/en at 375 and 1440 px. Small leftovers: unknown admin URLs answer HTTP 200 (the admin shell renders in the
+browser; the page itself is right); the R2 card data still carries an unused `storage_page` field.
