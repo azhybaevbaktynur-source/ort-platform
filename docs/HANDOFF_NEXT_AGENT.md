@@ -12,7 +12,7 @@ and the new `ALLOWED_ORIGINS` (`runbooks/CUSTOM_DOMAIN.md` Phase 3). Open: `usag
 owner sets the item-9 tokens on Render (issue #27); a Postgres flake `test_capacity_fallbacks_below_1000_rows` seen once.
 
 **Admin fix round (owner 2026-12-05, accepts `docs/phases/ADMIN_REVIEW_2026-12.md`; two sessions).**
-Session 1 (2026-12-05): rows #1–#7 and #15–#26 (all broken + small). Neon: 5 old branches deleted (owner: "delete not
+Session 1 (2026-12-05): rows #1–#7 and #15–#26 (all broken + small) **DEPLOYED** (`main` 49de81c; Render `/health` and Worker `SW_VERSION` both 49de81c; before/after in the review doc "Session 1 results"). **Session 2 starts only on the owner's command.** Neon: 5 old branches deleted (owner: "delete not
 required branches"; kept the 4 newest backups), backup `backup-2026-12-05-before-org-rename`
 (br-billowing-firefly-b2oow9af), platform organization renamed «Platform» → «BilimSpace» in production.
 **Session 2 (next): #8, #9, #10, #12, #13, #14**, then the usual rules (full tests, `role-links.spec.ts`, Neon backup
