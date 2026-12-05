@@ -29,6 +29,7 @@ import { OrgTemplatesTab } from "@/components/lms/org/admin/OrgTemplatesTab";
 import { OrgSettingsForm } from "@/components/lms/org/OrgSettingsForm";
 import { LoadError, OrgBadge, OrgError, OrgKindBadge } from "@/components/lms/org/OrgUi";
 import { DepartmentTree, type DepartmentAction } from "@/components/lms/org/DepartmentTree"; // Phase 9 S2
+import { AdminNotFound, isNotFoundError } from "@/components/lms/admin/AdminNotFound"; // admin fix round #5
 
 // Item 4 (ADMIN_ORGS_DESIGN §2.6): + Students and Settings; Summary shows the subtree roll-up and the departments
 const TABS = ["summary", "admins", "teachers", "courses", "students", "departments", "templates", "settings", "log"] as const;
@@ -79,7 +80,9 @@ export default function AdminOrganizationDetailPage() {
     return (
       <div>
         <PageHeader title={t("organizations.admin.title")} breadcrumbs={crumbs(orgsCrumb, { label: "…" })} />
-        <LoadError error={error} onRetry={load} />
+        {isNotFoundError(error)
+          ? <AdminNotFound title={t("platformAdmin.notFound.organization")} backHref={orgsCrumb.href} backLabel={t("platformAdmin.notFound.backOrganizations")} />
+          : <LoadError error={error} onRetry={load} />}
       </div>
     );
   }

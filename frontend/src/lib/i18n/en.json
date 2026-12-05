@@ -996,6 +996,17 @@
       },
       "empty": "No teachers yet. Approved requests and school teachers appear here.",
       "emptySearch": "Nobody found. Change the search or reset the filters."
+    },
+    "notFound": {
+      "user": "User not found",
+      "organization": "Organization not found",
+      "batch": "Code batch not found",
+      "page": "Page not found",
+      "body": "The link may be old or mistyped.",
+      "backUsers": "Back to users",
+      "backOrganizations": "Back to organizations",
+      "backBatches": "Back to gift codes",
+      "backOverview": "Go to the admin overview"
     }
   },
   "bank": {

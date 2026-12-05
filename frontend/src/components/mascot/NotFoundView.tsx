@@ -2,11 +2,14 @@
 
 import React from "react";
 import { Mascot, LinkButton } from "@/components/ui";
-import { useStaticText } from "./staticText";
+import { staticDict, useStaticText, type StaticLang } from "./staticText";
 
-/** 404 page body (root and `[lang]` not-found): works without the language providers. */
-export function NotFoundView() {
-  const { lang, m } = useStaticText();
+/** 404 page body (root and `[lang]` not-found): works without the language providers. `lang` overrides the URL's
+ *  language (the root 404 is prerendered once, see app/not-found.tsx). */
+export function NotFoundView({ lang: forced }: { lang?: StaticLang } = {}) {
+  const fromUrl = useStaticText().lang;
+  const lang = forced ?? fromUrl;
+  const m = staticDict(lang);
   return (
     <main className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center px-4 py-10 text-center">
       <Mascot pose="thinking" size={96} className="mb-3" />

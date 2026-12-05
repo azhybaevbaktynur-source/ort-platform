@@ -15,6 +15,7 @@ from app.lms.access import service
 from app.lms.access import settings as pro_settings
 from app.lms.core import clock
 from app.lms.core.deps import client_ip_hash, get_lms_user, require_platform_admin
+from app.lms.core.errors import NotFound
 from app.lms.core.pagination import PageOut
 from app.models.user import User
 
@@ -75,9 +76,17 @@ def create_batch(body: sch.BatchCreateIn, request: Request, admin: User = Depend
     return adm.get_batch(db, b.id)
 
 
+def _batch_uuid(batch_id: str) -> uuid.UUID:
+    """Admin fix round #5: a malformed batch id in a GET is a missing batch (404 batch_not_found), not a 422."""
+    try:
+        return uuid.UUID(batch_id)
+    except ValueError:
+        raise NotFound("Batch not found", code="batch_not_found") from None
+
+
 @admin_router.get(f"{_A}/batches/{{batch_id}}", response_model=sch.BatchOut)
-def get_batch(batch_id: uuid.UUID, admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
-    return adm.get_batch(db, batch_id)
+def get_batch(batch_id: str, admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
+    return adm.get_batch(db, _batch_uuid(batch_id))
 
 
 @admin_router.post(f"{_A}/batches/{{batch_id}}/revoke", response_model=sch.BatchOut)
@@ -87,10 +96,10 @@ def revoke_batch(batch_id: uuid.UUID, body: sch.ReasonIn, request: Request,
 
 
 @admin_router.get(f"{_A}/batches/{{batch_id}}/codes", response_model=PageOut[sch.CodeOut])
-def list_codes(batch_id: uuid.UUID, status: Optional[Literal["unused", "given", "redeemed", "revoked"]] = None,
+def list_codes(batch_id: str, status: Optional[Literal["unused", "given", "redeemed", "revoked"]] = None,
                cursor: Optional[str] = None, limit: Optional[int] = Query(None),
                admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
-    items, nxt = adm.list_codes(db, batch_id, status=status, cursor=cursor, limit=limit)
+    items, nxt = adm.list_codes(db, _batch_uuid(batch_id), status=status, cursor=cursor, limit=limit)
     return PageOut[sch.CodeOut](items=items, next_cursor=nxt)
 
 

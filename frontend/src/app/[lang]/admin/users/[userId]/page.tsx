@@ -20,6 +20,7 @@ import { UserAccessSection } from "@/components/lms/access/UserAccessSection"; /
 import { endUserSessions, setPlatformAdmin } from "@/lib/lms/security";
 import { AgeBandDialog, AttemptLookupSection, ChangeEmailDialog } from "@/components/lms/admin/PersonParts"; // S4
 import { TeachingCard } from "@/components/lms/admin/TeachingParts"; // step 3b S3
+import { AdminNotFound, isNotFoundError } from "@/components/lms/admin/AdminNotFound"; // admin fix round #5
 
 type Action = "disable" | "revoke" | "grant" | "endSessions" | "resetPassword";
 type PersonDialog = "changeEmail" | "correctAge" | "cancelEmail"; // S4
@@ -119,7 +120,9 @@ export default function AdminUserDetailPage() {
     return (
       <div>
         <PageHeader title={t("platformAdmin.users.title")} breadcrumbs={crumbs(usersCrumb, { label: "…" })} />
-        <LoadError error={error} onRetry={load} />
+        {isNotFoundError(error)
+          ? <AdminNotFound title={t("platformAdmin.notFound.user")} backHref={usersCrumb.href} backLabel={t("platformAdmin.notFound.backUsers")} />
+          : <LoadError error={error} onRetry={load} />}
       </div>
     );
   }
