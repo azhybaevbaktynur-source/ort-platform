@@ -4,10 +4,10 @@
 // one line says everything is fine.
 import React from "react";
 import Link from "next/link";
-import { BookPlus, BookX, CheckCircle2, ChevronRight, Database, HardDrive, KeyRound, ShieldAlert, UserCheck } from "lucide-react";
+import { Archive, BookPlus, BookX, CheckCircle2, ChevronRight, Database, Gauge, HardDrive, KeyRound, ShieldAlert, UserCheck, UserX } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { lmsErrorKey } from "@/components/lms/ErrorMessage";
-import type { PlatformOverviewDatabase } from "@/lib/lms/admin";
+import type { PlatformOverviewBackup, PlatformOverviewDatabase, PlatformOverviewUsage } from "@/lib/lms/admin";
 import { Badge, Card, ErrorState, Skeleton, cn, focusRing } from "@/components/ui";
 
 export interface AttentionInput {
@@ -25,6 +25,12 @@ export interface AttentionInput {
   catalogRevoked?: number | null;
   /** Step 3b S2: courses waiting for a catalog decision (overview `catalog_pending`; Admin → Каталог). */
   catalogPending?: number | null;
+  /** Admin review #8: Services cards at warning or critical (overview `usage`), one row each. */
+  usage?: PlatformOverviewUsage[] | null;
+  /** Admin review #8: a stale, missing or failed backup (overview `backup`). */
+  backup?: PlatformOverviewBackup | null;
+  /** Admin review #8: deletion requests past their deadline / due within 3 days (overview `deletion_requests`). */
+  deletionRequests?: { overdue: number; due_soon: number } | null;
   /** FIX_ROUND_2026-11-12 1a: the shell's summary failed (after its retries); only this card shows it, with a retry. */
   summaryError?: { code?: string } | null;
   onRetry?: () => void;
@@ -38,7 +44,7 @@ interface Row {
   badge: React.ReactNode;
 }
 
-export function NeedsAttention({ pending, storageLevel, reveals, failedChecks, healthUnavailable, database, catalogRevoked, catalogPending, summaryError, onRetry }: AttentionInput) {
+export function NeedsAttention({ pending, storageLevel, reveals, failedChecks, healthUnavailable, database, catalogRevoked, catalogPending, usage, backup, deletionRequests, summaryError, onRetry }: AttentionInput) {
   const { lang, t } = useTranslation();
   const base = `/${lang}/admin`;
   const rows: Row[] = [];
@@ -60,6 +66,28 @@ export function NeedsAttention({ pending, storageLevel, reveals, failedChecks, h
         : t("platformAdmin.overview.attention.database", { percent, count: fits }),
       href: `${base}/services`,
       badge: <Badge tone={db.level === "critical" ? "danger" : "warning"}>{percent}%</Badge> });
+  }
+  for (const u of Array.isArray(usage) ? usage : []) {
+    const percent = new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(u.percent);
+    rows.push({ id: `usage-${u.provider}`, icon: <Gauge />,
+      text: t("platformAdmin.overview.attention.usage", { service: t(`infra.provider.${u.provider}.name`), metric: t(`infra.metric.${u.metric}`) }),
+      href: `${base}/services`, badge: <Badge tone={u.level === "critical" ? "danger" : "warning"}>{percent}%</Badge> });
+  }
+  if (backup && (backup.issue === "stale" || backup.issue === "none" || backup.issue === "failed")) {
+    const text = backup.issue === "stale" && typeof backup.days_since === "number"
+      ? t("platformAdmin.overview.attention.backupStale", { count: backup.days_since })
+      : backup.issue === "failed" ? t("platformAdmin.overview.attention.backupFailed")
+      : t("platformAdmin.overview.attention.backupNone");
+    rows.push({ id: "backup", icon: <Archive />, text, href: `${base}/services`,
+      badge: <Badge tone={backup.level === "critical" ? "danger" : "warning"}>{t(`platformAdmin.overview.attention.backupBadge.${backup.issue}`)}</Badge> });
+  }
+  if (deletionRequests && deletionRequests.overdue > 0) {
+    rows.push({ id: "deletionOverdue", icon: <UserX />, text: t("platformAdmin.overview.attention.deletionOverdue"),
+      href: `${base}/privacy`, badge: <Badge tone="danger">{deletionRequests.overdue}</Badge> });
+  }
+  if (deletionRequests && deletionRequests.due_soon > 0) {
+    rows.push({ id: "deletionSoon", icon: <UserX />, text: t("platformAdmin.overview.attention.deletionSoon"),
+      href: `${base}/privacy`, badge: <Badge tone="warning">{deletionRequests.due_soon}</Badge> });
   }
   if (catalogPending && catalogPending > 0) {
     rows.push({ id: "catalogPending", icon: <BookPlus />, text: t("platformAdmin.overview.attention.catalogPending"),

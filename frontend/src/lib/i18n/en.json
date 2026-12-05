@@ -705,13 +705,38 @@
         "databaseFull": "Database: {percent}% used, a full exam no longer fits",
         "database_few": "Database: {percent}% used ({count} more exams fit)",
         "database_many": "Database: {percent}% used ({count} more exams fit)",
-        "catalogPending": "Catalog requests waiting for a decision"
+        "catalogPending": "Catalog requests waiting for a decision",
+        "usage": "{service}: {metric}",
+        "backupStale_one": "Backups: no new copy for {count} day",
+        "backupStale_few": "Backups: no new copy for {count} days",
+        "backupStale_many": "Backups: no new copy for {count} days",
+        "backupStale_other": "Backups: no new copy for {count} days",
+        "backupNone": "Backups: no copy yet",
+        "backupFailed": "Backups: the last run failed",
+        "backupBadge": {
+          "stale": "Stale",
+          "none": "None",
+          "failed": "Failed"
+        },
+        "deletionOverdue": "Data deletion requests past their deadline",
+        "deletionSoon": "Data deletion requests due within 3 days"
       },
       "quick": {
         "title": "Quick actions",
         "newCourse": "New platform course",
         "grantPro": "Grant Pro",
         "codes": "Create codes"
+      },
+      "trend": {
+        "title": "Last 30 days",
+        "subtitle": "Per day (UTC). Active students: the busiest day.",
+        "signups": "Sign-ups",
+        "active": "Active students",
+        "submitted": "Submitted tests",
+        "legend": "Chart series",
+        "summary": "Last 30 days: {signups} sign-ups, {submitted} submitted tests, at most {active} active students in one day",
+        "point": "{date}: sign-ups {signups}, active students {active}, submitted tests {submitted}",
+        "empty": "No sign-ups or activity in the last 30 days yet"
       }
     },
     "reasonRequired": "Reason (required)",

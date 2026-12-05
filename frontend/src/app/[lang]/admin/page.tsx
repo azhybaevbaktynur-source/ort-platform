@@ -1,7 +1,8 @@
 "use client";
 
 // FB8-5 S4 (STAFF_UX_AUDIT §6): metrics row, "Needs attention", quick actions and the recent exams card. ADMIN_REVIEW
-// #24: a health problem is one attention row (full card on /admin/health); no status line, no "…" menu.
+// #24: a health problem is one attention row (full card on /admin/health); no status line, no "…" menu. #8: usage cards,
+// backups and deletion deadlines are attention rows too; #12: the 30-day trend chart under them.
 import React, { useCallback, useEffect, useState } from "react";
 import { KeyRound, Plus, UserPlus } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
@@ -12,6 +13,7 @@ import { MetricsRow } from "@/components/lms/admin/MetricsRow";
 import { NeedsAttention } from "@/components/lms/admin/NeedsAttention";
 import { failedHealthChecks, usePlatformHealth } from "@/components/lms/admin/HealthLine";
 import { CardBoundary } from "@/components/lms/admin/CardBoundary";
+import { TrendChart } from "@/components/lms/admin/TrendChart";
 import { RecentExamsCard, useAccessOverview } from "@/components/lms/access/AdminAccessUi";
 import { LinkButton, PageHeader, STAFF_WIDTH, cn } from "@/components/ui";
 
@@ -54,6 +56,8 @@ export default function AdminOverviewPage() {
               database={overview.data?.database ?? null}
               catalogRevoked={overview.data?.catalog_revoked_7d ?? null}
               catalogPending={overview.data?.catalog_pending ?? null}
+              usage={overview.data?.usage ?? null} backup={overview.data?.backup ?? null}
+              deletionRequests={overview.data?.deletion_requests ?? null}
               summaryError={ready ? error : null} onRetry={refresh} />
           </CardBoundary>
           <CardBoundary>
@@ -73,6 +77,10 @@ export default function AdminOverviewPage() {
             </section>
           </CardBoundary>
         </div>
+        {/* admin review #12: the 30-day trend (from the same overview answer) */}
+        <CardBoundary onRetry={() => void overview.reload()} resetKey={overview.data}>
+          <TrendChart days={overview.data ? overview.data.trend ?? [] : null} error={overview.error} onRetry={() => void overview.reload()} />
+        </CardBoundary>
         <CardBoundary onRetry={() => void access.reload()} resetKey={access.data}>
           <RecentExamsCard data={access.data} error={access.error} onRetry={() => void access.reload()} compact />
         </CardBoundary>

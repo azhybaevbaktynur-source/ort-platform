@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
@@ -184,6 +184,36 @@ class OverviewDatabaseOut(BaseModel):
     measured_at: Optional[datetime] = None
 
 
+class OverviewUsageOut(BaseModel):
+    """Admin review #8: one Services card at warning or critical (its worst measured metric)."""
+    provider: str
+    metric: str
+    level: str  # warning | critical
+    percent: float
+
+
+class OverviewBackupOut(BaseModel):
+    """Admin review #8: the backup card's problem: `stale` (none newer than BACKUP_STALE_DAYS), `none`, `failed`."""
+    issue: str
+    level: str
+    last_backup_at: Optional[datetime] = None
+    days_since: Optional[int] = None
+
+
+class OverviewDeletionOut(BaseModel):
+    """Admin review #8: pending deletion requests past their deadline / due within 3 days."""
+    overdue: int
+    due_soon: int
+
+
+class OverviewTrendDayOut(BaseModel):
+    """Admin review #12: one UTC day of the 30-day chart."""
+    day: date
+    signups: int
+    active_students: int
+    submitted: int
+
+
 class OverviewOut(BaseModel):
     """FB8-5 S4: the admin overview's metrics and attention items (cached 60 s; D-FB8-5-4)."""
     users_total: int
@@ -198,6 +228,11 @@ class OverviewOut(BaseModel):
     reveal_alert: bool
     # DB_STORAGE_REVIEW 7.4: the stored database measurement (Services panel); None when it could not be read
     database: Optional[OverviewDatabaseOut] = None
+    # admin review #8: None when that part could not be read (it fails alone)
+    usage: Optional[list[OverviewUsageOut]] = None
+    backup: Optional[OverviewBackupOut] = None
+    deletion_requests: Optional[OverviewDeletionOut] = None
+    trend: list[OverviewTrendDayOut] = Field(default_factory=list)  # admin review #12: 30 UTC days, oldest first
     computed_at: datetime
 
 

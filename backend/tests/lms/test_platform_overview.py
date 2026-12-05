@@ -227,3 +227,158 @@ async def test_database_line_fails_alone(client, db, monkeypatch):
     # a malformed stored value gives no line, never a 500
     _seed_measurement(db, percent="lots", fits=1, at=datetime.now(timezone.utc))
     assert (await _get(client, admin))["database"] is None
+
+
+# ------------------------------------------------------------------ admin review #8: usage, backup, deletion requests
+
+from sqlalchemy import delete  # noqa: E402
+
+from app.core.config import settings  # noqa: E402
+from app.lms.infra.models import InfraSnapshot  # noqa: E402
+from app.lms.infra.providers import cloudflare, render, sentry, workers  # noqa: E402
+from app.lms.privacy.models import DataRequest  # noqa: E402
+
+
+@pytest.fixture
+def snapshots(db, monkeypatch):
+    """Stored snapshots only (the DB is shared: the table is emptied before and after)."""
+    monkeypatch.setattr(settings, "BACKUP_STALE_DAYS", 8)
+    db.execute(delete(InfraSnapshot))
+    db.commit()
+
+    def put(provider, payload, status="ok"):
+        db.merge(InfraSnapshot(provider=provider, status=status, payload=payload, fetched_at=clock.now()))
+        db.commit()
+
+    yield put
+    db.execute(delete(InfraSnapshot))
+    db.commit()
+
+
+async def test_usage_rows_one_per_hot_card_from_stored_snapshots(client, db, snapshots, monkeypatch):
+    admin = make_user(db, platform_admin=True)
+    from app.lms.infra import service as infra_service
+
+    def no_refresh(*a, **k):
+        raise AssertionError("the overview must not refresh providers")
+
+    monkeypatch.setattr(infra_service, "refresh", no_refresh)
+    gib = 1_073_741_824
+    snapshots("neon", {"plan": "free", "storage_bytes": int(0.95 * gib), "storage_limit_bytes": gib})  # database row
+    snapshots("render", {"plan": "starter", "bandwidth_bytes": int(0.75 * render.HOBBY_BANDWIDTH_BYTES)})
+    snapshots("r2", {"stored_bytes": int(0.99 * cloudflare.FREE_STORAGE_BYTES),  # the storage row covers R2 storage
+                     "class_a": 10, "class_b": int(0.92 * cloudflare.FREE_CLASS_B)})
+    snapshots("email", {"provider": "resend", "sent_today": 99, "daily_limit": 100}, status="not_connected")
+    snapshots("workers", {"requests": int(0.95 * workers.INCLUDED_REQUESTS),
+                          "cpu_ms": int(0.75 * workers.INCLUDED_CPU_MS)})
+    snapshots("sentry", {"errors_month": int(0.1 * sentry.INCLUDED_ERRORS)})
+    body = await _get(client, admin)
+    assert body["usage"] == [
+        {"provider": "render", "metric": "bandwidth", "level": "warning", "percent": 75.0},
+        {"provider": "r2", "metric": "class_b", "level": "critical", "percent": 92.0},
+        {"provider": "workers", "metric": "requests", "level": "critical", "percent": 95.0},  # the card's worst
+    ]
+    assert body["backup"] is None
+
+
+async def test_usage_rows_empty_when_all_ok(client, db, snapshots):
+    admin = make_user(db, platform_admin=True)
+    snapshots("render", {"plan": "free", "bandwidth_bytes": 1})  # Free sleeps: a flag, not a usage row
+    body = await _get(client, admin)
+    assert body["usage"] == [] and body["backup"] is None
+
+
+async def test_backup_row_stale_after_8_days_failed_and_none(client, db, snapshots, monkeypatch):
+    admin = make_user(db, platform_admin=True)
+    t0 = datetime.now(timezone.utc).replace(microsecond=0)
+    monkeypatch.setattr(clock, "now", lambda: t0)
+
+    def backup(**p):
+        snapshots("backup", {"copies": 3, "storage_bytes": 1000, **p})
+
+    backup(last_backup_at=(t0 - timedelta(days=8)).isoformat(), last_run_conclusion="success")
+    assert (await _get(client, admin))["backup"] is None  # exactly 8 days: still fresh
+    backup(last_backup_at=(t0 - timedelta(days=8, minutes=1)).isoformat(), last_run_conclusion="success")
+    b = (await _get(client, admin))["backup"]
+    assert b["issue"] == "stale" and b["level"] == "critical" and b["days_since"] == 8
+    assert datetime.fromisoformat(b["last_backup_at"]) == t0 - timedelta(days=8, minutes=1)
+    backup(last_backup_at=(t0 - timedelta(days=1)).isoformat(), last_run_conclusion="failure",
+           last_run_at=t0.isoformat())
+    b = (await _get(client, admin))["backup"]
+    assert b["issue"] == "failed" and b["level"] == "warning" and b["days_since"] == 1
+    snapshots("backup", {"copies": 0, "storage_bytes": 0})
+    assert (await _get(client, admin))["backup"]["issue"] == "none"
+    snapshots("backup", {"copies": 0}, status="not_connected")  # an old payload of a removed key: no row
+    assert (await _get(client, admin))["backup"] is None
+
+
+async def test_deletion_requests_due_within_3_days_or_overdue(client, db, monkeypatch):
+    admin = make_user(db, platform_admin=True)
+    t0 = datetime.now(timezone.utc).replace(microsecond=0)
+    monkeypatch.setattr(clock, "now", lambda: t0)
+    before = (await _get(client, admin))["deletion_requests"]
+
+    def req(due, kind="delete", status="pending"):
+        u = make_user(db)
+        db.add(DataRequest(user_id=u.id, requested_by_id=u.id, kind=kind, status=status, requested_at=t0,
+                           due_at=due))
+        db.commit()
+
+    req(t0 - timedelta(hours=1))  # overdue
+    req(t0 + timedelta(days=3))  # due in exactly 3 days: soon
+    req(t0 + timedelta(days=1))  # soon
+    req(t0 + timedelta(days=3, minutes=1))  # later: no row
+    req(t0 - timedelta(days=2), status="completed")  # done
+    req(t0 - timedelta(days=2), kind="export")  # not a deletion
+    after = (await _get(client, admin))["deletion_requests"]
+    assert after["overdue"] - before["overdue"] == 1
+    assert after["due_soon"] - before["due_soon"] == 2
+
+
+# ------------------------------------------------------------------ admin review #12: the 30-day chart
+
+
+async def test_trend_30_days_series_exclusions_and_zero_days(client, db, monkeypatch):
+    admin = make_user(db, platform_admin=True)
+    a, v = _exam(db)
+    t0 = datetime.now(timezone.utc).replace(hour=12, minute=0, second=0, microsecond=0)
+    monkeypatch.setattr(clock, "now", lambda: t0)
+    before = {r["day"]: r for r in (await _get(client, admin))["trend"]}
+    d0, d1, d2 = t0, t0 - timedelta(days=1), t0 - timedelta(days=2)
+
+    def person(created, test=False, deleted=False):
+        u = make_user(db)
+        u.created_at = created
+        u.is_test_student = test
+        u.deleted_at = created if deleted else None
+        db.commit()
+        return u
+
+    real = person(d2)  # a sign-up on d2
+    person(d2, test=True)  # test student: not a sign-up
+    person(d2, deleted=True)  # deleted: not a sign-up
+    person(t0 - timedelta(days=31))  # before the window
+    # started d1, submitted d0: active on both days, one submitted test on d0
+    make_attempt(db, a, v, real, status="graded", started_at=d1, submitted_at=d0)
+    # the same person on the same day: active once
+    make_attempt(db, a, v, real, attempt_no=2, status="graded", started_at=d0, submitted_at=d0)
+    # a preview: nothing
+    make_attempt(db, a, v, real, attempt_no=3, is_preview=True, status="graded", started_at=d2, submitted_at=d2)
+    prac = person(d1)
+    make_attempt(db, a, v, prac, is_practice=True, status="graded", started_at=d1, submitted_at=d1)  # active only
+    tester = person(d1, test=True)
+    make_attempt(db, a, v, tester, status="graded", started_at=d1, submitted_at=d1)  # test student: nothing
+
+    trend = (await _get(client, admin))["trend"]
+    assert len(trend) == 30
+    days = [r["day"] for r in trend]
+    assert days[0] == (t0.date() - timedelta(days=29)).isoformat() and days[-1] == t0.date().isoformat()
+    assert days == sorted(days)
+    keys = ("signups", "active_students", "submitted")
+    delta = {r["day"]: {k: r[k] - before[r["day"]][k] for k in keys} for r in trend}
+    assert delta[d2.date().isoformat()] == {"signups": 1, "active_students": 0, "submitted": 0}
+    assert delta[d1.date().isoformat()] == {"signups": 1, "active_students": 2, "submitted": 0}  # prac; real + prac
+    assert delta[d0.date().isoformat()] == {"signups": 0, "active_students": 1, "submitted": 2}
+    quiet = (t0.date() - timedelta(days=20)).isoformat()
+    assert delta[quiet] == {"signups": 0, "active_students": 0, "submitted": 0}
+    assert all(isinstance(r[k], int) for r in trend for k in keys)

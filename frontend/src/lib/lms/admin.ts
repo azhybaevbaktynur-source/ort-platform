@@ -27,7 +27,34 @@ export interface PlatformOverviewOut {
   reveal_alert: boolean;
   /** DB_STORAGE_REVIEW 7.4: the stored database measurement (Services panel); null when it could not be read. */
   database?: PlatformOverviewDatabase | null;
+  /** Admin review #8: Services cards at warning or critical (stored snapshots); null when it could not be read. */
+  usage?: PlatformOverviewUsage[] | null;
+  /** Admin review #8: the backup card's problem, null when backups are fine (or not connected). */
+  backup?: PlatformOverviewBackup | null;
+  /** Admin review #8: pending deletion requests past their deadline / due within 3 days. */
+  deletion_requests?: { overdue: number; due_soon: number } | null;
+  /** Admin review #12: 30 UTC days, oldest first, zero-filled. */
+  trend?: PlatformOverviewTrendDay[];
   computed_at: string;
+}
+export interface PlatformOverviewUsage {
+  provider: string;
+  metric: string;
+  level: "warning" | "critical";
+  percent: number;
+}
+export interface PlatformOverviewBackup {
+  issue: "stale" | "none" | "failed";
+  level: string;
+  last_backup_at: string | null;
+  days_since: number | null;
+}
+export interface PlatformOverviewTrendDay {
+  /** YYYY-MM-DD (UTC) */
+  day: string;
+  signups: number;
+  active_students: number;
+  submitted: number;
 }
 export interface PlatformOverviewDatabase {
   level: "ok" | "notice" | "warning" | "critical";
