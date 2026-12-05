@@ -166,16 +166,18 @@ test.describe("student hub (ru)", () => {
       await page.reload();
       await expect(card.getByRole("link", { name: t("home.hub.continueTest") })).toHaveAttribute("href", `/${L}/courses/${s.course_id}/attempts/${attempt.id}`);
       await expect(todo).toContainText(t("home.todo.inProgress"));
-      // the remembered place beats every fallback; the sidebar puts that course first
+      // the remembered place beats every fallback; the sidebar keeps its order (SUX-1: stable, never by recency)
+      const sidebarCourses = async () => (await sidebar(page).locator("a[href]").evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? "")))
+        .filter((h) => /^\/ru\/courses\/[^/]+/.test(h) && !h.startsWith("/ru/courses/catalog"));
+      const before = await sidebarCourses();
       await page.goto(`/${L}/courses/${hub.teacher}`);
       await expect(page.getByRole("navigation", { name: t("course.tabs.label") })).toBeVisible();
       await sidebar(page).getByRole("link", { name: t("student.nav.home") }).click();
       await page.waitForURL(new RegExp(`/${L}/home$`));
       // (its Обзор stands for the course's next step when it has one: either way the button stays in that course)
       await expect(card.getByRole("link")).toHaveAttribute("href", new RegExp(`^/${L}/courses/${hub.teacher}(/|$)`));
-      const hrefs = await sidebar(page).locator("a[href]").evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? ""));
-      const courseRows = hrefs.filter((h) => /^\/ru\/courses\/[^/]+/.test(h) && !h.startsWith("/ru/courses/catalog"));
-      expect(courseRows[0], "the course opened last is the first row").toBe(`/${L}/courses/${hub.teacher}`);
+      const courseRows = await sidebarCourses();
+      expect(courseRows, "opening a course does not reorder the sidebar").toEqual(before);
       expect(courseRows.length).toBe(6);
       await noOverflowAndShoot(page, "hub-eight");
 
