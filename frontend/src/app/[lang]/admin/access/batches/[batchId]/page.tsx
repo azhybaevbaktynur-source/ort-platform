@@ -18,6 +18,7 @@ import {
 import { useAdminCrumbs } from "@/components/lms/admin/AdminShell";
 import { useErrorText } from "@/components/lms/home/useErrorText";
 import { batchLength } from "@/components/lms/access/AdminAccessUi";
+import { AdminNotFound, isNotFoundError } from "@/components/lms/admin/AdminNotFound"; // admin fix round #5
 
 const STATUS_TONE: Record<CodeStatus, BadgeTone> = { unused: "neutral", given: "info", redeemed: "success", revoked: "danger" };
 const STATUSES: CodeStatus[] = ["unused", "given", "redeemed", "revoked"];
@@ -106,13 +107,14 @@ export default function AdminBatchPage() {
     } catch (e) { setDialogError(errorText(e)); } finally { setBusyId(null); }
   };
 
-  const accessCrumb = { label: t("access.admin.pages.pro"), href: `/${lang}/admin/access` };
   const vouchersCrumb = { label: t("access.admin.pages.vouchers"), href: `/${lang}/admin/access/vouchers` };
   if (error && !batch) {
     return (
       <div>
-        <PageHeader title={t("access.admin.codes.title")} breadcrumbs={crumbs(accessCrumb, vouchersCrumb, { label: "…" })} />
-        <ErrorState message={errorText(error)} onRetry={() => { void loadBatch(); void load(); }} />
+        <PageHeader title={t("access.admin.codes.title")} breadcrumbs={crumbs(vouchersCrumb, { label: "…" })} />
+        {isNotFoundError(error)
+          ? <AdminNotFound title={t("platformAdmin.notFound.batch")} backHref={vouchersCrumb.href} backLabel={t("platformAdmin.notFound.backBatches")} />
+          : <ErrorState message={errorText(error)} onRetry={() => { void loadBatch(); void load(); }} />}
       </div>
     );
   }
@@ -148,7 +150,7 @@ export default function AdminBatchPage() {
 
   return (
     <div>
-      <PageHeader title={batch.label} breadcrumbs={crumbs(accessCrumb, vouchersCrumb, { label: batch.label })}
+      <PageHeader title={batch.label} breadcrumbs={crumbs(vouchersCrumb, { label: batch.label })}
         badge={batch.revoked_at ? <Badge tone="danger">{t("access.admin.batches.revoked")}</Badge> : undefined}
         secondaryActions={
           <MenuButton label={t("access.admin.more")} variant="secondary" disabled={exporting}

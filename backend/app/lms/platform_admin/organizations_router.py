@@ -62,10 +62,18 @@ def create_organization(body: OrganizationCreateIn, request: Request,
     return organization_out(org_svc.create_org(db, admin, body, request, acting_as=PLATFORM))
 
 
+def _org_uuid(organization_id: str) -> uuid.UUID:
+    """Admin fix round #5: a malformed id in the detail page's GETs is a missing organization (404), not a 422."""
+    try:
+        return uuid.UUID(organization_id)
+    except ValueError:
+        raise org_svc.org_not_found() from None
+
+
 @router.get("/organizations/{organization_id}", response_model=OrganizationAdminRowOut)
-def get_organization(organization_id: uuid.UUID, admin: User = Depends(require_platform_admin),
+def get_organization(organization_id: str, admin: User = Depends(require_platform_admin),
                      db: Session = Depends(get_db)):
-    org = org_svc.load_org(db, organization_id)
+    org = org_svc.load_org(db, _org_uuid(organization_id))
     row = svc.admin_rows(db, [org])[0]
     if org.kind == "personal":  # step 3b S3: the admin UI opens the person page instead
         owner = org_svc._personal_owner(db, org)
@@ -149,10 +157,10 @@ def list_courses(organization_id: uuid.UUID, deleted: bool = False,
 
 
 @router.get("/organizations/{organization_id}/usage", response_model=TreeUsageOut)
-def organization_usage(organization_id: uuid.UUID, admin: User = Depends(require_platform_admin),
+def organization_usage(organization_id: str, admin: User = Depends(require_platform_admin),
                        db: Session = Depends(get_db)):
     """Item 4: the subtree roll-up with per-department rows (the same as the org admin overview)."""
-    return TreeUsageOut(**org_usage.tree_usage(db, org_svc.load_org(db, organization_id)))
+    return TreeUsageOut(**org_usage.tree_usage(db, org_svc.load_org(db, _org_uuid(organization_id))))
 
 
 @router.get("/organizations/{organization_id}/students", response_model=PageOut[OrgStudentOut])
