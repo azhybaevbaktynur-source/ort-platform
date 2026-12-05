@@ -11,6 +11,14 @@ message** (builds on `docs/phases/ADMIN_REVIEW_2026-12.md`). **2026-12-11:** giv
 and the new `ALLOWED_ORIGINS` (`runbooks/CUSTOM_DOMAIN.md` Phase 3). Open: `usage-alerts.yml` fails with 404 until the
 owner sets the item-9 tokens on Render (issue #27); a Postgres flake `test_capacity_fallbacks_below_1000_rows` seen once.
 
+**Admin fix round session 2 DEPLOYED 2026-12-06** (`main` 0c90f90, Neon head `0038_platform_announcements`, backup
+branch `backup-2026-12-06-before-announcements-0038` br-shy-surf-b2j4a4u7, Neon 7/10): #8 attention rows, #9 user
+«Курсы» card, #10 audit filters + «История», #12 30-day chart, #13 course org/filters/«Открыть курс», #14 platform
+announcements (Admin → Объявления; emails 200/day from `usage-alerts.yml`). Results and checks: review doc "Session 2
+results"; decisions `PRODUCT_DECISIONS.md` "Agent 2026-12-06". **Next: wait for the owner** (#11 sales view belongs to the
+Finik work; then landing 3c, load test day). Lesson: never `git add -A` in a worktree with symlinked `backend/venv` /
+`frontend/node_modules` (a tracked symlink replaced the main checkout's venv once; `.gitignore` now covers symlinks).
+
 **Admin fix round (owner 2026-12-05, accepts `docs/phases/ADMIN_REVIEW_2026-12.md`; two sessions).**
 Session 1 (2026-12-05): rows #1–#7 and #15–#26 (all broken + small) **DEPLOYED** (`main` 49de81c; Render `/health` and Worker `SW_VERSION` both 49de81c; before/after in the review doc "Session 1 results"). **Session 2 starts only on the owner's command.** Neon: 5 old branches deleted (owner: "delete not
 required branches"; kept the 4 newest backups), backup `backup-2026-12-05-before-org-rename`
