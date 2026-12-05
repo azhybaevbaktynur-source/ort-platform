@@ -1,5 +1,6 @@
 # Dependencies
 node_modules/
+node_modules
 .pnp
 .pnp.js
 
@@ -13,6 +14,7 @@ __pycache__/
 
 # Python virtual environments
 venv/
+venv
 env/
 ENV/
 env.bak/

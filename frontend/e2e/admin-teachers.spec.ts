@@ -133,6 +133,8 @@ test("organizations without personal rows; a personal space opens the person pag
 
   // Admin → Курсы with ?owner_id= lists that teacher's course only
   await card.getByRole("link", { name: t("person.teaching.openCourses") }).click();
+  // the person page also lists the course (its «Курсы» card): wait for the list page first
+  await expect(page).toHaveURL(new RegExp(`/ru/admin/courses\\?owner_id=${d.independent.profile.id}`));
   await expect(page.getByRole("link", { name: "Мой курс E2E" })).toBeVisible();
   await expect(page.getByText(t("platformAdmin.courses.ownerFilter"))).toBeVisible();
 
