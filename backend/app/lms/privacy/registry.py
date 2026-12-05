@@ -137,6 +137,7 @@ ENTRIES: list[Entry] = [
     *_refs("activation_code_batches", "created_by_id"),
     *_refs("activation_codes", "redeemed_by_id", action="keep_tombstone"),
     *_refs("platform_settings", "updated_by_id"),  # F6a: the admin who last saved the Pro settings
+    *_refs("platform_announcements", "created_by_id"),  # admin review #14: the admin who wrote it
     *_refs("exam_template_versions", "published_by_id"),
     *_refs("exam_templates", "owner_user_id", action="keep_tombstone"),
     *_refs("exam_templates", "created_by_id", "deleted_by_id"),
@@ -200,6 +201,11 @@ NOT_PERSONAL: dict[tuple[str, str], str] = {
     ("policy_versions", "body_ky"): "policy text",
     ("policy_versions", "body_ru"): "policy text",
     ("infra_snapshots", "payload"): "allow-listed provider usage figures (I5a): no personal data, no keys",
+    ("platform_announcements", "email_state"): "a fixed code",
+    ("platform_announcements", "email_cursor"): "the sending cursor: the id of the last account mailed (no address)",
+    ("platform_announcements", "text_ru"): "a platform announcement written by a platform admin",
+    ("platform_announcements", "text_ky"): "a platform announcement written by a platform admin",
+    ("platform_announcements", "text_en"): "a platform announcement written by a platform admin",
 }
 
 

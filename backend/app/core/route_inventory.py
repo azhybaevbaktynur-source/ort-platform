@@ -241,6 +241,9 @@ from app.lms.infra.alerts_router import INFRA_ALERT_POLICIES  # noqa: E402  (USA
 
 ROUTE_POLICIES.update(INFRA_ALERT_POLICIES)
 # --- Fix round 2026-11-12 D2 end ---
+from app.lms.platform_announcements.router import PLATFORM_ANNOUNCEMENT_POLICIES  # noqa: E402  (admin review #14)
+
+ROUTE_POLICIES.update(PLATFORM_ANNOUNCEMENT_POLICIES)
 
 # --- STUDENT_IA_DESIGN 6.3 begin --- (step 3a S1: the choose step; `GET /catalog/courses?exam=` keeps its row above)
 ROUTE_POLICIES.update({

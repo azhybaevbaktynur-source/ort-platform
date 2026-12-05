@@ -657,3 +657,62 @@ def send_usage_alert_email(to_email: str, lang: Optional[str], lines: list[dict]
         logger.error("usage alert email failed")
         return False
 # --- Usage alerts end ---
+
+
+# --- Platform announcements begin --- (admin review 2026-12 #14) the admin's text to one student, in the student's
+# language; plain and short. Sent by app/lms/platform_announcements/sender.py in daily-budgeted batches.
+_ANNOUNCEMENT_TEXTS: dict[str, dict[str, str]] = {
+    "en": {
+        "subject": "{app}: {headline}",
+        "title": "News from {app}",
+        "open": "Open {app}",
+        "footer": "You get this email because you have a student account on {app}.",
+    },
+    "ru": {
+        "subject": "{app}: {headline}",
+        "title": "Новости {app}",
+        "open": "Открыть {app}",
+        "footer": "Вы получили это письмо, потому что у вас есть аккаунт ученика на {app}.",
+    },
+    "ky": {
+        "subject": "{app}: {headline}",
+        "title": "{app} жаңылыктары",
+        "open": "{app} ачуу",
+        "footer": "Бул кат сизге {app} платформасында окуучунун аккаунту болгондуктан келди.",
+    },
+}
+ANNOUNCEMENT_HEADLINE_MAX = 70
+
+
+def announcement_headline(text: str) -> str:
+    """The first line of the text, at most ANNOUNCEMENT_HEADLINE_MAX characters (the email subject)."""
+    lines = [line.strip() for line in (text or "").splitlines() if line.strip()]
+    first = lines[0] if lines else ""
+    return first if len(first) <= ANNOUNCEMENT_HEADLINE_MAX else first[:ANNOUNCEMENT_HEADLINE_MAX - 1].rstrip() + "…"
+
+
+def send_announcement_email(to_email: str, lang: Optional[str], text: str) -> bool:
+    """`text`: the announcement in `lang` (already fallen back to Russian). Nothing about the recipient reaches the
+    logs. Never raises."""
+    clean_lang = lang if lang in AUTH_LANGUAGES else "ru"
+    app = APP_NAME[clean_lang]
+    t = {k: v.format(app=app, headline=announcement_headline(text))
+         for k, v in _ANNOUNCEMENT_TEXTS[clean_lang].items()}
+    url = f"{(settings.FRONTEND_URL or 'http://localhost:3000').rstrip('/')}/{clean_lang}/home"
+    body = (text or "").strip()
+    plain = f"{body}\n\n{t['open']}: {url}\n\n{t['footer']}\n"
+    paragraphs = "".join(f'<p style="color: #1e293b; font-size: 15px; line-height: 1.5;">{escape(p)}</p>'
+                         for p in body.split("\n") if p.strip())
+    safe_url = escape(url, quote=True)
+    html = _wrap_html(t["title"], f"""
+  {paragraphs}
+  <div style="margin: 24px 0;">
+    <a href="{safe_url}" style="background-color: #4f46e5; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: bold; font-size: 14px; display: inline-block;">{escape(t['open'])}</a>
+  </div>
+""", t["footer"])
+    try:
+        return send_email(to_email, t["subject"], plain, html, from_name=_auth_from_name(clean_lang), private=True)
+    except Exception:
+        logger.error("announcement email failed")
+        return False
+# --- Platform announcements end ---

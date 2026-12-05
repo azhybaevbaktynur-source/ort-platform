@@ -75,6 +75,12 @@ def reset_lms_state() -> None:
 
         conn.execute(delete(InfraSnapshot.__table__))
         conn.execute(delete(InfraAlert.__table__))  # usage alerts dedup rows (no references)
+        # --- admin review #14 --- platform announcements reference users (SET NULL); their banner cache is per process
+        from app.lms.platform_announcements.models import PlatformAnnouncement
+        from app.lms.platform_announcements.service import cache_clear as _announcements_cache_clear
+
+        conn.execute(delete(PlatformAnnouncement.__table__))
+        _announcements_cache_clear()
         # --- Phase 11 S1 end ---
         # --- Phase 7a S1 begin --- hand-ins, rubric scores, overrides, accommodations before the submissions
         from app.lms.accommodations.models import EnrollmentAccommodation

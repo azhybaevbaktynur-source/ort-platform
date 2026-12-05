@@ -173,6 +173,10 @@ class Settings(BaseSettings):
     EMAIL_CODE_MAX_ATTEMPTS: int = 5
     EMAIL_RESEND_COOLDOWN_SECONDS: int = 60
     PASSWORD_RESET_TTL_MINUTES: int = 60
+    # Platform announcements (admin review 2026-12 #14): emails to every student go out in batches from the scheduled
+    # internal route, at most this many per UTC day (Brevo free = 300 a day for ALL mail: codes and resets keep the rest)
+    ANNOUNCEMENT_EMAIL_DAILY_LIMIT: int = 200
+    ANNOUNCEMENT_EMAIL_BATCH: int = 50  # per run of the 2-hourly job (one request stays well under its 120 s timeout)
 
     # SMTP Email Configuration & Reset Flow
     SMTP_SERVER: str = ""

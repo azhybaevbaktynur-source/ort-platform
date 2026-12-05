@@ -862,7 +862,8 @@
         "access_batch": "Партия подарочных кодов",
         "access_code": "Подарочный код",
         "access_pass": "Доступ Pro",
-        "platform_setting": "Настройка платформы"
+        "platform_setting": "Настройка платформы",
+        "platform_announcement": "Объявление платформы"
       },
       "apply": "Применить",
       "empty": "Записей нет.",
@@ -1062,7 +1063,12 @@
       "user_password_reset_sent": "Отправлено письмо для сброса пароля",
       "user_email_change_requested": "Запрошена смена email",
       "user_email_change_cancelled": "Смена email отменена",
-      "user_email_changed": "Email изменён"
+      "user_email_changed": "Email изменён",
+      "platform_announcement_create": "Объявление создано",
+      "platform_announcement_update": "Объявление изменено",
+      "platform_announcement_archive": "Объявление убрано в архив",
+      "platform_announcement_email_start": "Запущены письма по объявлению",
+      "platform_announcement_email_cancel": "Остановлены письма по объявлению"
     },
     "toast": {
       "approved": "Заявка одобрена: {name} теперь может преподавать.",
@@ -7789,6 +7795,83 @@
     },
     "analytics": {
       "gradesSection": "Оценки"
+    }
+  },
+  "platformAnnouncements": {
+    "admin": {
+      "nav": "Объявления",
+      "title": "Объявления для учеников",
+      "intro": "Баннер вверху главной страницы у всех учеников. По желанию — ещё и письмо на почту.",
+      "create": "Новое объявление",
+      "editTitle": "Изменить объявление",
+      "save": "Сохранить",
+      "publish": "Опубликовать",
+      "empty": "Объявлений пока нет",
+      "textRu": "Текст на русском",
+      "textKy": "Текст на кыргызском",
+      "textEn": "Текст на английском",
+      "textHint": "Без перевода ученик увидит русский текст.",
+      "textRuMissing": "Напишите текст на русском.",
+      "level": "Вид",
+      "levelInfo": "Обычное",
+      "levelWarning": "Важное (жёлтое)",
+      "startsAt": "Показывать с",
+      "startsHint": "Пусто — сразу.",
+      "endsAt": "Показывать до",
+      "endsHint": "Пусто — пока не уберёте в архив.",
+      "sendEmail": "Отправить также письмом",
+      "sendEmailHint": "Письмо получат ученики с подтверждённой почтой, на языке своего аккаунта.",
+      "colText": "Текст",
+      "colStatus": "Статус",
+      "colShown": "Показ",
+      "colEmail": "Письмо",
+      "colActions": "Действия",
+      "windowOpen": "с {from}",
+      "window": "{from} — {to}",
+      "progress": "отправлено {sent} из {total}",
+      "failed": "не доставлено: {n}",
+      "edit": "Изменить",
+      "archive": "В архив",
+      "startEmail": "Отправить письмом",
+      "cancelEmail": "Остановить письма",
+      "confirmEmailTitle": "Отправить письмо ученикам?",
+      "confirmEmailBody": "Письмо получат учеников: {n}. В день уходит не больше {limit} писем, поэтому отправка займёт примерно {days} дн.",
+      "confirmEmailNone": "Сейчас нет учеников с подтверждённой почтой: писем не будет.",
+      "confirmEmailAction": "Отправить",
+      "estimateLoading": "Считаем учеников…",
+      "confirmArchiveTitle": "Убрать объявление в архив?",
+      "confirmArchiveBody": "Баннер пропадёт у всех учеников. Неотправленные письма не уйдут.",
+      "confirmCancelTitle": "Остановить письма?",
+      "confirmCancelBody": "Уже отправлено: {sent} из {total}. Остальным письмо не придёт; баннер останется.",
+      "toastSaved": "Сохранено",
+      "toastArchived": "Объявление в архиве",
+      "toastEmailStarted": "Письма поставлены в очередь",
+      "toastEmailCancelled": "Письма остановлены",
+      "status": {
+        "scheduled": "Запланировано",
+        "active": "Показывается",
+        "ended": "Закончилось",
+        "archived": "В архиве"
+      },
+      "email": {
+        "none": "Без письма",
+        "queued": "В очереди",
+        "sending": "Отправляется",
+        "done": "Отправлено",
+        "cancelled": "Остановлено"
+      },
+      "errors": {
+        "announcement_window_invalid": "Окончание должно быть позже начала.",
+        "announcement_text_ru_required": "Напишите текст на русском.",
+        "announcement_archived": "Объявление уже в архиве.",
+        "announcement_ended": "Показ объявления уже закончился.",
+        "announcement_email_started": "Письма по этому объявлению уже запускались.",
+        "announcement_email_not_running": "Письма сейчас не отправляются."
+      }
+    },
+    "banner": {
+      "label": "Объявление",
+      "dismiss": "Скрыть объявление"
     }
   }
 }

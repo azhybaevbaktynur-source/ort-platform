@@ -862,7 +862,8 @@
         "access_batch": "Белек коддорунун топтому",
         "access_code": "Белек коду",
         "access_pass": "Pro мүмкүнчүлүгү",
-        "platform_setting": "Платформанын жөндөөсү"
+        "platform_setting": "Платформанын жөндөөсү",
+        "platform_announcement": "Платформанын жарыясы"
       },
       "apply": "Колдонуу",
       "empty": "Жазуулар жок.",
@@ -1062,7 +1063,12 @@
       "user_password_reset_sent": "Сырсөздү жаңыртуу каты жөнөтүлдү",
       "user_email_change_requested": "Email алмаштыруу суралды",
       "user_email_change_cancelled": "Email алмаштыруу жокко чыгарылды",
-      "user_email_changed": "Email өзгөртүлдү"
+      "user_email_changed": "Email өзгөртүлдү",
+      "platform_announcement_create": "Жарыя түзүлдү",
+      "platform_announcement_update": "Жарыя өзгөртүлдү",
+      "platform_announcement_archive": "Жарыя архивге салынды",
+      "platform_announcement_email_start": "Жарыя боюнча каттар жөнөтүлө баштады",
+      "platform_announcement_email_cancel": "Жарыя боюнча каттар токтотулду"
     },
     "toast": {
       "approved": "Арыз жактырылды: {name} эми окута алат.",
@@ -7789,6 +7795,83 @@
     },
     "analytics": {
       "gradesSection": "Баалар"
+    }
+  },
+  "platformAnnouncements": {
+    "admin": {
+      "nav": "Жарыялар",
+      "title": "Окуучуларга жарыялар",
+      "intro": "Бардык окуучулардын башкы бетинин жогору жагындагы баннер. Кааласаңыз, почтага кат да жөнөтүлөт.",
+      "create": "Жаңы жарыя",
+      "editTitle": "Жарыяны өзгөртүү",
+      "save": "Сактоо",
+      "publish": "Жарыялоо",
+      "empty": "Азырынча жарыялар жок",
+      "textRu": "Орусча текст",
+      "textKy": "Кыргызча текст",
+      "textEn": "Англисче текст",
+      "textHint": "Котормосу жок болсо, окуучу орусча текстти көрөт.",
+      "textRuMissing": "Орусча текстти жазыңыз.",
+      "level": "Түрү",
+      "levelInfo": "Кадимки",
+      "levelWarning": "Маанилүү (сары)",
+      "startsAt": "Көрсөтүү башталат",
+      "startsHint": "Бош болсо — дароо.",
+      "endsAt": "Көрсөтүү бүтөт",
+      "endsHint": "Бош болсо — архивке салганга чейин.",
+      "sendEmail": "Кат менен да жөнөтүү",
+      "sendEmailHint": "Катты почтасы ырасталган окуучулар өз аккаунтунун тилинде алышат.",
+      "colText": "Текст",
+      "colStatus": "Абалы",
+      "colShown": "Көрсөтүү",
+      "colEmail": "Кат",
+      "colActions": "Аракеттер",
+      "windowOpen": "{from} баштап",
+      "window": "{from} — {to}",
+      "progress": "{total} ичинен {sent} жөнөтүлдү",
+      "failed": "жеткирилген жок: {n}",
+      "edit": "Өзгөртүү",
+      "archive": "Архивге",
+      "startEmail": "Кат менен жөнөтүү",
+      "cancelEmail": "Каттарды токтотуу",
+      "confirmEmailTitle": "Окуучуларга кат жөнөтөсүзбү?",
+      "confirmEmailBody": "Катты {n} окуучу алат. Күнүнө {limit} каттан ашпайт, ошондуктан жөнөтүү болжол менен {days} күнгө созулат.",
+      "confirmEmailNone": "Азыр почтасы ырасталган окуучу жок: кат жөнөтүлбөйт.",
+      "confirmEmailAction": "Жөнөтүү",
+      "estimateLoading": "Окуучуларды эсептеп жатабыз…",
+      "confirmArchiveTitle": "Жарыяны архивге саласызбы?",
+      "confirmArchiveBody": "Баннер бардык окуучулардан жоголот. Жөнөтүлө элек каттар кетпейт.",
+      "confirmCancelTitle": "Каттарды токтотосузбу?",
+      "confirmCancelBody": "{total} ичинен {sent} жөнөтүлдү. Калгандарына кат барбайт; баннер калат.",
+      "toastSaved": "Сакталды",
+      "toastArchived": "Жарыя архивде",
+      "toastEmailStarted": "Каттар кезекке коюлду",
+      "toastEmailCancelled": "Каттар токтотулду",
+      "status": {
+        "scheduled": "Пландалган",
+        "active": "Көрсөтүлүүдө",
+        "ended": "Бүттү",
+        "archived": "Архивде"
+      },
+      "email": {
+        "none": "Катсыз",
+        "queued": "Кезекте",
+        "sending": "Жөнөтүлүүдө",
+        "done": "Жөнөтүлдү",
+        "cancelled": "Токтотулду"
+      },
+      "errors": {
+        "announcement_window_invalid": "Аяктоо башталыштан кийин болушу керек.",
+        "announcement_text_ru_required": "Орусча текстти жазыңыз.",
+        "announcement_archived": "Жарыя мурунтан эле архивде.",
+        "announcement_ended": "Жарыяны көрсөтүү бүтүп калган.",
+        "announcement_email_started": "Бул жарыя боюнча каттар мурун эле жөнөтүлгөн.",
+        "announcement_email_not_running": "Азыр каттар жөнөтүлүп жаткан жок."
+      }
+    },
+    "banner": {
+      "label": "Жарыя",
+      "dismiss": "Жарыяны жашыруу"
     }
   }
 }

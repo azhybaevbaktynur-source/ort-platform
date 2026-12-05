@@ -29,6 +29,7 @@ import { useStudentShellDataContext } from "@/components/lms/student/StudentShel
 import { PendingApplicationsLine } from "@/components/lms/catalog/ApplicationStatus";
 import { CourseGroups } from "./CourseGroups";
 import { TeacherApplicationNotice } from "./TeacherApplicationNotice";
+import { PlatformAnnouncementBanner } from "./PlatformAnnouncementBanner";
 import { SideRow, SideSection, TodoRows } from "./TodoList";
 import { fmtDayMonthTime } from "./format";
 import { useGreeting } from "./greeting";
@@ -278,6 +279,7 @@ export function StudentHub() {
 
   return (
     <div className="w-full space-y-6">
+      <PlatformAnnouncementBanner />
       <Greeting mascot={!empty} />
       {notices}
       {body}
