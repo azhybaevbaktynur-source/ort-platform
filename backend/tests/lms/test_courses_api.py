@@ -283,3 +283,22 @@ async def test_admin_moderation_is_audited(db, api):
                               "course.delete", "course.restore"])
     assert all(r.actor_id == admin.id for r in rows)
     assert not any("@" in str(r.details) for r in rows)
+
+
+async def test_platform_course_people_lists_every_state(db, api):
+    """Admin review #4: the platform admin's course participants show every enrolment state (the page translates
+    them), not only the active ones; the course roster of the staff still defaults to active."""
+    admin = make_user(db, platform_admin=True)
+    o = teacher(db)
+    c = make_course(db, o, status="published")
+    states = ("active", "requested", "invited", "declined", "removed")
+    people = {s: make_user(db) for s in states}
+    for s, u in people.items():
+        enroll(db, c, u, state=s)
+    r = await api.call(admin, "GET", f"/platform/courses/{c.id}/people", params={"limit": 50})
+    assert r.status_code == 200, r.text
+    got = {i["user"]["id"]: i["state"] for i in r.json()["items"]}
+    assert {people[s].id: s for s in states}.items() <= got.items()
+    assert got[o.id] == "active"
+    staff = (await api.call(o, "GET", f"/courses/{c.id}/people", params={"role": "student"})).json()["items"]
+    assert [i["user"]["id"] for i in staff] == [people["active"].id]

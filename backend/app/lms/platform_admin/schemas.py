@@ -98,6 +98,7 @@ class TeacherRowOut(BaseModel):
     last_login_at: Optional[datetime] = None
     since: Optional[datetime] = None  # the approval (latest approved request), else the first teaching membership
     disabled: bool = False
+    org_admin_only: bool = False  # admin review #20: a school admin with no teacher status and no `teacher` membership
 # --- step 3b S3 end ---
 
 

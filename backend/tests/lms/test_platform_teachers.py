@@ -220,3 +220,23 @@ async def test_audit_viewer_gets_the_organization_kind(db, api):
     r = await api.call(admin, "GET", "/platform/audit-log", params={"action": f"organization.{tag}"})
     kinds = {i["target_id"]: i["target_kind"] for i in r.json()["items"]}
     assert kinds == {str(personal_org_id(t.id)): "personal", str(school.id): "school", "not-a-uuid": None, t.id: None}
+
+
+async def test_org_admin_only_flag(db, api):
+    """Admin review #20: a school admin who does not teach is flagged (the page labels them «Админ организации»); a
+    school teacher, an independent teacher and a teacher who is also an org admin are not."""
+    admin = make_user(db, platform_admin=True)
+    tag = _tag()
+    p = _people(db, tag)
+    school_teacher = make_user(db, display_name=f"Жамиля {tag}")
+    add_member(db, p["school"], school_teacher, "teacher")
+    admin_and_teacher = make_user(db, display_name=f"Жылдыз {tag}")
+    add_member(db, p["school"], admin_and_teacher, "org_admin")
+    add_member(db, p["dept"], admin_and_teacher, "teacher")
+    db.commit()
+    rows = {i["user"]["id"]: i for i in (await api.call(admin, "GET", P, params={"q": tag})).json()["items"]}
+    assert rows[p["school_only"].id]["org_admin_only"] is True
+    for key in ("indep", "revoked", "both"):
+        assert rows[p[key].id]["org_admin_only"] is False, key
+    assert rows[school_teacher.id]["org_admin_only"] is False
+    assert rows[admin_and_teacher.id]["org_admin_only"] is False

@@ -10,7 +10,7 @@ import { FORWARD_ONLY_NAVIGATION } from "@/lib/lms/examTemplates";
 import { RESULTS_POLICIES, SCORE_POLICIES, type Navigation, type ResultsPolicy, type ScorePolicy } from "@/lib/lms/assessmentTypes";
 import { LMS_LANGS } from "@/lib/lms/types";
 import { LocalizedTextInput } from "@/components/lms/LocalizedTextInput";
-import { Button, Card, Checkbox, FieldError, IconButton, Input, Select, Textarea, toast } from "@/components/ui";
+import { Button, Card, Checkbox, FieldError, IconButton, Input, Select, Switch, Textarea, toast } from "@/components/ui";
 import { draftOf, newParameter, specOf, type DefaultsDraft, type ParameterDraft, type SpecDraft } from "./specDraft";
 import { RadioCards, fieldId, filledLang, type FieldErr, type Update } from "./parts";
 import { SectionList } from "./SectionList";
@@ -186,15 +186,22 @@ function JsonDisclosure({ draft, update }: { draft: SpecDraft; update: Update })
     update(() => draftOf(parsed as ExamTemplateSpec));
     toast.success(t("examTemplates.constructor.jsonApplied"));
   };
+  // Admin review #26: the raw JSON is behind a «Для разработчиков» switch, off by default
+  const [open, setOpen] = useState(false);
+  const toggle = (on: boolean) => {
+    setOpen(on);
+    if (on) { setText(JSON.stringify(specOf(draft), null, 2)); setError(null); }
+  };
   return (
-    <details className="rounded-2xl border border-slate-200 bg-white px-4 py-2"
-      onToggle={(e) => { if ((e.target as HTMLDetailsElement).open) { setText(JSON.stringify(specOf(draft), null, 2)); setError(null); } }}>
-      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-slate-800">{t("examTemplates.specForm.json")}</summary>
-      <div className="space-y-3 pb-3">
-        <Textarea label={t("examTemplates.specForm.jsonLabel")} value={text} rows={16} spellCheck={false} className="font-mono text-sm"
-          hint={t("examTemplates.constructor.jsonHint")} error={error ?? undefined} onChange={(e) => { setText(e.target.value); setError(null); }} />
-        <Button variant="secondary" onClick={apply}>{t("examTemplates.specForm.jsonApply")}</Button>
-      </div>
-    </details>
+    <div className="rounded-2xl border border-slate-200 bg-white px-4 py-2 sm:px-6 sm:py-3">
+      <Switch label={t("examTemplates.specForm.developers")} hint={t("examTemplates.specForm.developersHint")} checked={open} onChange={toggle} />
+      {open && (
+        <div className="space-y-3 pb-3 pt-2">
+          <Textarea label={t("examTemplates.specForm.json")} value={text} rows={16} spellCheck={false} className="font-mono text-sm"
+            hint={t("examTemplates.constructor.jsonHint")} error={error ?? undefined} onChange={(e) => { setText(e.target.value); setError(null); }} />
+          <Button variant="secondary" onClick={apply}>{t("examTemplates.specForm.jsonApply")}</Button>
+        </div>
+      )}
+    </div>
   );
 }

@@ -93,7 +93,7 @@ def course_people(course_id: uuid.UUID, request: Request, cursor: Optional[str] 
                   admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
     course = svc.load_course(db, course_id, include_deleted=True)
     rows, nxt = svc.paginate_rows(
-        db, enr_svc.roster_query(course.id), sort_col=Enrollment.created_at, id_col=Enrollment.id,
+        db, enr_svc.roster_query(course.id, state=None), sort_col=Enrollment.created_at, id_col=Enrollment.id,
         entity_of=lambda r: r[0], cursor=cursor, limit=limit, descending=False,
     )
     audit.record(db, actor=admin, action="course.roster.view", target_type="course", target_id=str(course.id),

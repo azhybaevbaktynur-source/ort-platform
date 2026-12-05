@@ -12,7 +12,7 @@ import { pickLocalized } from "@/lib/lms/localized";
 import { isSystemAccount } from "@/lib/lms/organizations";
 import { fmtApiDateTimeShort } from "@/lib/format";
 import {
-  Badge, Button, Card, DescriptionList, LoadingState, PageHeader, STAFF_WIDTH, type MenuGroup, ReasonDialog, Table, UserPicker, toast, type TableColumn,
+  Badge, type BadgeTone, Button, Card, DescriptionList, LoadingState, PageHeader, STAFF_WIDTH, type MenuGroup, ReasonDialog, Table, UserPicker, toast, type TableColumn,
 } from "@/components/ui";
 import { platformUserSearch, type PickedUser } from "@/components/lms/UserPicker";
 import { useAdminCrumbs } from "@/components/lms/admin/AdminShell";
@@ -22,6 +22,7 @@ import { CourseCoverSection } from "@/components/lms/course/CourseCoverSection";
 import { LISTING_TONE } from "@/lib/lms/listing"; // step 3b S2
 
 type Action = "delete" | "restore" | "unlist" | "relist" | "transfer";
+const ENROLLMENT_TONE: Record<string, BadgeTone> = { active: "success", requested: "warning", invited: "info", declined: "neutral", removed: "neutral" };
 
 export default function AdminCourseDetailPage() {
   const { courseId } = useParams<{ courseId: string }>();
@@ -140,16 +141,20 @@ export default function AdminCourseDetailPage() {
     <span className="flex flex-wrap items-center gap-2">
       <CourseStatusBadge status={course.status} />
       {course.deleted_at && <Badge tone="danger">{t("platformAdmin.courses.deleted")}</Badge>}
-      {listingState !== "off" && <Badge tone={LISTING_TONE[listingState]}>{t(`catalog.listing.states.${listingState}`)}</Badge>}
+      {listingState !== "off" && (listingState === "listed" && course.status !== "published"
+        ? <Badge tone="neutral">{t("platformAdmin.catalog.listedAfterPublish")}</Badge> // admin review #19
+        : <Badge tone={LISTING_TONE[listingState]}>{t(`catalog.listing.states.${listingState}`)}</Badge>)}
     </span>
   );
   const rosterColumns: TableColumn<RosterEntryOut>[] = [
     {
       key: "user", header: t("platformAdmin.users.user"), primary: true,
-      cell: (p) => <>{p.user.display_name || p.user.email}<span className="block break-all text-sm font-normal text-slate-600">{p.user.email}</span></>,
+      // admin review #4: each row opens the person page
+      cell: (p) => <><Link href={`/${lang}/admin/users/${p.user.id}`} className="font-semibold text-brand-700 hover:underline">{p.user.display_name || p.user.email}</Link><span className="block break-all text-sm font-normal text-slate-600">{p.user.email}</span></>,
     },
     { key: "role", header: t("platformAdmin.courses.role"), cell: (p) => <>{t(`courses.roles.${p.role}`)}{p.is_owner ? ` (${t("platformAdmin.courses.ownerTag")})` : ""}</> },
-    { key: "state", header: t("platformAdmin.courses.status"), cell: (p) => p.state },
+    // admin review #4: every enrolment state (requested, invited, active, declined, removed) in words
+    { key: "state", header: t("platformAdmin.courses.status"), cell: (p) => <Badge tone={ENROLLMENT_TONE[p.state] ?? "neutral"}>{t(`courses.people.states.${p.state}`)}</Badge> },
   ];
 
   return (

@@ -100,6 +100,10 @@ function AdminCatalog() {
             {r.listing.content_changed && (
               <span className="mt-1 block"><Badge tone="warning">{t("platformAdmin.catalog.changedSince")}</Badge></span>
             )}
+            {/* admin review #19: a listed course that is not published yet is not in the catalog for students */}
+            {r.listing.state === "listed" && r.status !== "published" && (
+              <span className="mt-1 block"><Badge tone="neutral">{t("platformAdmin.catalog.listedAfterPublish")}</Badge></span>
+            )}
             {r.listing.state === "declined" && r.listing.note && (
               <span className="mt-1 block whitespace-pre-wrap break-words text-sm font-normal text-slate-600">{t("platformAdmin.catalog.note", { note: r.listing.note })}</span>
             )}
@@ -140,9 +144,8 @@ function AdminCatalog() {
         ];
         return (
           <span className="inline-flex flex-wrap items-center justify-end gap-2">
-            {landingOpen(r) && (
-              <LinkButton size="sm" variant="secondary" href={`/${lang}/courses/catalog/${r.id}`}>{t("platformAdmin.catalog.open")}</LinkButton>
-            )}
+            {/* admin review #19: «Открыть» on every row: the landing as students see it, else the admin course page */}
+            <LinkButton size="sm" variant="secondary" href={landingOpen(r) ? `/${lang}/courses/catalog/${r.id}` : `/${lang}/admin/courses/${r.id}`}>{t("platformAdmin.catalog.open")}</LinkButton>
             {(s === "pending" || (s === "listed" && r.listing.content_changed)) && (
               <Button size="sm" loading={busyId === r.id && !dialog} disabled={busyId === r.id} onClick={() => void approve(r)}>
                 {t(s === "pending" ? "platformAdmin.catalog.approve" : "platformAdmin.catalog.recheck")}

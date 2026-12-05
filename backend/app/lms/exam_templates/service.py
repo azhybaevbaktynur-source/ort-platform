@@ -354,7 +354,30 @@ def list_out(ctx: AuthzContext, rows: list[ExamTemplate], picker: bool) -> list:
     from app.lms.exam_templates import sandbox as _sandbox  # Phase 8b S2: one query for the page
 
     refs = _sandbox.sandbox_refs(ctx.db, [t.id for t in rows])
-    return [manage_out(ctx, t, cur.get(t.current_version_id), sandbox_ref=refs.get(t.id)) for t in rows]
+    orgs, owners = _owner_names(ctx.db, rows)
+    out = []
+    for t in rows:
+        o = manage_out(ctx, t, cur.get(t.current_version_id), sandbox_ref=refs.get(t.id))
+        o.organization_name, o.owner_name = orgs.get(t.organization_id), owners.get(t.owner_user_id or t.created_by_id)
+        out.append(o)
+    return out
+
+
+def _owner_names(db: Session, rows: list[ExamTemplate]) -> tuple[dict, dict]:
+    """Admin review #26: two grouped statements per page (none for an empty page). The author is the owner, else (an
+    organization or platform template) whoever created it. A personal organization's name is never shown (an
+    independent teacher's own space is not an organization)."""
+    from app.lms.organizations.models import Organization
+    from app.models.user import User
+
+    org_ids = {t.organization_id for t in rows if t.organization_id}
+    user_ids = {t.owner_user_id or t.created_by_id for t in rows if t.owner_user_id or t.created_by_id}
+    orgs = {i: n for i, n, kind in db.execute(select(Organization.id, Organization.name, Organization.kind)
+                                              .where(Organization.id.in_(org_ids))).all()
+            if kind != "personal"} if org_ids else {}
+    owners = {i: (n or e) for i, n, e in db.execute(select(User.id, User.display_name, User.email)
+                                                    .where(User.id.in_(user_ids))).all()} if user_ids else {}
+    return orgs, owners
 
 
 # --- Phase 8b S2 begin --- (PHASE_8B_DESIGN 5.2, 6.1: `GET .../diff?from=<no>&to=<no|draft>`)

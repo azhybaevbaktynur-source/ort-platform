@@ -59,7 +59,10 @@ function AdminCourses() {
         return (!c.deleted_at && !listing) ? <span className="text-slate-500">—</span> : (
           <span className="inline-flex flex-wrap justify-end gap-1 sm:justify-start">
             {c.deleted_at && <Badge tone="danger">{t("platformAdmin.courses.deleted")}</Badge>}
-            {listing && <Badge tone={LISTING_TONE[listing]}>{t(`catalog.listing.states.${listing}`)}</Badge>}
+            {/* admin review #19: a listed draft is in the catalog only after it is published */}
+            {listing && (listing === "listed" && c.status !== "published"
+              ? <Badge tone="neutral">{t("platformAdmin.catalog.listedAfterPublish")}</Badge>
+              : <Badge tone={LISTING_TONE[listing]}>{t(`catalog.listing.states.${listing}`)}</Badge>)}
           </span>
         );
       },

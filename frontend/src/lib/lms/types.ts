@@ -293,6 +293,8 @@ export interface TeacherRowOut {
   last_login_at: string | null;
   since: string | null;
   disabled: boolean;
+  /** Admin review #20: a school admin with no teacher status and no `teacher` membership. */
+  org_admin_only?: boolean;
 }
 /** S4 attempt lookup: where an attempt stands. Never answers, scores or grades. */
 export interface AdminAttemptOut {

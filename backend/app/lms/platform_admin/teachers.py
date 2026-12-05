@@ -40,12 +40,12 @@ def _school_memberships():
                    own.deleted_at.is_(None), root.deleted_at.is_(None), root.kind == "school"))
 
 
-def _in_school():
-    """Correlated EXISTS: the outer `User` has an active teaching membership in a school tree."""
-    own, root = aliased(Organization, name="ts_own"), aliased(Organization, name="ts_root")
+def _in_school(roles: tuple[str, ...] = TEACHING_ROLES, name: str = "ts"):
+    """Correlated EXISTS: the outer `User` has an active membership with one of `roles` in a school tree."""
+    own, root = aliased(Organization, name=f"{name}_own"), aliased(Organization, name=f"{name}_root")
     return exists().where(
         OrganizationMember.user_id == User.id, OrganizationMember.state == "active",
-        OrganizationMember.role.in_(TEACHING_ROLES), own.id == OrganizationMember.organization_id,
+        OrganizationMember.role.in_(roles), own.id == OrganizationMember.organization_id,
         own.deleted_at.is_(None), root.path == root_hex(own.path), root.deleted_at.is_(None),
         root.kind == "school").correlate(User)
 
@@ -70,9 +70,11 @@ def sort_expr():
 
 
 def teachers_query(q: Optional[str], kind: Optional[str], status: Optional[str]) -> Select:
-    """Rows of (User, since, in_school, sort_key)."""
+    """Rows of (User, since, in_school, sort_key, school_teacher); `school_teacher`: an active `teacher` membership in a
+    school tree (admin review #20: an organization admin who does not teach is labelled, not shown as a teacher)."""
     in_school = _in_school()
-    stmt = (select(User, _since().label("since"), in_school.label("in_school"), sort_expr().label("sort_key"))
+    stmt = (select(User, _since().label("since"), in_school.label("in_school"), sort_expr().label("sort_key"),
+                   _in_school(("teacher",), "tt").label("school_teacher"))
             .where(User.is_test_student.is_(False), User.deleted_at.is_(None),
                    or_(User.teacher_status.in_(INDEPENDENT_STATUSES), in_school)))
     if q and q.strip():
@@ -139,13 +141,15 @@ def teacher_rows(db: Session, rows: list) -> list[TeacherRowOut]:
     for row in rows:
         user, since, in_school = row[0], row[1], bool(row[2])
         independent = user.teacher_status in INDEPENDENT_STATUSES
+        org_admin_only = in_school and not independent and not bool(row[4])
         kind = ("both" if independent else "school") if in_school else "independent"
         out.append(TeacherRowOut(
             user=UserBrief(id=user.id, display_name=user.display_name, email=user.email), kind=kind,
             teacher_status=user.teacher_status, schools=schools.get(user.id, []),
             school_count=totals.get(user.id, 0), courses=int(courses.get(user.id, 0) or 0),
             students=int(students.get(user.id, 0) or 0), listed_courses=int(listed.get(user.id, 0) or 0),
-            last_login_at=user.last_login_at, since=_dt(since), disabled=user.disabled_at is not None))
+            last_login_at=user.last_login_at, since=_dt(since), disabled=user.disabled_at is not None,
+            org_admin_only=org_admin_only))
     return out
 
 
