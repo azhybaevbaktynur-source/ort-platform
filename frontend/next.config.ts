@@ -18,7 +18,7 @@ const IS_DEV = process.env.NODE_ENV !== "production";
 // The browser calls the API here; question images may also come from it (`/api/v1/media`, without R2).
 const API_ORIGIN = originOf(process.env.NEXT_PUBLIC_API_URL);
 // Public images. The backend's R2_PUBLIC_BASE_URL is an r2.dev address until the owner buys a domain, and this must not
-// depend on a Vercel variable to keep images working. Set NEXT_PUBLIC_R2_PUBLIC_BASE_URL BEFORE moving to a custom domain.
+// depend on a build-host variable to keep images working. Set NEXT_PUBLIC_R2_PUBLIC_BASE_URL BEFORE moving to a custom domain.
 const R2_PUBLIC = ["https://*.r2.dev", originOf(process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL)].filter(Boolean).join(" ");
 
 // 'unsafe-inline' in script-src is a deliberate limit: nonces force dynamic rendering on every page.
@@ -59,9 +59,9 @@ function mascotSvgPoses(): string {
 
 // S5 installable app: one build id for the service worker loader (src/app/service-worker.js) and the page that
 // registers it. Kept on process.env so the build's worker processes, which load this file again, see the same value.
-// WORKERS_CI_COMMIT_SHA: the same commit on Cloudflare Workers Builds (docs/runbooks/CLOUDFLARE_WORKERS.md).
+// WORKERS_CI_COMMIT_SHA: the commit Cloudflare Workers Builds is building (docs/runbooks/CLOUDFLARE_WORKERS.md §8).
 process.env.NEXT_PUBLIC_SW_VERSION ||=
-  (process.env.VERCEL_GIT_COMMIT_SHA || process.env.WORKERS_CI_COMMIT_SHA || "").slice(0, 12) || Date.now().toString(36);
+  (process.env.WORKERS_CI_COMMIT_SHA || "").slice(0, 12) || Date.now().toString(36);
 const NO_CACHE = [{ key: "Cache-Control", value: "no-cache" }];
 
 const nextConfig: NextConfig = {
