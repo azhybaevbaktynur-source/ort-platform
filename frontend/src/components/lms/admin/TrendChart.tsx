@@ -9,6 +9,7 @@ import { useTranslation } from "@/lib/i18n/context";
 import type { PlatformOverviewTrendDay } from "@/lib/lms/admin";
 import { Card, ErrorState, Skeleton } from "@/components/ui";
 import { lmsErrorKey } from "@/components/lms/ErrorMessage";
+import { formatDateIntl } from "@/lib/format";
 
 const DEFAULT_W = 640;
 const PAD = { left: 36, right: 12, top: 12, bottom: 24 };
@@ -21,7 +22,7 @@ type SeriesKey = (typeof SERIES)[number]["key"];
 
 function fmtDay(iso: string, lang: string): string {
   try {
-    return new Date(`${iso}T00:00:00Z`).toLocaleDateString(lang === "en" ? "en-GB" : lang, { day: "numeric", month: "short", timeZone: "UTC" });
+    return formatDateIntl(new Date(`${iso}T00:00:00Z`), lang, { day: "numeric", month: "short", timeZone: "UTC" });
   } catch {
     return iso;
   }

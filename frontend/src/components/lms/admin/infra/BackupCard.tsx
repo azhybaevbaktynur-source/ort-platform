@@ -7,6 +7,7 @@ import { formatBytes } from "@/lib/lms/storage";
 import type { InfraCard } from "@/lib/lms/infra";
 import { Badge } from "@/components/ui";
 import { MetricBar } from "./MetricBar";
+import { formatDateIntl } from "@/lib/format";
 
 /**
  * The backup card's body (USAGE_MONITORING_DESIGN 6): last copy (date, size), the last workflow run (OK / failed, linked),
@@ -26,7 +27,7 @@ export function BackupCard({ card }: { card: InfraCard }) {
   const stale = card.flags.some((f) => f.key === "backup_stale" && f.level === "critical");
   const units: [string, string, string, string] = [t("storage.units.b"), t("storage.units.kb"), t("storage.units.mb"), t("storage.units.gb")];
 
-  const date = lastAt ? new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", year: "numeric" }).format(new Date(lastAt)) : null;
+  const date = lastAt ? formatDateIntl(new Date(lastAt), lang, { day: "numeric", month: "short", year: "numeric" }) : null;
   const size = lastBytes === null ? "-" : formatBytes(lastBytes, lang, units);
   const ago = daysSince === null ? null : new Intl.RelativeTimeFormat(lang, { numeric: "auto" }).format(-Math.round(daysSince), "day");
   const ok = conclusion === "success";

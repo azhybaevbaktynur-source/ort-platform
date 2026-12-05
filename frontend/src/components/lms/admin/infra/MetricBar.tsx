@@ -5,6 +5,7 @@ import { ExternalLink } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { formatBytes } from "@/lib/lms/storage";
 import type { InfraMetric } from "@/lib/lms/infra";
+import { formatDateIntl } from "@/lib/format";
 
 export const BAR = { ok: "bg-brand-600", notice: "bg-warning-300", warning: "bg-warning-500", critical: "bg-danger-600" } as const;
 export const TEXT = { ok: "text-slate-600", notice: "text-warning-800", warning: "text-warning-900", critical: "text-danger-700" } as const;
@@ -33,7 +34,7 @@ const NO_LIMIT = new Set(["errors", "copies"]);
 
 /** "1 янв." in UTC (reset instants are UTC midnights). */
 function resetDate(iso: string, lang: string): string {
-  return new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(iso));
+  return formatDateIntl(new Date(iso), lang, { day: "numeric", month: "short", timeZone: "UTC" });
 }
 
 /**

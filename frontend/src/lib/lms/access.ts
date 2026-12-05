@@ -4,6 +4,7 @@ import { getAuthHeader } from "@/lib/api";
 import { API_BASE_URL } from "@/lib/apiBase";
 import { LmsApiError, lmsFetch } from "./client";
 import type { LocalizedText, PageOut } from "./types";
+import { formatDateIntl } from "@/lib/format";
 
 const enc = encodeURIComponent;
 const post = <T,>(path: string, body?: unknown) => lmsFetch<T>(path, { method: "POST", body: body ?? {} });
@@ -63,7 +64,7 @@ export function fmtPassEnd(iso: string | null, lang: string, withTime = true): s
   const opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Bishkek" };
   if (withTime) Object.assign(opts, { hour: "2-digit", minute: "2-digit" });
   try {
-    return d.toLocaleString(lang === "en" ? "en-GB" : lang, opts);
+    return formatDateIntl(d, lang, opts);
   } catch {
     return d.toISOString().slice(0, 10);
   }
@@ -88,7 +89,7 @@ export function fmtPlanDay(day: string | null, lang: string): string {
   const d = new Date(`${day.slice(0, 10)}T12:00:00Z`);
   if (Number.isNaN(d.getTime())) return day;
   try {
-    return d.toLocaleDateString(lang === "en" ? "en-GB" : lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    return formatDateIntl(d, lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   } catch {
     return day.slice(0, 10);
   }

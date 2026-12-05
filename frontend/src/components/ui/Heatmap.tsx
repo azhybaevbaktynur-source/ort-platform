@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import { useTranslation } from "@/lib/i18n/context";
 import { cn } from "./utils";
+import { formatDateIntl } from "@/lib/format";
 
 /*
  * Student UI U1 (STUDENT_UI_DESIGN §1, §3.3): a calendar heatmap of answers per day, one column per week (Monday on
@@ -72,7 +73,7 @@ export function Heatmap({ days, label, summary, end, weeks = 13, className }: He
   }, [days, last, weeks]);
   const fmt = (iso: string) => {
     try {
-      return new Date(dayMs(iso)).toLocaleDateString(lang === "en" ? "en-GB" : lang, { day: "numeric", month: "short", timeZone: "UTC" });
+      return formatDateIntl(new Date(dayMs(iso)), lang, { day: "numeric", month: "short", timeZone: "UTC" });
     } catch {
       return iso;
     }
