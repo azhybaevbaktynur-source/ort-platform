@@ -837,7 +837,13 @@
       "openCatalog": "Open in Catalog",
       "ownerFilter": "Showing the courses of one owner.",
       "ownerFilterPerson": "Open the person's page",
-      "ownerFilterReset": "Show all courses"
+      "ownerFilterReset": "Show all courses",
+      "organization": "Organization",
+      "anyStatus": "Any status",
+      "anyCatalog": "Any catalog state",
+      "inCatalog": "In the catalog",
+      "notInCatalog": "Not in the catalog",
+      "openCourse": "Open course"
     },
     "audit": {
       "title": "Audit log",

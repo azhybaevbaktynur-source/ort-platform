@@ -27,11 +27,24 @@ from app.models.user import User
 router = APIRouter()
 
 
+def _attach_orgs(db: Session, courses, outs) -> None:
+    """One batched lookup of the organization names for a page of courses (no N+1)."""
+    from app.lms.courses.schemas import AdminCourseOrgOut
+    from app.lms.organizations.models import Organization
+
+    ids = {c.organization_id for c in courses if c.organization_id}
+    names = {i: n for i, n in db.execute(select(Organization.id, Organization.name).where(Organization.id.in_(ids))).all()} if ids else {}
+    for c, o in zip(courses, outs):
+        if c.organization_id in names:
+            o.organization = AdminCourseOrgOut(id=c.organization_id, name=names[c.organization_id])
+
+
 def _one(db: Session, course_id: uuid.UUID) -> AdminCourseOut:
     row = db.execute(svc.admin_courses_query().where(Course.id == course_id)).first()
     if row is None:
         raise svc.not_found_course()
     out = admin_course_out(row[0], row[1], row[2])
+    _attach_orgs(db, [row[0]], [out])
     # F7b: the detail carries the cover and the platform flag (platform admins set the cover of platform courses)
     from app.lms.courses.cover import cover_url
     from app.lms.modules.service import is_platform_course
@@ -58,7 +71,7 @@ def _exam_prep_platform_where():
 def list_courses(q: Optional[str] = Query(None, max_length=100),
                  status: Optional[Literal["draft", "published", "concluded"]] = None,
                  deleted: Optional[bool] = None, owner_id: Optional[str] = Query(None, max_length=64),
-                 exam_prep: Optional[bool] = None,
+                 exam_prep: Optional[bool] = None, catalog: Optional[bool] = None,
                  cursor: Optional[str] = None, limit: int = 25,
                  admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
     stmt = svc.admin_courses_query().where(regular_courses())  # Phase 8b S1: sandboxes are never listed
@@ -72,6 +85,10 @@ def list_courses(q: Optional[str] = Query(None, max_length=100),
         ))
     if status:
         stmt = stmt.where(Course.status == status)
+    if catalog is True:  # admin review #13: «in the catalog» = the listing state `listed` (as the Catalog page)
+        stmt = stmt.where(Course.listing == "listed")
+    elif catalog is False:
+        stmt = stmt.where(func.coalesce(Course.listing, "off") != "listed")
     if deleted is True:
         stmt = stmt.where(Course.deleted_at.is_not(None))
     elif deleted is False:
@@ -80,7 +97,9 @@ def list_courses(q: Optional[str] = Query(None, max_length=100),
         stmt = stmt.where(Course.owner_id == owner_id)
     rows, nxt = svc.paginate_rows(db, stmt, sort_col=Course.created_at, id_col=Course.id,
                                   entity_of=lambda r: r[0], cursor=cursor, limit=limit)
-    return PageOut[AdminCourseOut](items=[admin_course_out(r[0], r[1], r[2]) for r in rows], next_cursor=nxt)
+    items = [admin_course_out(r[0], r[1], r[2]) for r in rows]
+    _attach_orgs(db, [r[0] for r in rows], items)
+    return PageOut[AdminCourseOut](items=items, next_cursor=nxt)
 
 
 @router.get("/courses/{course_id}", response_model=AdminCourseOut)

@@ -130,7 +130,9 @@ export default function AdminCourseDetailPage() {
     transfer: t("organizations.adminCourse.transferBody", { course: courseTitle, from: ownerName, to: newOwner ? newOwner.display_name || newOwner.email : "" }),
   };
 
-  const primary = isDeleted ? <Button variant="secondary" onClick={() => open("restore")}>{labels.restore}</Button> : undefined;
+  const primary = isDeleted
+    ? <Button variant="secondary" onClick={() => open("restore")}>{labels.restore}</Button>
+    : <Link href={`/${lang}/courses/${course.id}`} className="inline-flex min-h-11 items-center font-medium text-brand-700 hover:underline sm:min-h-0">{t("platformAdmin.courses.openCourse")}</Link>;
   const overflow: MenuGroup[] | undefined = isDeleted ? undefined : [{
     id: "course", items: [
       blocked ? { id: "relist", label: labels.relist } : { id: "unlist", label: labels.unlist },
@@ -171,6 +173,12 @@ export default function AdminCourseDetailPage() {
                 {systemOwner && <SystemAccountBadge />}
               </span>
             ),
+          },
+          {
+            key: "organization", term: t("platformAdmin.courses.organization"),
+            description: course.organization
+              ? <Link href={`/${lang}/admin/organizations/${course.organization.id}`} className="font-medium text-brand-700 hover:underline">{course.organization.name}</Link>
+              : "—",
           },
           { key: "visibility", term: t("platformAdmin.courses.visibility"), description: t(`platformAdmin.courses.visibilityValues.${course.visibility}`) },
           { key: "students", term: t("platformAdmin.courses.students"), description: course.active_student_count },

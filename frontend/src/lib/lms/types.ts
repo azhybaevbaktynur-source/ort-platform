@@ -346,6 +346,8 @@ export interface AdminCatalogRowOut {
 }
 export interface AdminCourseOut {
   id: string;
+  /** admin review #13 */
+  organization?: { id: string; name: string } | null;
   title: LocalizedText;
   owner: UserBrief;
   status: CourseStatus;

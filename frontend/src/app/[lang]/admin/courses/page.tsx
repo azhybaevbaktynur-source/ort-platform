@@ -2,18 +2,20 @@
 
 import React, { Suspense, useCallback, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "@/lib/i18n/context";
 import { listAdminCourses } from "@/lib/lms/admin";
 import type { AdminCourseOut } from "@/lib/lms/types";
 import { pickLocalized } from "@/lib/lms/localized";
 import { isSystemAccount } from "@/lib/lms/organizations";
-import { Badge, Checkbox, EmptyState, FilterBar, PageHeader, STAFF_WIDTH, Table, type TableColumn } from "@/components/ui";
+import { Badge, Checkbox, EmptyState, FilterBar, PageHeader, STAFF_WIDTH, Select, Table, type TableColumn } from "@/components/ui";
 import { useAdminCrumbs } from "@/components/lms/admin/AdminShell";
 import { useCursorList, useDebounced } from "@/components/lms/admin/useCursorList";
 import { MoreError, useTableState } from "@/components/lms/admin/ListParts";
 import { CourseStatusBadge, SystemAccountBadge } from "@/components/lms/org/OrgUi";
 import { LISTING_TONE } from "@/lib/lms/listing";
+
+const STATUSES = ["draft", "published", "concluded"];
 
 export default function AdminCoursesPage() {
   return (
@@ -30,8 +32,28 @@ function AdminCourses() {
   const q = useDebounced(input);
   const [deleted, setDeleted] = useState(false);
   // step 3b S3: the person page's «Преподавание» card links here with `?owner_id=` (one teacher's courses)
-  const ownerId = useSearchParams().get("owner_id") || undefined;
-  const fetchPage = useCallback((cursor: string | null) => listAdminCourses({ q, deleted: deleted ? true : undefined, owner_id: ownerId, cursor }), [q, deleted, ownerId]);
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const ownerId = params.get("owner_id") || undefined;
+  // admin review #13: the status and catalog filters live in the URL query
+  const rawStatus = params.get("status");
+  const status = rawStatus && STATUSES.includes(rawStatus) ? rawStatus : "";
+  const rawCatalog = params.get("catalog");
+  const catalog = rawCatalog === "in" || rawCatalog === "out" ? rawCatalog : "";
+  const replaceQuery = (next: URLSearchParams) => {
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname);
+  };
+  const setParam = (key: string, value: string) => {
+    const next = new URLSearchParams(params.toString());
+    if (value) next.set(key, value); else next.delete(key);
+    replaceQuery(next);
+  };
+  const fetchPage = useCallback((cursor: string | null) => listAdminCourses({
+    q, deleted: deleted ? true : undefined, owner_id: ownerId, status: status || undefined,
+    catalog: catalog === "in" ? true : catalog === "out" ? false : undefined, cursor,
+  }), [q, deleted, ownerId, status, catalog]);
   const list = useCursorList(fetchPage);
   const state = useTableState(list);
 
@@ -48,6 +70,12 @@ function AdminCourses() {
           {isSystemAccount(c.owner) && <SystemAccountBadge />}
         </span>
       ),
+    },
+    {
+      key: "org", header: t("platformAdmin.courses.organization"),
+      cell: (c) => c.organization
+        ? <Link href={`/${lang}/admin/organizations/${c.organization.id}`} className="break-words text-brand-700 hover:underline">{c.organization.name}</Link>
+        : <span className="text-slate-500">—</span>,
     },
     { key: "status", header: t("platformAdmin.courses.status"), cell: (c) => <CourseStatusBadge status={c.status} /> },
     { key: "students", header: t("platformAdmin.courses.students"), align: "right", cell: (c) => c.active_student_count },
@@ -68,7 +96,7 @@ function AdminCourses() {
       },
     },
   ];
-  const filtered = !!(q || deleted);
+  const filtered = !!(q || deleted || status || catalog);
   return (
     <div className={`w-full ${STAFF_WIDTH.list}`}>
       <PageHeader title={t("platformAdmin.courses.title")} description={t("platformAdmin.courses.subtitle")} breadcrumbs={crumbs({ label: t("platformAdmin.courses.title") })} />
@@ -89,8 +117,12 @@ function AdminCourses() {
         search={
           <FilterBar
             search={{ value: input, onChange: setInput, label: t("lms.common.search"), placeholder: t("platformAdmin.courses.searchPlaceholder") }}
-            canReset={filtered} onReset={() => { setInput(""); setDeleted(false); }}
+            canReset={filtered} onReset={() => { setInput(""); setDeleted(false); const next = new URLSearchParams(params.toString()); next.delete("status"); next.delete("catalog"); replaceQuery(next); }}
           >
+            <Select label={t("platformAdmin.courses.status")} value={status} onChange={(e) => setParam("status", e.target.value)}
+              options={[{ value: "", label: t("platformAdmin.courses.anyStatus") }, ...STATUSES.map((v) => ({ value: v, label: t(`courses.status.${v}`) }))]} />
+            <Select label={t("platformAdmin.courses.listing")} value={catalog} onChange={(e) => setParam("catalog", e.target.value)}
+              options={[{ value: "", label: t("platformAdmin.courses.anyCatalog") }, { value: "in", label: t("platformAdmin.courses.inCatalog") }, { value: "out", label: t("platformAdmin.courses.notInCatalog") }]} />
             <Checkbox label={t("platformAdmin.courses.deletedOnly")} checked={deleted} onChange={(e) => setDeleted(e.target.checked)} />
           </FilterBar>
         }

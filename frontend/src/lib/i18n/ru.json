@@ -837,7 +837,13 @@
       "openCatalog": "Открыть в разделе «Каталог»",
       "ownerFilter": "Показаны курсы одного владельца.",
       "ownerFilterPerson": "Открыть страницу человека",
-      "ownerFilterReset": "Показать все курсы"
+      "ownerFilterReset": "Показать все курсы",
+      "organization": "Организация",
+      "anyStatus": "Любой статус",
+      "anyCatalog": "Любое состояние каталога",
+      "inCatalog": "В каталоге",
+      "notInCatalog": "Не в каталоге",
+      "openCourse": "Открыть курс"
     },
     "audit": {
       "title": "Журнал действий",
