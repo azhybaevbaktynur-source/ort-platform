@@ -431,3 +431,13 @@ def test_email_template(monkeypatch):
     assert email_service.announcement_headline("x" * 200).endswith("…")
     email_service.send_announcement_email("s@test.example", "de", "text")
     assert "/ru/home" in got["text"]
+
+
+def test_audit_log_names_the_announcement(client, db):
+    boss = admin(db)
+    h = auth(boss)
+    long_text = "Вышел новый пробный тест ОРТ по математике, попробуйте его на этой неделе, пока он бесплатный"
+    aid = client.post(BASE, headers=h, json={"text_ru": long_text}).json()["id"]
+    items = client.get("/api/v1/platform/audit-log", headers=h, params={"target_type": "platform_announcement"}).json()["items"]
+    ref = next(i["target_ref"] for i in items if i["target_id"] == aid)
+    assert ref["name"].endswith("…") and len(ref["name"]) <= 60 and long_text.startswith(ref["name"][:-1])

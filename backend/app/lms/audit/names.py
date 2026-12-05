@@ -28,7 +28,7 @@ DETAIL_REF_KEYS: dict[str, str] = {
 }
 
 _UUID_KINDS = {"course", "organization", "access_batch", "access_code", "access_pass", "exam_template",
-               "assessment", "teacher_request", "enrollment", "invitation"}
+               "assessment", "teacher_request", "enrollment", "invitation", "platform_announcement"}
 
 
 @dataclass
@@ -128,6 +128,11 @@ def _lookup(db: Session, kind: str, ids: set[str]) -> dict[str, Ref]:
         for iid, email in db.execute(select(I.id, I.email).where(I.id.in_(in_))):
             s = keys[iid]
             found[s] = Ref(kind, s, name=email)
+    elif kind == "platform_announcement":  # admin review #14: the start of the Russian text
+        from app.lms.platform_announcements.models import PlatformAnnouncement as PA
+        for aid, text in db.execute(select(PA.id, PA.text_ru).where(PA.id.in_(in_))):
+            s = keys[aid]
+            found[s] = Ref(kind, s, name=text if len(text) <= 60 else text[:59].rstrip() + "…")
     return found
 
 

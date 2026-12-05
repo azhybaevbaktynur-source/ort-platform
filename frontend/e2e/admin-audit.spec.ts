@@ -45,7 +45,7 @@ test("Audit log: every action labelled, named objects, labelled details; the org
   await shots(page, "01-audit-log-ru");
 
   // #2: a member addition names the person and the school, with links to their admin pages
-  await page.getByRole("textbox", { name: tr("ru", "platformAdmin.audit.action"), exact: true }).fill("organization.member.add");
+  await page.getByRole("combobox", { name: tr("ru", "platformAdmin.audit.action"), exact: true }).selectOption("organization.member.add");
   await page.getByRole("button", { name: tr("ru", "platformAdmin.audit.apply"), exact: true }).click();
   const row = page.locator("main table tbody tr").filter({ hasText: school.maths.name });
   await expect(row.first()).toBeVisible();

@@ -191,15 +191,14 @@ export default function AdminUserDetailPage() {
         badge={badges}
         breadcrumbs={crumbs(usersCrumb, { label: userName })}
         primaryAction={primary}
+        // admin fix round #10: «История», the audit log filtered to this person (they acted, or it is about them)
+        secondaryActions={<LinkButton variant="secondary" href={`/${lang}/admin/audit-log?person=${encodeURIComponent(user.id)}`}>{t("platformAdmin.users.history")}</LinkButton>}
         overflow={overflow}
         onOverflow={onOverflow}
         overflowLabel={t("coursePage.moreActions")}
       />
       {error ? <OrgError error={error} onRetry={load} className="mb-4" /> : null}
-      <Card className="mb-6" actions={
-        // admin fix round #10: «История», the audit log filtered to this person (they acted, or it is about them)
-        <LinkButton variant="secondary" size="sm" href={`/${lang}/admin/audit-log?person=${encodeURIComponent(user.id)}`}>{t("platformAdmin.users.history")}</LinkButton>
-      }>
+      <Card className="mb-6">
         {system &&<p className="mb-4 text-sm text-slate-700">{t("organizations.admin.systemAccountHint")}</p>}
         <DescriptionList twoColumns items={[
           { key: "teacher", term: t("platformAdmin.users.teacherStatus"), description: user.teacher_status === "none" ? t("organizations.adminUser.notTeacher") : <UserStatusBadge kind="teacher" status={user.teacher_status} /> },

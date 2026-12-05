@@ -77,10 +77,13 @@ export default function AdminOverviewPage() {
             </section>
           </CardBoundary>
         </div>
-        {/* admin review #12: the 30-day trend (from the same overview answer) */}
-        <CardBoundary onRetry={() => void overview.reload()} resetKey={overview.data}>
-          <TrendChart days={overview.data ? overview.data.trend ?? [] : null} error={overview.error} onRetry={() => void overview.reload()} />
-        </CardBoundary>
+        {/* admin review #12: the 30-day trend (from the same overview answer; on its error the attention card's retry
+            is the one retry, so the chart is left out) */}
+        {!overview.error && (
+          <CardBoundary onRetry={() => void overview.reload()} resetKey={overview.data}>
+            <TrendChart days={overview.data ? overview.data.trend ?? [] : null} error={null} onRetry={() => void overview.reload()} />
+          </CardBoundary>
+        )}
         <CardBoundary onRetry={() => void access.reload()} resetKey={access.data}>
           <RecentExamsCard data={access.data} error={access.error} onRetry={() => void access.reload()} compact />
         </CardBoundary>
