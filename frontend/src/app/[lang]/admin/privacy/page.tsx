@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
+import Link from "next/link";
 import { useTranslation } from "@/lib/i18n/context";
 import { fmtApiDate } from "@/lib/format";
-import { Badge, Button, ConfirmDialog, EmptyState, PageHeader, STAFF_WIDTH, Select, TabPanel, Table, Tabs, toast, type TableColumn } from "@/components/ui";
+import { Badge, Button, ConfirmDialog, EmptyState, PageHeader, STAFF_WIDTH, Select, TabPanel, Table, Tabs, cn, focusRing, toast, type TableColumn } from "@/components/ui";
 import { useAdminCrumbs } from "@/components/lms/admin/AdminShell";
 import { useCursorList } from "@/components/lms/admin/useCursorList";
 import { MoreError, useTableState } from "@/components/lms/admin/ListParts";
@@ -14,12 +15,15 @@ import { PrivacyError } from "@/components/privacy/privacyErrors";
 const FILTERS = ["pending", "all"] as const;
 const REJECT_CODES = ["identity_unverified", "legal_obligation", "duplicate"] as const;
 
-/** Data requests, oldest due date first: `Run` erases (delete requests only), `Reject` takes a code, never free text. */
+/** Data requests, oldest due date first: `Run` erases (delete requests only), `Reject` takes a code, never free text.
+ *  ADMIN_REVIEW #16: «Ожидают» lists only deletes (a student downloads an export alone, so it is never the admin's work);
+ *  «Все» marks a waiting export «Ученик скачивает сам», without buttons; each person links to their admin page. */
 export default function AdminPrivacyPage() {
   const { lang, t } = useTranslation();
   const crumbs = useAdminCrumbs();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("pending");
-  const fetchPage = useCallback((cursor: string | null) => listAdminRequests(filter === "all" ? null : filter, cursor), [filter]);
+  const fetchPage = useCallback((cursor: string | null) =>
+    filter === "all" ? listAdminRequests(null, cursor) : listAdminRequests("pending", cursor, "delete"), [filter]);
   const list = useCursorList(fetchPage);
   const state = useTableState(list);
   const [dialog, setDialog] = useState<{ kind: "run" | "reject"; row: AdminRequestOut } | null>(null);
@@ -50,7 +54,10 @@ export default function AdminPrivacyPage() {
   };
 
   const columns: TableColumn<AdminRequestOut>[] = [
-    { key: "person", header: t("privacy.admin.person"), primary: true, cell: (r) => <span className="break-all">{r.user_email ?? r.user_id}</span> },
+    { key: "person", header: t("privacy.admin.person"), primary: true, cell: (r) => (
+        <Link href={`/${lang}/admin/users/${encodeURIComponent(r.user_id)}`}
+          className={cn("break-all font-medium text-brand-700 hover:underline", focusRing)}>{r.user_email ?? r.user_id}</Link>
+      ) },
     { key: "kind", header: t("privacy.admin.kind"), cell: (r) => t(`privacy.requests.kind.${r.kind}`) },
     {
       key: "due", header: t("privacy.admin.due"), nowrap: true,
@@ -64,12 +71,14 @@ export default function AdminPrivacyPage() {
     { key: "status", header: t("privacy.admin.status"), cell: (r) => <Badge tone={REQUEST_TONE[r.status]}>{t(`privacy.requests.status.${r.status}`)}</Badge> },
     {
       key: "actions", header: t("privacy.admin.actions"), actions: true,
-      cell: (r) => r.status === "pending" ? (
+      cell: (r) => r.status !== "pending" ? null : r.kind === "export" ? (
+        <span className="text-sm text-slate-600" data-testid="self-serve">{t("privacy.admin.selfServe")}</span>
+      ) : (
         <span className="flex flex-wrap gap-2">
-          {r.kind === "delete" && <Button size="sm" variant="dangerOutline" onClick={() => open("run", r)}>{t("privacy.admin.run")}</Button>}
+          <Button size="sm" variant="dangerOutline" onClick={() => open("run", r)}>{t("privacy.admin.run")}</Button>
           <Button size="sm" variant="secondary" onClick={() => open("reject", r)}>{t("privacy.admin.reject")}</Button>
         </span>
-      ) : null,
+      ),
     },
   ];
 

@@ -17,6 +17,8 @@ export interface AttentionInput {
   reveals: { count: number; alert: boolean } | null;
   /** Failed health checks; null while the check runs or when it failed to answer. */
   failedChecks: number | null;
+  /** ADMIN_REVIEW #24: the health check did not answer (one row instead of the old status line). */
+  healthUnavailable?: boolean;
   /** DB_STORAGE_REVIEW 7.4: the stored database measurement (overview answer); null while loading or unavailable. */
   database?: PlatformOverviewDatabase | null;
   /** Step 3b S1, owner D10: courses that left the catalog in 7 days because their teacher was revoked (overview). */
@@ -36,7 +38,7 @@ interface Row {
   badge: React.ReactNode;
 }
 
-export function NeedsAttention({ pending, storageLevel, reveals, failedChecks, database, catalogRevoked, catalogPending, summaryError, onRetry }: AttentionInput) {
+export function NeedsAttention({ pending, storageLevel, reveals, failedChecks, healthUnavailable, database, catalogRevoked, catalogPending, summaryError, onRetry }: AttentionInput) {
   const { lang, t } = useTranslation();
   const base = `/${lang}/admin`;
   const rows: Row[] = [];
@@ -46,7 +48,7 @@ export function NeedsAttention({ pending, storageLevel, reveals, failedChecks, d
   }
   if (storageLevel && storageLevel !== "ok") {
     rows.push({ id: "storage", icon: <HardDrive />, text: t(`platformAdmin.overview.attention.storage.${storageLevel}`),
-      href: `${base}/storage`, badge: <Badge tone={storageLevel === "full" ? "danger" : "warning"}>{t(`storage.level.${storageLevel}`)}</Badge> });
+      href: `${base}/services#storage`, badge: <Badge tone={storageLevel === "full" ? "danger" : "warning"}>{t(`storage.level.${storageLevel}`)}</Badge> });
   }
   // the database line: warning or worse, or no full exam left (the server already raised the level for that)
   const db = database && typeof database.level === "string" ? database : null;
@@ -74,6 +76,9 @@ export function NeedsAttention({ pending, storageLevel, reveals, failedChecks, d
   if (failedChecks && failedChecks > 0) {
     rows.push({ id: "health", icon: <ShieldAlert />, text: t("platformAdmin.overview.attention.health"),
       href: `${base}/health`, badge: <Badge tone="danger">{failedChecks}</Badge> });
+  } else if (healthUnavailable) {
+    rows.push({ id: "health", icon: <ShieldAlert />, text: t("platformAdmin.overview.attention.healthUnavailable"),
+      href: `${base}/health`, badge: null });
   }
   const loaded = pending !== null || storageLevel !== null;
   const failed = !loaded && !!summaryError; // a value loaded before stays shown

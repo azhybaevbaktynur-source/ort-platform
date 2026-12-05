@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import { ExternalLink, Info, Loader2, PlugZap, TriangleAlert, XCircle } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { INFRA_EMAIL_ENV, INFRA_ENV, cardTone, type InfraCard, type InfraLevel } from "@/lib/lms/infra";
@@ -31,7 +30,8 @@ function flagDate(iso: string | null | undefined, lang: string): string {
   return iso ? new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso)) : "-";
 }
 
-export function ServiceCard({ card }: { card: InfraCard }) {
+/** `children`: provider-specific content above the footer (the R2 card holds the storage details, ADMIN_REVIEW #22). */
+export function ServiceCard({ card, children }: { card: InfraCard; children?: React.ReactNode }) {
   const { lang, t } = useTranslation();
   const tone = cardTone(card);
   const emailProvider = typeof card.details.provider === "string" ? card.details.provider : "";
@@ -40,13 +40,12 @@ export function ServiceCard({ card }: { card: InfraCard }) {
   const reason = t(`infra.error.${card.error_code ?? "unknown"}`);
   const deployStatus = card.details.deploy_status;
   const commit = card.details.deploy_commit;
-  const storagePage = card.provider === "r2" && typeof card.details.storage_page === "string" ? `/${lang}${card.details.storage_page}` : null;
   const hasData = card.metrics.length > 0 || card.flags.length > 0 || card.plan !== null;
   const showData = card.status !== "not_connected" && card.status !== "unavailable";
 
   return (
-    <Card as="article" headingLevel={2} data-testid={`service-${card.provider}`} data-status={card.status} data-tone={tone}
-      className={`flex flex-col ${BORDER[tone]}`}
+    <Card as="article" headingLevel={2} id={card.provider === "r2" ? "storage" : undefined} data-testid={`service-${card.provider}`} data-status={card.status} data-tone={tone}
+      className={`flex scroll-mt-24 flex-col ${BORDER[tone]}`}
       title={t(`infra.provider.${card.provider}.name`)} description={t(`infra.provider.${card.provider}.role`)}
       actions={card.plan ? <Badge tone="info">{t("infra.plan", { plan: card.plan })}</Badge> : undefined}>
       <div className="flex flex-1 flex-col gap-3">
@@ -102,6 +101,8 @@ export function ServiceCard({ card }: { card: InfraCard }) {
           <p className="text-sm text-slate-700">{t("infra.deploy", { status: String(deployStatus), commit: commit ? String(commit) : "-" })}</p>
         ) : null}
 
+        {children}
+
         <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-100 pt-3 text-sm text-slate-600">
           {card.fetched_at ? <span>{t("infra.fetchedAt", { when })}</span> : null}
           {card.dashboard_url ? (
@@ -109,7 +110,6 @@ export function ServiceCard({ card }: { card: InfraCard }) {
               {t("infra.openDashboard")}<ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
             </a>
           ) : null}
-          {storagePage ? <Link href={storagePage} className="inline-flex min-h-11 items-center font-medium text-brand-700 hover:underline sm:min-h-0">{t("infra.openStorage")}</Link> : null}
         </div>
       </div>
     </Card>

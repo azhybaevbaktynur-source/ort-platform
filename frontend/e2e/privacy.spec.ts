@@ -277,20 +277,22 @@ test("my data: download, delete request with password, admin runs and rejects", 
   await uxShots(page, SHOTS, "privacy-page", ["ru", "ky", "en"]);
   await noSideScroll(page);
 
-  // admin: oldest due date first; a delete request has Run, an export only Reject
+  // admin (ADMIN_REVIEW #16): «Ожидают» holds only deletes, oldest due date first; the seeded export (the student
+  // downloads it alone) is under «Все» as «Ученик скачивает сам», without buttons; each person links to their page
   const admin = await as(browser, seed().admin);
   await admin.goto("/ru/admin/privacy");
   const row = (e: string) => admin.getByRole("row", { name: new RegExp(e.replace(/[.+]/g, "\\$&")) });
   await expect(row(email)).toBeVisible();
-  await expect(row(data().requester.email).getByRole("button", { name: tr("ru", "privacy.admin.run") })).toHaveCount(0);
+  await expect(row(email).getByRole("link", { name: email })).toHaveAttribute("href", /^\/ru\/admin\/users\/.+/);
+  await expect(row(data().requester.email)).toHaveCount(0);
   await uxShots(admin, SHOTS, "admin-requests", ["ru"]);
   await noSideScroll(admin);
 
-  await row(data().requester.email).getByRole("button", { name: tr("ru", "privacy.admin.reject") }).click();
-  const rejecting = admin.locator("dialog[open]");
-  await rejecting.getByLabel(tr("ru", "privacy.admin.rejectReason")).selectOption("duplicate");
-  await rejecting.getByRole("button", { name: tr("ru", "privacy.admin.reject") }).click();
-  await expect(row(data().requester.email)).toHaveCount(0);
+  await admin.getByRole("tab", { name: tr("ru", "privacy.admin.filters.all") }).click();
+  const exportRow = row(data().requester.email).filter({ hasText: tr("ru", "privacy.admin.selfServe") }).first();
+  await expect(exportRow).toBeVisible();
+  await expect(exportRow.getByRole("button")).toHaveCount(0);
+  await admin.getByRole("tab", { name: tr("ru", "privacy.admin.filters.pending") }).click();
 
   await row(email).getByRole("button", { name: tr("ru", "privacy.admin.run") }).click();
   const running = admin.locator("dialog[open]");
@@ -298,7 +300,7 @@ test("my data: download, delete request with password, admin runs and rejects", 
   await running.getByRole("button", { name: tr("ru", "privacy.admin.run") }).click();
   await expect(row(email)).toHaveCount(0);
   await admin.getByRole("tab", { name: tr("ru", "privacy.admin.filters.all") }).click();
-  await expect(admin.getByRole("cell", { name: tr("ru", "privacy.requests.status.rejected") }).first()).toBeVisible();
+  await expect(admin.getByRole("cell", { name: tr("ru", "privacy.requests.status.completed") }).first()).toBeVisible();
   await admin.context().close();
 
   // the account is gone

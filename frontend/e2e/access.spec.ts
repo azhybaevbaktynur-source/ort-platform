@@ -159,7 +159,7 @@ test.describe("free and paid exams (ru)", () => {
 
       // ---- admin: the pass and the used code on the student's page
       await admin.goto(`/${L}/admin/users/${acc.student.profile.id}`);
-      const section = admin.getByRole("heading", { name: t("access.admin.user.title") });
+      const section = admin.getByRole("heading", { name: t("access.admin.user.title"), exact: true });
       await expect(section).toBeVisible();
       await expect(admin.getByText(t("access.admin.user.statusActive"), { exact: true }).locator("visible=true").first()).toBeVisible();
       await expect(admin.getByText(t("access.admin.user.source.code", { last4: code.slice(-4) }))).toBeVisible();

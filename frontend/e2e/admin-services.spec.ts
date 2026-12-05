@@ -130,7 +130,7 @@ test("all card states render with levels, flags, hints and no secrets", async ({
   await expect(neon.getByTestId("metric-data_transfer")).toContainText(t("infra.noLimit"));
   await expect(neon.getByRole("link", { name: t("infra.openDashboard") })).toHaveAttribute("href", "https://example.test/neon");
 
-  // R2 warning: both sources, amber, drift flag, link to our storage page
+  // R2 warning: both sources, amber, drift flag; the storage details and the R2 check live in the card (ADMIN_REVIEW #22)
   const r2 = page.getByTestId("service-r2");
   await expect(r2).toHaveAttribute("data-tone", "warning");
   await expect(r2.getByTestId("metric-storage-cloudflare")).toHaveAttribute("data-level", "warning");
@@ -138,7 +138,9 @@ test("all card states render with levels, flags, hints and no secrets", async ({
   await expect(r2.getByTestId("metric-storage-counter")).toContainText(t("infra.source.counter"));
   await expect(r2.getByTestId("metric-storage-counter")).toHaveAttribute("data-level", "ok");
   await expect(r2.getByText(t("infra.flag.counter_drift"))).toBeVisible();
-  await expect(r2.getByRole("link", { name: t("infra.openStorage") })).toHaveAttribute("href", "/ru/admin/storage");
+  await expect(r2).toHaveAttribute("id", "storage");
+  await expect(r2.getByTestId("r2-storage")).toBeVisible();
+  await expect(r2.getByRole("button", { name: t("storage.smoke.run") })).toBeVisible();
 
   // critical (97 %)
   const email = page.getByTestId("service-email");
@@ -165,6 +167,9 @@ test("all card states render with levels, flags, hints and no secrets", async ({
   await expect(page.getByTestId("infra-capacity")).toContainText(t("infra.capacity.estimated"));
   await expect(page.getByTestId("infra-costs")).toContainText(t("infra.costs.title"));
   await expect(page.getByTestId("infra-costs")).toContainText("Render · Free");
+  // ADMIN_REVIEW #23: the date of the prices in the page language, no file path
+  await expect(page.getByTestId("infra-costs")).toContainText(t("infra.costs.source", { date: "09.11.2026" }));
+  await expect(page.getByTestId("infra-costs")).not.toContainText("COSTS.md");
   await shots(page, "01-services-mixed");
 });
 
@@ -269,6 +274,23 @@ test("unmocked: the scratch backend has nothing connected except our R2 counter"
   await expect(page.getByTestId("infra-capacity")).toBeVisible();
   await expect(page.getByTestId("infra-costs")).toBeVisible();
   await shots(page, "02-services-unmocked");
+});
+
+// ADMIN_REVIEW #22: the storage page is folded into the R2 card; old links land there. The month reads «декабрь 2026»
+// (locale-aware), never "2026-12", and the storage driver is not shown.
+test("the old storage page opens the R2 card on Services with the R2 check", async ({ page }) => {
+  await page.goto("/ru/admin/storage");
+  await page.waitForURL(/\/ru\/admin\/services#storage$/);
+  const storage = page.getByTestId("r2-storage");
+  await expect(storage).toBeVisible();
+  const now = new Date();
+  const month = `${new Intl.DateTimeFormat("ru", { month: "long", timeZone: "UTC" }).format(now)} ${now.getUTCFullYear()}`;
+  await expect(storage.getByTestId("r2-month")).toHaveText(t("storage.month.title", { month }));
+  await expect(storage).not.toContainText(/\d{4}-\d{2}/);
+  await expect(page.getByTestId("service-r2").getByRole("button", { name: t("storage.smoke.run") })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: t("platformAdmin.nav.label") }).getByRole("link", { name: t("infra.nav") }))
+    .toHaveAttribute("aria-current", "page");
+  await shots(page, "03-services-storage");
 });
 
 // DB_STORAGE_REVIEW 7 (slice D1): the database has its own levels (notice 50 %, warning 70 %, critical 85 %, and no full

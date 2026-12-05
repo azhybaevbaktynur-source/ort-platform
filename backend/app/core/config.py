@@ -190,7 +190,7 @@ class Settings(BaseSettings):
 
     # --- Phase 6 S1 begin --- (organizations, docs/phases/PHASE_6_DESIGN.md section 4 step 1)
     # Placeholders for the platform organization; the owner renames it with PATCH /platform/organizations/{id}.
-    PLATFORM_ORG_NAME: str = "Platform"
+    PLATFORM_ORG_NAME: str = "BilimSpace"
     PLATFORM_ORG_SLUG: str = "platform"
     # --- Phase 6 S1 end ---
     # --- Phase 7a S2 begin --- (assignments and hand-ins, docs/phases/PHASE_7A_DESIGN.md 3.5, owner question Q2 b)

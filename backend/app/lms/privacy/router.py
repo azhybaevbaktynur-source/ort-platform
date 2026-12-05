@@ -61,8 +61,9 @@ def cancel_request(request_id: uuid.UUID, user: User = Depends(get_lms_user), db
 
 @router.get("/admin/privacy/requests", response_model=PageOut[sch.AdminRequestOut])
 def admin_requests(status: Optional[str] = None, cursor: Optional[str] = None, limit: int = 25,
+                   kind: Optional[str] = None,
                    _admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
-    return svc.admin_requests(db, status, cursor, limit)
+    return svc.admin_requests(db, status, cursor, limit, kind)
 
 
 @router.post("/admin/privacy/requests/{request_id}/execute", response_model=sch.AdminRequestOut)

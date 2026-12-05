@@ -669,10 +669,11 @@
       },
       "proUsers": "Pro users",
       "plans": "Plans and settings",
-      "gifts": "Gift codes",
+      "gifts": "Pro codes",
       "paidExams": "Paid exams",
-      "health": "Health",
-      "catalog": "Catalog"
+      "health": "System health",
+      "catalog": "Catalog",
+      "menu": "Menu"
     },
     "notAuthorized": {
       "title": "Not authorized",
@@ -697,6 +698,7 @@
         "reveals": "Code reveals in the last hour",
         "catalogRevoked": "Courses left the catalog because teacher access was revoked (7 days)",
         "health": "Health checks failing",
+        "healthUnavailable": "Could not check system health",
         "none": "All good, nothing needs attention",
         "database_one": "Database: {percent}% used ({count} more exam fits)",
         "database_other": "Database: {percent}% used ({count} more exams fit)",
@@ -710,10 +712,6 @@
         "newCourse": "New platform course",
         "grantPro": "Grant Pro",
         "codes": "Create codes"
-      },
-      "menu": {
-        "health": "Check system health",
-        "auditLog": "Open audit log"
       }
     },
     "reasonRequired": "Reason (required)",
@@ -794,7 +792,7 @@
       "revokeImpact": "Students frozen: {students}. Courses frozen: {courses}. They can't start tests or hand in work. The person can no longer create courses.",
       "filterUnverified": "Email not confirmed",
       "filterAdmins": "Platform admins",
-      "filterAccess": "Has exam access",
+      "filterAccess": "Has Pro",
       "lastLogin": "Last sign-in",
       "neverLoggedIn": "Never",
       "subtitle": "Everyone with an account: find a person, open their page, manage teacher access."
@@ -2952,8 +2950,6 @@
     "welcomeClose": "Hide"
   },
   "storage": {
-    "nav": "Storage",
-    "title": "File storage",
     "r2devWarning": "Public images are served from an r2.dev address. r2.dev is rate-limited and not meant for production: switch to a custom domain before the first large exam.",
     "units": {
       "b": "B",
@@ -2967,15 +2963,12 @@
       "full": "Full"
     },
     "banner": {
-      "warnTitle": "File storage is almost full",
+      "warnTitle": "Storage is almost full",
       "warnBody": "Stored files have passed the warning level. New uploads are refused at the hard limit. Remove unused content or plan the next step with the owner.",
-      "fullTitle": "File storage is full",
+      "fullTitle": "Storage is full",
       "open": "Open storage details"
     },
     "totals": {
-      "title": "Stored files",
-      "driver": "Storage driver",
-      "stored": "Stored",
       "objects": "Objects",
       "level": "Level",
       "limits": "Warning at {warn}, new uploads refused at {hard}.",
@@ -2984,12 +2977,7 @@
     "month": {
       "title": "This month ({month})",
       "objectsWritten": "Objects written",
-      "bytesWritten": "Bytes written",
-      "classA": "Class A operations (writes)",
-      "classBBackend": "Class B operations by the server",
-      "classBEstimated": "Class B operations, estimated (image views)",
-      "ofFree": "{n} of {free}",
-      "estimateNote": "The estimate is attempts started this month times the images in each exam version (an upper bound; the browser cache keeps repeat views out)."
+      "bytesWritten": "Bytes written"
     },
     "smoke": {
       "title": "R2 check",
@@ -3011,8 +2999,7 @@
       "error": "Details",
       "notR2": "The server does not use R2 storage (LMS_STORAGE_DRIVER is not r2), so there is nothing to check.",
       "rateLimited": "The check was run too often. Wait a while and try again."
-    },
-    "subtitle": "Used space, monthly operations and a storage smoke test."
+    }
   },
   "files": {
     "errors": {
@@ -6638,6 +6625,7 @@
       "due": "Due",
       "status": "Status",
       "actions": "Actions",
+      "selfServe": "The student downloads it",
       "overdue": "Overdue",
       "run": "Run",
       "reject": "Reject",
@@ -6653,7 +6641,7 @@
       },
       "ranToast": "Account deleted",
       "rejectedToast": "Request rejected",
-      "subtitle": "Requests to export or delete personal data."
+      "subtitle": "Requests to delete or export personal data. A student downloads an export alone, without you."
     },
     "errors": {
       "consent_required": "A parent must confirm first",
@@ -7051,12 +7039,6 @@
     "commit": "Deployed version: {commit}",
     "migrationsUntracked": "The database has no version table (built without migrations). The code expects: {expected}",
     "unavailable": "Could not check",
-    "line": {
-      "ok": "System is fine",
-      "problems": "Problems: {count}",
-      "commit": "commit {commit}",
-      "details": "Details"
-    },
     "page": {
       "title": "System health"
     }
@@ -7082,7 +7064,7 @@
     "admin": {
       "nav": "Access",
       "title": "Access and Pro",
-      "description": "Students' Pro, gift vouchers, paid exams and prices.",
+      "description": "Students' Pro, Pro codes, paid exams and prices.",
       "tabs": {
         "exams": "Exams",
         "pro": "Pro",
@@ -7188,11 +7170,15 @@
         "empty": "No exams in platform courses yet.",
         "practiceTitle": "Practice in platform courses",
         "practiceHint": "Practice needs a pass unless you make it free for the course.",
-        "practiceFree": "Practice is free",
+        "practiceFree": "Make practice free",
+        "practiceState": {
+          "free": "Free",
+          "paid": "Paid"
+        },
         "practiceEmpty": "There are no platform courses yet."
       },
       "user": {
-        "title": "Exam access",
+        "title": "Pro",
         "active": "Open until {date}",
         "none": "No active pass",
         "revoke": "Revoke",
@@ -7282,13 +7268,13 @@
       },
       "pages": {
         "pro": "Pro users",
-        "vouchers": "Gift codes",
+        "vouchers": "Pro codes",
         "exams": "Paid exams",
         "settings": "Plans and settings"
       },
       "subtitles": {
         "pro": "People with Pro access: who has it, until when, and why.",
-        "vouchers": "Gift code batches: create, give out and track codes.",
+        "vouchers": "Pro code batches: create, give out or sell, and track codes.",
         "exams": "Which exams are free and which are paid.",
         "settings": "Prices, plans and the text students see when they pay."
       }
@@ -7554,7 +7540,6 @@
     "previous": "Showing the previous figures from {when}.",
     "fetchedAt": "Data from {when}",
     "openDashboard": "Open dashboard",
-    "openStorage": "Storage page",
     "deploy": "Last deploy: {status}, commit {commit}",
     "units": {
       "cuHours": "{n} CU-h",
@@ -7674,7 +7659,7 @@
     "costs": {
       "title": "Estimated cost per month",
       "incomplete": "Some prices are not known.",
-      "source": "Source: {source}, as of {date}.",
+      "source": "Plan prices as of {date}.",
       "unknown": "unknown",
       "next": "next plan: {plan}",
       "unverified": "unverified"

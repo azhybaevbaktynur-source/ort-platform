@@ -29,6 +29,7 @@ UNDER_14 = "under_14"
 OWN_KINDS = ("privacy", "terms")  # what a person of 14 or more accepts personally
 ALL_KINDS = (*OWN_KINDS, "guardian_consent")
 REQUEST_STATUSES = ("pending", "completed", "rejected", "cancelled")
+REQUEST_KINDS = ("export", "delete")
 REQUESTS_SHOWN = 20
 _REJECT_CODE = re.compile(r"^[a-z0-9_]{1,40}$")
 EXPORT_LIMIT = ratelimit.Limit("privacy_export_24h", 3, 86400)  # design 3.3
@@ -262,13 +263,18 @@ def _admin_row(row: DataRequest, email: Optional[str], at: datetime) -> sch.Admi
         overdue=row.status == "pending" and aware(row.due_at) < at)
 
 
-def admin_requests(db: Session, status: Optional[str], cursor: Optional[str], limit: int) -> Page:
-    """Oldest due date first."""
+def admin_requests(db: Session, status: Optional[str], cursor: Optional[str], limit: int,
+                   kind: Optional[str] = None) -> Page:
+    """Oldest due date first. `kind=delete` is the admin's work queue: a student downloads an export alone."""
     stmt = select(DataRequest)
     if status is not None:
         if status not in REQUEST_STATUSES:
             raise ValidationFailed("Unknown status", code="validation_failed")
         stmt = stmt.where(DataRequest.status == status)
+    if kind is not None:
+        if kind not in REQUEST_KINDS:
+            raise ValidationFailed("Unknown kind", code="validation_failed")
+        stmt = stmt.where(DataRequest.kind == kind)
     page = paginate(stmt, db, sort_col=DataRequest.due_at, id_col=DataRequest.id, cursor=cursor, limit=limit,
                     descending=False)
     ids = {r.user_id for r in page.items}
