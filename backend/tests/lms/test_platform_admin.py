@@ -38,6 +38,11 @@ ROUTES = [
     ("POST", f"{P}/users/usr_x/password-reset", {"reason": "x"}),
     ("POST", f"{P}/users/usr_x/email-change", {"new_email": "n@t.example", "reason": "x"}),
     ("POST", f"{P}/users/usr_x/email-change/cancel", {"reason": "x"}),
+    # admin fix round #9/#10
+    ("GET", f"{P}/audit-log/actions", None),
+    ("GET", f"{P}/users/usr_x/enrollments", None),
+    ("POST", f"{P}/users/usr_x/enrollments", {"course_id": _UID}),
+    ("POST", f"{P}/users/usr_x/enrollments/{_UID}/remove", {}),
 ]
 
 

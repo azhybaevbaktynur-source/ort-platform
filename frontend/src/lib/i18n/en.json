@@ -820,7 +820,8 @@
       "filterAccess": "Has Pro",
       "lastLogin": "Last sign-in",
       "neverLoggedIn": "Never",
-      "subtitle": "Everyone with an account: find a person, open their page, manage teacher access."
+      "subtitle": "Everyone with an account: find a person, open their page, manage teacher access.",
+      "history": "History"
     },
     "courses": {
       "title": "Courses",
@@ -872,7 +873,6 @@
       "target": "Target",
       "reason": "Reason",
       "details": "Details",
-      "actorId": "Actor user ID",
       "targetType": "Target type",
       "anyType": "Any",
       "targetTypes": {
@@ -986,8 +986,17 @@
         "extra_time_percent": "Extra time, %",
         "extra_attempts": "Extra attempts",
         "before": "Before",
-        "after": "After"
-      }
+        "after": "After",
+        "enrollment_id": "Enrollment"
+      },
+      "person": "Person",
+      "personHint": "Entries where this person acted or that are about them",
+      "actionAny": "Any action",
+      "dateFrom": "From",
+      "dateTo": "To",
+      "datesHint": "Days in UTC, both included",
+      "reset": "Clear filters",
+      "badRange": "The start date is after the end date."
     },
     "auditActions": {
       "student_view_enter": "Entered student view",
@@ -1087,7 +1096,9 @@
       "user_password_reset_sent": "Password reset email sent",
       "user_email_change_requested": "Email change requested",
       "user_email_change_cancelled": "Email change cancelled",
-      "user_email_changed": "Email changed"
+      "user_email_changed": "Email changed",
+      "user_enrollment_add": "Added to a course",
+      "user_enrollment_remove": "Removed from a course"
     },
     "toast": {
       "approved": "Request approved: {name} can now teach.",
@@ -1207,6 +1218,44 @@
       "backOrganizations": "Back to organizations",
       "backBatches": "Back to gift codes",
       "backOverview": "Go to the admin overview"
+    },
+    "userCourses": {
+      "title": "Courses",
+      "hint": "Every course this person studies or teaches in, or has left.",
+      "empty": "This person is not in any course.",
+      "add": "Add to course",
+      "addTitle": "Add to a course",
+      "addBody": "{name} joins the course as a student. The course rules apply: published courses only, and the student limit.",
+      "search": "Course title",
+      "searchPlaceholder": "Start typing the title",
+      "searching": "Searching…",
+      "noResults": "No published course has this title.",
+      "minChars": "Type at least 2 characters.",
+      "results": "Courses",
+      "reason": "Reason (optional)",
+      "confirmAdd": "Add",
+      "pickFirst": "Pick a course from the list.",
+      "remove": "Remove from course",
+      "removeTitle": "Remove from the course?",
+      "removeBody": "The person loses access to the course. Their attempts and grades stay, and you can add them again at any time.",
+      "since": "Since",
+      "role": "Role",
+      "status": "Status",
+      "deletedCourse": "Course deleted",
+      "more": "Show more",
+      "added": "{name} added to «{course}»",
+      "removed": "{name} removed from «{course}»",
+      "errors": {
+        "teacher_cannot_enroll": "This account teaches on the platform. Teacher and student accounts are separate, so it cannot join a course as a student.",
+        "course_full": "The course has no free places. Raise the course's student limit first.",
+        "course_not_open": "The course is closed for enrollment: it is a draft, has ended or was deleted, or its organization is suspended.",
+        "already_enrolled": "This person is already in the course.",
+        "account_deleted": "The account is deleted.",
+        "owner_immutable": "The course owner cannot be removed. Transfer the course to another teacher first.",
+        "not_active": "This enrollment is no longer active.",
+        "course_not_found": "Course not found.",
+        "enrollment_not_found": "This enrollment no longer exists."
+      }
     }
   },
   "bank": {
