@@ -920,3 +920,16 @@ live videos per course, the R2 free-tier guard for everything. Possible future c
   (Brevo free = 300/day for all mail; 100 stay for codes and resets) and 50 a run. Recipients: active students with a
   verified email, not teachers, guardians, platform admins, test students, or minors waiting for guardian consent.
   Service messages only (new tests, downtime): no unsubscribe link yet; add one before any marketing email.
+
+## Agent 2026-12-06: student UX review Part 1 (`docs/STUDENT_UX_REVIEW_2026-12.md`)
+
+- **SUX-1** The student sidebar «Мои курсы» keeps the server order and is never reordered by recency (owner: "enrolled
+  courses should stay in a stable order"; replaces STUDENT_IA_DESIGN N3 "recent first"). Recency stays in «Продолжить».
+- **SUX-2** A student sees a lesson course linked to an exam only when enrolled in it or able to join it by the open
+  join rules (`enrollments.service.open_joinable`); staff and admins of the exam course see every linked course.
+- **SUX-3** The test player always offers «Сохранить и выйти» (except preview). It never pauses anything: for timed
+  tests the dialog says the timer keeps running; ORT sections stay forward-only with absolute server deadlines.
+- **SUX-4** A video item needs an explicit name; the file name is never used as a title.
+- **SUX-5** Kyrgyz text months are built from CLDR data when the browser has none (`formatDateIntl`, Chrome).
+- Part 2 (items 3, 4, 5, 7, 9) waits for the owner's choice; the content rules for the studio are in
+  `docs/CONTENT_STUDIO_GUIDE.md`.
