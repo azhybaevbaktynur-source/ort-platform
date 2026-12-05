@@ -159,3 +159,4 @@ owner. Never to make a failing run green without looking.
   show no name) and `PHASE_8B_screens/general-player/*` are not re-recorded (their small diffs are not the brand).
   Every DOM assertion of `ort-visual.spec.ts` passes unchanged; the rerun after recording has zero failures.
 
+- 2026-12-06: `comparison-phone-ky` re-recorded for the player's «Сохранить и выйти» (student UX review Part 1, 12a8967); it also had stale answer letters. The other player images were within the 0.5 % threshold and are not re-recorded.
