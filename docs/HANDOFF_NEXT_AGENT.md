@@ -4,6 +4,17 @@
 
 ## 0. NEXT SESSION PLAN (owner 2026-12-04, items 9 and 10; read this first)
 
+**Student UX review (owner 2026-12-06): Part 1 DEPLOYED, Part 2 WAITS for the owner.** Doc
+`docs/STUDENT_UX_REVIEW_2026-12.md` (items 1–9, options + recommendations: 3B→3C, 4C, 5C, 7B, direction 9 «один
+экзамен — одно пространство»; mockups in `docs/STUDENT_UX_REVIEW_2026-12_screens/`). Part 1 (decisions SUX-1..5):
+stable sidebar order, joinable lesson courses only + join message, no «0 тестов», no breadcrumb position, full outline
+titles, required video name, «Сохранить и выйти» in the player, Kyrgyz month names. Studio rules:
+`docs/CONTENT_STUDIO_GUIDE.md` (owner passes it to ~/ort-content-studio). Data questions for the owner (doc "Data
+findings"): delete «1st quarter / watch» in ОРТ (на русском), open «Подготовка к ОРТ (рус.)» (private), publish the
+Kyrgyz lesson course, rename `l02_pace`. Neon review branch `review-2026-12-06-student-ux` (br-patient-bread-b22yvabc,
+8/10 branches) is a read copy for the review; delete only with the owner's OK. **Next: build what the owner picks,
+design for step (1) first.**
+
 **Latest (2026-12-05, end of session): `main` = `lms` = e0edb66** (Render `/health` and the Worker's `SW_VERSION`
 both e0edb66). Vercel removal done: disconnected, frozen build 308-redirects to bilimspace.org, removed from code, CI,
 docs and Admin → Services; privacy policy v2 live (host Cloudflare, no re-consent). **Next: the owner's admin fixes
