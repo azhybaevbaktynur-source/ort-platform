@@ -21,13 +21,14 @@ import { CatalogModeBadge } from "./CatalogModeBadge";
 import { ApplicationStatusBadge } from "./ApplicationStatus";
 import { useApplicationErrorText } from "./useApplicationErrorText";
 import { fmtShortDateTime } from "@/components/lms/home/format";
+import { formatDateIntl } from "@/lib/format";
 
 const SHOW_COUNT_FROM = 10;
 const MY_APPLICATION_PAGES = 4; // `/me/applications` pages scanned for the landing's application (newest first)
 
 export function fmtDay(value: string | null | undefined, lang: string): string {
   const d = parseApiDate(value);
-  return d ? d.toLocaleDateString(lang === "en" ? "en-GB" : lang, { day: "numeric", month: "long", year: "numeric" }) : "";
+  return d ? formatDateIntl(d, lang, { day: "numeric", month: "long", year: "numeric" }) : "";
 }
 
 /** The student's own application (status, dates, the teacher's note), found by id in `/me/applications`. */

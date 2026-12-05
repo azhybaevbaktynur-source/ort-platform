@@ -12,6 +12,7 @@ import {
   CORRECT_FILL, OTHER_FILL, SECTION_FILL, SECTION_ORDER, TOPIC_MIN_GRADED, WRONG_STYLE,
   bucketize, dayMs, niceCount, niceMax, type Bucket,
 } from "./analyticsData";
+import { formatDateIntl } from "@/lib/format";
 
 /*
  * Student UI U6 (STUDENT_UI_DESIGN §3.3): activity charts as plain CSS bars (no chart library). Each chart is one image
@@ -24,7 +25,7 @@ const locale = (lang: string) => (lang === "en" ? "en-GB" : lang);
 
 function fmtDay(iso: string, lang: string): string {
   try {
-    return new Date(dayMs(iso)).toLocaleDateString(locale(lang), { day: "numeric", month: "short", timeZone: "UTC" });
+    return formatDateIntl(new Date(dayMs(iso)), lang, { day: "numeric", month: "short", timeZone: "UTC" });
   } catch {
     return iso;
   }
@@ -231,7 +232,7 @@ export function Sessions({ data }: { data: ActivityOut }) {
               const b = parseApiDate(s.ended_at);
               const secs = a && b ? Math.max(60, (b.getTime() - a.getTime()) / 1000) : 60;
               const p = s.answered ? Math.round((s.correct / s.answered) * 100) : 0;
-              const day = a ? a.toLocaleDateString(locale(lang), { weekday: "short", day: "numeric", month: "short" }) : "";
+              const day = a ? formatDateIntl(a, lang, { weekday: "short", day: "numeric", month: "short" }) : "";
               return (
                 <li key={s.started_at} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 first:pt-0 last:pb-0">
                   <span className="min-w-0 text-sm leading-5">

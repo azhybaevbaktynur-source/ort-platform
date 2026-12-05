@@ -7,6 +7,7 @@ import { INFRA_EMAIL_ENV, INFRA_ENV, cardTone, type InfraCard, type InfraLevel }
 import { Badge, Card } from "@/components/ui";
 import { MetricBar } from "./MetricBar";
 import { BackupCard } from "./BackupCard";
+import { formatDateIntl } from "@/lib/format";
 
 const FLAG_TONE: Record<InfraLevel, "danger" | "warning" | "neutral"> = { critical: "danger", warning: "warning", notice: "warning", ok: "neutral" };
 
@@ -27,7 +28,7 @@ export function ago(iso: string | null, lang: string, never: string): string {
 
 /** A flag's date ("18 дек. 2026"), or "-" when the server sent none. */
 function flagDate(iso: string | null | undefined, lang: string): string {
-  return iso ? new Intl.DateTimeFormat(lang, { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso)) : "-";
+  return iso ? formatDateIntl(new Date(iso), lang, { day: "numeric", month: "short", year: "numeric" }) : "-";
 }
 
 /** `children`: provider-specific content above the footer (the R2 card holds the storage details, ADMIN_REVIEW #22). */

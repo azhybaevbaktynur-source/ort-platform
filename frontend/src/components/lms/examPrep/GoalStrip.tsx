@@ -10,6 +10,7 @@ import { useTranslation } from "@/lib/i18n/context";
 import { daysUntil, deleteExamGoal, putExamGoal, wholeNumber, type ExamGoalOut, type ExamPrepOut } from "@/lib/lms/examPrep";
 import { Badge, Button, Input, cn, focusRing } from "@/components/ui";
 import { useErrorText } from "@/components/lms/home/useErrorText";
+import { formatDateIntl } from "@/lib/format";
 
 const tile = "flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm";
 const label = "text-sm font-medium leading-5 text-slate-600";
@@ -19,7 +20,7 @@ export function fmtExamDate(iso: string, lang: string): string {
   const [y, m, d] = iso.split("-").map(Number);
   const date = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
   try {
-    return date.toLocaleDateString(lang === "en" ? "en-GB" : lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    return formatDateIntl(date, lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   } catch {
     return iso;
   }

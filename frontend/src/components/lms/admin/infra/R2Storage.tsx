@@ -10,12 +10,13 @@ import { formatBytes, getStorageSummary, runStorageSmoke, type StorageSmokeOut, 
 import { StorageLevelBanner } from "@/components/lms/admin/StorageLevelBanner";
 import { OrgError } from "@/components/lms/org/OrgUi";
 import { Button, Skeleton } from "@/components/ui";
+import { formatDateIntl } from "@/lib/format";
 
 /** "2026-12" as "декабрь 2026" / "December 2026" (the month on its own, in the nominative, then the year). */
 export function monthLabel(ym: string, lang: string): string {
   const [y, m] = ym.split("-").map(Number);
   if (!y || !m) return ym;
-  const name = new Intl.DateTimeFormat(lang, { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, 1)));
+  const name = formatDateIntl(new Date(Date.UTC(y, m - 1, 1)), lang, { month: "long", timeZone: "UTC" });
   return `${name} ${y}`;
 }
 

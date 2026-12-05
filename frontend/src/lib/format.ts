@@ -37,3 +37,48 @@ export function fmtApiDate(value: string | null | undefined, locale?: string): s
   if (!d) return "";
   return locale ? d.toLocaleDateString(dayFirst(locale), DATE_OPTS) : d.toLocaleDateString();
 }
+
+// Kyrgyz locale data (CLDR), not UI strings. Chrome's ICU has no Kyrgyz month names and falls back to English
+// ("6 March 2027"), so for lang "ky" with a text month we build the date ourselves when the browser lacks the data.
+const KY_MONTH_LONG = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
+const KY_MONTH_SHORT = ["янв.", "фев.", "мар.", "апр.", "май", "июн.", "июл.", "авг.", "сен.", "окт.", "ноя.", "дек."];
+const KY_WEEKDAY: Record<string, string> = {
+  Sun: "жекшемби", Mon: "дүйшөмбү", Tue: "шейшемби", Wed: "шаршемби", Thu: "бейшемби", Fri: "жума", Sat: "ишемби",
+};
+let kyNative: boolean | null = null;
+function browserHasKyMonths(): boolean {
+  if (kyNative === null) {
+    try {
+      kyNative = /[Ѐ-ӿ]/.test(new Intl.DateTimeFormat("ky", { month: "long" }).format(new Date(2027, 2, 6)));
+    } catch {
+      kyNative = false;
+    }
+  }
+  return kyNative;
+}
+
+/**
+ * `date.toLocaleString(locale, options)` with the UI language mapped to a locale (en -> en-GB), except that Kyrgyz
+ * text months ("long"/"short") are built from CLDR data when the browser (Chrome) has none.
+ */
+export function formatDateIntl(date: Date, lang: string, options: Intl.DateTimeFormatOptions): string {
+  const locale = lang === "en" ? "en-GB" : lang;
+  if (lang !== "ky" || (options.month !== "long" && options.month !== "short") || browserHasKyMonths()) {
+    return date.toLocaleString(locale, options);
+  }
+  const parts = new Intl.DateTimeFormat("en-GB", { ...options, month: "numeric", hour12: false }).formatToParts(date);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value;
+  const m = Number(get("month")) - 1;
+  const name = (options.month === "long" ? KY_MONTH_LONG : KY_MONTH_SHORT)[m] ?? "";
+  const day = get("day")?.replace(/^0(?=\d)/, options.day === "2-digit" ? "0" : "");
+  const year = get("year");
+  const wd = get("weekday");
+  const hour = get("hour");
+  const minute = get("minute");
+  let out: string;
+  if (day) out = `${year ? `${year}-ж., ` : ""}${day}-${name}`;
+  else out = year ? `${name}, ${year}-ж.` : name;
+  if (wd) out += `, ${KY_WEEKDAY[wd.slice(0, 3)] ?? wd}`;
+  if (hour && minute) out += `, ${hour === "24" ? "00" : hour}:${minute}`;
+  return out;
+}

@@ -3,7 +3,7 @@
  * Server times are UTC (`parseApiDate` reads a missing zone as UTC); shown in local time, without seconds,
  * day first in every UI language.
  */
-import { parseApiDate } from "@/lib/format";
+import { formatDateIntl, parseApiDate } from "@/lib/format";
 
 type T = (key: string, params?: Record<string, string | number>) => string;
 
@@ -20,7 +20,7 @@ export function fmtShortDateTime(value: string | null | undefined, lang: string)
 export function fmtDayMonthTime(value: string | null | undefined, lang: string): string {
   const d = parseApiDate(value);
   if (!d) return "";
-  return d.toLocaleString(locale(lang), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return formatDateIntl(d, lang, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 /** True when `value` is in the future but less than 24 hours away (shown in red with a clock icon). */

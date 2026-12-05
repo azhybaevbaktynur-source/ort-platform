@@ -3,6 +3,7 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cn, heatLevel } from "@/components/ui";
 import { useTranslation } from "@/lib/i18n/context";
+import { formatDateIntl } from "@/lib/format";
 
 /*
  * Student UI U6 (STUDENT_UI_DESIGN §3.3): the all-time activity calendar as one small grid per month (Monday on top,
@@ -37,7 +38,7 @@ function buildMonth(y: number, m: number, counts: Map<string, number>, last: str
   }
   let label = `${pad(m + 1)}.${y}`;
   try {
-    label = first.toLocaleDateString(lang === "en" ? "en-GB" : lang, withYear ? { month: "short", year: "numeric", timeZone: "UTC" } : { month: "short", timeZone: "UTC" });
+    label = formatDateIntl(first, lang, withYear ? { month: "short", year: "numeric", timeZone: "UTC" } : { month: "short", timeZone: "UTC" });
   } catch { /* keep the numeric label */ }
   return { key: `${y}-${m}`, label, weeks };
 }
@@ -96,7 +97,7 @@ export function MonthHeatmap({ days, last, label, summary }: {
   const fmt = (iso: string) => {
     try {
       const [y, m, d] = iso.split("-").map(Number);
-      return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(lang === "en" ? "en-GB" : lang, { day: "numeric", month: "short", timeZone: "UTC" });
+      return formatDateIntl(new Date(Date.UTC(y, m - 1, d)), lang, { day: "numeric", month: "short", timeZone: "UTC" });
     } catch {
       return iso;
     }
