@@ -190,7 +190,8 @@ async def test_audit_log_pagination_and_filters(client, db):
                              headers=auth(admin))).json()
     assert sorted(i["action"] for i in body["items"]) == ["user.disable", "user.enable"]
     assert set(body["items"][0]) == {"id", "created_at", "actor", "action", "target_type", "target_id",
-                                     "reason", "details", "target_kind"}  # step 3b S3: target_kind
+                                     "reason", "details", "target_kind",  # step 3b S3: target_kind
+                                     "target_ref", "detail_refs"}  # admin review #2
 
 
 async def test_audit_log_page_loads_actors_in_one_statement(client, db):

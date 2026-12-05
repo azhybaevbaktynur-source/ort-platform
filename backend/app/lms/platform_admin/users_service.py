@@ -7,6 +7,7 @@ from fastapi import Request
 from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import Session, aliased
 
+from app.lms.audit import names as audit_names
 from app.lms.audit import service as audit
 from app.lms.audit.models import AdminAuditLog
 from app.lms.core.errors import Conflict, NotFound
@@ -18,7 +19,7 @@ from app.lms.organizations.ids import personal_org_id
 from app.lms.organizations.models import Organization, OrganizationMember
 from app.lms.organizations.tree import within_clause
 from app.lms.platform_admin.schemas import (
-    AdminUserDetailOut, AdminUserOut, AuditEntryOut, OwnedCourseBrief, RevokeImpactOut, SignInMethodOut,
+    AdminUserDetailOut, AdminUserOut, AuditEntryOut, AuditRefOut, OwnedCourseBrief, RevokeImpactOut, SignInMethodOut,
     TeacherRequestAdminOut, UserBrief,
 )
 from app.lms.teachers.models import TeacherRequest
@@ -109,8 +110,13 @@ def teacher_requests_stmt(status: str):
 
 
 def audit_stmt(actor_id: Optional[str], action: Optional[str], target_type: Optional[str],
-               target_id: Optional[str], acting_as: Optional[str] = None):
+               target_id: Optional[str], acting_as: Optional[str] = None, organization_id: Optional[str] = None):
     stmt = select(AdminAuditLog)
+    if organization_id:  # admin review #3: the organization itself, or any entry about it (`details.organization_id`)
+        stmt = stmt.where(or_(
+            (AdminAuditLog.target_type == "organization") & (AdminAuditLog.target_id == organization_id),
+            AdminAuditLog.details["organization_id"].as_string() == organization_id,
+        ))
     if acting_as:  # item 4: `details.acting_as` (JSON path; json_extract on SQLite, ->> on PostgreSQL)
         stmt = stmt.where(AdminAuditLog.details["acting_as"].as_string() == acting_as)
     if actor_id:
@@ -260,12 +266,17 @@ def person_extras(db: Session, user: User) -> dict:
                 pending_email_change=pending_email(db, user.id))
 
 
+def _ref_out(ref) -> Optional[AuditRefOut]:
+    return None if ref is None else AuditRefOut(**vars(ref))
+
+
 def audit_out(db: Session, row: AdminAuditLog, actor: Optional[User] = None,
-              target_kind: Optional[str] = None) -> AuditEntryOut:
+              target_kind: Optional[str] = None, refs=None) -> AuditEntryOut:
     return AuditEntryOut(
         id=row.id, created_at=row.created_at, actor=brief(actor or db.get(User, row.actor_id)), action=row.action,
         target_type=row.target_type, target_id=row.target_id, reason=row.reason, details=row.details,
-        target_kind=target_kind,
+        target_kind=target_kind, target_ref=_ref_out(refs.target) if refs else None,
+        detail_refs={k: _ref_out(v) for k, v in refs.details.items()} if refs else {},
     )
 
 
@@ -289,8 +300,9 @@ def _org_kinds(db: Session, rows: list[AdminAuditLog]) -> dict[str, str]:
 
 def audit_page_out(db: Session, rows: list[AdminAuditLog]) -> list[AuditEntryOut]:
     """Fix round 2026-11-12 P1: the actors of a page in one statement (was one `db.get` per row)."""
-    ids = {r.actor_id for r in rows}
-    actors = {u.id: u for u in db.scalars(select(User).where(User.id.in_(ids)))} if ids else {}
+    # admin review #2: the actors and every user the page names in one statement, then one per other kind
+    refs, actors = audit_names.resolve(db, rows, actor_ids={r.actor_id for r in rows})
     kinds = _org_kinds(db, rows)
     return [audit_out(db, r, actors.get(r.actor_id),
-                      kinds.get(str(r.target_id)) if r.target_type == "organization" else None) for r in rows]
+                      kinds.get(str(r.target_id)) if r.target_type == "organization" else None, rr)
+            for r, rr in zip(rows, refs)]

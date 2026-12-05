@@ -115,6 +115,8 @@ export interface ListAuditParams {
   target_id?: string;
   /** Item 4: `details.acting_as` ("platform_admin": a platform admin acted inside an organization). */
   acting_as?: "org_admin" | "platform_admin" | "";
+  /** Admin review #3: entries about this organization (its target, or `details.organization_id`). */
+  organization_id?: string;
   cursor?: string | null;
   limit?: number;
 }

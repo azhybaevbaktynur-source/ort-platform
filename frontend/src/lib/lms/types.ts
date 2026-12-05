@@ -373,6 +373,21 @@ export interface AuditEntryOut {
   details: Record<string, unknown>;
   /** Step 3b S3: an organization target's kind (`personal` is labelled as a teacher's own space). */
   target_kind?: string | null;
+  /** Admin review #2: the target, named, with its admin page. */
+  target_ref?: AuditRefOut | null;
+  /** Admin review #2: ids inside `details` (organization_id, course_id, user_id, ...), named. */
+  detail_refs?: Record<string, AuditRefOut>;
+}
+/** Admin review #2: an object an audit entry mentions. `missing`: it no longer exists. */
+export interface AuditRefOut {
+  kind: string;
+  id: string;
+  name?: string | null;
+  title?: LocalizedText | null;
+  missing: boolean;
+  /** user | course | organization | access_batch: the admin page the viewer links to. */
+  link_kind?: string | null;
+  link_id?: string | null;
 }
 export interface PlatformSummaryOut {
   pending_teacher_requests: number;

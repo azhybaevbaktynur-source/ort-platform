@@ -143,6 +143,18 @@ class PasswordResetSentOut(BaseModel):
     sent: bool
 
 
+class AuditRefOut(BaseModel):
+    """Admin review #2: an object the entry mentions, named (`name`, or a localized `title`), with the admin page it
+    links to (`link_kind` user / course / organization / access_batch, `link_id`); `missing` when it no longer exists."""
+    kind: str
+    id: str
+    name: Optional[str] = None
+    title: Optional[dict[str, str]] = None
+    missing: bool = False
+    link_kind: Optional[str] = None
+    link_id: Optional[str] = None
+
+
 class AuditEntryOut(BaseModel):
     id: uuid.UUID
     created_at: datetime
@@ -153,6 +165,8 @@ class AuditEntryOut(BaseModel):
     reason: Optional[str] = None
     details: Optional[dict[str, Any]] = None
     target_kind: Optional[str] = None  # step 3b S3: an organization target's kind (the viewer labels `personal`)
+    target_ref: Optional[AuditRefOut] = None  # admin review #2: the target's name and admin page
+    detail_refs: dict[str, AuditRefOut] = Field(default_factory=dict)  # admin review #2: ids in `details`, named
 
 
 class SummaryOut(BaseModel):
