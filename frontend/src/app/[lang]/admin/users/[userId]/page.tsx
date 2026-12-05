@@ -10,7 +10,8 @@ import type { AdminUserDetailOut, LinkedAccountOut } from "@/lib/lms/types";
 import { pickLocalized } from "@/lib/lms/localized";
 import { isSystemAccount } from "@/lib/lms/organizations";
 import { fmtApiDate, fmtApiDateTimeShort } from "@/lib/format";
-import { Badge, Button, Card, DescriptionList, LoadingState, PageHeader, STAFF_WIDTH, type MenuGroup, ReasonDialog, toast } from "@/components/ui";
+import { Badge, Button, Card, DescriptionList, LinkButton, LoadingState, PageHeader, STAFF_WIDTH, type MenuGroup, ReasonDialog, toast } from "@/components/ui";
+import { UserCoursesCard } from "@/components/lms/admin/UserCoursesCard"; // admin fix round #9
 import { UserStatusBadge } from "@/components/lms/admin/UserStatusBadge";
 import { useAdminCrumbs } from "@/components/lms/admin/AdminShell";
 import { LoadError, OrgError, SystemAccountBadge } from "@/components/lms/org/OrgUi";
@@ -195,8 +196,11 @@ export default function AdminUserDetailPage() {
         overflowLabel={t("coursePage.moreActions")}
       />
       {error ? <OrgError error={error} onRetry={load} className="mb-4" /> : null}
-      <Card className="mb-6">
-        {system && <p className="mb-4 text-sm text-slate-700">{t("organizations.admin.systemAccountHint")}</p>}
+      <Card className="mb-6" actions={
+        // admin fix round #10: «История», the audit log filtered to this person (they acted, or it is about them)
+        <LinkButton variant="secondary" size="sm" href={`/${lang}/admin/audit-log?person=${encodeURIComponent(user.id)}`}>{t("platformAdmin.users.history")}</LinkButton>
+      }>
+        {system &&<p className="mb-4 text-sm text-slate-700">{t("organizations.admin.systemAccountHint")}</p>}
         <DescriptionList twoColumns items={[
           { key: "teacher", term: t("platformAdmin.users.teacherStatus"), description: user.teacher_status === "none" ? t("organizations.adminUser.notTeacher") : <UserStatusBadge kind="teacher" status={user.teacher_status} /> },
           { key: "id", term: t("organizations.adminUser.userId"), description: <span className="break-all font-mono text-sm">{user.id}</span> },
@@ -241,6 +245,9 @@ export default function AdminUserDetailPage() {
       {/* S3 access: exam passes, give and revoke (right after the summary: what the admin looks up most for a student) */}
       <UserAccessSection userId={user.id} name={user.display_name ? `${user.display_name} · ${user.email}` : user.email} readOnly={system}
         grantOpen={proOpen} onGrantOpenChange={setProOpen} showGrant={teacherAccount} />
+
+      {/* admin fix round #9: the person's courses, add to a course as a student, remove from a course */}
+      <UserCoursesCard userId={user.id} name={user.display_name ? `${user.display_name} · ${user.email}` : user.email} readOnly={system} />
 
       {/* S4: the person's attempts, status only (never answers, scores or grades) */}
       <AttemptLookupSection userId={user.id} />

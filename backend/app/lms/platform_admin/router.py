@@ -1,5 +1,6 @@
 """Platform admin routes: users, teacher requests, audit log. Every route requires is_platform_admin."""
 import uuid
+from datetime import date
 from typing import Literal, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
@@ -24,6 +25,10 @@ from app.lms.platform_admin.health import PlatformHealthOut, platform_health
 from app.lms.platform_admin import overview as overview_service  # FB8-5 S4
 from app.lms.platform_admin.schemas import OverviewOut  # FB8-5 S4
 from app.lms.platform_admin.schemas import TeacherRowOut  # step 3b S3
+from app.lms.audit.actions import AUDIT_ACTIONS  # admin fix round #10
+from app.lms.platform_admin.schemas import (  # admin fix round #9/#10
+    AdminEnrollIn, AdminUserEnrollmentOut, AuditActionsOut, OptionalReasonBody,
+)
 from app.lms.teachers import purge as teacher_purge
 from app.lms.teachers import service as teacher_service
 from app.lms.teachers.models import TeacherRequest
@@ -184,8 +189,39 @@ def audit_log(
     target_id: Optional[str] = None, cursor: Optional[str] = None, limit: Optional[int] = Query(None),
     acting_as: Optional[Literal["org_admin", "platform_admin"]] = None,  # item 4: details.acting_as
     organization_id: Optional[str] = Query(None, max_length=64),  # admin review #3: target or details.organization_id
+    # admin fix round #10: a person (the actor, or the user the entry is about) and whole UTC days, both included
+    person_id: Optional[str] = Query(None, max_length=64),
+    date_from: Optional[date] = None, date_to: Optional[date] = None,
     admin: User = Depends(require_platform_admin), db: Session = Depends(get_db),
 ):
-    page = paginate(us.audit_stmt(actor_id, action, target_type, target_id, acting_as, organization_id), db,
-                    sort_col=AdminAuditLog.created_at, id_col=AdminAuditLog.id, cursor=cursor, limit=limit)
+    us.check_date_range(date_from, date_to)
+    stmt = us.audit_stmt(actor_id, action, target_type, target_id, acting_as, organization_id,
+                         person_id=person_id, date_from=date_from, date_to=date_to)
+    page = paginate(stmt, db, sort_col=AdminAuditLog.created_at, id_col=AdminAuditLog.id, cursor=cursor, limit=limit)
     return PageOut(items=us.audit_page_out(db, page.items), next_cursor=page.next_cursor)
+
+
+# --- admin fix round #9/#10 begin ---
+@router.get("/audit-log/actions", response_model=AuditActionsOut)
+def audit_actions(admin: User = Depends(require_platform_admin)):
+    """Every action the log records (`audit/actions.py`), for the action filter; the viewer labels them."""
+    return AuditActionsOut(actions=sorted(AUDIT_ACTIONS))
+
+
+@router.get("/users/{user_id}/enrollments", response_model=PageOut[AdminUserEnrollmentOut])
+def user_enrollments(user_id: str, cursor: Optional[str] = None, limit: Optional[int] = Query(None),
+                     admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
+    return us.enrollments_page(db, user_id, cursor, limit)
+
+
+@router.post("/users/{user_id}/enrollments", response_model=AdminUserEnrollmentOut, status_code=201)
+def user_enroll(user_id: str, body: AdminEnrollIn, request: Request,
+                admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
+    return us.add_to_course(db, admin, user_id, body.course_id, body.reason, request)
+
+
+@router.post("/users/{user_id}/enrollments/{enrollment_id}/remove", response_model=AdminUserEnrollmentOut)
+def user_unenroll(user_id: str, enrollment_id: uuid.UUID, body: OptionalReasonBody, request: Request,
+                  admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
+    return us.remove_from_course(db, admin, user_id, enrollment_id, body.reason, request)
+# --- admin fix round #9/#10 end ---

@@ -48,6 +48,7 @@ AUDIT_ACTIONS: frozenset[str] = frozenset({
     "user.disable", "user.enable", "user.end_sessions", "user.password_reset_sent",
     "user.platform_admin.grant", "user.platform_admin.revoke",
     "user.email_change.requested", "user.email_change.cancelled", "user.email_changed",
+    "user.enrollment.add", "user.enrollment.remove",  # admin fix round #9: the person page's «Курсы»
 })
 
 

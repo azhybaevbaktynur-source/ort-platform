@@ -22,4 +22,9 @@ PLATFORM_POLICIES: dict[tuple[str, str], str] = {
     ("POST", f"{_P}/users/{{user_id}}/password-reset"): "platform_admin",  # reason; audited
     ("POST", f"{_P}/users/{{user_id}}/email-change"): "platform_admin",  # reason; link to the new address; audited
     ("POST", f"{_P}/users/{{user_id}}/email-change/cancel"): "platform_admin",  # reason; audited
+    # --- admin fix round #9/#10 ---
+    ("GET", f"{_P}/audit-log/actions"): "platform_admin",  # the action filter's list
+    ("GET", f"{_P}/users/{{user_id}}/enrollments"): "platform_admin",  # the person's courses, paginated
+    ("POST", f"{_P}/users/{{user_id}}/enrollments"): "platform_admin",  # add as a student; enrollment rules; audited
+    ("POST", f"{_P}/users/{{user_id}}/enrollments/{{enrollment_id}}/remove"): "platform_admin",  # audited
 }

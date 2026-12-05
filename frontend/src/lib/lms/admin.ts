@@ -1,6 +1,6 @@
 import { lmsFetch } from "./client";
 import type {
-  AdminAttemptOut, AdminCatalogRowOut, AdminCourseOut, AdminUserDetailOut, AdminUserOut, AuditEntryOut, PageOut, PlatformSummaryOut,
+  AdminAttemptOut, AdminCatalogRowOut, AdminCourseOut, AdminUserDetailOut, AdminUserOut, AuditEntryOut, Lang, LocalizedText, PageOut, PlatformSummaryOut,
   RosterEntryOut, TeacherRequestAdminOut, TeacherRequestStatus, TeacherRowOut, TeacherStatus,
 } from "./types";
 
@@ -117,11 +117,42 @@ export interface ListAuditParams {
   acting_as?: "org_admin" | "platform_admin" | "";
   /** Admin review #3: entries about this organization (its target, or `details.organization_id`). */
   organization_id?: string;
+  /** Admin fix round #10: the person acted, or the entry is about them (a user id). */
+  person_id?: string;
+  /** Admin fix round #10: whole UTC days `YYYY-MM-DD`, both included. */
+  date_from?: string;
+  date_to?: string;
   cursor?: string | null;
   limit?: number;
 }
 export const listAuditLog = (p: ListAuditParams) =>
   lmsFetch<PageOut<AuditEntryOut>>("/platform/audit-log", { params: { limit: 50, ...p } });
+
+// --- admin fix round #9/#10 ---
+/** Every action the audit log records, for the action filter (labels: `platformAdmin.auditActions.*`). */
+export const listAuditActions = () => lmsFetch<{ actions: string[] }>("/platform/audit-log/actions");
+
+/** One of a person's enrollments (any state) on the admin person page. */
+export interface AdminUserEnrollmentOut {
+  enrollment_id: string;
+  course_id: string;
+  course_title: LocalizedText;
+  course_default_language: Lang;
+  course_status: string;
+  course_deleted: boolean;
+  role: "teacher" | "assistant" | "student";
+  state: "requested" | "invited" | "active" | "declined" | "removed";
+  source: string;
+  since: string;
+  removed_at: string | null;
+  is_owner: boolean;
+}
+export const listUserEnrollments = (id: string, cursor?: string | null, limit = 10) =>
+  lmsFetch<PageOut<AdminUserEnrollmentOut>>(`/platform/users/${enc(id)}/enrollments`, { params: { cursor, limit } });
+export const adminEnrollUser = (id: string, courseId: string, reason?: string) =>
+  post<AdminUserEnrollmentOut>(`/platform/users/${enc(id)}/enrollments`, reason ? { course_id: courseId, reason } : { course_id: courseId });
+export const adminUnenrollUser = (id: string, enrollmentId: string, reason?: string) =>
+  post<AdminUserEnrollmentOut>(`/platform/users/${enc(id)}/enrollments/${enc(enrollmentId)}/remove`, reason ? { reason } : {});
 
 // --- S4 person page ---
 export const listUserAttempts = (id: string, cursor?: string | null, limit = 10) =>

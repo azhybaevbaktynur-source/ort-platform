@@ -169,17 +169,26 @@ def accept_student_invitation(db: Session, user: User, course: Course, *,
     Enrollment mode and catalog visibility do not matter (the teacher invited this person). An active enrollment
     in any role is kept as it is (never a downgrade). The caller marks the invitation accepted and commits; on a
     refusal it rolls back, so the invitation stays usable."""
-    def not_open() -> Conflict:
-        return Conflict("The course is not open for enrollment", code=COURSE_NOT_OPEN)
+    return _enroll_student(db, user, course, source="invite", actor_id=user.id,
+                           details={"invitation_id": str(invitation_id)})
 
+
+def _not_open() -> Conflict:
+    return Conflict("The course is not open for enrollment", code=COURSE_NOT_OPEN)
+
+
+def _enroll_student(db: Session, user: User, course: Course, *, source: str, actor_id: str,
+                    details: dict) -> tuple[Enrollment, bool]:
+    """The write path of an enrollment someone else decided (an accepted invitation; admin fix round #9: the platform
+    admin). Returns (enrollment, already active)."""
     if course.deleted_at is not None or course.sandbox_for_template_id is not None or course.status != "published":
-        raise not_open()
+        raise _not_open()
     if course.enrollment_limit is not None:
         lock_course(db, course)
     else:
         db.refresh(course, with_for_update={"read": True})
     if course.deleted_at is not None or course.status != "published":
-        raise not_open()
+        raise _not_open()
     existing = db.execute(
         select(Enrollment).where(Enrollment.course_id == course.id, Enrollment.user_id == user.id).with_for_update()
     ).scalar_one_or_none()
@@ -188,22 +197,71 @@ def accept_student_invitation(db: Session, user: User, course: Course, *,
     if course.enrollment_limit is not None and active_student_count(db, course.id) >= course.enrollment_limit:
         raise Conflict("The course is full", code=COURSE_FULL)
     now = utcnow()
-    details = {"invitation_id": str(invitation_id)}
     if existing is None:
-        enr = Enrollment(course_id=course.id, user_id=user.id, role="student", state="active", source="invite",
+        enr = Enrollment(course_id=course.id, user_id=user.id, role="student", state="active", source=source,
                          activated_at=now)
         db.add(enr)
         db.flush()
-        add_event(db, enr, "joined", user.id, to_role="student", to_state="active", details=details)
+        add_event(db, enr, "joined", actor_id, to_role="student", to_state="active", details=details)
         return enr, False
     enr = existing
     old_role, old_state = enr.role, enr.state
-    enr.role, enr.state, enr.source = "student", "active", "invite"
+    enr.role, enr.state, enr.source = "student", "active", source
     enr.activated_at, enr.removed_at, enr.removed_by_id = now, None, None
-    add_event(db, enr, "rejoined", user.id, from_role=old_role, to_role="student", from_state=old_state,
+    add_event(db, enr, "rejoined", actor_id, from_role=old_role, to_role="student", from_state=old_state,
               to_state="active", details=details)
     return enr, False
 # --- Phase 9 S3 end ---
+
+
+# --- admin fix round #9 begin --- (Admin → person → «Курсы»: the platform admin adds or removes a person)
+ACCOUNT_DELETED = "account_deleted"
+ENROLLMENT_NOT_FOUND = "enrollment_not_found"
+
+
+def admin_add_student(db: Session, admin: User, user: User, course: Course) -> Enrollment:
+    """Enroll `user` as a student of `course` for the platform admin, with the rules of every other enrollment: a
+    published course only (`course_not_open`: a draft, concluded, deleted or sandbox course, or a suspended
+    organization), the student limit (`course_full`), one enrollment per course (`already_enrolled`, any role), and
+    teachers and students are separate accounts (`teacher_cannot_enroll`). Enrollment mode and catalog visibility do
+    not matter. The caller audits and commits; on a refusal nothing is written."""
+    from app.lms.organizations.models import Organization
+
+    if user.deleted_at is not None:
+        raise Conflict("The account is deleted", code=ACCOUNT_DELETED)
+    if teaches(user):
+        raise Forbidden("People who teach cannot join a course as a student", code=TEACHER_CANNOT_ENROLL)
+    if db.execute(select(Organization.status).where(Organization.id == course.organization_id)).scalar() != "active":
+        raise _not_open()
+    enr, already = _enroll_student(db, user, course, source="admin", actor_id=admin.id,
+                                   details={"by_platform_admin": True})
+    if already:
+        db.rollback()
+        raise Conflict("Already enrolled", code="already_enrolled")
+    return enr
+
+
+def admin_remove(db: Session, admin: User, user_id: str, enrollment_id: uuid.UUID) -> tuple[Enrollment, Course]:
+    """Remove one of the person's active enrollments (any role but the course owner) for the platform admin: the same
+    state change, event and application hook as the roster's remove. The caller audits and commits."""
+    row = db.execute(select(Enrollment).where(
+        Enrollment.id == enrollment_id, Enrollment.user_id == user_id, Enrollment.is_test_student.is_(False),
+    )).scalar_one_or_none()
+    if row is None:
+        raise NotFound("Enrollment not found", code=ENROLLMENT_NOT_FOUND)
+    course = db.get(Course, row.course_id)
+    lock_course(db, course)
+    enr = load_enrollment_in_course(db, course.id, row.id, for_update=True)
+    if enr.user_id == course.owner_id:
+        raise Conflict("The owner cannot be removed", code="owner_immutable")
+    if enr.state != "active":
+        raise Conflict("Enrollment is not active", code="not_active")
+    enr.state, enr.removed_at, enr.removed_by_id = "removed", utcnow(), admin.id
+    add_event(db, enr, "removed", admin.id, from_role=enr.role, to_role=enr.role, from_state="active",
+              to_state="removed", details={"by_platform_admin": True})
+    _application_hook(db, enr)
+    return enr, course
+# --- admin fix round #9 end ---
 
 
 def load_enrollment_in_course(db: Session, course_id: uuid.UUID, enrollment_id: uuid.UUID, *,

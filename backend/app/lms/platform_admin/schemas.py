@@ -229,3 +229,34 @@ class PlatformAdminIn(BaseModel):
 class EndSessionsIn(BaseModel):
     reason: str = Field(min_length=1, max_length=500)
 # --- S1 admin security end ---
+
+
+# --- admin fix round #9/#10 begin --- (person page «Курсы»; audit log filters)
+class AdminUserEnrollmentOut(BaseModel):
+    """One of the person's enrollments (any state), with the course it belongs to."""
+    enrollment_id: uuid.UUID
+    course_id: uuid.UUID
+    course_title: dict
+    course_default_language: str
+    course_status: str
+    course_deleted: bool
+    role: str
+    state: str
+    source: str
+    since: datetime
+    removed_at: Optional[datetime] = None
+    is_owner: bool
+
+
+class AdminEnrollIn(BaseModel):
+    course_id: uuid.UUID
+    reason: Optional[str] = Field(default=None, max_length=500)
+
+
+class OptionalReasonBody(BaseModel):
+    reason: Optional[str] = Field(default=None, max_length=500)
+
+
+class AuditActionsOut(BaseModel):
+    actions: list[str]
+# --- admin fix round #9/#10 end ---
