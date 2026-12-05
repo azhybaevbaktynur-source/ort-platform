@@ -263,6 +263,11 @@ class JoinCodeOut(BaseModel):
     join_code: str
 
 
+class AdminCourseOrgOut(BaseModel):
+    id: uuid.UUID
+    name: str
+
+
 class AdminCourseOut(BaseModel):
     id: uuid.UUID
     title: dict
@@ -281,6 +286,8 @@ class AdminCourseOut(BaseModel):
     # --- F7b end ---
     exam_family: Optional[str] = None  # STUDENT_IA_DESIGN 6.1
     subject: Optional[str] = None
+    organization: Optional[AdminCourseOrgOut] = None  # admin review #13
+    can_open: Optional[bool] = None  # detail only: the caller can read the course through the normal course routes
 
 
 # --- Phase 6 S2b begin --- (course template, PHASE_6_DESIGN 5.3)

@@ -106,6 +106,8 @@ export interface ListAdminCoursesParams {
   owner_id?: string;
   /** TEACHER_TO_STUDENT_MAP S3: only the live platform exam-prep courses (the exam-link select) */
   exam_prep?: boolean;
+  /** admin review #13: true = listed in the catalog, false = not */
+  catalog?: boolean;
   cursor?: string | null;
   limit?: number;
 }

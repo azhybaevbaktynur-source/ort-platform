@@ -863,7 +863,13 @@
       "openCatalog": "«Каталог» бөлүмүндө ачуу",
       "ownerFilter": "Бир ээсинин курстары көрсөтүлдү.",
       "ownerFilterPerson": "Адамдын барагын ачуу",
-      "ownerFilterReset": "Бардык курстарды көрсөтүү"
+      "ownerFilterReset": "Бардык курстарды көрсөтүү",
+      "organization": "Уюм",
+      "anyStatus": "Бардык статустар",
+      "anyCatalog": "Каталогдун бардык абалы",
+      "inCatalog": "Каталогто",
+      "notInCatalog": "Каталогто эмес",
+      "openCourse": "Курсту ачуу"
     },
     "audit": {
       "title": "Аракеттер журналы",

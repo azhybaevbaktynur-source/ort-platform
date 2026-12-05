@@ -346,6 +346,10 @@ export interface AdminCatalogRowOut {
 }
 export interface AdminCourseOut {
   id: string;
+  /** admin review #13 */
+  organization?: { id: string; name: string } | null;
+  /** detail only: the normal course page is readable by this admin */
+  can_open?: boolean | null;
   title: LocalizedText;
   owner: UserBrief;
   status: CourseStatus;
