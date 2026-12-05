@@ -39,6 +39,8 @@ export default function AdminUserDetailPage() {
   const [dialogError, setDialogError] = useState<unknown>(null);
   const [adminAction, setAdminAction] = useState<AdminAction | null>(null); // S1
   const [personDialog, setPersonDialog] = useState<PersonDialog | null>(null); // S4
+  const [proOpen, setProOpen] = useState(false); // admin review #17: «Выдать Pro» is a student's primary action
+  const [addOrgOpen, setAddOrgOpen] = useState(false); // admin review #17: «Добавить в организацию» from the «…» menu
 
   const load = useCallback(async () => {
     setError(null);
@@ -138,14 +140,24 @@ export default function AdminUserDetailPage() {
       {user.disabled_at && <UserStatusBadge kind="account" status="disabled" />}
     </span>
   ) : undefined;
+  // Admin review #17 (teacher and student accounts stay separate): a teacher account (approved or revoked, or teaching
+  // in a school) keeps its teacher action as the primary button; any other account gets «Выдать Pro», and «Сделать
+  // преподавателем» / «Добавить в организацию» live in the «…» menu.
+  const teacherAccount = user.teacher_status === "approved" || user.teacher_status === "revoked" || !!user.teaching;
   const primary = !system ? (
-    user.teacher_status === "approved" ? (
+    !teacherAccount ? (
+      <Button onClick={() => setProOpen(true)}>{t("access.admin.pro.grant")}</Button>
+    ) : user.teacher_status === "approved" ? (
       <Button variant="secondary" onClick={() => { setDialogError(null); setAction("revoke"); }}>{t("platformAdmin.users.revokeTeacher")}</Button>
     ) : (
       <Button variant="secondary" onClick={() => { setDialogError(null); setAction("grant"); }}>{t("platformAdmin.users.grantTeacher")}</Button>
     )
   ) : undefined;
   const overflow: MenuGroup[] | undefined = !system ? [
+          { id: "roles", items: [
+            ...(!teacherAccount ? [{ id: "grant", label: t("platformAdmin.users.grantTeacher") }] : []),
+            { id: "addToOrg", label: t("organizations.adminUser.addToOrg") },
+          ] },
           { id: "sessions", items: [{ id: "endSessions", label: t("adminSecurity.user.endSessions") }] },
           // S4: one person's problem (a disabled or deleted account gets neither; an admin changes their own address)
           ...(!user.disabled_at && !user.deleted ? [{ id: "person", items: [
@@ -165,7 +177,8 @@ export default function AdminUserDetailPage() {
           setDialogError(null);
           if (id === "enable") void enable();
           else if (id === "makeAdmin" || id === "removeAdmin") setAdminAction(id);
-          else if (id === "endSessions" || id === "disable" || id === "resetPassword") setAction(id);
+          else if (id === "endSessions" || id === "disable" || id === "resetPassword" || id === "grant") setAction(id);
+          else if (id === "addToOrg") setAddOrgOpen(true);
           else if (id === "changeEmail" || id === "correctAge") setPersonDialog(id);
         };
 
@@ -226,13 +239,15 @@ export default function AdminUserDetailPage() {
       {user.teaching && <TeachingCard teaching={user.teaching} />}
 
       {/* S3 access: exam passes, give and revoke (right after the summary: what the admin looks up most for a student) */}
-      <UserAccessSection userId={user.id} name={user.display_name ? `${user.display_name} · ${user.email}` : user.email} readOnly={system} />
+      <UserAccessSection userId={user.id} name={user.display_name ? `${user.display_name} · ${user.email}` : user.email} readOnly={system}
+        grantOpen={proOpen} onGrantOpenChange={setProOpen} showGrant={teacherAccount} />
 
       {/* S4: the person's attempts, status only (never answers, scores or grades) */}
       <AttemptLookupSection userId={user.id} />
 
       {/* Phase 6 S4b: organizations and roles, add to organization */}
-      <UserOrganizationsSection user={user} readOnly={system} />
+      <UserOrganizationsSection user={user} readOnly={system} addOpen={addOrgOpen} onAddClose={() => setAddOrgOpen(false)}
+        defaultRole={teacherAccount ? "teacher" : ""} />
 
       <Card className="mb-6" title={t("platformAdmin.users.ownedCourses")} padding={user.owned_courses.length ? "none" : "md"}>
         {user.owned_courses.length === 0 ? <p className="text-sm text-slate-600">{t("platformAdmin.users.noCourses")}</p> : (

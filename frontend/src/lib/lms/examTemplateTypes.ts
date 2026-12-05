@@ -78,6 +78,9 @@ export interface ExamTemplateOut {
   updated_at: string;
   /** Management payloads only (`ExamTemplateOut` of the backend; absent in picker rows). */
   owner_user_id?: string | null;
+  /** Admin review #26, management list only: organization name (none for platform or personal) and owner name. */
+  organization_name?: string | null;
+  owner_name?: string | null;
   key?: string | null;
   created_by_id?: string | null;
   /** The caller is the template's owner (lock / unlock). */

@@ -12,14 +12,13 @@ import { useTranslation } from "@/lib/i18n/context";
 import { listTeachers, type TeacherListKind, type TeacherListStatus } from "@/lib/lms/admin";
 import type { TeacherRowOut } from "@/lib/lms/types";
 import { fmtApiDate, fmtApiDateTimeShort } from "@/lib/format";
-import { EmptyState, FilterBar, PageHeader, STAFF_WIDTH, Select, TabPanel, Table, Tabs, type TableColumn } from "@/components/ui";
+import { Badge, EmptyState, FilterBar, PageHeader, STAFF_WIDTH, Select, TabPanel, Table, Tabs, type TableColumn } from "@/components/ui";
 import { UserStatusBadge } from "@/components/lms/admin/UserStatusBadge";
 import { useAdminCrumbs, useAdminSummary } from "@/components/lms/admin/AdminShell";
 import { useCursorList, useDebounced } from "@/components/lms/admin/useCursorList";
 import { MoreError, useTableState } from "@/components/lms/admin/ListParts";
 import { REQUEST_FILTERS, TeacherRequestsPanel, type RequestFilter } from "@/components/lms/admin/TeacherRequestsPanel";
 import { useWhereTeaches } from "@/components/lms/admin/TeachingParts";
-import { SystemAccountBadge } from "@/components/lms/org/OrgUi";
 import { isSystemAccount } from "@/lib/lms/organizations";
 
 type Tab = "teachers" | "requests";
@@ -64,7 +63,6 @@ function AdminTeachers() {
       cell: (r) => (
         <>
           <Link href={`/${lang}/admin/users/${r.user.id}`} className="break-words font-semibold text-brand-700 hover:underline">{r.user.display_name || r.user.email}</Link>
-          {isSystemAccount(r.user) && <span className="ml-2 inline-block align-middle"><SystemAccountBadge /></span>}
           {r.user.display_name && <span className="block break-all text-sm font-normal text-slate-600">{r.user.email}</span>}
         </>
       ),
@@ -72,8 +70,13 @@ function AdminTeachers() {
     { key: "where", header: t("platformAdmin.teachers.columns.where"), cell: (r) => <span className="break-words">{where(r)}</span> },
     {
       key: "status", header: t("platformAdmin.teachers.columns.status"),
-      cell: (r) => (r.teacher_status === "none" && !r.disabled) ? dash : (
+      // admin review #20: the platform's system account is «Системный» (neutral, never a red «Заблокирован»); an
+      // organization admin who does not teach is labelled as such instead of «—»
+      cell: (r) => isSystemAccount(r.user) ? <Badge tone="neutral" title={t("organizations.admin.systemAccountHint")}>{t("platformAdmin.teachers.system")}</Badge>
+        : r.org_admin_only && !r.disabled ? <Badge tone="info">{t("platformAdmin.teachers.orgAdminOnly")}</Badge>
+        : (r.teacher_status === "none" && !r.disabled) ? dash : (
         <span className="inline-flex flex-wrap justify-end gap-1 sm:justify-start">
+          {r.org_admin_only && <Badge tone="info">{t("platformAdmin.teachers.orgAdminOnly")}</Badge>}
           {r.teacher_status !== "none" && <UserStatusBadge kind="teacher" status={r.teacher_status} />}
           {r.disabled && <UserStatusBadge kind="account" status="disabled" />}
         </span>

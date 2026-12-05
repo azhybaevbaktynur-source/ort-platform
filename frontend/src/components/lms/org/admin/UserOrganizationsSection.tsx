@@ -8,7 +8,7 @@ import {
   type UserOrganizationOut,
 } from "@/lib/lms/organizations";
 import { fmtApiDate } from "@/lib/format";
-import { Button, Card, ConfirmDialog, EmptyState, LoadingState, Select, Table, toast, type TableColumn } from "@/components/ui";
+import { Button, Dialog, EmptyState, LoadingState, Select, Table, toast, type TableColumn } from "@/components/ui";
 import { useCursorList } from "@/components/lms/admin/useCursorList";
 import { MoreError, useTableState } from "@/components/lms/admin/ListParts";
 import { OrgBadge, OrgError } from "../OrgUi";
@@ -18,8 +18,13 @@ const ROLES: OrgRole[] = ["teacher", "org_admin"];
 /**
  * Phase 6 S4b, admin user detail (design §3): "Organizations and roles" (GET /platform/users/{id}/organizations)
  * and "Add to organization" (POST /platform/organizations/{id}/members). `readOnly` for system accounts.
+ * Admin review #17: "Add to organization" is a dialog opened from the person page's «…» menu (`addOpen`); `defaultRole`
+ * is "" for a student account, so a staff role is always an explicit choice.
  */
-export function UserOrganizationsSection({ user, readOnly }: { user: { id: string; display_name: string | null; email: string }; readOnly: boolean }) {
+export function UserOrganizationsSection({ user, readOnly, addOpen = false, onAddClose, defaultRole = "teacher" }: {
+  user: { id: string; display_name: string | null; email: string }; readOnly: boolean;
+  addOpen?: boolean; onAddClose?: () => void; defaultRole?: OrgRole | "";
+}) {
   const { lang, t } = useTranslation();
   const fetchPage = useCallback((cursor: string | null) => listUserOrganizations(user.id, { cursor }), [user.id]);
   const list = useCursorList(fetchPage);
@@ -27,8 +32,7 @@ export function UserOrganizationsSection({ user, readOnly }: { user: { id: strin
   const [orgs, setOrgs] = useState<OrganizationAdminRowOut[] | null>(null);
   const [orgsError, setOrgsError] = useState<unknown>(null);
   const [orgId, setOrgId] = useState("");
-  const [role, setRole] = useState<OrgRole>("teacher");
-  const [confirming, setConfirming] = useState(false);
+  const [role, setRole] = useState<OrgRole | "">(defaultRole);
   const [busy, setBusy] = useState(false);
   const [dialogError, setDialogError] = useState<unknown>(null);
 
@@ -40,19 +44,21 @@ export function UserOrganizationsSection({ user, readOnly }: { user: { id: strin
       setOrgsError(e);
     }
   }, []);
-  useEffect(() => { if (!readOnly) void loadOrgs(); }, [readOnly, loadOrgs]);
+  const open = addOpen && !readOnly;
+  useEffect(() => { if (open && orgs === null) void loadOrgs(); }, [open, orgs, loadOrgs]);
+  useEffect(() => { if (open) { setOrgId(""); setRole(defaultRole); setDialogError(null); } }, [open, defaultRole]);
+  const close = () => { if (!busy) onAddClose?.(); };
 
   const name = user.display_name || user.email;
   const org = orgs?.find((o) => o.id === orgId) ?? null;
   const add = async () => {
-    if (!org) return;
+    if (!org || !role) return;
     setBusy(true);
     setDialogError(null);
     try {
       await addOrganizationMember(org.id, user.id, role);
       toast.success(t("organizations.adminUser.added", { name, org: org.name }));
-      setConfirming(false);
-      setOrgId("");
+      onAddClose?.();
       await list.reload();
     } catch (e) {
       setDialogError(e);
@@ -85,30 +91,24 @@ export function UserOrganizationsSection({ user, readOnly }: { user: { id: strin
         {...state} countText={undefined} empty={<EmptyState title={t("organizations.adminUser.orgsEmpty")} />} />
       <MoreError list={list} />
 
-      {!readOnly && (
-        <Card className="mt-3" headingLevel={3} title={t("organizations.adminUser.addToOrg")}>
-          {orgsError ? <OrgError error={orgsError} onRetry={loadOrgs} /> : orgs === null ? <LoadingState label={t("lms.common.loading")} rows={1} /> : (
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
-              <Select containerClassName="min-w-0 flex-1" label={t("organizations.fields.organization")} value={orgId} onChange={(e) => setOrgId(e.target.value)}
-                placeholder={t("organizations.fields.organizationPick")} options={orgs.map((o) => ({ value: o.id, label: o.name }))} />
-              <Select containerClassName="lg:w-72" label={t("organizations.adminUser.role")} value={role} onChange={(e) => setRole(e.target.value as OrgRole)}
-                options={ROLES.map((r) => ({ value: r, label: t(`organizations.roles.${r}`) }))} />
-              <Button variant="secondary" disabled={!org} onClick={() => { setDialogError(null); setConfirming(true); }}>
-                {t("organizations.adminUser.addToOrg")}
-              </Button>
-            </div>
-          )}
-        </Card>
-      )}
-      <ConfirmDialog
-        open={confirming && !!org}
-        title={t("organizations.adminUser.addTitle")}
-        object={org?.name}
-        effect={t("organizations.adminUser.addBody", { name, org: org?.name ?? "", role: t(`organizations.roles.${role}`) })}
-        confirmLabel={t("organizations.adminUser.addToOrg")}
-        busy={busy} error={dialogError ? <OrgError error={dialogError} /> : undefined}
-        onConfirm={() => void add()} onCancel={() => setConfirming(false)}
-      />
+      <Dialog open={open} onClose={close} busy={busy} title={t("organizations.adminUser.addToOrg")} description={name}
+        footer={<>
+          <Button variant="secondary" disabled={busy} onClick={close}>{t("ui.cancel")}</Button>
+          <Button disabled={!org || !role} loading={busy} onClick={() => void add()}>{t("organizations.adminUser.addToOrg")}</Button>
+        </>}>
+        {orgsError ? <OrgError error={orgsError} onRetry={loadOrgs} /> : orgs === null ? <LoadingState label={t("lms.common.loading")} rows={1} /> : (
+          <div className="flex flex-col gap-4">
+            <Select label={t("organizations.fields.organization")} value={orgId} onChange={(e) => setOrgId(e.target.value)}
+              placeholder={t("organizations.fields.organizationPick")} options={orgs.map((o) => ({ value: o.id, label: o.name }))} />
+            <Select label={t("organizations.adminUser.role")} value={role} onChange={(e) => setRole(e.target.value as OrgRole | "")}
+              placeholder={defaultRole ? undefined : t("organizations.adminUser.rolePick")}
+              hint={defaultRole ? undefined : t("organizations.adminUser.studentRoleHint")}
+              options={ROLES.map((r) => ({ value: r, label: t(`organizations.roles.${r}`) }))} />
+            {org && role && <p className="text-sm leading-6 text-slate-700">{t("organizations.adminUser.addBody", { name, org: org.name, role: t(`organizations.roles.${role}`) })}</p>}
+            {dialogError ? <OrgError error={dialogError} /> : null}
+          </div>
+        )}
+      </Dialog>
     </section>
   );
 }

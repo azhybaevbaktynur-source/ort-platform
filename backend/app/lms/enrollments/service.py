@@ -349,12 +349,15 @@ def _application_hook(db: Session, enr: Enrollment) -> None:
 # --- Phase 9 S4 end ---
 
 
-def roster_query(course_id: uuid.UUID, *, role: Optional[str] = None, state: str = "active",
+def roster_query(course_id: uuid.UUID, *, role: Optional[str] = None, state: Optional[str] = "active",
                  q: Optional[str] = None) -> Select:
-    """Rows of (Enrollment, User); users are joined once (no N+1)."""
+    """Rows of (Enrollment, User); users are joined once (no N+1). `state=None`: every state (the platform admin's
+    course page, admin review #4)."""
     stmt = select(Enrollment, User).join(User, User.id == Enrollment.user_id).where(
-        Enrollment.course_id == course_id, Enrollment.state == state, Enrollment.is_test_student.is_(False)
+        Enrollment.course_id == course_id, Enrollment.is_test_student.is_(False)
     )
+    if state is not None:
+        stmt = stmt.where(Enrollment.state == state)
     if role:
         stmt = stmt.where(Enrollment.role == role)
     if q:

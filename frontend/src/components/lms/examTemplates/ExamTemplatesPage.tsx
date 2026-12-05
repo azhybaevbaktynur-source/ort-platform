@@ -74,6 +74,19 @@ export function ExamTemplatesPage({ area, breadcrumbs }: { area: TemplateArea; b
       ),
     },
     { key: "scope", header: t("examTemplates.list.scope"), cell: (x) => <ScopeBadge scope={x.owner_scope} ownerId={x.owner_user_id} /> },
+    // admin review #26: whose template it is (the teacher's own list needs no such column)
+    ...(area.kind !== "teacher" ? [{
+      key: "owner", header: t("examTemplates.list.owner"),
+      cell: (x: ExamTemplateOut) => {
+        const org = x.organization_name || (x.owner_scope === "platform" ? t("examTemplates.list.ownerPlatform") : null);
+        return (org || x.owner_name) ? (
+          <span className="block break-words text-right sm:text-left">
+            {org && <span className="block">{org}</span>}
+            {x.owner_name && <span className={org ? "block text-sm text-slate-600" : "block"}>{x.owner_name}</span>}
+          </span>
+        ) : <span className="text-slate-500">—</span>;
+      },
+    }] : []),
     { key: "status", header: t("examTemplates.list.status"), cell: (x) => <TemplateStatusBadge status={x.status} /> },
     { key: "version", header: t("examTemplates.list.version"), hideInCard: (x) => x.current_version_no == null, cell: (x) => x.current_version_no != null ? t("examTemplates.versionShort", { n: x.current_version_no }) : <span className="text-slate-500">—</span> },
     { key: "locked", header: t("examTemplates.list.locked"), hideInCard: (x) => !x.locked, cell: (x) => x.locked ? <LockedBadge /> : <span className="text-slate-500">—</span> },

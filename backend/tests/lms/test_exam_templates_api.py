@@ -311,6 +311,33 @@ async def test_list_modes_and_payload_contract(db, api):
     assert (await api.call(None, "GET", T)).status_code == 401
 
 
+async def test_list_shows_organization_and_owner(db, api):
+    """Admin review #26: the management list names the organization (never a personal one) and the owner."""
+    from app.lms.organizations.service import ensure_personal_org
+
+    w = tworld(db)
+    w.TA.display_name = "Айбек Teacher"
+    db.commit()
+    plat = (await create_t(api, w.PA, title={"en": "Platform"})).json()
+    org_t = (await create_t(api, w.OA, owner_scope="organization", organization_id=w.org.id)).json()
+    mine = (await create_t(api, w.TA, owner_scope="teacher", organization_id=w.org.id)).json()
+    indep = make_user(db, teacher_status="approved")
+    porg_id = ensure_personal_org(db, indep)
+    db.commit()
+    personal = make_template(db, owner_scope="teacher", organization_id=porg_id, owner_user_id=indep.id)
+    rows = {x["id"]: x for x in (await api.call(w.PA, "GET", T, params={"limit": 100})).json()["items"]}
+    assert rows[org_t["id"]]["organization_name"] == "Lyceum"
+    assert rows[org_t["id"]]["owner_name"] == (w.OA.display_name or w.OA.email)  # no owner: the creator
+    assert rows[plat["id"]]["owner_name"] == (w.PA.display_name or w.PA.email)
+    assert (rows[mine["id"]]["organization_name"], rows[mine["id"]]["owner_name"]) == ("Lyceum", "Айбек Teacher")
+    assert rows[plat["id"]]["organization_name"] is None
+    assert rows[str(personal.id)]["organization_name"] is None
+    assert rows[str(personal.id)]["owner_name"] == indep.email
+    # picker rows never carry them
+    pick = (await api.call(w.TA, "GET", T, params={"course_id": w.cid})).json()["items"]
+    assert all("owner_name" not in x and "organization_name" not in x for x in pick)
+
+
 async def test_blocks_catalog(db, api):
     w = tworld(db)
     own = make_scheme(db, w.TA, title={"en": "Mine"})

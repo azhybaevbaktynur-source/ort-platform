@@ -453,7 +453,10 @@
       "allRoles": "All roles",
       "states": {
         "active": "Active",
-        "removed": "Removed"
+        "removed": "Removed",
+        "requested": "Requested",
+        "invited": "Invited",
+        "declined": "Declined"
       },
       "remove": "Remove",
       "removeTitle": "Remove from course?",
@@ -960,7 +963,8 @@
         "declined": "Request declined: «{course}».",
         "blocked": "«{course}» removed from the catalog.",
         "relisted": "«{course}» returned to the catalog."
-      }
+      },
+      "listedAfterPublish": "In the catalog once published"
     },
     "teachers": {
       "title": "Teachers",
@@ -995,7 +999,9 @@
         }
       },
       "empty": "No teachers yet. Approved requests and school teachers appear here.",
-      "emptySearch": "Nobody found. Change the search or reset the filters."
+      "emptySearch": "Nobody found. Change the search or reset the filters.",
+      "system": "System",
+      "orgAdminOnly": "Organization admin"
     },
     "notFound": {
       "user": "User not found",
@@ -3018,7 +3024,9 @@
       "addTitle": "Add to the organization?",
       "addBody": "{name} becomes «{role}» in {org}. This is recorded in the audit log.",
       "added": "{name} was added to {org}.",
-      "orgsLoadFailed": "Could not load the organizations list."
+      "orgsLoadFailed": "Could not load the organizations list.",
+      "rolePick": "Choose a role",
+      "studentRoleHint": "This is a student account. Both roles give staff rights in the organization, so choose one on purpose."
     },
     "members": {
       "title": "Teachers and admins",
@@ -4436,7 +4444,9 @@
         "org": "Create a template for the whole organization, or promote a teacher's template.",
         "platform": "Create a template that every course on the platform can use."
       },
-      "personalTitle": "Templates for all my courses"
+      "personalTitle": "Templates for all my courses",
+      "owner": "Organization / author",
+      "ownerPlatform": "Platform"
     },
     "create": {
       "title": "New exam template",
@@ -4644,7 +4654,9 @@
       "jsonLabel": "Template structure (JSON)",
       "jsonHint": "For the platform admin. \"Apply JSON\" copies the structure into the form; then save the draft.",
       "jsonApply": "Apply JSON",
-      "jsonApplied": "JSON copied into the form. Save the draft."
+      "jsonApplied": "JSON copied into the form. Save the draft.",
+      "developers": "For developers",
+      "developersHint": "Shows the template structure as JSON. A mistake here can break the template."
     },
     "specIssues": {
       "generic": "This value is not allowed. Check this field.",

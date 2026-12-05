@@ -16,12 +16,18 @@ function passState(p: PassOut, now: number): { key: string; tone: BadgeTone } {
   return new Date(p.starts_at).getTime() > now ? { key: "statusFuture", tone: "info" } : { key: "statusEnded", tone: "neutral" };
 }
 
-export function UserAccessSection({ userId, name, readOnly = false }: { userId: string; name: string; readOnly?: boolean }) {
+// Admin review #17: the person page may own "Выдать Pro" (its primary button): `grantOpen` / `onGrantOpenChange` control
+// the dialog and `showGrant={false}` drops the card's own button.
+export function UserAccessSection({ userId, name, readOnly = false, grantOpen, onGrantOpenChange, showGrant = true }: {
+  userId: string; name: string; readOnly?: boolean; grantOpen?: boolean; onGrantOpenChange?: (open: boolean) => void; showGrant?: boolean;
+}) {
   const { lang, t } = useTranslation();
   const errorText = useErrorText();
   const [data, setData] = useState<UserAccessOut | null>(null);
   const [error, setError] = useState<unknown>(null);
-  const [granting, setGranting] = useState(false);
+  const [grantingOwn, setGrantingOwn] = useState(false);
+  const granting = grantOpen ?? grantingOwn;
+  const setGranting = onGrantOpenChange ?? setGrantingOwn;
   const [cancelling, setCancelling] = useState(false);
   const [revoking, setRevoking] = useState<PassOut | null>(null);
   const [busy, setBusy] = useState(false);
@@ -51,7 +57,7 @@ export function UserAccessSection({ userId, name, readOnly = false }: { userId: 
     <Card className="mb-6" title={t("access.admin.user.title")} padding="none"
       actions={!readOnly ? <>
         {data?.active && <Button variant="dangerOutline" size="sm" onClick={() => setCancelling(true)}>{t("access.admin.user.cancel")}</Button>}
-        <Button variant="secondary" size="sm" onClick={() => setGranting(true)}>{t("access.admin.pro.grant")}</Button>
+        {showGrant && <Button variant="secondary" size="sm" onClick={() => setGranting(true)}>{t("access.admin.pro.grant")}</Button>}
       </> : undefined}>
       <div className="px-4 pb-4 sm:px-6">
         {error && !data ? <ErrorState variant="inline" message={errorText(error)} onRetry={() => void load()} /> : !data ? <Skeleton className="h-6 w-1/2" /> : (

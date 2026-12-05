@@ -130,6 +130,10 @@ class ExamTemplateOut(ExamTemplatePickerOut):
     sandbox: Optional["SandboxRefOut"] = None
     unpublished_changes: Optional[int] = None  # diff count draft vs current version; None without a version
     # --- Phase 8b S1 end ---
+    # admin review #26 (management list only): the organization's name (None for platform templates and for an
+    # independent teacher's personal organization) and the author's display name or email (the owner, else the creator)
+    organization_name: Optional[str] = None
+    owner_name: Optional[str] = None
 
 
 class ExamTemplatePublishOut(BaseModel):

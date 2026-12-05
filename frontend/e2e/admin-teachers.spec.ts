@@ -76,6 +76,7 @@ test("Admin → Преподаватели: independent, school and both; search
   // the word «организация» never names an independent teacher here
   await search.fill(independent.email);
   await expect(rowOf(page, independent.email)).toHaveCount(1);
+  await expect(rowOf(page, school.email)).toHaveCount(0); // the search applied (school rows say «Админ организации»)
   expect(await page.getByRole("tabpanel").innerText()).not.toMatch(/организац/i); // the admin nav names Организации
 });
 
