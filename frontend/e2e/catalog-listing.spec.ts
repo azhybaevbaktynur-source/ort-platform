@@ -140,7 +140,8 @@ test("the admin: the overview row, Admin → Каталог, approve one, declin
   await expect(page).toHaveURL(/\/ru\/admin\/catalog\?state=blocked$/);
   const blocked = page.locator("tr", { hasText: "Снятый курс E2E" });
   await expect(blocked.getByRole("button", { name: t("platformAdmin.catalog.relist") })).toBeVisible();
-  await expect(blocked.getByRole("link", { name: t("platformAdmin.catalog.open") })).toHaveCount(0); // its landing is closed
+  // its landing is closed: «Открыть» (admin review #19, on every row) opens the admin course page instead
+  await expect(blocked.getByRole("link", { name: t("platformAdmin.catalog.open") })).toHaveAttribute("href", /\/ru\/admin\/courses\/[^/]+$/);
   await page.context().close();
 });
 
