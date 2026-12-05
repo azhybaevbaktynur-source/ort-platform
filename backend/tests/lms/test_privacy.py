@@ -73,7 +73,9 @@ async def test_current_policies_are_public_and_localized(db, api, locale, word):
     assert res.status_code == 200, res.text
     rows = {r["kind"]: r for r in res.json()}
     assert set(rows) == {"privacy", "terms", "guardian_consent"}
-    assert all(r["status"] == "draft_legal_review" and r["version"] == 1 for r in rows.values())
+    # privacy v2 (2026-12-05): website host Vercel -> Cloudflare; no re-consent asked.
+    assert {k: r["version"] for k, r in rows.items()} == {"privacy": 2, "terms": 1, "guardian_consent": 1}
+    assert all(r["status"] == "draft_legal_review" for r in rows.values())
     assert word in rows["privacy"]["body"]
     assert (await api.call(None, "GET", "/privacy/policies/current", params={"locale": "de"})).status_code == 422
 
