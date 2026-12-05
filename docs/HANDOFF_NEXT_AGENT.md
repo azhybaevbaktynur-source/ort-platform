@@ -4,8 +4,15 @@
 
 ## 0. NEXT SESSION PLAN (owner 2026-12-04, items 9 and 10; read this first)
 
+**Latest (2026-12-05, end of session): `main` = `lms` = e0edb66** (Render `/health` and the Worker's `SW_VERSION`
+both e0edb66). Vercel removal done: disconnected, frozen build 308-redirects to bilimspace.org, removed from code, CI,
+docs and Admin → Services; privacy policy v2 live (host Cloudflare, no re-consent). **Next: the owner's admin fixes
+message** (builds on `docs/phases/ADMIN_REVIEW_2026-12.md`). **2026-12-11:** give the owner the Vercel deletion clicks
+and the new `ALLOWED_ORIGINS` (`runbooks/CUSTOM_DOMAIN.md` Phase 3). Open: `usage-alerts.yml` fails with 404 until the
+owner sets the item-9 tokens on Render (issue #27); a Postgres flake `test_capacity_fallbacks_below_1000_rows` seen once.
+
 State at hand-off: **BilimSpace is live on https://bilimspace.org** (Cloudflare Worker `ort-web`, API
-`https://api.bilimspace.org`, `main` 2583cd7 + docs on `lms`). **Owner 2026-12-05: Cloudflare Workers is the only
+`https://api.bilimspace.org`). **Owner 2026-12-05: Cloudflare Workers is the only
 frontend**: Workers Builds deploys `main`; Vercel disconnected from GitHub, its last build redirects to bilimspace.org,
 project deleted 2026-12-11 if the site runs cleanly until then (give the owner the clicks and the new
 `ALLOWED_ORIGINS` = `https://bilimspace.org,https://www.bilimspace.org` that day). Rollback = earlier Worker version
