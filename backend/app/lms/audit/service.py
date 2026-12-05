@@ -1,13 +1,17 @@
 """Admin audit trail. Rows join the caller's transaction (no commit here)."""
 from __future__ import annotations
 
+import logging
 from typing import Optional
 
 from fastapi import Request
 from sqlalchemy.orm import Session
 
+from app.lms.audit.actions import AUDIT_ACTIONS
 from app.lms.audit.models import AdminAuditLog
 from app.lms.core.deps import client_ip_hash
+
+log = logging.getLogger(__name__)
 
 
 def record(
@@ -21,6 +25,8 @@ def record(
     details: Optional[dict] = None,
     request: Optional[Request] = None,
 ) -> None:
+    if action not in AUDIT_ACTIONS:  # admin review #1: never blocks the write; the label test catches it in CI
+        log.warning("audit action %r is not in app.lms.audit.actions.AUDIT_ACTIONS (no label)", action)
     request_id = None
     ip_hash = None
     if request is not None:

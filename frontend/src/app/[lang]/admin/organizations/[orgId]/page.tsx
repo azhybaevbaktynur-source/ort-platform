@@ -392,7 +392,7 @@ function OrgSettingsTab({ org, onSaved }: { org: OrganizationOut; onSaved: () =>
 
 function OrgLogTab({ org }: { org: OrganizationOut }) {
   const { lang, t } = useTranslation();
-  const fetchPage = useCallback((cursor: string | null) => listAuditLog({ target_type: "organization", target_id: org.id, cursor }), [org.id]);
+  const fetchPage = useCallback((cursor: string | null) => listAuditLog({ organization_id: org.id, cursor }), [org.id]);
   const list = useCursorList(fetchPage);
   const state = useTableState(list);
   return (
