@@ -99,7 +99,13 @@ export default function AdminPaidExamsPage() {
           <ul className="divide-y divide-slate-100">
             {courses.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
-                <span className="min-w-0 break-words font-medium text-slate-900">{pickLocalized(c.title, lang)}</span>
+                {/* ADMIN_REVIEW #15: the badge shows the current state, the switch names the action */}
+                <span className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span className="min-w-0 break-words font-medium text-slate-900">{pickLocalized(c.title, lang)}</span>
+                  <Badge tone={c.practice_free ? "success" : "neutral"} data-testid="practice-state">
+                    {t(c.practice_free ? "access.admin.exams.practiceState.free" : "access.admin.exams.practiceState.paid")}
+                  </Badge>
+                </span>
                 <Switch label={t("access.admin.exams.practiceFree")} checked={c.practice_free} busy={busyId === c.id}
                   onChange={(v) => void togglePractice(c, v)} containerClassName="w-full sm:w-auto" />
               </li>

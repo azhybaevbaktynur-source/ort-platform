@@ -112,8 +112,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     { href: `${base}/access`, label: t("platformAdmin.nav.proUsers"), exact: true, group: g("pro") },
     { href: `${base}/access/vouchers`, label: t("platformAdmin.nav.gifts"), group: g("pro"), alsoUnder: `${base}/access/batches` },
     { href: `${base}/access/exams`, label: t("platformAdmin.nav.paidExams"), group: g("pro") }, // D-FB8-5-5
-    { href: `${base}/services`, label: t("infra.nav"), group: g("system") }, // INFRA_PANEL_DESIGN
-    { href: `${base}/storage`, label: t("storage.nav"), group: g("system") },
+    { href: `${base}/services`, label: t("infra.nav"), group: g("system") }, // INFRA_PANEL_DESIGN; holds storage (ADMIN_REVIEW #22)
     { href: `${base}/health`, label: t("platformAdmin.nav.health"), group: g("system") }, // S4 page
     { href: `${base}/audit-log`, label: t("platformAdmin.nav.auditLog"), group: g("system") },
     { href: `${base}/security`, label: t("adminSecurity.nav"), group: g("system") }, // S1 admin security
@@ -127,9 +126,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }));
   return (
     <SummaryContext.Provider value={{ pending, storageLevel, error, refresh }}>
+      {/* ADMIN_REVIEW #21: on phones one menu button opens a sheet with the groups (Люди, Контент, Pro, Система)
+          instead of a strip of tabs; from md the side nav is unchanged */}
       <AreaShell
         label={t("platformAdmin.nav.label")}
         items={items}
+        phone="drawer"
+        menuLabel={t("platformAdmin.nav.menu")}
         heading={<p className="text-xs font-semibold uppercase tracking-wide text-slate-600">{t("shell.areas.platform")}</p>}
       >
         {mustEnroll && pathname !== securityPath ? <LoadingState label={t("lms.common.loading")} /> : children}

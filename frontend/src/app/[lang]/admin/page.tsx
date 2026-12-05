@@ -1,9 +1,8 @@
 "use client";
 
-// FB8-5 S4 (STAFF_UX_AUDIT §6): metrics row, "Needs attention", quick actions, the health status line (full card on
-// /admin/health) and the recent exams card.
+// FB8-5 S4 (STAFF_UX_AUDIT §6): metrics row, "Needs attention", quick actions and the recent exams card. ADMIN_REVIEW
+// #24: a health problem is one attention row (full card on /admin/health); no status line, no "…" menu.
 import React, { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { KeyRound, Plus, UserPlus } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { getPlatformOverview, type PlatformOverviewOut } from "@/lib/lms/admin";
@@ -11,7 +10,7 @@ import type { LmsApiError } from "@/lib/lms/client";
 import { useAdminSummary } from "@/components/lms/admin/AdminShell";
 import { MetricsRow } from "@/components/lms/admin/MetricsRow";
 import { NeedsAttention } from "@/components/lms/admin/NeedsAttention";
-import { HealthLine, failedHealthChecks, usePlatformHealth } from "@/components/lms/admin/HealthLine";
+import { failedHealthChecks, usePlatformHealth } from "@/components/lms/admin/HealthLine";
 import { CardBoundary } from "@/components/lms/admin/CardBoundary";
 import { RecentExamsCard, useAccessOverview } from "@/components/lms/access/AdminAccessUi";
 import { LinkButton, PageHeader, STAFF_WIDTH, cn } from "@/components/ui";
@@ -29,7 +28,6 @@ function useOverview(enabled: boolean) {
 
 export default function AdminOverviewPage() {
   const { lang, t } = useTranslation();
-  const router = useRouter();
   const { pending, storageLevel, error, refresh } = useAdminSummary();
   const base = `/${lang}/admin`;
   // PERFORMANCE_AUDIT S3 (§5.2): the page's calls go out at mount, together with the shell's summary (one round, not
@@ -41,12 +39,7 @@ export default function AdminOverviewPage() {
 
   return (
     <div className={cn("w-full", STAFF_WIDTH.list)}>
-      <PageHeader title={t("platformAdmin.overview.title")}
-        overflow={[{ id: "main", items: [
-          { id: "health", label: t("platformAdmin.overview.menu.health") },
-          { id: "audit", label: t("platformAdmin.overview.menu.auditLog") },
-        ] }]}
-        onOverflow={(id) => router.push(id === "health" ? `${base}/health` : `${base}/audit-log`)} />
+      <PageHeader title={t("platformAdmin.overview.title")} />
       {/* FIX_ROUND_2026-11-12 1a: no page-level gate; each card loads, fails and retries alone (CardBoundary for a
           card that crashes while drawing), and the summary's failure shows only inside "Needs attention" */}
       <div className="space-y-4">
@@ -57,7 +50,7 @@ export default function AdminOverviewPage() {
           <CardBoundary resetKey={pending}>
             <NeedsAttention pending={pending} storageLevel={storageLevel}
               reveals={overview.data ? { count: overview.data.reveals_last_hour, alert: overview.data.reveal_alert } : null}
-              failedChecks={health ? failedHealthChecks(health) : null}
+              failedChecks={health ? failedHealthChecks(health) : null} healthUnavailable={failed}
               database={overview.data?.database ?? null}
               catalogRevoked={overview.data?.catalog_revoked_7d ?? null}
               catalogPending={overview.data?.catalog_pending ?? null}
@@ -80,9 +73,6 @@ export default function AdminOverviewPage() {
             </section>
           </CardBoundary>
         </div>
-        <CardBoundary resetKey={health}>
-          <HealthLine health={health} failed={failed} />
-        </CardBoundary>
         <CardBoundary onRetry={() => void access.reload()} resetKey={access.data}>
           <RecentExamsCard data={access.data} error={access.error} onRetry={() => void access.reload()} compact />
         </CardBoundary>

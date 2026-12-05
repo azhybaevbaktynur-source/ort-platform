@@ -11,6 +11,7 @@ import { CapacityCard } from "@/components/lms/admin/infra/CapacityCard";
 import { CostCard } from "@/components/lms/admin/infra/CostCard";
 import { MaintenanceCard } from "@/components/lms/admin/infra/MaintenanceCard";
 import { AlertsLine } from "@/components/lms/admin/infra/AlertsLine";
+import { R2Storage } from "@/components/lms/admin/infra/R2Storage";
 import { LoadError, OrgError } from "@/components/lms/org/OrgUi";
 import { Button, LoadingState, PageHeader, STAFF_WIDTH } from "@/components/ui";
 
@@ -34,6 +35,14 @@ export default function AdminServicesPage() {
     }
   }, []);
   useEffect(() => { void load(); }, [load]);
+
+  // ADMIN_REVIEW #22: /admin/storage and the overview's storage row land on #storage (the R2 card); the cards arrive
+  // after the first paint, so scroll there once they are drawn
+  const loaded = !!data;
+  useEffect(() => {
+    if (!loaded || window.location.hash !== "#storage") return;
+    document.getElementById("storage")?.scrollIntoView({ block: "start" });
+  }, [loaded]);
 
   // another request is refreshing a provider: look again in a few seconds
   const anyRefreshing = !!data?.cards.some((c) => c.status === "refreshing");
@@ -82,7 +91,7 @@ export default function AdminServicesPage() {
           </div>
           <MaintenanceCard />
           <div className="grid gap-4 md:grid-cols-2 min-[1700px]:grid-cols-3" data-testid="infra-cards">
-            {data.cards.map((c) => <ServiceCard key={c.provider} card={c} />)}
+            {data.cards.map((c) => <ServiceCard key={c.provider} card={c}>{c.provider === "r2" ? <R2Storage /> : null}</ServiceCard>)}
           </div>
         </div>
       ) : null}

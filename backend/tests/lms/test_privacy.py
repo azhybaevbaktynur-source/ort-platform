@@ -485,6 +485,23 @@ async def test_queue_is_oldest_due_first_with_overdue_and_pages(db, api):
     assert (await api.call(admin, "GET", "/admin/privacy/requests", params={"status": "x"})).status_code == 422
 
 
+async def test_queue_kind_filter_keeps_exports_out_of_the_admin_work(db, api):
+    """ADMIN_REVIEW_2026-12 #16: a student downloads an export alone; the admin's waiting list asks for deletes only."""
+    admin, a, b = make_user(db, platform_admin=True), make_user(db), make_user(db)
+    b.password_hash = hash_password(PASSWORD)
+    db.commit()
+    export_id = await _pending(api, a, "export")
+    delete_id = await _pending(api, b, "delete")
+    res = await api.call(admin, "GET", "/admin/privacy/requests", params={"status": "pending", "kind": "delete"})
+    assert res.status_code == 200, res.text
+    assert [i["id"] for i in res.json()["items"]] == [delete_id]
+    res = await api.call(admin, "GET", "/admin/privacy/requests", params={"kind": "export"})
+    assert [i["id"] for i in res.json()["items"]] == [export_id]
+    res = await api.call(admin, "GET", "/admin/privacy/requests")
+    assert {i["id"] for i in res.json()["items"]} == {export_id, delete_id}
+    assert (await api.call(admin, "GET", "/admin/privacy/requests", params={"kind": "x"})).status_code == 422
+
+
 async def test_reject_is_a_code_audited(db, api):
     admin, user = make_user(db, platform_admin=True), make_user(db)
     rid = await _pending(api, user)

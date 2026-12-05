@@ -96,8 +96,9 @@ export const listMyGuardians = () => lmsFetch<GuardianRow[]>("/me/guardians");
 export const createPairingCode = () => lmsFetch<PairingCode>("/me/guardians/pairing-code", { method: "POST" });
 export const removeMyGuardian = (id: string) => lmsFetch<void>(`/me/guardians/${encodeURIComponent(id)}`, { method: "DELETE" });
 
-export const listAdminRequests = (status: string | null, cursor: string | null) =>
-  lmsFetch<PageOut<AdminRequestOut>>("/admin/privacy/requests", { params: { status, cursor } });
+/** `kind="delete"`: the admin's work (a student downloads an export alone; ADMIN_REVIEW #16). */
+export const listAdminRequests = (status: string | null, cursor: string | null, kind: "export" | "delete" | null = null) =>
+  lmsFetch<PageOut<AdminRequestOut>>("/admin/privacy/requests", { params: { status, cursor, kind } });
 export const executeAdminRequest = (id: string) =>
   lmsFetch<AdminRequestOut>(`/admin/privacy/requests/${encodeURIComponent(id)}/execute`, { method: "POST" });
 export const rejectAdminRequest = (id: string, reject_code: string) =>

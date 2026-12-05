@@ -1,5 +1,6 @@
-// FB8-5 S4 (STAFF_UX_AUDIT §6): the admin overview: metrics row, "Needs attention", quick actions, the health line
-// collapsed (full card on /admin/health). With S4_SHOTS_DIR set it also writes ru screenshots at 375 / 1440 / 1920.
+// FB8-5 S4 (STAFF_UX_AUDIT §6): the admin overview: metrics row, "Needs attention", quick actions; a health problem is
+// one attention row (ADMIN_REVIEW #24; full card on /admin/health). With S4_SHOTS_DIR set it also writes ru screenshots
+// at 375 / 1440 / 1920.
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
@@ -25,7 +26,7 @@ async function shots(page: Page, name: string): Promise<void> {
   await page.setViewportSize(VIEWPORTS.desktop);
 }
 
-test("admin overview: metrics, attention, health line and the health page", async ({ page }) => {
+test("admin overview: metrics, attention, no health line, and the health page", async ({ page }) => {
   await page.setViewportSize(VIEWPORTS.desktop);
   await signIn(page, seed().admin);
   await page.goto("/ru/admin");
@@ -47,17 +48,17 @@ test("admin overview: metrics, attention, health line and the health page", asyn
     await expect(page.getByRole("link", { name: t(`platformAdmin.overview.quick.${key}`) })).toBeVisible();
   }
 
-  // health collapsed to a line; the full card lives on its own page
-  const line = page.getByTestId("health-line");
-  // the scratch server's real answer (its email/migration checks may fail there): either status, never the skeleton
-  const status = t("adminHealth.line.problems", { count: 0 }).replace(/0.*$/, "");
-  await expect(line).toContainText(new RegExp(`${t("adminHealth.line.ok")}|${status}\\d`));
+  // ADMIN_REVIEW #24: no health status line and no "…" menu repeating the menu; the full card lives on its own page
+  await expect(page.getByTestId("health-line")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: t("ui.overflow") })).toHaveCount(0);
   await expect(page.getByTestId("health-checks")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: t("access.admin.recent.title") })).toBeVisible();
   await expectNoRawKeys(page); // S4: the staff dictionary has arrived
   await shots(page, "01-overview");
 
-  await line.getByRole("link", { name: t("adminHealth.line.details") }).click();
+  // ADMIN_REVIEW #18: the menu item and the page title are the same words
+  expect(t("platformAdmin.nav.health")).toBe(t("adminHealth.page.title"));
+  await page.getByRole("navigation", { name: t("platformAdmin.nav.label") }).getByRole("link", { name: t("platformAdmin.nav.health") }).click();
   await page.waitForURL(/\/ru\/admin\/health$/);
   await expect(page.getByRole("heading", { level: 1, name: t("adminHealth.page.title") })).toBeVisible();
   await expect(page.getByTestId("health-checks")).toBeVisible();
@@ -83,7 +84,7 @@ test("admin overview: reveal alert and failing checks appear in Needs attention"
   await expect(reveals).toHaveAttribute("href", "/ru/admin/access/vouchers");
   const health = attention.getByRole("link", { name: new RegExp(`${t("platformAdmin.overview.attention.health")}\\s*1`) });
   await expect(health).toHaveAttribute("href", "/ru/admin/health");
-  await expect(page.getByTestId("health-line")).toContainText(t("adminHealth.line.problems", { count: 1 }));
+  await expect(page.getByTestId("health-line")).toHaveCount(0); // shown once, as the row
   await shots(page, "02-overview-attention");
 
   // the overview's numbers fail: an inline retry instead of the row, the rest of the page stays
@@ -108,7 +109,6 @@ async function expectOtherCards(page: Page, { metrics = true, attention = true, 
   for (const key of ["newCourse", "grantPro", "codes"]) {
     await expect(page.getByRole("link", { name: t(`platformAdmin.overview.quick.${key}`) })).toBeVisible();
   }
-  await expect(page.getByTestId("health-line")).toContainText(t("adminHealth.title"));
   if (attention) {
     await expect(page.getByTestId("needs-attention").getByRole("link", { name: new RegExp(t("platformAdmin.overview.pendingRequests")) })).toBeVisible();
   }
@@ -182,7 +182,9 @@ test("admin overview: the health check failing leaves the page whole", async ({ 
   await signIn(page, seed().admin);
   await page.route("**/api/v1/platform/health", (route) => route.fulfill({ status: 500, contentType: "text/plain", body: "Internal Server Error" }));
   await page.goto("/ru/admin");
-  await expect(page.getByTestId("health-line")).toContainText(t("adminHealth.unavailable"));
+  const row = page.getByTestId("needs-attention").locator('[data-attention="health"]').getByRole("link");
+  await expect(row).toContainText(t("platformAdmin.overview.attention.healthUnavailable"));
+  await expect(row).toHaveAttribute("href", "/ru/admin/health");
   await expectOtherCards(page);
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
@@ -215,4 +217,32 @@ test("admin overview: the database line appears from warning and links to Servic
   await expect(page.getByTestId("overview-metrics")).toBeVisible();
   await expect(attention.locator('[data-attention="database"]')).toHaveCount(0);
   await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
+// ADMIN_REVIEW #21: on a phone the admin menu is one button (not a strip of 16 tabs) that opens a sheet with the four
+// groups; «Запросы о данных» is one tap away in «Система».
+test("admin menu on a phone: one button opens a grouped sheet that reaches the data requests", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await signIn(page, seed().admin);
+  await page.goto("/ru/admin");
+  await expect(page.getByRole("heading", { level: 1, name: t("platformAdmin.overview.title") })).toBeVisible();
+  const menu = page.getByRole("button", { name: new RegExp(`^${t("platformAdmin.nav.menu")} · `) });
+  await expect(menu).toContainText(t("platformAdmin.nav.overview"));
+  await expect(page.getByRole("link", { name: t("privacy.admin.title") })).toHaveCount(0); // no tab strip
+  await menu.click();
+  const nav = page.locator("dialog[open]").getByRole("navigation", { name: t("platformAdmin.nav.label") });
+  for (const g of ["people", "content", "pro", "system"]) {
+    await expect(nav.getByText(t(`platformAdmin.nav.groups.${g}`), { exact: true })).toBeVisible();
+  }
+  const requests = nav.getByRole("list", { name: t("platformAdmin.nav.groups.system") }).getByRole("link", { name: t("privacy.admin.title") });
+  await expect(requests).toBeVisible();
+  if (SHOTS) {
+    fs.mkdirSync(SHOTS, { recursive: true });
+    await page.screenshot({ path: path.join(SHOTS, "05-admin-menu-375.png") });
+  }
+  await requests.click();
+  await page.waitForURL(/\/ru\/admin\/privacy$/);
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1, name: t("privacy.admin.title") })).toBeVisible();
+  await expect(menu).toContainText(t("privacy.admin.title"));
 });

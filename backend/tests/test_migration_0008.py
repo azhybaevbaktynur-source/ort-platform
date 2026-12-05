@@ -119,7 +119,7 @@ def check(snap: dict) -> None:
     # step 1 + 2: platform, one personal org per approved independent (disabled -> suspended), none for admins/demo
     assert set(orgs) == {P, personal_org_id("usr_m_tester"), personal_org_id("usr_m_off"),
                          personal_org_id("usr_m_nobody")}
-    assert orgs[P][1:5] == ("platform", "Platform", "active", (("teachers_can_create_courses", True),))
+    assert orgs[P][1:5] == ("platform", "BilimSpace", "active", (("teachers_can_create_courses", True),))
     t = orgs[personal_org_id("usr_m_tester")]
     assert t[1:4] == (personal_org_slug("usr_m_tester"), "Tester", "active")
     assert orgs[personal_org_id("usr_m_off")][3] == "suspended" and orgs[personal_org_id("usr_m_off")][6]
