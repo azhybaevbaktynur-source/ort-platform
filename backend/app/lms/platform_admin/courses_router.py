@@ -39,12 +39,16 @@ def _attach_orgs(db: Session, courses, outs) -> None:
             o.organization = AdminCourseOrgOut(id=c.organization_id, name=names[c.organization_id])
 
 
-def _one(db: Session, course_id: uuid.UUID) -> AdminCourseOut:
+def _one(db: Session, course_id: uuid.UUID, admin: Optional[User] = None) -> AdminCourseOut:
     row = db.execute(svc.admin_courses_query().where(Course.id == course_id)).first()
     if row is None:
         raise svc.not_found_course()
     out = admin_course_out(row[0], row[1], row[2])
     _attach_orgs(db, [row[0]], [out])
+    if admin is not None:  # same context and action as the normal course routes
+        from app.core.authz import A, AuthzContext, can, enrollment_role_resolver
+
+        out.can_open = can(AuthzContext(admin, db, enrollment_role_resolver(db, admin.id)), A.COURSE_READ, row[0])
     # F7b: the detail carries the cover and the platform flag (platform admins set the cover of platform courses)
     from app.lms.courses.cover import cover_url
     from app.lms.modules.service import is_platform_course
@@ -104,7 +108,7 @@ def list_courses(q: Optional[str] = Query(None, max_length=100),
 
 @router.get("/courses/{course_id}", response_model=AdminCourseOut)
 def get_course(course_id: uuid.UUID, admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
-    return _one(db, course_id)
+    return _one(db, course_id, admin)
 
 
 @router.get("/courses/{course_id}/people", response_model=PageOut[RosterEntryOut])
@@ -126,7 +130,7 @@ def delete_course(course_id: uuid.UUID, data: ReasonIn, request: Request,
                   admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
     course = svc.load_course(db, course_id, include_deleted=True)
     svc.soft_delete_course(db, admin, course, by_admin=True, reason=data.reason, request=request)
-    return _one(db, course_id)
+    return _one(db, course_id, admin)
 
 
 @router.post("/courses/{course_id}/restore", response_model=AdminCourseOut)
@@ -134,7 +138,7 @@ def restore_course(course_id: uuid.UUID, data: ReasonIn, request: Request,
                    admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
     course = svc.load_course(db, course_id, include_deleted=True)
     svc.restore_course(db, admin, course, by_admin=True, reason=data.reason, request=request)
-    return _one(db, course_id)
+    return _one(db, course_id, admin)
 
 
 @router.post("/courses/{course_id}/unlist", response_model=AdminCourseOut)
@@ -142,7 +146,7 @@ def unlist_course(course_id: uuid.UUID, data: OptionalReasonIn, request: Request
                   admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
     course = svc.load_course(db, course_id, include_deleted=True)
     svc.set_unlisted(db, admin, course, unlisted=True, reason=data.reason, request=request)
-    return _one(db, course_id)
+    return _one(db, course_id, admin)
 
 
 @router.post("/courses/{course_id}/relist", response_model=AdminCourseOut)
@@ -150,7 +154,7 @@ def relist_course(course_id: uuid.UUID, data: OptionalReasonIn, request: Request
                   admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
     course = svc.load_course(db, course_id, include_deleted=True)
     svc.set_unlisted(db, admin, course, unlisted=False, reason=data.reason, request=request)
-    return _one(db, course_id)
+    return _one(db, course_id, admin)
 
 
 # --- step 3b S1 begin --- (CATALOG_AND_TEACHERS_DESIGN 2.4, 4.2: Admin → Каталог)
@@ -171,7 +175,7 @@ def approve_listing(course_id: uuid.UUID, data: ListingNoteIn, request: Request,
 
     course = svc.load_course(db, course_id)
     listing.approve(db, admin, course, data.note, request=request, background=background)
-    return _one(db, course_id)
+    return _one(db, course_id, admin)
 
 
 @router.post("/courses/{course_id}/listing/decline", response_model=AdminCourseOut)
@@ -181,7 +185,7 @@ def decline_listing(course_id: uuid.UUID, data: ListingNoteIn, request: Request,
 
     course = svc.load_course(db, course_id)
     listing.decline(db, admin, course, data.note, request=request, background=background)
-    return _one(db, course_id)
+    return _one(db, course_id, admin)
 # --- step 3b S1 end ---
 
 
@@ -191,7 +195,7 @@ def transfer_ownership(course_id: uuid.UUID, data: AdminTransferIn, request: Req
     course = svc.load_course(db, course_id, include_deleted=True)
     svc.transfer_ownership(db, admin, course, data.new_owner_user_id, by_admin=True, reason=data.reason,
                            request=request)
-    return _one(db, course_id)
+    return _one(db, course_id, admin)
 
 
 # --- Phase 6 S2b begin --- (template lock: platform admin only, audited; PHASE_6_DESIGN 5.4)

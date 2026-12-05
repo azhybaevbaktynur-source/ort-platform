@@ -33,3 +33,16 @@ async def test_status_catalog_filters_and_organization(db, api):
     assert row["organization"] == {"id": str(org.id), "name": org.name}
     d = await api.call(admin, "GET", f"/platform/courses/{pub.id}")
     assert d.json()["organization"]["id"] == str(org.id)
+
+
+async def test_can_open_follows_course_read(db, api):
+    from tests.lms.org_support import add_member, make_org
+
+    t = teacher(db)
+    org = make_org(db)
+    c = make_course(db, t, status="published", organization_id=org.id)
+    unrelated = make_user(db, platform_admin=True)
+    org_admin = make_user(db, platform_admin=True)
+    add_member(db, org, org_admin, role="org_admin")
+    assert (await api.call(unrelated, "GET", f"/platform/courses/{c.id}")).json()["can_open"] is False
+    assert (await api.call(org_admin, "GET", f"/platform/courses/{c.id}")).json()["can_open"] is True

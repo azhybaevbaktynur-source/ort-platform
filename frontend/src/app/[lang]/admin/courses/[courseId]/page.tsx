@@ -132,7 +132,7 @@ export default function AdminCourseDetailPage() {
 
   const primary = isDeleted
     ? <Button variant="secondary" onClick={() => open("restore")}>{labels.restore}</Button>
-    : <Link href={`/${lang}/courses/${course.id}`} className="inline-flex min-h-11 items-center font-medium text-brand-700 hover:underline sm:min-h-0">{t("platformAdmin.courses.openCourse")}</Link>;
+    : !course.can_open ? undefined : <Link href={`/${lang}/courses/${course.id}`} className="inline-flex min-h-11 items-center font-medium text-brand-700 hover:underline sm:min-h-0">{t("platformAdmin.courses.openCourse")}</Link>;
   const overflow: MenuGroup[] | undefined = isDeleted ? undefined : [{
     id: "course", items: [
       blocked ? { id: "relist", label: labels.relist } : { id: "unlist", label: labels.unlist },
