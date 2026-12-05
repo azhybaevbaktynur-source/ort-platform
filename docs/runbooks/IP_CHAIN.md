@@ -54,7 +54,7 @@ curl -s -H "X-Forwarded-For: 1.2.3.4, 5.6.7.8" "$API/api/v1/diag/ip"; echo
 
 Record the outputs (addresses masked to the first two groups) at the end of this file.
 
-Also record the same-origin path, for the note below: `curl -s https://<vercel-domain>/api/v1/diag/ip`.
+Also record the same-origin path, for the note below: `curl -s https://bilimspace.org/api/v1/diag/ip` (the Next rewrite inside the Worker `ort-web`; before 2026-12-04 it ran on Vercel).
 
 **No such `n`?** Do not flip. Run step 3 without the two config lines, keep log-only, and add a line to the owner list in `LAUNCH_CHECKLIST.md`. The `headers` field shows what else the chain offers (`true-client-ip`, `cf-connecting-ip`, `x-real-ip`); using one is a code change that needs its own spoof check.
 

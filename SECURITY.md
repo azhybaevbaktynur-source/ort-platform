@@ -26,7 +26,7 @@ In scope:
 
 Out of scope:
 - denial-of-service or load testing against production, spam, social engineering, physical attacks;
-- findings in third-party services we use (Vercel, Render, Neon, Cloudflare, email providers) unless caused by our
+- findings in third-party services we use (Render, Neon, Cloudflare, email providers) unless caused by our
   configuration; report those to the vendor;
 - reports from automated scanners without a demonstrated impact, missing security headers without an exploit,
   self-XSS, clickjacking on pages without sensitive actions.

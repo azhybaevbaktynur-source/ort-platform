@@ -42,5 +42,5 @@ joins the list.
   create and approve pull requests". (`uptime.yml` and `maintenance.yml` ask for `issues: write` themselves.)
 - Save.
 
-**4. Accounts.** Passkey or hardware key plus 2FA on GitHub, Neon, Render, Vercel, Cloudflare, Backblaze
+**4. Accounts.** Passkey or hardware key plus 2FA on GitHub, Neon, Render, Cloudflare, Backblaze
 (PLATFORM_STRATEGY §4.1). Check Settings → Security → Code scanning / Secret scanning / Dependabot weekly.

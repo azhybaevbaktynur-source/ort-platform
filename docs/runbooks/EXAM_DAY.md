@@ -29,7 +29,7 @@ watches and checks.
 3. **Plan the size** with the table in T-24 h. Tell the owner the cost of the window.
 4. **Content check**: the test is published, the right language versions exist, timers are right, the test opens in
    Student view. No edit to the test after the freeze starts.
-5. **Change freeze from T-48 h**: no deploy to `main`, no migration, no env change on Render or Vercel, no Neon plan
+5. **Change freeze from T-48 h**: no deploy to `main`, no migration, no env change on Render or in the Workers build variables, no Neon plan
    change. Only a rollback of a broken deploy is allowed (`ROLLBACK.md`).
 6. At T-48 h: create a Neon backup branch `backup-<date>-before-exam` (Neon MCP; branch limit: `DEPLOY.md` step 2).
 

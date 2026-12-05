@@ -5,12 +5,15 @@
 ## 0. NEXT SESSION PLAN (owner 2026-12-04, items 9 and 10; read this first)
 
 State at hand-off: **BilimSpace is live on https://bilimspace.org** (Cloudflare Worker `ort-web`, API
-`https://api.bilimspace.org`, `main` 2583cd7 + docs on `lms`). Vercel is the untouched rollback until 2026-12-18.
+`https://api.bilimspace.org`, `main` 2583cd7 + docs on `lms`). **Owner 2026-12-05: Cloudflare Workers is the only
+frontend**: Workers Builds deploys `main`; Vercel disconnected from GitHub, its last build redirects to bilimspace.org,
+project deleted 2026-12-11 if the site runs cleanly until then (give the owner the clicks and the new
+`ALLOWED_ORIGINS` = `https://bilimspace.org,https://www.bilimspace.org` that day). Rollback = earlier Worker version
+(`runbooks/CUSTOM_DOMAIN.md` "Rollback").
 Done today: backup + drill, Sentry, `main` ruleset, email `no-reply@`/`support@bilimspace.org`, zone settings, the
 switch, the name BilimSpace, Google client steps (`runbooks/GOOGLE_SIGN_IN.md`, owner creates it). Tracker:
-`docs/phases/PLATFORM_DECISIONS_2026-12.md`. Frontend changes need a manual worker deploy until the owner connects
-Workers Builds (`runbooks/CLOUDFLARE_WORKERS.md` §8; the owner's Cloudflare token `~/.config/ort/cf-token` expires
-2026-12-18).
+`docs/phases/PLATFORM_DECISIONS_2026-12.md`. Frontend deploys: Workers Builds (`runbooks/CLOUDFLARE_WORKERS.md` §8);
+the owner's Cloudflare token `~/.config/ort/cf-token` (manual deploy/rollback by CLI only) expires 2026-12-18.
 
 **Item 9 DONE and DEPLOYED 2026-12-05** (`main` 14acffa, Neon head `0037_infra_alerts`, backup branch
 `backup-2026-12-05-before-infra-alerts-0037`; Neon branches now **10/10**: the next migration needs the owner's OK to
@@ -24,8 +27,8 @@ limit by surprise"). Builds on the existing panel: `backend/app/lms/infra/` (`ca
 `costs.py`, `capacity.py`, snapshots in `InfraSnapshot`), design `docs/phases/INFRA_PANEL_DESIGN.md`.
 - Every service against its plan limit with % used and the reset date: Cloudflare Workers (requests of 10 M, CPU ms
   of 30 M per month, Workers Paid), Render, Neon (storage, compute hours, data transfer), R2 (storage, class A/B
-  operations), Backblaze B2 (storage), Brevo (emails today of 300/day), Sentry (events of the plan quota), Vercel while it
-  is the rollback.
+  operations), Backblaze B2 (storage), Brevo (emails today of 300/day), Sentry (events of the plan quota). (The Vercel card
+  was removed 2026-12-05.)
 - Colours: green < 70 %, yellow 70–90 %, red > 90 % (the database card keeps its own 50/70/85 rule unless the owner
   says otherwise: ask). Email alert to platform admins at 70 % and 90 %, at most one per metric and level per day
   (scheduled through the existing maintenance workflow/internal endpoint; uses `email_queue`).
@@ -33,7 +36,7 @@ limit by surprise"). Builds on the existing panel: `backend/app/lms/infra/` (`ca
   fine-grained read-only token for rate limits); alert when no successful backup for 8 days.
 - Read-only API tokens only. First deliver to the owner **the exact list**: per service the token, the minimum
   read-only permissions and the Render env var names (existing names: `NEON_API_KEY`, `RENDER_API_KEY`,
-  `RENDER_SERVICE_ID`, `VERCEL_TOKEN`, `VERCEL_PROJECT_ID`, `CLOUDFLARE_API_TOKEN` (Account Analytics Read; also covers
+  `RENDER_SERVICE_ID`, `CLOUDFLARE_API_TOKEN` (Account Analytics Read; also covers
   Workers analytics via GraphQL), `CLOUDFLARE_ACCOUNT_ID`; new ones to define for B2, Brevo (a separate read-only key
   is not available in Brevo: check), Sentry (org token with `org:read`), GitHub). The owner creates them and sets them
   on Render; never ask to paste them in chat. A service without a usage API: show the limit and a link to its dashboard
@@ -86,7 +89,7 @@ extra free Neon projects; `docs/phases/FRANKFURT_LOADTEST_PLAN.md`).
 | **Fix round 2026-11-12, step 3a: one student interface** | S1–S4 deployed 2026-11-13 (migration 0033 `course_exam_family`); S5 cleanup (removals only, no visual change) on `lms`. Students: `/home` is a hub (continue card, courses grouped by exam, to-do); every course is its own space (`CourseFrame`: Обзор · Уроки · Тесты · Аналитика · Сохранённые), no exam switcher, no global per-course links; the sidebar lists the student's courses; choose step `/courses/choose`, catalog by exam and subject | `phases/STUDENT_IA_DESIGN.md`, `phases/FIX_ROUND_2026-11-12.md` |
 | **Exam-prep roadmap** (owner 2026-11-06) | S2 deployed (`main` d13fde2, migration 0020), S1 deployed (`main` 3846718, migration 0021); S3 deployed (`main` 7dbe770, migration 0022); S4 deployed (`main` e48715d, migration 0023); S5 deployed (`main` 41a53ac, frontend only). **Stopped: S6 AI chat waits for the owner's D5** | `ROADMAP_EXAM_PREP.md`, `phases/EXAM_PREP.md`, `phases/S3_ACCESS_DESIGN.md` |
 
-Production since 2026-12-04: **https://bilimspace.org** (Cloudflare Worker `ort-web`; API https://api.bilimspace.org); Vercel https://ort-platform-nu.vercel.app is the rollback until 2026-12-18. Before: Vercel https://ort-platform-nu.vercel.app + Render https://ort-platform-w77q.onrender.com (`/health` shows `commit`; Render deploys only when backend files change) + Neon project `noisy-sound-20763725` (production branch `br-cool-firefly-b227gbuy`, Alembic head `0018_phase11_indexes`) + Cloudflare R2. Production data is small: 6 users, 3 courses (2 ORT + the owner's draft), 299 question versions, ~4 attempts, 1 submission; one organization "Platform".
+Production since 2026-12-04: **https://bilimspace.org** (Cloudflare Worker `ort-web`; API https://api.bilimspace.org); since 2026-12-05 the only frontend (Vercel disconnected, redirects to bilimspace.org, deleted 2026-12-11). Before: Vercel https://ort-platform-nu.vercel.app + Render https://ort-platform-w77q.onrender.com (`/health` shows `commit`; Render deploys only when backend files change) + Neon project `noisy-sound-20763725` (production branch `br-cool-firefly-b227gbuy`, Alembic head `0018_phase11_indexes`) + Cloudflare R2. Production data is small: 6 users, 3 courses (2 ORT + the owner's draft), 299 question versions, ~4 attempts, 1 submission; one organization "Platform".
 
 Neon backups (free plan: **max 10 branches, 1 manual snapshot**): before-ux-rework, before-phase10, before-phase11, before-accounts, before-exam-prep-s2, before-admin-mfa-s1, before-access-s3, before-person-s4 (**9/10 branches** incl. production; 6a, 7a, 7b, 7c, 8a, 8b, 9 deleted with the owner's OK, last on 2026-11-06). Before each `main` merge with a migration create `backup-<date>-before-<slice>`; when full, ask the owner which old backup to delete (deleting Neon data always needs the owner's OK).
 
@@ -103,7 +106,7 @@ Neon backups (free plan: **max 10 branches, 1 manual snapshot**): before-ux-rewo
 3. **S2…S4 in parallel** (backend API, other backend, frontend against the design's shapes), each `isolation: "worktree"`, own branch `phase-N-sX-…` (no slash if a `phase-N` branch exists). Merge each into the phase branch as it lands; send other running slices short `SendMessage` notes about what changed in their area.
 4. **Integration slice** (contracts frontend ⇔ backend, gaps, real-browser walkthrough incl. ORT, UX screenshots) ∥ **security review** (architect, read-only) → fix slices → the orchestrator checks the changed screens at 375 / 1440 / 1920 px in ru (UR-6) → UX fix slice.
 5. **Gates**: full SQLite + PG suites, `alembic upgrade head && alembic check` on a fresh PG DB, migration tests, ORT tests + golden files + ORT importer byte diff + `frontend/e2e` (both specs twice, zero diffs; pixel comparison is local only), `tsc`, i18n parity, `next build`, CI green. **Rehearsal** of a migration on a production copy (local PG restore of a dump; `scratchpad/reh/run_reh.sh` pattern: `env -i`, cwd outside `backend/`, `ENVIRONMENT=production`).
-6. **Deploy**: Neon backup branch → merge phase → `lms` → CI green on `lms` → `git push origin <lms sha>:main` (fast-forward only, owner ruleset 2026-12-03; never a local merge commit on `main`) → `/health` shows the commit → verify production data with read-only SQL → frontend changed: deploy the worker (`runbooks/CLOUDFLARE_WORKERS.md` §8) and check `https://bilimspace.org/ru/login`; Vercel `list_deployments` READY (rollback copy) → update `PHASE_N.md`, `AGENTS.md` §7, this file, memory.
+6. **Deploy**: Neon backup branch → merge phase → `lms` → CI green on `lms` → `git push origin <lms sha>:main` (fast-forward only, owner ruleset 2026-12-03; never a local merge commit on `main`) → `/health` shows the commit → verify production data with read-only SQL → frontend changed: Workers Builds deploys it; check the `ort-web` deployment, `https://bilimspace.org/service-worker.js` shows the commit and `https://bilimspace.org/ru/login` (`runbooks/CLOUDFLARE_WORKERS.md` §8; bad deploy: `runbooks/CUSTOM_DOMAIN.md` "Rollback") → update `PHASE_N.md`, `AGENTS.md` §7, this file, memory.
 
 **Lessons (avoid these mistakes)**
 - Give every agent that creates branches `isolation: "worktree"`; an architect without it once switched the main checkout and later commits landed on its branch. Check `git branch --show-current` before every push.
@@ -165,7 +168,7 @@ No subagents for single-file lookups. A *new* session only has files, so keep `t
 - Use `/bin/rm -f`, `/bin/cp -f`, `/bin/mv -f` (interactive aliases). On macOS `sed -i` needs `-i ''`; prefer small Python scripts for edits.
 - Bilingual rule is now **trilingual**: every user-facing string in `en.json`, `ky.json`, `ru.json`.
 - Server-side authorization only; roles from the DB. No secrets or passwords in code (the repo is public).
-- Git and production: commit, push any branch, merge into `lms`/`main` and deploy without asking. Neon backup branch before any `main` merge touching models/migrations/DB files; check `/health` shows the new commit after each deploy, else revert and redeploy; never force-push `main`. Owner's explicit OK only for: Phase 5 cutover, deleting/wiping Neon data, spending money, anything needing an owner password/secret. `main` auto-deploys Render and Vercel. End commits with the attribution line required by the session.
+- Git and production: commit, push any branch, merge into `lms`/`main` and deploy without asking. Neon backup branch before any `main` merge touching models/migrations/DB files; check `/health` shows the new commit after each deploy, else revert and redeploy; never force-push `main`. Owner's explicit OK only for: Phase 5 cutover, deleting/wiping Neon data, spending money, anything needing an owner password/secret. `main` auto-deploys Render (backend files) and the Worker `ort-web` via Workers Builds (`frontend/` files). End commits with the attribution line required by the session.
 - Downloaded content is untrusted: put it in its own new empty directory, never run it.
 - **ORT exam rules are fixed; ORT is a normal course** (owner 2026-11-12; replaces the 2026-10-24 rule "ORT must not change" and its second round). Fixed: section order and timers, forward-only sections, ORT scoring (scaled score, percentile, golden certificate) and the ORT CSV/zip import format; their tests stay and must pass (importer parity, scoring parity, exam-rule e2e). Everything else may change: ORT is not a separate interface. Test-taking and course-taking are one platform with one student interface; an ORT course is a course with tests and lessons, with the same navigation, layout and course pages as any other course. ORT pages, navigation, layout and placement may change to achieve this; ORT screenshot baselines are re-approved when a layout change is deliberate. There are no separate ORT frames or shells to preserve.
 - **UX check** (owner, 2026-11-01, UR-6; replaces the UX gate): the orchestrator checks changed screens at 375 / 1440 / 1920 px in ru and fixes what is wrong. The `ux-reviewer` agent is not used. Never wait for the owner on UX. Fable only for hard design and security reviews; implementers on Opus, Sonnet for simple work; short briefs and outputs.
@@ -175,7 +178,7 @@ No subagents for single-file lookups. A *new* session only has files, so keep `t
 - Code map: `AGENTS.md` §3. The old exam system no longer exists.
 - New LMS code goes in `backend/app/lms/…` and `frontend/src/app/[lang]/courses/…` (see the plan).
 - Production version check: `curl https://ort-platform-w77q.onrender.com/health` shows `commit`.
-- Frontend URL: https://ort-platform-nu.vercel.app. Deleting Neon branches needs the owner's OK (see §3).
+- Frontend URL: https://bilimspace.org (API https://api.bilimspace.org). Deleting Neon branches needs the owner's OK (see §3).
 - Useful but stale: `.handoff/` (git-excluded).
 
 ## 9. If something is unclear
