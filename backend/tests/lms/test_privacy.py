@@ -88,11 +88,12 @@ def test_seed_is_idempotent_and_never_edits_a_row(db):
 
 
 def test_a_new_manifest_version_is_a_new_row(db, monkeypatch):
-    entry = {**seed_mod._manifest()[0], "version": 2, "status": "approved", "requires_reconsent": True,
+    base = seed_mod._manifest()[0]
+    entry = {**base, "version": base["version"] + 1, "status": "approved", "requires_reconsent": True,
              "sha256": "0" * 64}
     monkeypatch.setattr(seed_mod, "_manifest", lambda: (entry,))
     ensure_policies(db)
-    assert current_policies(db)[entry["kind"]].version == 2
+    assert current_policies(db)[entry["kind"]].version == base["version"] + 1
     assert db.scalars(select(PolicyVersion).where(PolicyVersion.kind == entry["kind"])).all().__len__() == 2
 
 
@@ -276,7 +277,9 @@ async def test_invalid_band(db, api):
     assert res.status_code == 422 and code(res) == "age_band_required"
 
 
-async def _new_version(db, kind, version=2):
+async def _new_version(db, kind, version=None):
+    if version is None:
+        version = current_policies(db)[kind].version + 1
     now = utcnow()
     row = PolicyVersion(kind=kind, version=version, status="approved", body_en="x", body_ky="x", body_ru="x",
                         sha256="1" * 64, requires_reconsent=True, effective_at=now, created_at=now)
