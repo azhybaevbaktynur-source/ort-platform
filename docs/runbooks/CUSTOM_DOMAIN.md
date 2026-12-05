@@ -9,11 +9,16 @@ Frontend move to Workers: `CLOUDFLARE_WORKERS.md` (branch `cf-workers` until the
 `www` 301 by a Redirect Rule, API `https://api.bilimspace.org` (Render custom domain, CNAME DNS only, certificate
 issued). Render env set by the owner in one save: `ALLOWED_ORIGINS` (bilimspace.org, www, and the Vercel origin for
 rollback), `FRONTEND_URL=https://bilimspace.org`, `OAUTH_PUBLIC_BASE_URL=https://api.bilimspace.org`. GitHub
-variables `API_ORIGIN`/`WEB_ORIGIN` set. Vercel untouched (`ort-platform-nu.vercel.app` keeps calling the onrender
-API) as the rollback until 2026-12-18; per the owner, no `vercel.app` redirect (2.6 skipped). Zone: SSL Full (strict),
-Always Use HTTPS, TLS 1.2 minimum, Bot Fight Mode off. Email Routing on (`support@` → owner, `no-reply@` dropped).
+variables `API_ORIGIN`/`WEB_ORIGIN` set. Zone: SSL Full (strict), Always Use HTTPS, TLS 1.2 minimum, Bot Fight Mode
+off. Email Routing on (`support@` → owner, `no-reply@` dropped). Owner checks 2026-12-05: login, sign-up email (link to
+bilimspace.org), lesson video; Web Analytics off, auto-renew on, UptimeRobot on the new addresses. **Switch done.**
 
-Original plan text (kept for the rollback steps): production does not switch until the owner says OK to the Workers switch. Until then no web record (`@`, `www`,
+**Owner 2026-12-05: Cloudflare Workers is the only frontend.** Vercel is no longer a rollback: its project is
+disconnected from GitHub and its last build redirects `ort-platform-nu.vercel.app` to `https://bilimspace.org` (2.6);
+the project is deleted on 2026-12-11 if bilimspace.org runs cleanly until then (Phase 3). The safety net is a rollback
+to an earlier Worker version (**"Rollback"** below). Workers Builds deploys `main` (`CLOUDFLARE_WORKERS.md` §8).
+
+Original plan text (phases 0–2 are history now; kept as the record of how the switch was made): production does not switch until the owner says OK to the Workers switch. Until then no web record (`@`, `www`,
 `api`) exists in the zone, and nothing on the domain points to production. Only the email records (phase 0) go in now.
 
 | What | Address | Served by | Cloudflare proxy |
@@ -151,16 +156,15 @@ UPDATE announcements SET body_md = replace(body_md, '<old>/', 'https://img.bilim
 ```
 Question, cover and asset image URLs are computed at read time and follow the env at once.
 
-### 2.6 Old address [agent, after 2.3 is live]
-`frontend/vercel.json` → redirect the production `vercel.app` host only (previews keep working), path and query kept, so
-bookmarks and links in emails sent before today still work:
+### 2.6 Old address (done 2026-12-05, owner's decision that day)
+Skipped on switch day (Vercel was the rollback). On 2026-12-05 the last Vercel build carried a permanent redirect of
+every path (path and query kept) so bookmarks and links in emails sent before the switch still work, then the project
+was disconnected from GitHub, which freezes that build:
 ```json
-"redirects": [
-  { "source": "/:path*", "has": [{ "type": "host", "value": "ort-platform-nu.vercel.app" }],
-    "destination": "https://bilimspace.org/:path*", "permanent": false }
-]
+"redirects": [{ "source": "/:path*", "destination": "https://bilimspace.org/:path*", "permanent": true }]
 ```
-`permanent: false` (307) during the two rollback weeks, so browsers do not cache it; make it `true` after.
+`vercel.json` is then removed from the repo (nothing builds it any more). The redirect lives until the project is
+deleted (Phase 3, 2026-12-11); after that `ort-platform-nu.vercel.app` answers 404.
 
 ### 2.7 Checks [agent; role link check as in `CLOUDFLARE_WORKERS.md` §4.6]
 `/ru/login` loads; password sign-in; Google sign-in (lands on `bilimspace.org`); student opens a course, starts and
@@ -169,22 +173,48 @@ arrives From `no-reply@bilimspace.org` with a link to `bilimspace.org`; PWA inst
 a course page with images; `https://ort-platform-w77q.onrender.com/health` and `https://api.bilimspace.org/health` same
 commit.
 
-### Rollback (any time in the two weeks)
-1. Render: `FRONTEND_URL=https://ort-platform-nu.vercel.app`, `OAUTH_PUBLIC_BASE_URL=https://ort-platform-w77q.onrender.com`
-   (`ALLOWED_ORIGINS` already lists Vercel). One save.
-2. Remove the `redirects` block from `vercel.json` (deploy).
-3. Cloudflare → `ort-web` → Domains & Routes → remove `bilimspace.org` (the site address then shows nothing; optionally
-   point it to Vercel: Vercel → Domains → add `bilimspace.org`, DNS `A @` to the IP Vercel shows, **DNS only**).
-4. UptimeRobot: resume the old monitors; GitHub: delete `API_ORIGIN`/`WEB_ORIGIN`.
-5. `api.bilimspace.org` and the email records can stay; they do not depend on the frontend host.
+### Rollback: back to an earlier Worker version (the safety net since 2026-12-05)
+The rollback to Vercel is gone (owner 2026-12-05). A bad frontend deploy is undone on Cloudflare: every deploy is a
+Worker **version** (code, static assets, settings; the `NEXT_PUBLIC_*` values are baked into it), and the 100 most
+recent versions can be made active again in seconds. The backend has its own rollback (`ROLLBACK.md`).
+
+When: after a frontend deploy the site is broken (`/ru/login` fails, white page, console errors, role link check red).
+
+1. **Find the last good version.** Cloudflare → Workers & Pages → `ort-web` → **Deployments**. The active version is on
+   top; Workers Builds versions name their commit. The commit being served now:
+   `curl -s https://bilimspace.org/service-worker.js` (`SW_VERSION` = first 12 characters of the commit).
+2. **Roll back.**
+   - [owner, dashboard] on the good version, the three dots **⋯** on the right → **Rollback** → message (e.g.
+     `rollback to <sha>: <reason>`) → confirm. It becomes a new deployment with 100 % of traffic on `bilimspace.org` at once.
+   - [agent, CLI] needs a Cloudflare token with Workers Scripts Edit (the owner's `~/.config/ort/cf-token` expires
+     2026-12-18; after that the dashboard path, or the owner creates a new token):
+     `npx wrangler versions list --name ort-web`, then
+     `npx wrangler rollback <version-id> --name ort-web --message "rollback to <sha>: <reason>"` (without an id:
+     the version before the latest; `--message` skips the prompts).
+3. **Keep the next build from undoing it.** Workers Builds deploys every push to `main` that touches `frontend/`, and that
+   new version replaces the rollback. Revert or fix the bad commit on `lms` → CI green → fast-forward `main` (handoff
+   "Deploy"); that build becomes the next active version. Until then push no frontend change to `main`. To pause
+   deploys entirely: `ort-web` → Settings → Build → Deploy command `npx opennextjs-cloudflare upload` (builds and uploads
+   a version without activating it); set it back to `npx opennextjs-cloudflare deploy` afterwards.
+4. **Check:** `service-worker.js` shows the good commit; `/ru/login`, a sign-in, the role link check
+   (`CLOUDFLARE_WORKERS.md` §4.6). Someone with a page open during the switch may see a failed chunk load once (version
+   skew); a reload fixes it. Installed apps pick up the restored service worker on their next visit.
+
+Limits: only the 100 most recent versions (older than 30 days and outside those 100 are deleted). A rollback changes no
+backend, database or R2 data: if the bad deploy came with a backend change the old frontend cannot talk to, roll the
+backend back as well (`ROLLBACK.md`) or fix forward. Every version since 2026-12-04 is built for `https://api.bilimspace.org`.
+
+If Cloudflare Workers as a whole is down (not a bad deploy): there is no second frontend any more. Follow `INCIDENT.md`
+and watch https://www.cloudflarestatus.com; the API at `https://api.bilimspace.org` keeps running.
 
 ---
 
 ## Phase 3. After the switch
 
 - **+1 week** [owner]: remove the onrender redirect URI at Google. [agent] remove nothing else yet.
-- **+2 weeks without rollback**: [agent] `ALLOWED_ORIGINS` without the Vercel origin; `vercel.json` redirect
-  `permanent: true`; [owner] decides about deleting the Vercel project (record in `PRODUCT_DECISIONS.md`).
+- **2026-12-11** (owner 2026-12-05, moved from 2026-12-18), if bilimspace.org ran cleanly until then: [owner] delete the
+  Vercel project (Vercel → project → Settings → General → **Delete Project**); Render `ALLOWED_ORIGINS` =
+  `https://bilimspace.org,https://www.bilimspace.org` (no `vercel.app`). The agent gives the exact clicks that day.
 - **+1 month**: HSTS on (max-age 6 months, include subdomains, **no** preload); DMARC to `p=quarantine` (`EMAIL_DOMAIN.md` §3).
 - Platform name: if it becomes "BilimSpace" (owner's call; not decided), one commit: `common.appName` in `en.json`,
   `ky.json`, `ru.json` (also the installed app name), `APP_NAME` in `backend/app/services/email_service.py`, `MFA_ISSUER`
@@ -205,4 +235,6 @@ optional SQL rewrite → `vercel.app` redirect → checks. On failure: Rollback.
 - Render custom domains: https://render.com/docs/custom-domains ; Cloudflare DNS for Render:
   https://render.com/docs/configure-cloudflare-dns
 - R2 custom domains: https://developers.cloudflare.com/r2/buckets/public-buckets/
-- Vercel redirects (host condition): https://vercel.com/docs/routing/redirects
+- Vercel redirects: https://vercel.com/docs/routing/redirects
+- Workers rollbacks (checked 2026-12-05): https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/ ;
+  version skew: https://developers.cloudflare.com/workers/versions-and-deployments/version-skew/

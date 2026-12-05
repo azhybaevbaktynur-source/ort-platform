@@ -46,7 +46,7 @@ account that should own the app (keep 2-step verification on).
 
 Never set `GOOGLE_OAUTH_AUTHORIZE_URL`, `GOOGLE_OAUTH_TOKEN_URL`, `GOOGLE_OAUTH_JWKS_URL` or `GOOGLE_OAUTH_ISSUERS` outside the
 e2e suite: production refuses to start when any of them differs from Google's own (`config.refuse_unsafe_oauth_urls`).
-No `NEXT_PUBLIC_*` variable and nothing in Vercel is needed.
+No `NEXT_PUBLIC_*` variable and nothing in the Workers build is needed.
 
 **Where to set them**
 1. Production: Render → the backend service → Environment → add the names above → Save (Render redeploys).

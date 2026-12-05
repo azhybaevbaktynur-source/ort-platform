@@ -1,4 +1,9 @@
-# Frontend on Cloudflare Workers (OpenNext): build, preview, first deploy, switch, rollback
+# Frontend on Cloudflare Workers (OpenNext): build, preview, deploy, rollback
+
+**Since 2026-12-05 (owner): Cloudflare Workers is the only frontend.** Vercel is no longer a rollback: disconnected
+from GitHub, its last build redirects `ort-platform-nu.vercel.app` to `https://bilimspace.org`, and the project is
+deleted on 2026-12-11. Deploys: Workers Builds from `main` (§8). Previews and tests: §9. Rollback: an earlier Worker
+version (`CUSTOM_DOMAIN.md` "Rollback"). Sections 3–5 below are the record of the switch.
 
 Owner decision 2026-12-03 (decision 1 on `docs/PLATFORM_STRATEGY.md`, end state B): keep Render, Neon and R2; move the
 frontend from Vercel to Cloudflare Workers with the OpenNext adapter **before launch**. Built on branch `cf-workers`;
@@ -20,12 +25,10 @@ with `E2E_REMOTE_WEB_ORIGIN` (§2) and the seeded local backend.
 | `frontend/wrangler.jsonc` | worker `ort-web`, `main: .open-next/worker.js`, `compatibility_date` 2026-11-15, flags `nodejs_compat` + `global_fetch_strictly_public`, static assets binding `ASSETS`. No `account_id`, no secrets (public repo) |
 | `frontend/open-next.config.ts` | read-only incremental cache from the static assets (`static-assets-incremental-cache`): we have no ISR, no revalidation, no Server Actions, so no R2/KV cache bucket is needed |
 | `frontend/scripts/cf_headers.mjs` | runs after the OpenNext build; writes `.open-next/assets/_headers` from `.next/routes-manifest.json` (see 1.1) |
-| `frontend/next.config.ts` | one additive line: the service worker build id also reads `WORKERS_CI_COMMIT_SHA` (Workers Builds) after `VERCEL_GIT_COMMIT_SHA` |
+| `frontend/next.config.ts` | the service worker build id reads `WORKERS_CI_COMMIT_SHA` (Workers Builds; `VERCEL_GIT_COMMIT_SHA` until 2026-12-05) |
 | `frontend/playwright.config.ts` | `E2E_WEB_RUNTIME=workers` serves `E2E_WEB_DIR` with `opennextjs-cloudflare preview` (workerd) instead of `next start`; default unchanged |
 | `frontend/.gitignore` | `.open-next/`, `.wrangler/`, `.dev.vars*` |
 | `.github/workflows/ci.yml` | job `frontend-workers`: `npm run cf:build` on every push, no deploy, no Cloudflare credentials |
-
-Vercel ignores `wrangler.jsonc`, `open-next.config.ts` and the `cf:*` scripts; `npm run build` is unchanged.
 
 ### 1.1 What Vercel did, and how Workers does the same
 
@@ -41,9 +44,8 @@ Vercel ignores `wrangler.jsonc`, `open-next.config.ts` and the `cf:*` scripts; `
 
 Vercel-specific items found (grep `VERCEL`, `@vercel`): no `@vercel/*` package, no Vercel Analytics or Speed Insights, no
 middleware, no `next/image`, no ISR. Only `VERCEL_GIT_COMMIT_SHA` in `next.config.ts` (handled above; outside Vercel and
-Workers Builds the id falls back to the build time, as before). `src/lib/lms/infra.ts` and the Admin → Services card read
-the Vercel API with `VERCEL_TOKEN` etc. from the **backend**: after the switch that card shows Vercel (the rollback copy),
-not Cloudflare; a Cloudflare card is future work.
+Workers Builds the id falls back to the build time, as before). The Admin → Services Vercel card was removed on
+2026-12-05; the Workers card (usage monitoring) covers the frontend.
 
 ## 2. Local build and preview
 
@@ -81,7 +83,7 @@ redirect to `/ru/home` is still running; a timing race of the test, not reproduc
 course page at 375 and 1440 px (ru): 0 differing pixels Workers vs Node. `wrangler dev` is slower per request than
 `next start` locally (lesson-video 22 s vs 10 s), which says nothing about production speed.
 
-## 3. First deploy to a `*.workers.dev` preview (owner, once)
+## 3. First deploy to a `*.workers.dev` preview (done 2026-12-03/04; record)
 
 1. [owner] Cloudflare dashboard (the account that already holds R2) → Workers & Pages → subscribe to **Workers Paid**
    (5 USD/month; required before production traffic, recommended already for the preview: Free gives 10 ms CPU per
@@ -115,7 +117,7 @@ on the workers.dev preview "Продолжить через Google" ends signed 
 everything else are origin-independent except emails, which also use `FRONTEND_URL`. That is expected until the switch.
 Google's redirect URIs are on the backend origin and do not change; "Authorized JavaScript origins" are not used.
 
-## 4. Production switch (only after the owner's OK)
+## 4. Production switch (done 2026-12-04; record, and the checks in 4.6 are still the post-deploy checks)
 
 The site address changes, so **everyone signed in is signed out once** (the token lives in the old origin's storage) and an
 installed app (PWA) must be **reinstalled** from the new address (`CUSTOM_DOMAIN.md` step 0, `SERVICE_WORKER.md`). Do it in
@@ -136,52 +138,59 @@ a quiet hour, ideally together with the custom domain so students change address
 6. Checks: `/ru/login`, sign-in with password and Google, a student opens a course and starts and finishes a test, the
    role link check against the new origin, PWA install, `https://ort-platform-w77q.onrender.com/health`.
 
-## 5. Rollback to Vercel (within two weeks)
+## 5. Rollback
 
-Vercel stays deployed from `main` the whole time (every merge to `main` still deploys there, so it never falls behind).
-Rollback = point people back:
-1. Render: `FRONTEND_URL` back to `https://ort-platform-nu.vercel.app` (Vercel stays in `ALLOWED_ORIGINS` all along).
-2. With a custom domain: Cloudflare → `ort-web` → remove the custom domain, then point `<domain>` at Vercel
-   (`CUSTOM_DOMAIN.md` §2, CNAME DNS only); without one: tell people the old address.
-3. GitHub `WEB_ORIGIN` back. People who signed in on the worker origin sign in once more on Vercel.
-
-Keep in sync during the two weeks: the `NEXT_PUBLIC_*` values on Vercel and in the Workers build; every deploy goes to
-both (Vercel automatically from `main`, the worker with `npm run cf:deploy` from the same commit or Workers Builds from
-`main`). After two weeks without a rollback: owner decides to delete the Vercel project (record in
-`docs/PRODUCT_DECISIONS.md`) and remove its origin from `ALLOWED_ORIGINS`.
+Vercel is not a rollback any more (owner 2026-12-05). A bad deploy is rolled back to an earlier Worker version:
+`CUSTOM_DOMAIN.md` "Rollback" (dashboard **Deployments → ⋯ → Rollback**, or `npx wrangler rollback <version-id>`), then
+the bad commit is reverted on `main` so the next Workers Build does not deploy it again.
 
 ## 6. CI
 
 Job `frontend-workers` in `.github/workflows/ci.yml`: Node 22, `npm ci`, `npm run cf:build` with a dummy
 `NEXT_PUBLIC_API_URL`, then `wrangler deploy --dry-run` to print the bundle size. Build only: it has no Cloudflare
-credentials and never deploys. A deploy job (Workers Builds or `wrangler deploy` with a `CLOUDFLARE_API_TOKEN` secret) is
-added only at the switch.
+credentials and never deploys. Deploys are Workers Builds (§8): Cloudflare builds `main` itself, so CI needs no
+Cloudflare secret.
 
 ## 7. Upgrades
 
 The adapter follows Next.js releases: before a Next.js upgrade, check `npm view @opennextjs/cloudflare@<v> peerDependencies`
 (1.20.16+ need Next ≥ 15.5.29), then run `cf:build` and the Workers e2e (role links, ORT exam rules, PWA) before merging.
 
-## 8. How a frontend change reaches production (since 2026-12-04)
+## 8. How a frontend change reaches production: Workers Builds
 
-Until the owner connects **Workers Builds** (below), the worker does NOT follow `main` by itself; Vercel still does.
-After `main` moves with frontend changes, the agent deploys from a clean worktree of that exact commit:
+Workers Builds (Cloudflare's Git integration) builds and deploys `ort-web` on every push to `main` that touches
+`frontend/`. `main` only receives commits whose CI passed (ruleset), so every build is of a green commit. The build uses
+Cloudflare's own build token (created when the repository was connected), not the owner's personal token.
+
+Settings (Cloudflare → Workers & Pages → `ort-web` → Settings → Build): repository
+`azhybaevbaktynur-source/ort-platform`; production branch `main`; root directory (Path) `frontend`; build command
+`npm run cf:build`; deploy command `npx opennextjs-cloudflare deploy`; builds for non-production branches **off** (§9);
+build watch paths include `frontend/*`; build variables `NEXT_PUBLIC_API_URL=https://api.bilimspace.org`,
+`NODE_VERSION=22.12.0`. A new `NEXT_PUBLIC_*` value goes there (it is baked in at build time) and needs a new build.
+
+After a push to `main` with frontend changes [agent]: Cloudflare → `ort-web` → Deployments shows a Workers Builds
+version of the commit (build log under Settings → Build → or the commit's check on GitHub);
+`curl -s https://bilimspace.org/service-worker.js` shows `SW_VERSION` = the first 12 characters of the commit; then
+`https://bilimspace.org/ru/login` and the role link check (§4.6). A failed build leaves the previous version active.
+Bad deploy: `CUSTOM_DOMAIN.md` "Rollback".
+
+Manual deploy (only if Workers Builds is broken; needs a token with Workers Scripts Edit; the owner's
+`~/.config/ort/cf-token` expires 2026-12-18, never print it), from a clean worktree of the exact `main` commit:
 ```bash
 git worktree add --detach <scratch>/cfbuild <main sha> && cd <scratch>/cfbuild/frontend && npm ci
-NEXT_PUBLIC_API_URL=https://api.bilimspace.org npm run cf:build
+NEXT_PUBLIC_SW_VERSION=<first 12 chars of sha> NEXT_PUBLIC_API_URL=https://api.bilimspace.org npm run cf:build
 CLOUDFLARE_ACCOUNT_ID=a95ce0176ee9bcb5c859d47a626743e6 CLOUDFLARE_API_TOKEN="$(tr -d '[:space:]' < ~/.config/ort/cf-token)" \
   npx opennextjs-cloudflare deploy
 ```
-The token file is the owner's (`~/.config/ort/cf-token`, expires 2026-12-18); never print it. Then check
-`https://bilimspace.org/ru/login` and the role links. Rollback of one deploy: `npx wrangler rollback` (previous version)
-or Cloudflare → `ort-web` → Deployments → Rollback.
 
-**Workers Builds (owner, once; recommended):** Cloudflare → Workers & Pages → `ort-web` → Settings → Build → Connect →
-GitHub → `azhybaevbaktynur-source/ort-platform`, production branch `main`; Root directory `frontend`; Build command
-`npm run cf:build`; Deploy command `npx opennextjs-cloudflare deploy`; Build watch paths: include `frontend/*`;
-non-production branch builds **off**; Build variables `NEXT_PUBLIC_API_URL=https://api.bilimspace.org` and
-`NODE_VERSION=22.12.0`. `main` only receives commits whose CI passed (ruleset), so every build is of a green commit.
-The `NEXT_PUBLIC_*` values must stay the same on Vercel (rollback copy) except the API origin (Vercel keeps the onrender one).
+## 9. Previews and tests (Workers only)
+
+- **Local preview**: `npm run cf:build` + `npm run cf:preview` (§2), workerd on `127.0.0.1:8787` against a local backend.
+- **Deployed test worker**: below. It is the way to test a branch on Cloudflare itself.
+- **No branch preview builds**: a preview version runs on its own `*.workers.dev` address, which the API's CORS
+  (`ALLOWED_ORIGINS`) does not accept, so nobody could sign in there; and it would spend build minutes. Left off on purpose.
+- E2E on the Node runtime (`next start`) stays the default of `playwright.config.ts`; `E2E_WEB_RUNTIME=workers` runs the
+  same specs on workerd (§2).
 
 **E2E on a deployed worker:** build with `NEXT_PUBLIC_API_URL=http://127.0.0.1:<port>`, deploy with
 `npx wrangler deploy --name ort-web-e2e`, run

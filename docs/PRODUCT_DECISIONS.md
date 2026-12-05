@@ -853,6 +853,7 @@ live videos per course, the R2 free-tier guard for everything. Possible future c
 - Owner OK for the Workers switch (Workers Paid on, spending limit set by the owner). Site `https://bilimspace.org` on
   Worker `ort-web` (OpenNext), `www` redirects; API `https://api.bilimspace.org`. Vercel stays deployed and untouched as
   the rollback for two weeks (until 2026-12-18); the owner then decides about it.
+  **Replaced 2026-12-05** by "Owner 2026-12-05: Cloudflare Workers is the only frontend" below.
 - Checks before calling it live: the per-role link check, ORT exam rules, login, student links and lesson video e2e (18/18)
   ran on the same build deployed to Cloudflare (temporary worker, seeded test backend; the suite needs its seeded data, so
   it cannot run against production accounts); on production, every public page at 375 and 1440 px without console errors,
@@ -872,3 +873,20 @@ live videos per course, the R2 free-tier guard for everything. Possible future c
   "Read only" preset); Q7 Sentry card now; Q8 Vercel card until 2026-12-18.
 - Brevo: a separate restricted read-only key `BREVO_PANEL_API_KEY` for the panel; the sending key is not reused (falls
   back to it until the owner creates the new one).
+
+## Owner 2026-12-05: Cloudflare Workers is the only frontend (replaces "Vercel kept as rollback for two weeks")
+- Switch recorded as **done**: the owner checked login, the sign-up email (link to bilimspace.org) and a lesson video on
+  bilimspace.org; Web Analytics off, domain auto-renew on, UptimeRobot on `api.bilimspace.org/health` and
+  `bilimspace.org/ru/login`.
+- **Vercel is no longer a live rollback.** Deploys of the frontend come from **Workers Builds** on `main` (Cloudflare's
+  own build token, so they keep working after the owner's personal token expires on 2026-12-18); confirmed by one test
+  deploy before Vercel was touched. Then the Vercel project is disconnected from GitHub, and its last build redirects
+  every path of `ort-platform-nu.vercel.app` permanently (308) to `https://bilimspace.org` (free on Hobby via
+  `vercel.json`); that build stays frozen.
+- Vercel removed from CI, docs, runbooks, `AGENTS.md`, the handoff, the Admin → Services panel (card, alerts, settings
+  `VERCEL_*`) and the privacy policy's list of hosts (website: Cloudflare). Previews and tests run on Workers only
+  (local workerd preview, temporary `ort-web-e2e` worker); **agent decision:** Workers Builds branch previews stay off
+  (their `*.workers.dev` origin is not in the API's CORS list, and they spend build minutes).
+- Safety net: roll back to an earlier Worker version (`runbooks/CUSTOM_DOMAIN.md` "Rollback").
+- **Vercel deletion moves from 2026-12-18 to 2026-12-11**: if bilimspace.org runs cleanly until then, the owner deletes
+  the Vercel project and Render `ALLOWED_ORIGINS` becomes `https://bilimspace.org,https://www.bilimspace.org`.

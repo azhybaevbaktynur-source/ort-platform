@@ -11,7 +11,7 @@ Owner brief: `docs/PLATFORM_STRATEGY.md` Appendix B. Decisions: same file, "Owne
 | Weekly encrypted backup to B2 + drill; GitHub security; secret scan | `zero-z4-backup-sec` | merged to `lms`; round trip tested locally; waits for the owner's B2/age/Neon role/GitHub secrets |
 | 72 h step in INCIDENT.md; plan-upgrade and exam-day runbooks | `zero-z5-runbooks` | merged to `lms` |
 | Frankfurt load test: script + cost (not run) | `zero-z6-loadtest` | merged to `lms`; local dry run (200 students) passed; **waiting for the owner's OK to run** (`FRANKFURT_LOADTEST_PLAN.md`) |
-| Frontend on Cloudflare Workers (OpenNext), link check per role | `cf-workers` | built and tested locally (role-links 12/12 twice on workerd, ORT e2e 3/3, pixel-identical screens); Vercel builds with Node 24; **production not switched**, unmerged until the owner's OK |
+| Frontend on Cloudflare Workers (OpenNext), link check per role | `cf-workers` | built and tested locally (role-links 12/12 twice on workerd, ORT e2e 3/3, pixel-identical screens); Vercel builds with Node 24; production since 2026-12-04 (`bilimspace.org`); **only frontend since 2026-12-05** (Vercel disconnected, deleted 2026-12-11) |
 
 Gates on `lms` 95cde13 (all `zero-*` merged): SQLite 4955 passed / 60 skipped; PostgreSQL 18 5059 passed / 33 skipped;
 `alembic upgrade head && alembic check` clean (no migration in this round).
@@ -51,6 +51,6 @@ email: delete the old Gmail sender 2026-12-11; DMARC to `p=quarantine` from 2026
 | GitHub → Settings → Secrets and variables → Actions | secrets `BACKUP_DATABASE_URL`, `B2_KEY_ID`, `B2_APPLICATION_KEY`; variables `BACKUP_AGE_RECIPIENT`, `BACKUP_B2_BUCKET`, `BACKUP_B2_ENDPOINT` | |
 | GitHub settings | `runbooks/GITHUB_SECURITY.md` (vulnerability reporting, Dependabot, secret scanning + push protection, `main` ruleset, read-only Actions token) | |
 | Sentry | org in the **EU (Frankfurt) region** (irreversible), Developer plan, project Python/FastAPI | Render env `SENTRY_DSN` |
-| UptimeRobot | free account; HTTP monitors on `https://ort-platform-w77q.onrender.com/health` (keyword `healthy`) and `https://ort-platform-nu.vercel.app/ru/login`, 5 min | none in the app |
+| UptimeRobot | free account; HTTP monitors on `https://ort-platform-w77q.onrender.com/health` (keyword `healthy`) and `https://ort-platform-nu.vercel.app/ru/login`, 5 min; **since 2026-12-05** `https://api.bilimspace.org/health` and `https://bilimspace.org/ru/login` (owner) | none in the app |
 | Google Cloud | delete the old Firebase web API key or the unused Firebase project (`SECRET_SCAN_2026-12.md`) | |
 | Cloudflare (when OK to try Workers) | Workers Paid $5; `npx wrangler login` or API token "Workers Scripts: Edit" | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (shell only); Render `ALLOWED_ORIGINS` + workers.dev |

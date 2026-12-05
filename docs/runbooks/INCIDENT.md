@@ -36,7 +36,7 @@ or a vendor tells us. Not when the incident started. Write the discovery time in
 **Who decides.** The owner. The agent prepares facts, numbers and drafts; the owner decides whether to notify, signs
 and sends. The agent never sends a notice by itself.
 
-**Processors.** Our vendors (Render, Neon, Vercel, Cloudflare, Brevo, Google, Sentry, Backblaze) process data for us.
+**Processors.** Our vendors (Render, Neon, Cloudflare, Brevo, Google, Sentry, Backblaze) process data for us.
 Art. 63 says a processor must tell us within **48 hours**. Their DPAs may say "without undue delay" instead: the lawyer
 checks each DPA. When a vendor tells us, our 72 hours start then.
 
@@ -190,8 +190,7 @@ this table. Account logins are in the owner's password manager, never here.
 |---|---|---|---|
 | Render | backend API, logs, env secrets | Render dashboard, Help / Contact support (check) | https://status.render.com |
 | Neon | the database and its history | Neon console, Support (paid plans; Free has community support) (check) | https://neonstatus.com |
-| Vercel | frontend | https://vercel.com/help (check) | https://www.vercel-status.com |
-| Cloudflare | R2 files and images, DNS (when the domain moves) | Cloudflare dashboard, Support (check) | https://www.cloudflarestatus.com |
+| Cloudflare | frontend (Worker `ort-web`, rollback: `CUSTOM_DOMAIN.md` "Rollback"), R2 files and images, DNS and the domain `bilimspace.org` | Cloudflare dashboard, Support (check) | https://www.cloudflarestatus.com |
 | Brevo | email sending (addresses, message logs) | Brevo app, Help / contact support (check) | status.brevo.com (check) |
 | Google Cloud | Google sign-in (OAuth client) | Google Cloud Console, Support (check) | https://status.cloud.google.com (check) |
 | GitHub | code, CI, uptime and maintenance workflows, secrets | https://support.github.com | https://www.githubstatus.com |

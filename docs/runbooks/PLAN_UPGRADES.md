@@ -11,7 +11,7 @@ vendors' docs or memory, not from a screen we saw; the real menu may differ a li
 |---|---|---|
 | (a) Render Free → Starter | $7/month per instance | the first real students are invited, or any exam has a date (Stage 0 → 1) |
 | (b) Neon Free → Launch | ≈$15–20/month at our size (usage based) | the week the first pass is sold, or before real students arrive |
-| (c) Cloudflare Workers Free → Paid | $5/month minimum | before production runs on Workers (only if we choose Workers over Vercel Pro) |
+| (c) Cloudflare Workers Free → Paid | $5/month minimum | **done** (owner, before the switch of 2026-12-04; Workers is the only frontend since 2026-12-05) |
 
 ---
 
@@ -114,9 +114,9 @@ the frontend moves from Vercel to Cloudflare Workers (the alternative is Vercel 
 - After the DNS switch: the site loads at 375 / 1440 / 1920 px; `/health` of the API is unchanged.
 
 **What the agent does next.**
-- Carry out the Workers move (1–2 days, adapter, `wrangler.toml`, CI) on a branch; keep Vercel as the rollback for
-  two weeks (strategy §6 Stage 1).
+- Carry out the Workers move (1–2 days, adapter, `wrangler.toml`, CI) on a branch. Done 2026-12-04; Vercel was dropped
+  as a rollback on 2026-12-05 (owner) and is deleted on 2026-12-11.
 - Update `docs/COSTS.md` and `docs/HANDOFF_NEXT_AGENT.md`.
 
-**Undo.** Point DNS back to Vercel (the rollback). Then Workers & Pages → Plans → back to **Free** (UNVERIFIED);
-billing stops at the end of the period (check).
+**Undo.** Not available any more: Workers is the only frontend and Free gives 10 ms CPU per request (too little).
+A bad deploy is rolled back to an earlier Worker version (`CUSTOM_DOMAIN.md` "Rollback").

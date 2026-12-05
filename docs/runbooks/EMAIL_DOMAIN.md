@@ -200,7 +200,7 @@ Only after step 1 is green in Brevo.
 As of 2026-11-13 the product shows **no** contact or support address: `/[lang]/contacts` says "contact details will appear
 here soon" (`contacts.body` in the dictionaries), and the privacy and policy pages, the footer and the emails name no
 address (emails say "contact the platform administrator"). When `support@<domain>` exists, add it in **one** place: a
-public frontend env variable `NEXT_PUBLIC_SUPPORT_EMAIL` (Vercel, read by one helper and shown on the contacts page and
+public frontend env variable `NEXT_PUBLIC_SUPPORT_EMAIL` (Workers Builds build variable, read by one helper and shown on the contacts page and
 the footer), with the visible wording in `en.json`, `ky.json`, `ru.json`. No address in code or dictionaries.
 
 ## Sources (checked 2026-11-13)
