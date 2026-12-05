@@ -902,3 +902,21 @@ live videos per course, the R2 free-tier guard for everything. Possible future c
 - Neon (owner: "delete not required branches"): deleted `triage-2026-11-12` and the backups before migrations
   0031–0034 (3+ weeks old, production 3–6 migrations past them); kept the 4 newest backups (0035, 0036, zero-cost,
   0037). Neon 6/10 after the new backup.
+
+## Agent 2026-12-06: admin fix round session 2 (#8, #9, #10, #12, #13, #14)
+- #8: «Требует внимания» reads the stored Services snapshots only (no provider call); one row per card at yellow or
+  red (its worst metric; Neon and R2 storage stay on their own rows), one backup row (> 8 days, none yet, failed), two
+  deletion-request rows (overdue; due within 3 days).
+- #12: the 30-day chart counts UTC days; "active students" = a non-preview attempt started or submitted that day;
+  the legend shows the busiest day. On an overview error the chart is hidden (one retry, in the attention card).
+- #9: the platform admin adds a person to a published course as a **student** only (same rules as an invitation:
+  limit, one enrollment per course, people who teach cannot be students) and removes any active enrollment except the
+  course owner's; both audited on the person (`user.enrollment.add` / `.remove`).
+- #10: the audit person filter = the person acted, or the entry is about them; dates are whole UTC days, inclusive.
+- #13: «Открыть курс» shows only when the admin can read the course through the normal course routes (org admin or
+  enrolled); platform admins get no new course access.
+- #14 platform announcements: ru text required, ky/en fall back to ru; banner for students only (not teachers);
+  email optional, sent by the 2-hourly `usage-alerts.yml` run, at most `ANNOUNCEMENT_EMAIL_DAILY_LIMIT` = 200 a UTC day
+  (Brevo free = 300/day for all mail; 100 stay for codes and resets) and 50 a run. Recipients: active students with a
+  verified email, not teachers, guardians, platform admins, test students, or minors waiting for guardian consent.
+  Service messages only (new tests, downtime): no unsubscribe link yet; add one before any marketing email.

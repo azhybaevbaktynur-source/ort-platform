@@ -88,3 +88,16 @@ passed, `alembic check` clean; tsc and i18n parity (6312 keys) clean; 83 e2e pas
 admin-audit, admin-not-found, admin-people, role-links, student-links, privacy, access, person, mobile-sheets); screens
 checked in ru/ky/en at 375 and 1440 px. Small leftovers: unknown admin URLs answer HTTP 200 (the admin shell renders in the
 browser; the page itself is right); the R2 card data still carries an unused `storage_page` field.
+
+## Session 2 results (2026-12-06; branches adm-e…adm-h merged into `adm-int2`, then `lms`)
+
+| # | Before | After |
+|---|--------|-------|
+| 8 | attention box without usage, backups or deletion deadlines | rows for each Services card in yellow/red (worst metric, %), a failed/missing/stale (> 8 days) backup, and deletion requests overdue or due within 3 days; links to Services / Data requests |
+| 9 | user page: only «Активные записи: 1» | «Курсы» card: every enrolment (course link, role, status, since), «Добавить в курс» (published course, as student) and «Убрать из курса»; audited |
+| 10 | raw «Действие» / «ID исполнителя» inputs, no dates | person picker (name or email; acted or is the subject), action list with labels, UTC date range, filters in the URL; «История» on the user page |
+| 12 | totals only | «Последние 30 дней» chart: sign-ups, active students, submitted tests per UTC day |
+| 13 | no link to the course, no organization, search only | «Открыть курс» (when the admin can open it) and «Организация» row; list with organization column, status and catalog filters |
+| 14 | no way to reach all students | Admin → Объявления: banner on the student home (ru/ky/en, info/warning, dates, archive) and optional email, 200 a day, progress «отправлено N из M», cancel |
+
+Checks: see the deploy note in `docs/HANDOFF_NEXT_AGENT.md` §0. Not in this round: #11 sales view (Finik payments work).
