@@ -30,7 +30,7 @@ import { GettingStartedSheet, ProgressRing, useGettingStarted, type GettingStart
  * test student in Student view). The frame is about the person; a course space (S2, `CourseFrame`) is about one
  * course, so no global link carries a course id and there is no exam switcher or "current course".
  * - from 1024 px: a 264 px teal sidebar: brand → /home; Главная · Каталог (S7 v3: no «Мои курсы» page, V1); the «Мои
- *   курсы» rows (recent first, 6 + «Все курсы (N)» → /home#courses; none: the group is hidden; a row opens the course's
+ *   курсы» rows (server order, 6 + «Все курсы (N)» → /home#courses; none: the group is hidden; a row opens the course's
  *   last tab, else Обзор); at the bottom Начало работы, the Pro pill, install, other areas and the account button;
  * - below: a 56 px top bar (brand, page title, account) and the bottom bar Главная · Продолжить · Каталог · Ещё (V6).
  * «Войти по коду» lives only in the catalog's header (V5). The test student has no Каталог, Pro or install.
@@ -84,14 +84,14 @@ function useNav(props: StudentShellProps) {
   const { lang, t } = useTranslation();
   const title = useCourseTitle();
   const { data, rest, testStudent } = props;
-  const { place, recent } = useLastPlaceRead();
+  const { place } = useLastPlaceRead();
   const links = studentNavLinks({ lang, rest, testStudent });
   const label: Record<StudentNavKey, string> = {
     home: t("student.nav.home"), catalog: t("student.nav.catalog"),
   };
   const item = (l: StudentNavLink | null): SidebarNavItem[] =>
     l ? [{ key: l.key, href: l.href, label: label[l.key], icon: ICONS[l.key], active: l.active }] : [];
-  const rows = courseRows({ lang, rest, courses: data.courses, recent, place, loaded: data.loaded });
+  const rows = courseRows({ lang, rest, courses: data.courses, place, loaded: data.loaded });
   const courseItems: SidebarNavItem[] = [
     ...rows.rows.map((r): SidebarNavItem => {
       const progressText = r.progress ? t("course.header.progress", { done: r.progress.done, total: r.progress.total }) : null;

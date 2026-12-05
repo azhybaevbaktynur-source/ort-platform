@@ -243,13 +243,6 @@ export function continueTarget(lang: string, place: LastPlace | null, courses: C
   return { kind: "catalog", href: `/${lang}/courses/catalog`, courseId: null };
 }
 
-/** The «Мои курсы» order (§2.5): the recent ids still in the list first, then the rest in the list's order. */
-export function recentFirst<T extends { id: string }>(courses: T[], recent: string[]): T[] {
-  const byId = new Map(courses.map((c) => [c.id, c]));
-  const head = recent.filter((id, i) => byId.has(id) && recent.indexOf(id) === i).map((id) => byId.get(id)!);
-  const seen = new Set(head.map((c) => c.id));
-  return [...head, ...courses.filter((c) => !seen.has(c.id))];
-}
 // --- Step 3a S3 end ---
 
 /** `localStorage`, or null where it cannot be reached. */

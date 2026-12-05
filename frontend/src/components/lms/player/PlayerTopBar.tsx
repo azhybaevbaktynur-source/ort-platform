@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { ChevronDown, MoreHorizontal } from "lucide-react";
+import { ChevronDown, LogOut, MoreHorizontal } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { cn, focusRing } from "@/components/ui";
 
@@ -10,6 +10,8 @@ export type BarPopup = "directions" | "more" | null;
 /**
  * The exam player's top bar (BLUEBOOK_PLAYER): section name and "Directions" left, timer center, save status and "More"
  * right. Below `sm` a problem save state (offline, error) takes its own row, so it never squeezes the timer.
+ * sux-p1: «Сохранить и выйти» sits before "More" from `sm`; on phones a compact «Выйти» sits under the section title
+ * (next to "Directions"), so the title keeps its width. Without `onExit` (preview) it is hidden.
  */
 export const PlayerTopBar = React.forwardRef<HTMLElement, {
   sectionTitle: string;
@@ -21,14 +23,16 @@ export const PlayerTopBar = React.forwardRef<HTMLElement, {
   saveProblem: boolean;
   popup: BarPopup;
   onPopup: (popup: BarPopup) => void;
-}>(function PlayerTopBar({ sectionTitle, sectionOf, instructions, timer, save, saveProblem, popup, onPopup }, ref) {
+  /** Opens the save-and-exit confirmation; undefined hides the button. */
+  onExit?: () => void;
+}>(function PlayerTopBar({ sectionTitle, sectionOf, instructions, timer, save, saveProblem, popup, onPopup, onExit }, ref) {
   const { t } = useTranslation();
   return (
     <header ref={ref} data-testid="player-top-bar" className="sticky top-0 z-20 shrink-0 border-b border-slate-200 bg-white">
       <div className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-x-2 gap-y-1 px-4 py-1.5 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:px-8">
         <div className="min-w-0">
           <p title={sectionTitle} className="line-clamp-2 text-sm font-bold leading-tight text-slate-900 sm:truncate sm:leading-5">{sectionTitle}</p>
-          <div className="flex min-h-7 items-center gap-x-3">
+          <div className="flex min-h-7 flex-wrap items-center gap-x-3">
             {sectionOf ? <span className="sr-only whitespace-nowrap text-xs text-slate-600 sm:not-sr-only">{sectionOf}</span> : null}
             {instructions ? (
               <BarPopover
@@ -44,11 +48,25 @@ export const PlayerTopBar = React.forwardRef<HTMLElement, {
                 <p className="whitespace-pre-line">{instructions}</p>
               </BarPopover>
             ) : null}
+            {onExit ? (
+              <button type="button" onClick={onExit} data-testid="player-exit" aria-label={t("player.exit.button")}
+                className={cn("relative -ml-1 inline-flex items-center gap-1 rounded px-1 text-xs font-semibold text-brand-700 after:absolute after:inset-x-0 after:-inset-y-2 hover:underline sm:hidden", focusRing)}>
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span aria-hidden="true">{t("player.exit.short")}</span>
+              </button>
+            ) : null}
           </div>
         </div>
         <div className="flex justify-center">{timer}</div>
         <div className="contents min-w-0 sm:flex sm:items-center sm:justify-end sm:gap-2">
           <div className={cn("min-w-0", saveProblem && "max-sm:col-span-4 max-sm:row-start-2")}>{save}</div>
+          {onExit ? (
+            <button type="button" onClick={onExit} data-testid="player-exit-wide"
+              className={cn("hidden min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:inline-flex", focusRing)}>
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              {t("player.exit.button")}
+            </button>
+          ) : null}
           <div className="max-sm:col-start-4 max-sm:row-start-1">
             <BarPopover
               label={t("player.more")}

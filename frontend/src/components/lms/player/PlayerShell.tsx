@@ -1,14 +1,17 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, TriangleAlert } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
-import { useRememberLobby } from "@/lib/lms/useLastPlace"; // step 3a S2
+import { useRememberLobby, useRememberPlace } from "@/lib/lms/useLastPlace"; // step 3a S2
+import { CourseContext } from "@/components/lms/CourseContext";
+import { inCourseSpace } from "@/lib/lms/templates";
+import { isLessonReturn } from "@/lib/lms/courseTabs";
 import { useLmsMe } from "@/lib/lms/useLmsMe";
 import { ErrorMessage } from "@/components/lms/ErrorMessage";
-import { Button, LoadingState, Skeleton, SkeletonText, cn } from "@/components/ui";
+import { Button, ConfirmDialog, LoadingState, Skeleton, SkeletonText, cn } from "@/components/ui";
 import { pickLocalized } from "@/lib/lms/localized";
 import {
   closeSection, getAttempt, getAttemptContent, saveAnswers, saveAnswersKeepalive, submitAttempt,
@@ -63,7 +66,7 @@ export function PlayerShell({ courseId, attemptId }: { courseId: string; attempt
   const answersRef = useRef<Record<number, LocalAnswer>>({});
   const [currentPos, setCurrentPos] = useState<number>(0);
   const [snap, setSnap] = useState<QueueSnapshot>({ status: "idle", pending: 0, lastError: null });
-  const [dialog, setDialog] = useState<"section" | "submit" | null>(null);
+  const [dialog, setDialog] = useState<"section" | "submit" | "exit" | null>(null);
   const [dialogBusy, setDialogBusy] = useState(false);
   const [dialogError, setDialogError] = useState<unknown>(null);
   const [timeUp, setTimeUp] = useState(false);
@@ -305,7 +308,15 @@ export function PlayerShell({ courseId, attemptId }: { courseId: string; attempt
     && !content.sections[0].key;
   const [quizTitle, setQuizTitle] = useState<string | null>(null);
   const assessmentId = state?.assessment_id;
-  useRememberLobby(lang, courseId, assessmentId); // step 3a S2: the last place is the lobby, never the attempt URL
+  // step 3a S2: the last place is the lobby, never the attempt URL. A quiz opened from a lesson (`?return=` into Уроки)
+  // remembers that lesson instead, like the result page: a lesson course shows no Тесты tab. `returnKnown` waits for
+  // `useReturnPath` (read in an effect) so the lobby is never written before the return link is known.
+  const courseCtx = useContext(CourseContext);
+  const [returnKnown, setReturnKnown] = useState(false);
+  useEffect(() => { setReturnKnown(true); }, []);
+  const lessonReturn = isLessonReturn(returnPath, `/${lang}/courses/${courseId}`);
+  useRememberLobby(lang, courseId, returnKnown && !lessonReturn ? assessmentId : null);
+  useRememberPlace(returnPath ?? "", returnKnown && lessonReturn && inCourseSpace(courseCtx?.course) && !!state && !state.is_preview);
   useEffect(() => {
     if (!hiddenSection || !assessmentId) return;
     let alive = true;
@@ -538,6 +549,26 @@ export function PlayerShell({ courseId, attemptId }: { courseId: string; attempt
     }
   };
 
+  // sux-p1: «Сохранить и выйти». Flush the autosave queue, then leave for the `?return` page or the test's lobby. Nothing
+  // pauses: the deadlines stay absolute on the server and forward-only sections stay closed; the attempt is continued
+  // from the lobby. A failed flush (offline) keeps the student here with the error (the queue also tries a keepalive
+  // send and keeps its entries in this browser).
+  const confirmExit = async () => {
+    const s = stateRef.current;
+    if (!s) return;
+    setDialogBusy(true);
+    setDialogError(null);
+    const q = queueRef.current;
+    const flushed = await q?.flushNow();
+    if (flushed === false) {
+      q?.onHidden();
+      setDialogError({ code: "network" });
+      setDialogBusy(false);
+      return;
+    }
+    router.push(returnRef.current ?? `/${lang}/courses/${courseId}/assessments/${s.assessment_id}`); // stays busy until it leaves
+  };
+
   const finishPressed = () => {
     setDialogError(null);
     setDialog(forwardOnly && !isLastSection ? "section" : "submit");
@@ -764,6 +795,7 @@ export function PlayerShell({ courseId, attemptId }: { courseId: string; attempt
         popup={barPopup}
         onPopup={setBarPopup}
         saveProblem={saveProblem}
+        onExit={state.is_preview ? undefined : () => { setDialogError(null); setDialog("exit"); }}
         save={<SaveStatus snap={snap} onRetry={() => queueRef.current?.retryNow()} compact />}
         timer={(
           <DeadlineTimer deadlineMs={deadline} getNowMs={() => clock.now()} onExpire={onTimerExpire}
@@ -864,6 +896,11 @@ export function PlayerShell({ courseId, attemptId }: { courseId: string; attempt
         <SubmitDialog unanswered={forwardOnly ? counts.unanswered : totalCounts.unanswered} flagged={forwardOnly ? counts.flagged : totalCounts.flagged}
           busy={dialogBusy} error={dialogError} onConfirm={() => void confirmSubmit()} onCancel={() => setDialog(null)} />
       ) : null}
+      <ConfirmDialog open={dialog === "exit"} title={t("player.exit.title")}
+        effect={deadline !== null ? t("player.exit.timedBody") : t("player.exit.untimedBody")}
+        confirmLabel={t("player.exit.button")} cancelLabel={t("player.exit.stay")} busy={dialogBusy}
+        error={dialog === "exit" && dialogError ? <ErrorMessage error={dialogError} /> : undefined}
+        onConfirm={() => void confirmExit()} onCancel={() => setDialog(null)} />
       {timeUp ? <TimeUpDialog error={timeUpError} onRetry={() => void runTimeUpSubmit()} /> : null}
       {closedInfo ? (
         <ClosedDialog finished={closedInfo.finished} onContinue={() => { if (closedInfo.finished) goResult(); else setClosedInfo(null); }} />

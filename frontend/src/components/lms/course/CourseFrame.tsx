@@ -137,7 +137,7 @@ function FullHeader({ course, tabs }: { course: CourseOut; tabs: CourseTab[] }) 
   const meta = [
     provider,
     t(`courses.languages.${course.default_language}`),
-    exam && prep ? t("courses.card.tests", { count: prep.library_total }) : null,
+    exam && prep && prep.library_total > 0 ? t("courses.card.tests", { count: prep.library_total }) : null,
     lessonCount > 0 ? t("courses.card.lessons", { count: lessonCount }) : null,
   ].filter(Boolean).join(" · ");
   const progress = courseProgress({ modules: modules && lessons.length > 0 ? lessonProgress(modules, lessons) : null });

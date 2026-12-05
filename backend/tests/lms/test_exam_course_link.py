@@ -51,7 +51,7 @@ def world(db):
 
 def lesson_course(db, owner, title, **kw):
     fields = dict(title={"ru": title}, languages=["ru"], default_language="ru", status="published",
-                  visibility="private", enrollment_mode="open", organization_id=platform_org_id(),
+                  visibility="catalog", enrollment_mode="open", organization_id=platform_org_id(),
                   published_at=utcnow())
     fields.update(kw)
     return make_course(db, owner, **fields)
@@ -165,7 +165,7 @@ async def test_list_rows_and_shape(db, api):
     for c in (draft, deleted):
         link(db, c, w.exam)
     link(db, elsewhere, other_exam)
-    second = lesson_course(db, w.admin, "Second", visibility="catalog")
+    second = lesson_course(db, w.admin, "Second")
     link(db, second, w.exam)
     # lessons: two pages with a length, a Pro module
     m1 = make_module(db, w.lc, w.admin, title={"ru": "Математика"})
@@ -176,7 +176,7 @@ async def test_list_rows_and_shape(db, api):
     r = await api.call(w.s, "GET", f"/courses/{w.exam.id}/lesson-courses")
     assert r.status_code == 200, r.text
     rows = r.json()
-    assert [x["id"] for x in rows] == [str(w.lc.id), str(second.id)]  # published_at order; private listed too
+    assert [x["id"] for x in rows] == [str(w.lc.id), str(second.id)]  # published_at order
     assert all(set(x) == LESSON_KEYS for x in rows)
     assert "join_code" not in r.text and w.lc.join_code not in r.text
     first = rows[0]
@@ -208,6 +208,37 @@ async def test_list_progress_and_next_item_for_enrolled(db, api):
     enroll(db, w.exam, other)
     rows = (await api.call(other, "GET", f"/courses/{w.exam.id}/lesson-courses")).json()
     assert (rows[0]["enrolled"], rows[0]["progress"], rows[0]["next_item"]) == (False, None, None)
+
+
+async def test_student_sees_only_lesson_courses_they_can_join_or_are_in(db, api):
+    """sux-p1: a student is never offered a course the join would refuse (private, blocked, invite-code only, a
+    suspended organization); a course the student is in stays listed whatever its settings; staff see every one."""
+    w = world(db)
+    link(db, w.lc, w.exam)  # catalog, open: shown
+    private = lesson_course(db, w.admin, "Private", visibility="private")
+    blocked = lesson_course(db, w.admin, "Blocked", listing="blocked")
+    by_code = lesson_course(db, w.admin, "By code", enrollment_mode="invite_code")
+    mine = lesson_course(db, w.admin, "Mine", visibility="private")
+    org = make_org(db, name="Suspended school", status="suspended")
+    suspended = lesson_course(db, w.admin, "Suspended org", organization_id=org.id)
+    for c in (private, blocked, by_code, mine, suspended):
+        link(db, c, w.exam)
+    enroll(db, mine, w.s)
+    url = f"/courses/{w.exam.id}/lesson-courses"
+    rows = (await api.call(w.s, "GET", url)).json()
+    assert [x["id"] for x in rows] == [str(w.lc.id), str(mine.id)]
+    assert rows[1]["enrolled"] is True
+    body = (await api.call(w.s, "GET", "/me/bootstrap")).json()
+    assert [x["id"] for x in body["student"]["lesson_courses"][str(w.exam.id)]] == [str(w.lc.id), str(mine.id)]
+    # the exam's staff (the owner, a platform admin) keep the full list
+    every = [str(c.id) for c in (w.lc, private, blocked, by_code, mine, suspended)]
+    assert [x["id"] for x in (await api.call(w.admin, "GET", url)).json()] == every
+    assistant = make_user(db)
+    enroll(db, w.exam, assistant, role="assistant")
+    assert [x["id"] for x in (await api.call(assistant, "GET", url)).json()] == every
+    # the private one hidden from the student is not joinable either (what the card would have offered)
+    r = await api.call(w.s, "POST", f"/courses/{private.id}/join")
+    assert r.status_code == 404, r.text
 
 
 class _Count:

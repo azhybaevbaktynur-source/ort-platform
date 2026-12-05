@@ -62,5 +62,8 @@ def exam_lesson_courses(course_id: uuid.UUID, ctx: AuthzContext = Depends(get_au
     course = load_course(ctx.db, course_id)
     lessons.require_member(ctx, course)  # 403 `not_enrolled` first: a stranger never learns the course's kind
     service.require_exam_prep(course)  # 404 for any other course (readers only)
-    return lessons.lesson_courses(ctx.db, course, ctx.user.id)
+    # sux-p1: staff of the exam course and admins see every linked course; anyone else the student list
+    staff = (ctx.role_for(course.id) in ("teacher", "assistant") or ctx.is_platform_admin
+             or ctx.org_admin_for(course.organization_id))
+    return lessons.lesson_courses(ctx.db, course, ctx.user.id, joinable_only=not staff)
 # --- TEACHER_TO_STUDENT_MAP 2.3 end ---

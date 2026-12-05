@@ -5,7 +5,7 @@
  * «Все курсы (N)» → `/home#courses`; no course: no rows, the shell hides the group). Dependency-free (structural types;
  * `lastPlace.ts` is dependency-free too), checked by `studentNav.check.ts`.
  */
-import { courseRowHref, recentFirst, type LastPlace } from "./lastPlace";
+import { courseRowHref, type LastPlace } from "./lastPlace";
 
 export type StudentNavKey = "home" | "catalog";
 
@@ -66,21 +66,20 @@ export interface CourseRows<T extends CourseRowInput = CourseRowInput> {
 }
 
 /**
- * The student's courses as sidebar rows (§2.1, §2.5): the recent ids first, then the home's order (newest enrolment
- * first); a row opens the course's last tab when the last place names it, else Обзор; the viewed course's row is
+ * The student's courses as sidebar rows (§2.1, §2.5) in the server's order (`GET /me/bootstrap` student.courses, newest
+ * course first), never reordered by recency so the list stays stable; a row opens the course's last tab when the last place names it, else Обзор; the viewed course's row is
  * active. No course, or `loaded` false: no rows (the shell hides the group; v3 V8, no «Выбрать курсы» row).
  */
-export function courseRows<T extends CourseRowInput>({ lang, rest, courses, recent, place, loaded }: {
+export function courseRows<T extends CourseRowInput>({ lang, rest, courses, place, loaded }: {
   lang: string;
   rest: string;
   courses: T[];
-  recent: string[];
   place: LastPlace | null;
   loaded: boolean;
 }): CourseRows<T> {
   const viewed = courseIdOfPath(rest);
   if (!loaded || courses.length === 0) return { rows: [], all: null };
-  const ordered = recentFirst(courses, recent);
+  const ordered = courses;
   // the viewed course stays visible even when it is not among the first rows
   let shown = ordered.slice(0, COURSE_ROWS_MAX);
   const viewedRow = viewed ? ordered.find((c) => c.id === viewed) : undefined;

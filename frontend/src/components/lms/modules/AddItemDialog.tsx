@@ -435,6 +435,9 @@ export function VideoDialog({ open, module, courseId, editLang, defaultLang, onA
     : video ? t("modules.editor.video.detected", { provider: PROVIDER_NAME[video.provider] }) : t("modules.editor.video.notDetected");
   const fileProblem = !file ? "fileRequired" : !isMp4(file) ? "notMp4" : file.size > VIDEO_MAX_BYTES ? "tooBig" : null;
   const fileError = touched && source === "file" && fileProblem ? t(`modules.editor.video.${fileProblem}`) : undefined;
+  // sux-p1: an uploaded video needs a name (the raw file name once reached a student page)
+  const fileName = title.trim().slice(0, 300);
+  const nameError = touched && source === "file" && !fileName ? t("modules.editor.video.nameRequired") : undefined;
 
   const submitLink = async () => {
     if (!urlOk || seconds === undefined) return;
@@ -452,12 +455,12 @@ export function VideoDialog({ open, module, courseId, editLang, defaultLang, onA
     }
   };
   const submitFile = async () => {
-    if (!file || fileProblem) return;
+    if (!file || fileProblem || !fileName) return;
     setBusy(true);
     setError(null);
     setProgress(0);
     try {
-      const name = title.trim() || file.name.replace(/\.mp4$/i, "").slice(0, 300);
+      const name = fileName;
       const out = await uploadCourseVideo(courseId, { file, title: name }, setProgress);
       // a file already in the course keeps its stored name: the name typed here still titles this item
       await addItem(courseId, module.id, {
@@ -518,7 +521,7 @@ export function VideoDialog({ open, module, courseId, editLang, defaultLang, onA
               {fileError && <p role="alert" className="mt-1 text-sm text-danger-700">{fileError}</p>}
             </div>
             <Input label={t("modules.editor.video.name")} hint={t("modules.editor.video.fileNameHint")} value={title} maxLength={300} disabled={busy}
-              onChange={(e) => setTitle(e.target.value)} />
+              required error={nameError} onChange={(e) => setTitle(e.target.value)} />
             {busy && (
               <div>
                 <p className="mb-1 text-sm leading-5 text-slate-700">{t("modules.editor.video.uploading", { percent: Math.round(progress * 100) })}</p>

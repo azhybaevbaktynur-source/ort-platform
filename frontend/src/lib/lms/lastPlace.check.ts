@@ -5,7 +5,7 @@
  */
 import {
   RECENT_MAX, continueTarget, courseRowHref, lastPlaceKey, lessonStepHref, lobbyPlace, placeHref, placeOfPath, readLastPlace,
-  readRecentCourses, recentCoursesKey, recentFirst, writePlace, type LastPlace,
+  readRecentCourses, recentCoursesKey, writePlace, type LastPlace,
   type PlaceStorage,
 } from "./lastPlace";
 
@@ -96,8 +96,6 @@ ok(courseRowHref("ru", "c1", at("c1", "/ru/courses/c1/modules/m/items/i", "lesso
 ok(courseRowHref("ru", "c1", at("c1", "/ru/courses/c1/assessments/a", "lobby")) === "/ru/courses/c1/tests", "row: a lobby reopens Тесты");
 ok(courseRowHref("ru", "c2", at("c1", "/ru/courses/c1/saved", "saved")) === "/ru/courses/c2", "row of another course: Обзор");
 ok(courseRowHref("ru", "c2", null) === "/ru/courses/c2", "row without a place: Обзор");
-ok(recentFirst([{ id: "a" }, { id: "b" }, { id: "c" }], ["c", "x", "a", "c"]).map((c) => c.id).join() === "c,a,b",
-  "recent first (unknown and repeated ids ignored), then the list's order");
 
 const lessonStep = { kind: "page", module_id: "m1", item_id: "i1", link: null };
 ok(lessonStepHref("ru", "c1", lessonStep) === "/ru/courses/c1/modules/m1/items/i1", "a lesson opens the lesson page");

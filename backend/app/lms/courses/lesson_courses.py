@@ -2,8 +2,10 @@
 
 A lesson course is an ordinary platform course whose `exam_course_id` names a platform exam-prep course (set by a
 platform admin, `courses.service._check_exam_link`). `GET /courses/{exam}/lesson-courses` lists them for the exam's
-students and staff: the published, live ones (visibility ignored: joining still goes through the normal join rules),
-at most `LESSON_COURSES_MAX`, oldest published first.
+students and staff: the published, live ones, at most `LESSON_COURSES_MAX`, oldest published first. A student (any
+caller that is not staff of the exam course) sees a lesson course only when enrolled in it or able to join it from its
+landing (`enrollments.service.open_joinable`: catalog visibility, not blocked, open enrollment, active organization), so
+the card never offers a join that fails; staff see every linked course.
 
 Statements: one for the rows (cover, lesson count and length, Pro modules, the caller's enrollment as correlated
 columns), one for the progress of the enrolled ones (`home._progress`, the stored facts), and the "continue" lookup of
@@ -83,8 +85,10 @@ def _lessons_agg(agg):
             .correlate(Course).scalar_subquery())
 
 
-def lesson_courses(db: Session, exam: Course, user_id: str) -> list[LessonCourseOut]:
+def lesson_courses(db: Session, exam: Course, user_id: str, *, joinable_only: bool = True) -> list[LessonCourseOut]:
+    """`joinable_only` (the student list): drop the courses the caller is not in and cannot join (see the module doc)."""
     from app.lms.access.service import is_platform_path
+    from app.lms.enrollments.service import open_joinable
     from app.lms.home.service import _modules_next, _progress
     from app.lms.modules.models import CourseModule, ModuleItem
     from app.lms.organizations.models import Organization
@@ -104,12 +108,15 @@ def lesson_courses(db: Session, exam: Course, user_id: str) -> list[LessonCourse
     rows = db.execute(
         select(Course.id, Course.title, Asset.sha256, _lessons_agg(func.count(ModuleItem.id)),
                _lessons_agg(func.coalesce(func.sum(ModuleItem.duration_s), 0)), Organization.path,
-               paid, enrolled, staff, Course.exam_family, Course.subject)
+               paid, enrolled, staff, Course.exam_family, Course.subject, Organization.status, Course)
         .outerjoin(Asset, and_(Asset.id == Course.cover_asset_id, Asset.erased_at.is_(None)))
         .outerjoin(Organization, Organization.id == Course.organization_id)
         .where(Course.exam_course_id == exam.id, Course.status == "published", Course.deleted_at.is_(None))
         .order_by(Course.published_at.asc(), Course.id).limit(LESSON_COURSES_MAX)
     ).all()
+    if joinable_only:
+        rows = [r for r in rows if r[7] or r[8] or open_joinable(r[12], r[11])]
+    rows = [r[:11] for r in rows]
     mine = [r[0] for r in rows if r[7]]
     progress = _progress(db, user_id, mine) if mine else {}
     next_items = ({n.course_id: n.link for n in _modules_next(db, user_id, course_ids=mine, max_out=len(mine))}

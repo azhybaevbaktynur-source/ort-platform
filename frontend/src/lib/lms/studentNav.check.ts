@@ -28,8 +28,8 @@ ok(courseIdOfPath("/courses/c1/tests") === "c1", "a course tab names its course"
 
 // --- the «Мои курсы» rows ---
 const mk = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `c${i}`, progress: i === 0 ? { done: 2, total: 5 } : i === 1 ? { done: 0, total: 0 } : null }));
-const rows = (rest: string, n: number, recent: string[] = [], extra: Partial<Parameters<typeof courseRows>[0]> = {}) =>
-  courseRows({ lang: "ru", rest, courses: mk(n), recent, place: null, loaded: true, ...extra });
+const rows = (rest: string, n: number, extra: Partial<Parameters<typeof courseRows>[0]> = {}) =>
+  courseRows({ lang: "ru", rest, courses: mk(n), place: null, loaded: true, ...extra });
 
 const one = rows("/courses/c0/tests", 1);
 ok(one.rows.length === 1 && one.all === null, "one course: one row");
@@ -37,20 +37,20 @@ ok(one.rows[0].active && one.rows[0].href === "/ru/courses/c0", "the viewed cour
 ok(one.rows[0].progress?.done === 2, "a row with something to finish has the ring");
 ok(rows("/home", 2).rows[1].progress === null, "nothing to finish: no ring");
 
-const eight = rows("/home", 8, ["c5", "c7"]);
+const eight = rows("/home", 8);
 ok(eight.rows.length === COURSE_ROWS_MAX, `capped at ${COURSE_ROWS_MAX} rows`);
-ok(eight.rows[0].course.id === "c5" && eight.rows[1].course.id === "c7" && eight.rows[2].course.id === "c0", "recent first, then the home's order");
+ok(eight.rows.map((r) => r.course.id).join() === "c0,c1,c2,c3,c4,c5", "the server's order, never reordered by recency");
 ok(eight.all?.count === 8 && eight.all.href === "/ru/home#courses", "«Все курсы (8)» → /home#courses (v3 V7)");
 ok(rows("/home", COURSE_ROWS_MAX).all === null, `exactly ${COURSE_ROWS_MAX}: no «Все курсы»`);
 const deep = rows("/courses/c7/saved", 8);
 ok(deep.rows.some((r) => r.course.id === "c7" && r.active) && deep.rows.length === COURSE_ROWS_MAX, "the viewed course is shown even past the cap");
 
-const placed = rows("/home", 3, ["c2"], { place: { courseId: "c2", path: "/ru/courses/c2/analytics", kind: "analytics", at: 1 } });
-ok(placed.rows[0].href === "/ru/courses/c2/analytics" && placed.rows[1].href === "/ru/courses/c0", "the last place's course opens its last tab");
+const placed = rows("/home", 3, { place: { courseId: "c2", path: "/ru/courses/c2/analytics", kind: "analytics", at: 1 } });
+ok(placed.rows[2].href === "/ru/courses/c2/analytics" && placed.rows[0].href === "/ru/courses/c0", "the last place's course opens its last tab");
 
 const zero = rows("/home", 0);
 ok(zero.rows.length === 0 && zero.all === null && !("choose" in zero), "no courses: no rows, no «Выбрать курсы» (v3 V8: the group is hidden)");
-ok(rows("/home", 3, [], { loaded: false }).rows.length === 0, "not loaded: nothing yet");
+ok(rows("/home", 3, { loaded: false }).rows.length === 0, "not loaded: nothing yet");
 
 if (failed) {
   console.error(`${failed} failed`);

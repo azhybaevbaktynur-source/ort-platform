@@ -48,6 +48,11 @@ export function LessonCourses({ rows, grid, title, subtitle, headingId = "home-l
   const [joining, setJoining] = useState<string | null>(null);
   const [error, setError] = useState<{ id: string; error: unknown } | null>(null);
   if (!rows || rows.length === 0) return null;
+  // sux-p1: a refused join (the generic 404 `join_code_invalid` / `not_found`) says so, never «Не удалось загрузить»
+  const joinErrorText = (e: unknown): string => {
+    const code = (e as { code?: string } | null)?.code;
+    return code === "join_code_invalid" || code === "not_found" ? t("lms.lessonCourses.joinFailed") : errorText(e);
+  };
 
   const join = async (id: string) => {
     setJoining(id);
@@ -83,7 +88,7 @@ export function LessonCourses({ rows, grid, title, subtitle, headingId = "home-l
                     onClick={() => void join(r.id)}>
                     {t("catalog.join")}
                   </Button>
-                  {error?.id === r.id && <ErrorState variant="inline" message={errorText(error.error)} className="mt-3" />}
+                  {error?.id === r.id && <ErrorState variant="inline" title={t("lms.lessonCourses.joinFailedTitle")} message={joinErrorText(error.error)} className="mt-3" />}
                 </>
               ) : undefined} />
           );

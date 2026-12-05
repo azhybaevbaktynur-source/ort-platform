@@ -276,6 +276,24 @@ test.describe("Bluebook exam player", () => {
     await page.keyboard.press("Escape");
     await expect(top(page).getByText("Читайте внимательно.")).toHaveCount(0);
     await expect(directions).toBeFocused();
+
+    // sux-p1: «Сохранить и выйти» stays visible at 375 px (the bar does not overflow); the confirmation (untimed: no
+    // timer text) can be cancelled; confirming leaves for the lobby and the attempt stays open to continue
+    await page.setViewportSize(VIEWPORTS.phone);
+    const exit = top(page).getByRole("button", { name: t("player.exit.button") });
+    await expect(exit).toBeVisible();
+    expect(await top(page).evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.setViewportSize(VIEWPORTS.desktop);
+    await exit.click();
+    const confirmExit = page.getByRole("alertdialog", { name: t("player.exit.title") });
+    await expect(confirmExit).toContainText(t("player.exit.untimedBody"));
+    await confirmExit.getByRole("button", { name: t("player.exit.stay") }).click();
+    await expect(confirmExit).toBeHidden();
+    await expect(heading(page, 1, 3)).toBeVisible();
+    await exit.click();
+    await confirmExit.getByRole("button", { name: t("player.exit.button") }).click();
+    await page.waitForURL(new RegExp(`/assessments/${sc().page_quiz}$`));
+    expect((await api(user, `/attempts/${attemptId}`)).status).toBe("in_progress");
     await page.context().close();
   });
 

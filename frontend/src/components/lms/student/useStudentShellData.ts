@@ -18,7 +18,7 @@ import type { CourseOut } from "@/lib/lms/types";
  */
 
 export interface StudentShellData {
-  /** Every student course, in the home's order (newest enrolment first). */
+  /** Every student course, in the server's order (`/me/bootstrap`: course created_at, newest first). */
   courses: HomeCourseOut[];
   loaded: boolean;
   access: MyAccessOut | null;

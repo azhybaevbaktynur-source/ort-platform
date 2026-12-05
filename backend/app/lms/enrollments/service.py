@@ -90,6 +90,13 @@ def _joinable(course: Course, source: str) -> bool:
     return True
 
 
+def open_joinable(course: Course, organization_status: Optional[str]) -> bool:
+    """A student could join `course` from its landing right now (open join): `_joinable(course, "open")` and an active
+    organization, the same rules `_join` applies before any lock. Used to hide courses a student cannot join (the
+    lesson courses of an exam, sux-p1)."""
+    return organization_status == "active" and _joinable(course, "open")
+
+
 def _join(db: Session, user: User, course: Course, *, source: str,
           ip_hash: Optional[str]) -> tuple[Enrollment, Course, bool]:
     """Shared join write path; callers enforce the JOIN_* rate limits before looking the course up."""

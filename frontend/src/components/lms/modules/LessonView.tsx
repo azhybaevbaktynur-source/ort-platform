@@ -104,7 +104,7 @@ function LessonOutline({ data, lessons, current, idPrefix, track }: {
                   const inner = (
                     <>
                       <StatusIcon locked={locked} done={isDone(l.item)} current={here} />
-                      <span className="line-clamp-2 min-w-0 flex-1 break-words">{name}</span>
+                      <span className="min-w-0 flex-1 break-words">{name}</span>
                       <KindMeta item={l.item} locked={locked} className="text-xs" />
                     </>
                   );
@@ -269,7 +269,6 @@ export function LessonView({ moduleId, itemId }: { moduleId: string; itemId: str
   const title = pickLocalized(item.title, lang, course.default_language) || t("modules.untitledItem");
   const moduleTitle = pickLocalized(mod.title, lang, course.default_language) || t("modules.untitledModule");
   const inModule = lessons.filter((l) => l.mod.id === mod.id);
-  const position = inModule.findIndex((l) => l.item.id === item.id) + 1;
   const req = item.requirement;
   const met = !!req?.met;
   const done = isDone(item);
@@ -412,8 +411,6 @@ export function LessonView({ moduleId, itemId }: { moduleId: string; itemId: str
             <span className="sm:hidden">{back(moduleTitle, `${base}/${examPrep ? "lessons" : "modules"}#module-${mod.id}`)}</span>
             <span aria-hidden="true" className="hidden sm:inline">·</span>
             <span className="hidden break-words sm:inline">{moduleTitle}</span>
-            <span aria-hidden="true">·</span>
-            <span className="tabular-nums">{t("modules.lesson.positionShort", { n: position, total: inModule.length })}</span>
           </nav>
           {/* exam-prep courses show no course header here: the lesson title is the page's h1 */}
           {examPrep

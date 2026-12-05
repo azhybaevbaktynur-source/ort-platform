@@ -368,6 +368,10 @@
       "listing_rate_limited": "Too many catalog requests in one day. Try again tomorrow.",
       "listing_note_required": "Write a comment for the teacher.",
       "listing_not_allowed": "The platform manages the catalog for this course."
+    },
+    "lessonCourses": {
+      "joinFailedTitle": "Couldn't enroll",
+      "joinFailed": "You can't enroll in this course right now. Try again later or contact support."
     }
   },
   "courses": {
@@ -2157,6 +2161,14 @@
       "title": "Review your answers",
       "open": "Go to review page",
       "hint": "Select a question to go back to it."
+    },
+    "exit": {
+      "button": "Save and exit",
+      "short": "Exit",
+      "title": "Leave the test?",
+      "timedBody": "Your answers will be saved. The timer keeps running: you can continue the test from the course page until the time runs out.",
+      "untimedBody": "Your answers will be saved. You can continue the test later from the course page.",
+      "stay": "Back to the test"
     }
   },
   "grading": {
@@ -5668,13 +5680,14 @@
         "file": "Video file",
         "chooseFile": "Choose file",
         "fileHint": "MP4 (H.264), up to 50 MB. The video is stored on the platform: students watch it here and get no link to the file.",
-        "fileNameHint": "Optional. Without a title the file name is used.",
+        "fileNameHint": "Students see this title in the lesson list and on the lesson page.",
         "fileRequired": "Choose an MP4 file.",
         "notMp4": "The file must be an MP4.",
         "tooBig": "The file is larger than 50 MB. Compress the video and try again.",
         "upload": "Upload",
         "uploading": "Uploading: {percent}%",
-        "uploadingLabel": "Video upload"
+        "uploadingLabel": "Video upload",
+        "nameRequired": "Enter a title for the video."
       },
       "proFirstHint": "This is the first module: free students will have no preview.",
       "videoPreview": "Watch the video",
@@ -5869,7 +5882,6 @@
       "openLink": "Open the link",
       "fileBody": "A file for this lesson.",
       "prevShort": "Back",
-      "positionShort": "{n}/{total}",
       "nextShort": "Next",
       "quiz": {
         "eyebrow": "Lesson quiz",
