@@ -1,3 +1,4 @@
 {
-  "regions": ["fra1"]
+  "regions": ["fra1"],
+  "redirects": [{ "source": "/:path*", "destination": "https://bilimspace.org/:path*", "permanent": true }]
 }
