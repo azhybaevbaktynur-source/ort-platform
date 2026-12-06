@@ -375,7 +375,7 @@ export function InlineCheck({ assessmentId, check, checkItem, lessonUrl, readOnl
               <div className="min-w-0 flex-1 space-y-1">
                 <p>
                   <span className="font-semibold">{verdict.correctness === "correct" ? t("modules.inline.correct") : t("modules.inline.wrong")}</span>
-                  {verdict.correctness !== "correct" && !options && keyLine(question, verdict.key, t) && (
+                  {verdict.correctness !== "correct" && !options && verdict.key && keyLine(question, verdict.key, t) && (
                     <> {t("results.correctAnswer")}: {keyLine(question, verdict.key, t)}</>
                   )}
                   {verdict.correctness !== "correct" && options && (() => {

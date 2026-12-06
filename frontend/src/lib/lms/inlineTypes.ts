@@ -17,7 +17,8 @@ export interface InlineFeedback {
   correctness: Correctness;
   score: string;
   points: string;
-  key: Record<string, unknown>;
+  /** null when the check hides correct answers (teacher setting): the verdict alone */
+  key: Record<string, unknown> | null;
   explanation: string | null;
 }
 
@@ -189,8 +190,11 @@ export type OptionTone = "chosen-correct" | "chosen-wrong" | "correct" | "idle" 
 
 /** How an option looks: before the answer only the selection; after it the chosen one green or red and the correct
  * one green. */
-export function optionTone(value: string, chosen: string | null, feedback: Pick<InlineFeedback, "key"> | null): OptionTone {
+export function optionTone(value: string, chosen: string | null,
+  feedback: Pick<InlineFeedback, "key" | "correctness"> | null): OptionTone {
   if (!feedback) return value === chosen ? "selected" : "idle";
+  // no key (correct answers hidden): only the chosen option shows the verdict
+  if (!feedback.key) return value === chosen ? (feedback.correctness === "correct" ? "chosen-correct" : "chosen-wrong") : "idle";
   const right = keyValues(feedback.key).includes(value);
   if (value === chosen) return right ? "chosen-correct" : "chosen-wrong";
   return right ? "correct" : "idle";

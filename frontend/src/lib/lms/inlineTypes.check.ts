@@ -62,11 +62,14 @@ ok(keyValues({ correct: "b" }).join() === "b" && keyValues({ correct: ["a", "b"]
 ok(keyValues({}).length === 0, "no key");
 
 ok(optionTone("a", "a", null) === "selected" && optionTone("b", "a", null) === "idle", "before the answer: selection only");
-const fb = { key: { correct: "b" } };
+const fb = { key: { correct: "b" }, correctness: "incorrect" as const };
 ok(optionTone("a", "a", fb) === "chosen-wrong", "chosen and wrong: red");
 ok(optionTone("b", "a", fb) === "correct", "the correct one: green");
 ok(optionTone("b", "b", fb) === "chosen-correct", "chosen and right: green with a tick");
 ok(optionTone("c", "b", fb) === "idle", "the rest stays idle");
+const hidden = { key: null, correctness: "incorrect" as const };
+ok(optionTone("a", "a", hidden) === "chosen-wrong" && optionTone("b", "a", hidden) === "idle", "key hidden: verdict on the chosen one only");
+ok(optionTone("a", "a", { key: null, correctness: "correct" as const }) === "chosen-correct", "key hidden, right answer: green");
 
 ok(dotStates(5, [], true).join() === "current,todo,todo,todo,todo", "dots at the start");
 ok(dotStates(5, [{ position: 2, correctness: "incorrect" }, { position: 1, correctness: "correct" }], true).join()
