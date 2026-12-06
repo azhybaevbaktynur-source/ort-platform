@@ -134,7 +134,7 @@ export function ScrollingItems({
         style={{ scrollMarginTop: stickyTop }}
         className={cn(
           // Mobile: the questions are not cards on phones; a divider separates them.
-          "rounded-2xl outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 max-sm:border-t max-sm:border-slate-200 max-sm:pt-4",
+          "outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 max-sm:border-t max-sm:border-slate-200 max-sm:pt-4 max-sm:first-of-type:border-t-0 max-sm:first-of-type:pt-0 sm:rounded-2xl",
           cur && "sm:ring-1 sm:ring-brand-300 sm:ring-offset-2 sm:ring-offset-slate-50",
         )}
       >

@@ -1,13 +1,14 @@
 "use client";
 
 import React from "react";
-import { renderRichText } from "@/components/math/MathRenderer";
+import { renderRichText, useMathReady } from "@/components/math/MathRenderer";
 import { useTemplateUi } from "@/lib/lms/templates";
 import { NumberedPassage } from "./NumberedPassage";
 import type { PassageDisplay } from "@/lib/lms/blocks";
 
 /** A passage without line numbers (general courses, design §5.3): same typography, line breaks kept. */
 export function PlainPassage({ text, className = "" }: { text: string; className?: string }) {
+  useMathReady(text); // re-render when KaTeX arrives (it loads lazily)
   if (!text) return null;
   const lines = text.split("\n");
   return (

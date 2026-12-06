@@ -43,6 +43,7 @@ import { SaveStatus } from "./SaveStatus";
 import { ClosedDialog, SectionEndDialog, SubmitDialog, TimeUpDialog } from "./PlayerDialogs";
 import { isAnswered, isTypingTarget, itemPassage, itemQuestion, mergeContent, type ResponseObj } from "./playerUtils";
 import { ScrollingItems, type ScrollRequest } from "./ScrollingItems"; // Phase 8b S3
+import { preloadMath } from "@/components/math/MathRenderer";
 import { useReturnPath, withReturn } from "./returnPath"; // Phase 8b S3
 import { PracticeCheck, usePracticeFeedback } from "@/components/lms/practice/PracticeCheck"; // Phase 10 S3
 
@@ -230,6 +231,11 @@ export function PlayerShell({ courseId, attemptId }: { courseId: string; attempt
       queueRef.current?.dispose();
     };
   }, [load]);
+
+  // KaTeX loads lazily: start it with the player, so formulas are ready by the first question.
+  useEffect(() => {
+    void preloadMath();
+  }, []);
 
   // ---- browser events ----
   useEffect(() => {

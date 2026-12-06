@@ -29,7 +29,7 @@ export const PlayerBottomBar = React.forwardRef<HTMLButtonElement, {
       <div className="grid h-14 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 sm:h-16 lg:px-8">
         <div className="flex justify-start">
           {onBack ? (
-            <Button variant="secondary" onClick={onBack} className="px-3 max-sm:text-ui sm:min-h-10 sm:px-4" leftIcon={<ChevronLeft className="hidden h-4 w-4 sm:block" aria-hidden="true" />}>
+            <Button variant="secondary" onClick={onBack} className="px-3 sm:min-h-10 sm:px-4" leftIcon={<ChevronLeft className="hidden h-4 w-4 sm:block" aria-hidden="true" />}>
               {t("player.prev")}
             </Button>
           ) : null}
@@ -54,7 +54,7 @@ export const PlayerBottomBar = React.forwardRef<HTMLButtonElement, {
         </button>
         <div className="flex justify-end">
           {onNext ? (
-            <Button onClick={onNext} className="px-3 max-sm:text-ui sm:min-h-10 sm:px-4" rightIcon={<ChevronRight className="hidden h-4 w-4 sm:block" aria-hidden="true" />}>
+            <Button onClick={onNext} className="px-3 sm:min-h-10 sm:px-4" rightIcon={<ChevronRight className="hidden h-4 w-4 sm:block" aria-hidden="true" />}>
               {t("player.next")}
             </Button>
           ) : null}

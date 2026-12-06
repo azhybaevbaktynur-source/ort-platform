@@ -74,6 +74,7 @@ export function ItemView({
   const { t } = useTranslation();
   const r = (response ?? {}) as Record<string, unknown>;
   const hId = headingId ?? `q-${question.id}-h`;
+  const compact = question.type === "comparison" && compactColumns(question.data.column_a, question.data.column_b);
 
   return (
     <article className="space-y-4 sm:space-y-5 sm:rounded-2xl sm:border sm:border-slate-200 sm:bg-white sm:p-5 sm:shadow-xs md:p-7" aria-labelledby={hId}>
@@ -178,13 +179,14 @@ export function ItemView({
       {question.type === "comparison" ? (
         <>
           {/* P6: short columns side by side at every width (compact on phones); long text or images stack below `md`. */}
-          <div className={cn("grid gap-2 sm:gap-4 md:grid-cols-2", compactColumns(question.data.column_a, question.data.column_b) ? "grid-cols-2" : "grid-cols-1")}>
+          <div className={cn("grid gap-2 sm:gap-4 md:grid-cols-2", compact ? "grid-cols-2" : "grid-cols-1")}>
             {(["a", "b"] as const).map((k) => (
               <div key={k} className="flex min-w-0 flex-col items-center rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-center sm:rounded-2xl sm:border-2 sm:p-4 md:p-6">
                 <span className="mb-1.5 inline-block rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold uppercase leading-4 tracking-wide text-slate-600 sm:mb-3 sm:px-3 sm:py-1 sm:text-xs sm:tracking-widest">
                   {k === "a" ? t("player.comparison.columnA") : t("player.comparison.columnB")}
                 </span>
-                <div className="flex min-h-11 max-w-full items-center justify-center text-lg font-semibold text-slate-900 sm:min-h-[60px] sm:text-xl">
+                <div className={cn("flex min-h-11 max-w-full items-center justify-center text-slate-900 sm:min-h-[60px] sm:text-xl sm:font-semibold",
+                  compact ? "text-lg font-semibold" : "text-base font-medium")}>
                   <MathRenderer content={(k === "a" ? question.data.column_a : question.data.column_b) || "—"} />
                 </div>
               </div>

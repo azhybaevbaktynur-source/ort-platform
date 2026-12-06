@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { renderRichText } from "@/components/math/MathRenderer";
+import { renderRichText, useMathReady } from "@/components/math/MathRenderer";
 
 interface NumberedPassageProps {
   text: string;
@@ -19,6 +19,7 @@ const LINE_MARKER = /^\[(\d+)\]\s?/;
  * before. Mobile 2026-12: 16 px on phones too (the player's passage lost its card padding, so the line keeps its width).
  */
 export const NumberedPassage: React.FC<NumberedPassageProps> = ({ text, className = "" }) => {
+  useMathReady(text); // re-render when KaTeX arrives (it loads lazily)
   if (!text) return null;
 
   const lines = text.split("\n");
