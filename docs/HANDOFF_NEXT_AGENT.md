@@ -4,6 +4,62 @@
 
 ## 0. NEXT SESSION PLAN (owner 2026-12-04, items 9 and 10; read this first)
 
+**>>> RESUME HERE (owner stopped the session 2026-12-06 evening; "do not forget fine details") <<<**
+Owner brief (verbatim in the chat of 2026-12-06): Part 1 accepted; choices 3B now (3C with 4), 4C, 5C with A's player,
+7B; item 9 yes in 3 steps. Build **step 1 now** (no extra design review; `mock_lesson*`/`mock_lessons*` approved), show
+before/after at 1440 + 375 in ru, ky, en. Requirements: (1) inline checks never send keys/explanations before the
+answer; server returns verdict+explanation; keep attempts; rate-limit retries; tests/mocks stay in the full player with
+ORT rules; (2) subject + stage = real module data (migration, Neon backup first), stored stage names, title fallback only
+for existing content; strategy lessons never «Математика»; (3) lesson = one unit (page+video+check) + studio upload
+contract in `docs/CONTENT_STUDIO_GUIDE.md`; (4) Pro «first module free» kept; locked lessons look locked, one Pro button;
+(5) **step 2 design first, shown to the owner before building**; «Прогноз» only after ≥1 full mock, labelled an
+estimate, a range; explain the calculation. Data: delete «1st quarter/watch» + «l02_pace» (DONE); keep «Подготовка к
+ОРТ (рус.)» private and «ЖРТга даярдоо (кырг.)» draft until their videos are uploaded AND step 1 is live — **tell the
+owner when both hold** (ru videos: studio rendered 112, none uploaded yet). End of the job: per-role link check, journey
+check (sign-up → first lesson → check → third lesson → mock) at 375 and 1440, full tests, deploy, then say
+"done, safe to /clear".
+
+State at stop:
+- **Production unchanged since Part 1** (`main` 6d53a93). Data cleanup done on production 2026-12-06 with backup
+  `backup-2026-12-06-before-cleanup-and-step1` (br-small-hall-b2x47oao; this backup also covers migration 0039 if
+  deployed soon; Neon 9/10 branches; review copy `review-2026-12-06-student-ux` br-patient-bread-b22yvabc can go with
+  the owner's OK).
+- **`lms` (pushed) holds step 1**: designs `docs/phases/STUDENT_STEP1_DESIGN.md`, `docs/phases/EXAM_SPACE_DESIGN.md`
+  (step 2, NOT yet shown to the owner: show it with the step 1 result; 10 owner questions in its Part D);
+  slices S1 (migration `0039_lesson_plan`: `course_stages`, `course_modules.subject/stage_id`,
+  `module_items.lesson_item_id`; staff API; read model), S2 (inline checks `attempts/inline.py` + security fixes 64e3f23:
+  shared daily start limit in engine, shared 30/min answer limit, inline plan checks, keys only when
+  show_correct_answers+after_submit, item_locked race, gate order), S3 (plan view), S4 (lesson page, VideoControls,
+  InlineCheck), S5 (staff UI), plus 06914cc (verdict-only UI), 08f1df5 (display titles in gate/exam-prep), e270aec
+  (clock-proof announcements test). Backend gates on 08f1df5 PASS: SQLite 5191, PG 5296, alembic check, migrations 19.
+- **Open fix branch `sux-fix1` (WIP f369ea5, pushed, worktree `.claude/worktrees/agent-a1d3f6311ceed9897`)**, written
+  but NOT tested as a whole. It addresses the journey/e2e findings: (1) **lesson checks follow their module's tier**
+  (all 222 lesson checks on production are `access_tier='paid'`, so non-Pro students cannot take free-module checks even
+  today), locked check shown up front; (2) one Pro label «Открыть всё с Pro»; (3) 375 plan: module title broke mid-word,
+  «0 из 7» vs 8 rows; (4) 375 locked-lesson pager squeezed; (5) inline check card wider than the text column at 1440;
+  (6) in-text callout «Проверь себя» renamed «Подумай сам»/«Өзүң ойлонуп көр»/«Think first» (name clash with the inline
+  check); e2e fixes for `lesson-inline-check.spec.ts:71` (quiz must set show_correct_answers + after_submit),
+  `modules.spec.ts:145` (back link «← Уроки» instead of «Программа»), `pro-courses.spec.ts:34` (Pro bar region name).
+  **Next:** review its diff, run its gates (affected backend tests, full SQLite + PG, tsc, parity, e2e: lesson-plan,
+  lesson-inline-check, lessons, lesson-course, teacher-to-student, pro-courses, access, modules), merge into lms, rerun the
+  FULL e2e suite (last full run on 08f1df5: 257 passed, 3 failed = the three above), redo the journey at 375/1440
+  (scripts in scratchpad `sux/journey/`; the old run found everything else passing incl. mock save-and-exit/resume and
+  timers), refresh `docs/STUDENT_UX_REVIEW_2026-12_screens/step1/` after-shots if the fixes changed those screens (72
+  before/after files exist, uncommitted), then CI green → `git push origin <lms sha>:main` → `/health` + Worker
+  `SW_VERSION` → write "Step 1 results" in `docs/STUDENT_UX_REVIEW_2026-12.md` → report to the owner with the step 2
+  design for review.
+- Content findings to pass to the owner/studio: module 4's review quizzes are numbered «Обзор модуля 02/03» (off by
+  one); production lesson course has no stored subjects/stages/links until the studio re-uploads with the contract
+  (until then students see the fallback: no stages, subject from title, checks as own rows). The studio can link
+  existing items with `PATCH .../items/{i} {lesson_item_id}` without re-uploading videos.
+- Opening a lesson marks it done even if its check is not done (design decision 4, deliberate).
+- Local review stack (all stopped): prod copy DB `sux` on local PG 55432 (migrated to 0039, local-only admin
+  sux.admin@example.com and student sux.student@example.com / SuxLocal-2026!, prep course opened locally, local mock exam
+  «Пробный ОРТ (локально)», stages/subjects/links applied to modules 1–9 via the staff API by `sux/contract.py`); backend
+  script `sux/backend.sh` (port 8140, fixed throwaway key, CORS 3140+3141), new frontend build `/tmp/sux_fe` (3140),
+  old (prod) build `/tmp/sux_old/frontend` (3141). Build with `npm run build` (prebuild splits dictionaries; `npx next
+  build` shows raw keys). Scratchpad = `/private/tmp/claude-501/-Users-baktynurazhybaev-ort-platform/ac4284c6-.../scratchpad/`.
+
 **Student UX review (owner 2026-12-06): Part 1 DEPLOYED, Part 2 WAITS for the owner.** Doc
 `docs/STUDENT_UX_REVIEW_2026-12.md` (items 1–9, options + recommendations: 3B→3C, 4C, 5C, 7B, direction 9 «один
 экзамен — одно пространство»; mockups in `docs/STUDENT_UX_REVIEW_2026-12_screens/`). Part 1 (decisions SUX-1..5):
