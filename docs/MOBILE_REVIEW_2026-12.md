@@ -105,10 +105,40 @@ the same rules.
 - KaTeX, charts, the video player and editors load only on pages that use them, after the text.
 - One font family subset (Cyrillic + Latin), `font-display: swap`.
 
-## 4. Fixes
+## 4. Fixes (built 2026-12-07, branch `mobile-1`)
 
-(filled in after the build: what changed, by component)
+Built as a system: tokens first, then the shared components every page uses, then the few page layouts that the
+components cannot reach. Desktop (≥ 640 px) keeps its sizes: every phone change is a token or a `max-sm:` class.
+
+| Layer | What changed | Fixes |
+|---|---|---|
+| Tokens (`tailwind.config.ts`, `globals.css`) | `text-display/title/heading/body/ui/meta`, `p-card`, `px-page`, `gap-section` with phone and desktop values; `cn()` (tailwind-merge) taught the new names so they are never dropped | all |
+| Lesson text (`.page-body`) | 16 px on phones (was 17), h2 20 px (was 24), h3 17 px; lesson cards flat on phones (a rule between them, no border/padding), tighter callouts and worked examples | P1, P2 |
+| Shared components (`components/ui/*`) | PageHeader h1 22 px, Card title 18 px + `p-card`, Button labels 15 px (44/48 px targets kept), Tabs/sidebar labels 15 px, StatTile compact (two per row), Dialog/Sheet 16 px paddings, EmptyState smaller | P2, P4, P5 |
+| Shells | student tab bar 64 → 56 px (12 px labels, safe area), top bar title 17 px on one line; staff menu button one 44 px line; `<html lang>` set before first paint | P5 |
+| Course frame | the course title shows once on phones (top bar); tab strip fades at the edges; content starts ~135 px from the top (was ~190) | P3 |
+| Student screens | course cards are rows with a 64 px tile on phones; home «Продолжить» card compact; lessons plan without card-in-card; lesson page meta 13 px; inline check without a card, 48 px answer rows; video edge to edge; mock intro: the start block is a normal block (no floating panel), facts two per row | P1, P4, P7 |
+| Exam player | top bar 57 px with the full section name on two lines («Математика I (Сравнение)»), exit as an icon with the accessible name «Сохранить и выйти»; question without a card on phones; Column A / B side by side when short (stacked when a column is long or has an image); 48 px answer rows; 56 px bottom bar; palette sheet with 44 px cells, six per row; passages 16 px | P1, P6 |
+| Staff and public | landing hero 28 px on phones; login fits one screen at 360 × 740; admin stat tiles two per row, compact attention rows and quick actions; users list tap areas; teacher outline: title and «⋯» on line one, meta/lock/switch on line two | P2, P4, P8 |
+| Speed | KaTeX (76 kB compressed) loads only when a text contains `$…$`, after the page is interactive; the player preloads it | P9 |
+
+ORT exam rules untouched (section order, timers, forward-only sections, scoring, save-and-exit); the ORT phone
+baselines were re-approved because their layout changed on purpose (`docs/phases/ORT_BASELINE/README.md`).
+
+Result at 360 px (same data): page height home 1623 → 1251, catalog 1511 → 999, lesson 9593 → 7951, mock intro
+1138 → 926 (start button on the first screen); the last answer of a comparison question moved from below the fold
+(y ≈ 820) to y = 500; no horizontal scroll on any audited screen at 360/390/412 (ru and ky).
+
+**Speed after**: lesson page JS 425 → 351 kB (home 294, lessons plan 329, player 400 unchanged; the player needs
+KaTeX for every question). LCP on Slow 4G + 4× CPU is still 3–5 s on signed-in pages: the pages render on the client
+after the bootstrap and data requests, so the content waits for two API round trips (~150 ms RTT each plus the
+backend). The next speed step is not CSS: cache the bootstrap in the service worker / `localStorage` and render the
+shell and the last known content at once (stale-while-revalidate), and split the 46 kB core dictionary. Proposed
+as a follow-up, not built in this round.
 
 ## 5. Before / after
 
-(filled in after the build)
+Side-by-side images (before left, after right), `docs/MOBILE_REVIEW_2026-12_screens/<screen>_<width>.png`, at 360
+and 390 px (the exam player and inline check at 360; their 375 px baselines are in `docs/phases/ORT_BASELINE/`):
+landing, login, register, home, catalog, ort-course, lessons, lesson, video, mock-intro, check-start,
+player-q1-answered, player-palette, player-q4 (section review), admin, admin-users, teacher-course.
