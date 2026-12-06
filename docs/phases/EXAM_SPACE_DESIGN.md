@@ -343,3 +343,36 @@ model, teacher courses and their frames, organisations, the catalog data model (
 | Q8 | Rollout: the agent switches the flag on after the journey check (no owner wait, AGENTS §6.10), or the owner looks first on a preview? | **agent switches on; owner may ask for a preview** |
 | Q9 | Повторение as a block at the end of Прогресс (four tabs as in the mockup), or a fifth tab? | **block** |
 | Q10 | Names: «Мои экзамены», tabs «Сегодня · Путь · Тесты · Прогресс»; Kyrgyz «Бүгүн · Жол · Тесттер · Прогресс»? | **as listed** |
+
+## Part E. Owner answers (2026-12-07) and how they are built
+
+| # | Owner answer | Built / proposed |
+|---|---|---|
+| Q1 | Create implicit enrolments on exam join and when an admin links a lesson course (for all its students), plus a one-time fill, so reads stay read-only; keep the GET self-heal only as a logged fallback if needed | **Built (E1).** Write hooks on every path that makes an exam enrolment active (open/catalog join, join code, invitation, admin add, enrollment form, role change) and on every change that makes a lesson course eligible (link, publish/reopen, visibility/enrollment mode, relist); one set-based `INSERT … ON CONFLICT DO NOTHING`; fill in migration 0040. **Kept the GET fallback, logged** (`exam_membership_missing`): an organisation being resumed has no hook, and a missed path would otherwise silently hide the whole Путь from a student; in the normal case the read writes nothing, and the load test treats any warning as a failure. Eligible = the existing student rule (linked, published, open-joinable): the private «Подготовка к ОРТ (рус.)» gets no rows until it is opened. With the flag off for a student, implicit rows are invisible on every student screen (their screens do not change); a hand join turns the row into a normal one. |
+| Q2 | Publish date for now | as designed |
+| Q3 | Show the Pro-locked lesson with «Открыть Pro», and «Сегодня» always also offers a free step | **Built (E1)**: `free_next` = a free mock (not taken, or taken longest ago) → a free section practice → mistakes review (open mistakes) → a free lesson not done; the card shows it as a second, secondary action under the Pro lesson. |
+| Q4 | One mock ±15, two or three never narrower than ±10, 60 days, ≤ 3 mocks, no percentile, no trend; labelled an estimate from BilimSpace mock tests | **Built (E1)**: one mock ±15; two/three max(10, (max − min)/2) capped 25; label in E3: «Оценка по пробным тестам BilimSpace: примерно 150–180 баллов. Это не прогноз официального результата ОРТ.» |
+| Q5 | No blended mastery; the bar = skill (check and test accuracy); lessons shown separately; honest when too little data; propose the display | **Proposed display below** (built in E3). API: `parts[] = {accuracy: {graded, correct, value, rated}, lessons: {done, total}}`, no mastery field. |
+| Q6, Q7 | Yes | E4 / E2 |
+| Q8 | Per-user flag first: on for the owner and test accounts, owner checks, then everyone | **Built (E1)**: `LMS_EXAM_SPACE` off / allowlist / on + allowlist in `platform_settings` (`GET/PUT /admin/features/exam-space`, audited). |
+| Q9 | Block | E3 |
+| Q10 | Names as listed; owner checks the Kyrgyz | E2 |
+
+**Q5 display (proposal).** One row per ORT part, in ORT order, the same on «Сегодня» (compact) and «Прогресс»
+(with details):
+
+```
+Математика 1 · сравнение          71 %
+[███████████████░░░░░░]            точность · 34 ответа
+Уроки 12 из 20
+```
+
+- The bar and the big number are **accuracy only** (correct ÷ graded, checks and tests of the last 90 days), coloured
+  by the existing accuracy bands (< 60 % red, 60–84 % amber, ≥ 85 % green) plus the number as text.
+- **Too little data** (fewer than 10 graded answers): no percentage and no coloured bar; a grey dotted bar and the
+  text «Мало данных: 4 ответа из 10» / «Азырынча аз: 10 жооптун 4ү» / «Not enough yet: 4 of 10 answers», with a
+  link «Пройти проверку» to the part's next check or practice. Zero answers: «Ещё нет ответов».
+- **Lessons** are a separate plain line under the bar («Уроки 12 из 20»), never coloured and never part of the
+  percentage; hidden when the part has no lessons (e.g. no `subject` set yet by the studio).
+- On «Сегодня» at 360 px each row is two lines (label + number, bar); on «Прогресс» the row adds the mock section
+  history and the weak topics.
