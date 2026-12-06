@@ -32,7 +32,10 @@ import { CourseCardCover } from "./CourseCardCover";
 import { ExamCountdown, ExamGoalLine } from "./ExamHeaderBlock";
 
 const COURSE_CACHE: SwrOptions = { ttl: 60_000, storage: "session" };
-const FADE = "linear-gradient(to right, #000 calc(100% - 32px), transparent)";
+// the strip's edges fade where more tabs hide behind them (right, and left once scrolled)
+const FADE_RIGHT = "linear-gradient(to right, #000 calc(100% - 32px), transparent)";
+const FADE_BOTH = "linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent)";
+const FADE_LEFT = "linear-gradient(to right, transparent, #000 32px)";
 const LESSON_KINDS = new Set(["page", "file", "url", "video"]);
 
 export function isExamCourse(course: CourseOut): boolean {
@@ -47,10 +50,14 @@ function CourseTabsNav({ course, tabs, className }: { course: CourseOut; tabs: C
   const activeKey = tabs.find((x) => x.active)?.key ?? null;
   // more tabs to the right of the visible strip: the right edge fades out as a hint (a mask, no extra element)
   const [more, setMore] = useState(false);
+  const [before, setBefore] = useState(false);
   const measure = () => {
     const nav = navRef.current;
-    if (nav) setMore(nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4);
+    if (!nav) return;
+    setMore(nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4);
+    setBefore(nav.scrollLeft > 4);
   };
+  const fade = more && before ? FADE_BOTH : more ? FADE_RIGHT : before ? FADE_LEFT : null;
   useEffect(() => {
     measure();
     window.addEventListener("resize", measure);
@@ -84,14 +91,14 @@ function CourseTabsNav({ course, tabs, className }: { course: CourseOut; tabs: C
   };
   return (
     <nav ref={navRef} aria-label={t("course.tabs.label")} onScroll={measure}
-      style={more ? { WebkitMaskImage: FADE, maskImage: FADE } : undefined} className={cn("relative -mx-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none]", className)}>
+      style={fade ? { WebkitMaskImage: fade, maskImage: fade } : undefined} className={cn("relative -mx-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none]", className)}>
       <ul className="flex min-w-max gap-1 px-1">
         {tabs.map((tab) => (
           <li key={tab.key}>
             <Link href={tab.href} aria-current={tab.active ? "page" : undefined}
               onMouseEnter={prefetch(tab)} onTouchStart={prefetch(tab)}
               onFocus={(e) => { prefetch(tab)(); reveal(e); }}
-              className={cn("relative inline-flex min-h-11 items-center whitespace-nowrap rounded-t-lg px-3 text-sm font-semibold leading-5 transition-colors",
+              className={cn("relative inline-flex min-h-11 items-center whitespace-nowrap rounded-t-lg px-3 text-ui font-semibold transition-colors",
                 focusRing, "focus-visible:ring-offset-0",
                 tab.active
                   ? "text-brand-800 after:absolute after:inset-x-2 after:bottom-0 after:h-[3px] after:rounded-full after:bg-brand-600"
@@ -144,9 +151,9 @@ function FullHeader({ course, tabs }: { course: CourseOut; tabs: CourseTab[] }) 
   const progress = courseProgress({ modules: modules && lessons.length > 0 ? lessonProgress(modules, lessons) : null });
   const progressText = progress ? t("course.header.progress", { done: progress.done, total: progress.total }) : "";
   return (
-    <header className="mb-5 overflow-hidden rounded-card border border-slate-200 bg-white sm:mb-6">
+    <header className="mb-4 overflow-hidden rounded-card border border-slate-200 bg-white sm:mb-6">
       <CourseCardCover courseId={course.id} examFamily={course.exam_family} subject={course.subject} coverUrl={course.cover_url}
-        className="aspect-auto h-[120px] lg:h-[160px]" />
+        className="aspect-auto h-[72px] sm:h-[120px] lg:h-[160px]" />
       <div className="flex flex-col gap-4 px-4 pb-2 pt-4 sm:px-5 sm:pt-5 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 space-y-2">
           <div>
@@ -179,14 +186,16 @@ function CompactHeader({ course, tabs }: { course: CourseOut; tabs: CourseTab[] 
   const { lang, t } = useTranslation();
   const title = pickLocalized(course.title, lang, course.default_language) || t("courses.list.untitled");
   return (
-    <header className="mb-5 border-b border-slate-200 sm:mb-6">
-      <p className="min-w-0">
+    <header className="mb-4 border-b border-slate-200 sm:mb-6">
+      {/* MOBILE_REVIEW P3: below 1024 px the shell's top bar already names the course, so the tabs follow directly (this
+          line is a link, not the page's heading; Обзор stays one tab away) */}
+      <p className="hidden min-w-0 lg:block">
         <Link href={`/${lang}/courses/${course.id}`}
           className={cn("inline-block max-w-full truncate rounded text-base font-semibold leading-6 text-slate-900 hover:text-brand-700 sm:text-lg sm:leading-7", focusRing)}>
           {title}
         </Link>
       </p>
-      <CourseTabsNav course={course} tabs={tabs} className="mt-1" />
+      <CourseTabsNav course={course} tabs={tabs} className="lg:mt-1" />
     </header>
   );
 }
