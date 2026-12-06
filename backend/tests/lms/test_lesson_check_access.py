@@ -122,3 +122,23 @@ async def test_non_platform_course_is_unaffected(db, api):
     enroll(db, q.course, other)
     r = await start(api, q, other)
     assert r.status_code == 201, r.text
+
+
+async def test_check_no_module_holds_keeps_its_own_tier(db, api):
+    # an unplaced lesson check never opens a paid quiz: no module holds it -> its own `access_tier` decides
+    for tier, refused in (("paid", True), ("free", False)):
+        ensure_platform_org(db.connection())
+        db.commit()
+        q = lesson_quiz(db, 2)
+        q.course.organization_id = platform_org_id()
+        q.assessment.access_tier = tier
+        db.commit()
+        mirror_from_assessment(db, q.assessment)
+        db.commit()
+        lb = await lobby(api, q)
+        assert lb["locked"] is refused and lb["access_tier"] == tier, (tier, lb)
+        r = await api.call(q.student, "POST", f"{q.base}/attempts", json={})
+        if refused:
+            assert r.status_code == 403 and code(r) == "access_required", r.text
+        else:
+            assert r.status_code in (200, 201), r.text

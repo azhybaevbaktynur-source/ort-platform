@@ -14,7 +14,7 @@ from decimal import Decimal
 from typing import Iterable, Optional
 from urllib.parse import urlparse
 
-from sqlalchemy import and_, delete, func, or_, select, union, update
+from sqlalchemy import and_, delete, func, or_, select, true, union, update
 from sqlalchemy.orm import Session
 
 from app.core.authz import A, AuthzContext
@@ -301,6 +301,13 @@ def pro_only_assessment(model):
     match = Assignment.assessment_id == model.id
     return and_(_assignment_ref(match, CourseModule.access_tier == "paid", via_assessment=True),
                 ~_assignment_ref(match, CourseModule.access_tier != "paid", via_assessment=True))
+
+def held_assessment(model):
+    """SQL: a live, published item of a live, published module (any tier) holds the quiz `model` (sux-fix1: a lesson
+    check no module holds keeps its own `access_tier`)."""
+    from app.lms.assignments.models import Assignment
+
+    return _assignment_ref(Assignment.assessment_id == model.id, true(), via_assessment=True)
 # --- F5a end ---
 
 
