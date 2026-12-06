@@ -178,7 +178,12 @@ export function InlineCheck({ assessmentId, check, checkItem, lessonUrl, readOnl
   const finishedCb = useRef(onFinished);
   finishedCb.current = onFinished;
 
+  // an attempt this card has loaded or started: its own state is the truth from then on (the lesson's refresh after the
+  // last answer changes `check.state`, which must not replace the last verdict with the bare result)
+  const live = useRef(false);
+
   const show = useCallback((s: InlineStateOut) => {
+    live.current = true;
     setState(s);
     setLastAttempt(s.attempt_id);
     setVerdict(null);
@@ -205,29 +210,29 @@ export function InlineCheck({ assessmentId, check, checkItem, lessonUrl, readOnl
 
   // first look: an open attempt is restored; a finished check shows its result; else the intro
   useEffect(() => {
-    if (readOnly) return;
-    let live = true;
+    if (readOnly || live.current) return;
+    let alive = true;
     const ctrl = new AbortController();
     (async () => {
       try {
         const rows = await listMyAttempts(course.id, assessmentId);
-        if (!live) return;
+        if (!alive) return;
         const open = rows.find((a) => a.status === "in_progress");
         const finished = rows.filter((a) => a.status !== "in_progress" && a.status !== "void")
           .sort((a, b) => (b.submitted_at ?? b.started_at).localeCompare(a.submitted_at ?? a.started_at))[0];
         if (open) {
           const s = await getInline(open.id, ctrl.signal);
-          if (live) show(s);
+          if (alive) show(s);
           return;
         }
         if (finished) setLastAttempt(finished.id);
         setPhase(check.state === "done" && finished ? "finished" : "intro");
       } catch (e) {
-        if (!live) return;
+        if (!alive) return;
         if (!fail(e)) { setError(null); setPhase("intro"); } // the intro still starts (or resumes) on the server
       }
     })();
-    return () => { live = false; ctrl.abort(); };
+    return () => { alive = false; ctrl.abort(); };
   }, [course.id, assessmentId, readOnly, check.state, show, fail]);
 
   const start = async () => {
