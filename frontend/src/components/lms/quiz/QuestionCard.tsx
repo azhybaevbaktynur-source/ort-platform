@@ -12,7 +12,7 @@ import { commitDraft, createDraft, deleteDraft, rememberImage, resolvePayloadIma
 import type {
   CardDraftConflictDetails, CardPayload, DraftOut, EditScope, ScopeRequiredDetails,
 } from "@/lib/lms/quizEditorTypes";
-import { renderRichText } from "@/components/math/MathRenderer";
+import { renderRichText, useMathReady } from "@/components/math/MathRenderer";
 import { Badge, Button, ConfirmDialog, IconButton, MenuButton, toast } from "@/components/ui";
 import { QuestionCardForm, type QuestionFormErrors } from "@/components/lms/content/QuestionCardForm";
 import {
@@ -162,6 +162,7 @@ function CollapsedCard({ ctx, item, draft, label, onOpen, dragProps }: React.Com
   const tf = q?.type === "true_false";
   const answer = tf && summary === "true" ? t("bank.editor.true") : tf && summary === "false" ? t("bank.editor.false") : summary;
   const draggable = !!dragProps && Object.keys(dragProps).length > 0;
+  useMathReady(`${stem}${answer ?? ""}`); // re-render when KaTeX arrives (it loads lazily)
   return (
     <div {...dragProps} data-quiz-item={item?.id} className="rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="flex items-start">
