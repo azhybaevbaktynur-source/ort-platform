@@ -45,7 +45,7 @@ const q4 = (n: number) => ({
 });
 
 /** A lesson check (`placement = lesson`) of `count` questions, published, attached to the page item `owner`. */
-async function attachedCheck(teacher: SeedUser, cid: string, mid: string, owner: string, count: number, tag: string) {
+async function attachedCheck(teacher: SeedUser, cid: string, mid: string, owner: string, count: number, tag: string, reveal = true) {
   const out = await api(teacher, "POST", `/courses/${cid}/modules/${mid}/quiz`, {
     kind: "quiz", title: { ru: `Проверь себя ${tag}` }, quiz: { languages: ["ru"], placement: "lesson" },
   });
@@ -55,9 +55,12 @@ async function attachedCheck(teacher: SeedUser, cid: string, mid: string, owner:
   const base = `/courses/${cid}/assessments/${out.assessment_id}`;
   const sec = await api(teacher, "POST", `${base}/sections`, { title: { ru: "Часть 1" } });
   await api(teacher, "POST", `${base}/sections/${sec.id}/items/bulk`, { question_ids: ids });
-  // a lesson check is meant to be retried («Ещё раз»): unlimited attempts (a quiz allows one by default)
+  // a lesson check is meant to be retried («Ещё раз»): unlimited attempts (a quiz allows one by default); the key and
+  // the explanation come with the verdict only when the quiz shows correct answers after submit (as the studio sets)
   const draft = await api(teacher, "GET", base);
-  await api(teacher, "PATCH", base, { draft_rev: draft.draft_rev, allowed_attempts: -1 });
+  await api(teacher, "PATCH", base, {
+    draft_rev: draft.draft_rev, allowed_attempts: -1, show_correct_answers: reveal, results_policy: "after_submit",
+  });
   await api(teacher, "POST", `${base}/publish`, {});
   await api(teacher, "PATCH", `/courses/${cid}/modules/${mid}/items/${out.item.id}`, { lesson_item_id: owner });
   return { itemId: out.item.id as string, assessmentId: out.assessment_id as string };
@@ -284,5 +287,26 @@ test.describe("lesson page: inline check (ru)", () => {
     }
     await settle(page);
     await noHorizontalScroll(page);
+
+    // ---- a check that does not show correct answers: the verdict only (no key, no explanation)
+    const m2 = (await api(teacher, "POST", `/courses/${cid}/modules`, { title: { ru: `${M1} 2` }, published: true, subject: "math" })).id as string;
+    const pg3 = await api(teacher, "POST", `/courses/${cid}/pages`, { title: "Без ответов", language: "ru", body_md: "Текст.", published: true });
+    const p3 = (await api(teacher, "POST", `/courses/${cid}/modules/${m2}/items`, { kind: "page", page_id: pg3.id, published: true })).id as string;
+    const check3 = await attachedCheck(teacher, cid, m2, p3, 2, "3", false);
+    await page.setViewportSize(VIEWPORTS.desktop);
+    await page.goto(`${base}/modules/${m2}/items/${p3}`);
+    const card3 = page.getByTestId("inline-check");
+    await card3.getByRole("button", { name: t("modules.inline.start"), exact: true }).click();
+    await expect(card3.getByText("Вопрос 1: что лучше сделать?")).toBeVisible();
+    const answered = page.waitForResponse((r) => r.url().includes("/inline/answer"));
+    await card3.getByRole("radiogroup", { name: t("player.answers") }).getByRole("radio").nth(0).click();
+    await card3.getByRole("button", { name: t("modules.inline.answer"), exact: true }).click();
+    const verdictOnly = (await (await answered).json()).feedback;
+    expect(verdictOnly.correctness).toBe("incorrect");
+    expect(verdictOnly.explanation ?? null, "no explanation").toBeNull();
+    expect(verdictOnly.key ?? null, "no key").toBeNull();
+    await expect(card3.getByTestId("inline-feedback")).toContainText(t("modules.inline.wrong"));
+    await expect(card3.getByTestId("inline-feedback")).not.toContainText(EXPL(1));
+    expect(check3.assessmentId).toBeTruthy();
   });
 });

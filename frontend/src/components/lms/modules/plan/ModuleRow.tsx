@@ -14,7 +14,7 @@ import { cn, focusRing } from "@/components/ui";
 import { ModuleStateBadge, useLockReasonText } from "../moduleUi";
 import { formatDuration, isDone } from "../lessons";
 import { ProChip } from "../ProLockCard";
-import { moduleCounts, moduleFinished, moduleSubject, type PlanRef } from "./plan";
+import { moduleFinished, moduleSubject, shownCounts, type PlanRef } from "./plan";
 import { LessonRow, PlanStatus, type PlanCtx } from "./LessonRow";
 import { SubjectBadge } from "./SubjectChips";
 
@@ -36,7 +36,7 @@ export function ModuleRow({ mod, rows, open, current, onToggle, ctx }: {
   const metaId = `module-${mod.id}-meta`;
   const title = pickLocalized(mod.title, lang, course.default_language) || t("modules.untitledModule");
   const subject = moduleSubject(mod);
-  const { done, total } = moduleCounts(mod, isDone);
+  const { done, total } = shownCounts(mod, rows, isDone); // sux-fix1: the same units as the rows shown
   const finished = moduleFinished(mod, isDone);
   const locked = mod.state === "locked" || !!mod.access_locked;
   const duration = formatDuration(mod.duration_s ?? rows.reduce((a, r) => a + (r.item.duration_s ?? 0), 0), t);
@@ -54,17 +54,20 @@ export function ModuleRow({ mod, rows, open, current, onToggle, ctx }: {
           )}>
           <PlanStatus kind={status} />
           <SubjectBadge subject={subject} muted={locked && !finished} />
-          <span id={titleId} className={cn("min-w-0 flex-1 break-words text-[15px] font-medium leading-5", locked && !finished ? "text-slate-600" : "text-slate-900")}>
-            {title}
-          </span>
-          <span id={metaId} className="flex shrink-0 items-center gap-2 text-sm leading-5 tabular-nums text-slate-500">
-            {mod.access_locked && <ProChip />}
-            {/* teacher courses: the module state where a rule decides it (as the old list) */}
-            {mod.state && !mod.access_locked && (mod.state === "locked" || mod.items.some((i) => i.requirement)) && <ModuleStateBadge state={mod.state} />}
-            {open && total > 0
-              ? <span>{t("modules.plan.figureValue", { done, total })}</span>
-              : duration ? <span className="hidden sm:inline">{duration}</span> : null}
-            {!open && duration && <span className="sr-only sm:hidden">{duration}</span>}
+          {/* sux-fix1: on phones the title takes the row and the chips go under it (no mid-word breaks) */}
+          <span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+            <span id={titleId} className={cn("min-w-0 break-words text-[15px] font-medium leading-5 sm:flex-1", locked && !finished ? "text-slate-600" : "text-slate-900")}>
+              {title}
+            </span>
+            <span id={metaId} className="flex flex-wrap items-center gap-2 text-sm leading-5 tabular-nums text-slate-500 empty:hidden sm:shrink-0 sm:flex-nowrap">
+              {mod.access_locked && <ProChip />}
+              {/* teacher courses: the module state where a rule decides it (as the old list) */}
+              {mod.state && !mod.access_locked && (mod.state === "locked" || mod.items.some((i) => i.requirement)) && <ModuleStateBadge state={mod.state} />}
+              {open && total > 0
+                ? <span>{t("modules.plan.figureValue", { done, total })}</span>
+                : duration ? <span className="hidden sm:inline">{duration}</span> : null}
+              {!open && duration && <span className="sr-only sm:hidden">{duration}</span>}
+            </span>
           </span>
           <Chevron aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-400" />
         </button>

@@ -123,7 +123,7 @@ test.describe("free and paid exams (ru)", () => {
       await shoot(student, "library-locks");
 
       // ---- the lock opens the Pro page; a wrong code is refused, the sold one opens everything
-      await paidCard.getByRole("link", { name: t("examPrep.tests.unlock"), exact: true }).click();
+      await paidCard.getByRole("link", { name: t("access.unlockPro"), exact: true }).click();
       await student.waitForURL(new RegExp(`/${L}/pro$`));
       await expect(student.getByText(t("access.pro.status.free"), { exact: true })).toBeVisible();
       await expect(student.getByText(t("access.howToPay"))).toBeVisible();
@@ -143,7 +143,7 @@ test.describe("free and paid exams (ru)", () => {
       // ---- the paid test opens in the lobby and runs in the ORT player
       await student.goto(`/${L}/courses/${acc.course_id}/tests`);
       await expect(paidCard).not.toContainText(t("access.paid"));
-      await expect(paidCard.getByRole("link", { name: t("examPrep.tests.unlock") })).toHaveCount(0);
+      await expect(paidCard.getByRole("link", { name: t("access.unlockPro") })).toHaveCount(0);
       await shoot(student, "library-unlocked");
       await paidCard.getByRole("link", { name: t("examPrep.tests.start"), exact: true }).click();
       await student.waitForURL(new RegExp(`/courses/${acc.course_id}/assessments/${acc.paid_exam.id}$`));

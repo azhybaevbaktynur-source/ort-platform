@@ -93,6 +93,19 @@ def needs_pass(*, is_practice: bool, access_tier: Optional[str], course_settings
     return access_tier == "paid"
 
 
+def is_lesson_check(assessment) -> bool:
+    """A lesson check (`placement = lesson`, not a practice set): its access follows the module that holds its live
+    module item (`modules.gate.require_access`: a free module -> free, a Pro module -> Pro), never its own
+    `access_tier` (journey fix 2026-12: platform quizzes default to `paid`, which locked checks of free modules)."""
+    return not bool(getattr(assessment, "is_practice", False)) and (getattr(assessment, "placement", None)
+                                                                      or "tests") == "lesson"
+
+
+def own_tier(assessment) -> Optional[str]:
+    """The tier the assessment's own column decides: None for a lesson check (its module decides)."""
+    return None if is_lesson_check(assessment) else assessment.access_tier
+
+
 def _active_pass(user_id: str, now: datetime):
     return exists().where(AccessPass.user_id == user_id, AccessPass.revoked_at.is_(None),
                           AccessPass.starts_at <= now, AccessPass.ends_at > now)
@@ -133,12 +146,13 @@ class Gate:
         if not self.gated:
             return false()
         practice_locked = false() if self.practice_free else true()
-        own = or_(and_(model.is_practice.is_(True), practice_locked),
-                  and_(model.is_practice.is_(False), model.access_tier == "paid"))
-        if not self.pro_modules:
-            return own
         from sqlalchemy import func
 
+        own = or_(and_(model.is_practice.is_(True), practice_locked),
+                  and_(model.is_practice.is_(False), model.access_tier == "paid",
+                       func.coalesce(model.placement, "tests") != "lesson"))  # a lesson check: its module decides
+        if not self.pro_modules:
+            return own
         from app.lms.modules.service import pro_only_assessment
 
         pro = pro_only_assessment(model)
@@ -189,7 +203,8 @@ def _platform_and_pass(db: Session, organization_id, user_id: str, now: datetime
 def require_start(db: Session, course, assessment, user_id: str, *, test_student: bool, now: datetime) -> None:
     """Start of a new attempt by a student (`attempts.engine.start_attempt`, no open attempt). No statement for a free
     test; one for a paid test or a practice set (organization path and pass together)."""
-    if test_student or not needs_pass(is_practice=bool(assessment.is_practice), access_tier=assessment.access_tier,
+    # a lesson check: `own_tier` is None, so only its module decides (the module gate runs just before this)
+    if test_student or not needs_pass(is_practice=bool(assessment.is_practice), access_tier=own_tier(assessment),
                                       course_settings=course.settings):
         return
     platform, has_pass = _platform_and_pass(db, course.organization_id, user_id, now)
@@ -214,15 +229,41 @@ def version_is_timed(db: Session, version_id) -> bool:
 def check_resume(db: Session, attempt, assessment, *, organization_id, course_settings, test_student: bool,
                  now: datetime) -> None:
     """Any read or write of an open attempt by its owner (design 7.1). A timed attempt always continues (it closes by
-    itself); previews and test students are never locked; finished attempts and their results stay visible."""
+    itself); previews and test students are never locked; finished attempts and their results stay visible.
+    A lesson check follows its module: an open attempt is refused only while every live module item holding it is in a
+    Pro module (`modules.service.pro_only_assignment`, read in the same statement as the path and the pass)."""
+    lesson = is_lesson_check(assessment)
     if (attempt.status != "in_progress" or attempt.is_preview or test_student
-            or not needs_pass(is_practice=bool(assessment.is_practice), access_tier=assessment.access_tier,
-                              course_settings=course_settings)
+            or not (lesson or needs_pass(is_practice=bool(assessment.is_practice), access_tier=assessment.access_tier,
+                                         course_settings=course_settings))
             or version_is_timed(db, attempt.assessment_version_id)):
+        return
+    if lesson:
+        from app.lms.assignments.ids import assignment_id_for
+        from app.lms.modules.service import pro_only_assignment
+
+        path, has_pass, pro = db.execute(select(
+            _org_path(organization_id), _active_pass(attempt.user_id, now),
+            pro_only_assignment(assignment_id_for(assessment.id)))).one()
+        if is_platform_path(path) and not has_pass and pro:
+            raise access_required()
         return
     platform, has_pass = _platform_and_pass(db, organization_id, attempt.user_id, now)
     if platform and not has_pass:
         raise access_required()
+
+
+def pro_only_lessons(db: Session, gate: "Gate", assessments) -> set:
+    """Ids of the lesson checks among `assessments` that only Pro modules hold, when the caller is gated in a course
+    with a Pro module (else empty, no statement). One statement."""
+    ids = [a.id for a in assessments if is_lesson_check(a)]
+    if not ids or not gate.gated or not gate.pro_modules:
+        return set()
+    from app.lms.assessments.models import Assessment
+    from app.lms.modules.service import pro_only_assessment
+
+    return set(db.execute(select(Assessment.id).where(Assessment.id.in_(ids),
+                                                      pro_only_assessment(Assessment))).scalars())
 
 
 # ------------------------------------------------------------------ passes

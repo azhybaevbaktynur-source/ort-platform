@@ -52,7 +52,10 @@ LESSON_LABELS: dict[str, dict[str, tuple[str, ...]]] = {
     "tip": {"ru": ("Приём", "Прием"), "ky": ("Ыкма",)},
     "trap": {"ru": ("Ловушка",), "ky": ("Тузак",)},
     "recall": {"ru": ("Вспомни",), "ky": ("Эскертүү", "Эсиңе түшүр")},
-    "check": {"ru": ("Проверь себя",), "ky": ("Тапшырма", "Өзүңдү текшер")},
+    # sux-fix1: the shown label is «Подумай сам» (the inline lesson check is called «Проверь себя»); the former
+    # labels stay accepted spellings, so the studio's Markdown keeps working
+    "check": {"ru": ("Подумай сам", "Проверь себя"), "ky": ("Өзүң ойлонуп көр", "Тапшырма", "Өзүңдү текшер"),
+              "en": ("Think first",)},
     "answer": {"ru": ("Ответ",), "ky": ("Жообу",)},
     "why": {"ru": ("Почему так",), "ky": ("Эмне үчүн",)},
     "worked": {"ru": ("Разбор",), "ky": ("Талдоо",)},
@@ -64,6 +67,9 @@ CALLOUT_MODIFIERS = {
 }
 # `<summary>` text by the label's language (ky pending a native check)
 LESSON_SUMMARY_TEXT: dict[str, dict[str, str]] = {
-    "answer": {"ru": "Показать ответ", "ky": "Жоопту көрсөт"},
-    "why": {"ru": "Почему так?", "ky": "Эмне үчүн?"},
+    "answer": {"ru": "Показать ответ", "ky": "Жоопту көрсөт", "en": "Show answer"},
+    "why": {"ru": "Почему так?", "ky": "Эмне үчүн?", "en": "Why?"},
 }
+# sux-fix1: the check callout's former shown labels -> the current ones, for pages rendered before the rename
+# (`body_html` is stored at save time; `render.relabel` rewrites them when a page is read)
+LEGACY_CHECK_LABELS: dict[str, str] = {"Проверь себя": "Подумай сам", "Тапшырма": "Өзүң ойлонуп көр"}

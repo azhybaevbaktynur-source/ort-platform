@@ -12,7 +12,7 @@
 // from 1024 px and in one collapsible row above it on phones. Legacy rows (a video item, an unattached check) render
 // as before. Data: the student's evaluated outline (`GET /courses/{c}/modules`). A locked row comes without address,
 // video, page or file id (and a locked lesson without its video and check), so this page renders the lock card only:
-// the Pro card with "Открыть доступ" or the module reasons with "К программе". The facts routes refuse locked items
+// the Pro card with "Открыть всё с Pro" or the module reasons with "К программе". The facts routes refuse locked items
 // (403 / 423) on the server.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -39,7 +39,7 @@ import { LessonQuizCard } from "./LessonQuizCard"; // lesson course requests C3
 import { rememberLessonModules } from "./lessonNav";
 import { VideoPlayer } from "./VideoPlayer";
 import { LessonVideo } from "./LessonVideo"; // LESSON_VIDEOS V4
-import { InlineCheck } from "./InlineCheck"; // student step 1 S4
+import { InlineCheck, LockedCheck } from "./InlineCheck"; // student step 1 S4
 import { StatusIcon, viewOnOpen } from "./StudentSyllabus";
 import { ProChip, ProLockCard } from "./ProLockCard";
 
@@ -115,7 +115,8 @@ export function LessonPager({ lessons, current, track }: { lessons: LessonRef[];
   const titleOf = (l: LessonRef) => pickLocalized(l.item.title, lang, course.default_language) || t("modules.untitledItem");
   const cls = cn("group flex min-h-11 min-w-0 flex-col gap-0.5 rounded-control py-1", focusRing);
   return (
-    <nav aria-label={t("modules.lesson.pagerLabel")} className="grid grid-cols-2 gap-4 border-t border-slate-200 pt-4">
+    // sux-fix1: phones stack previous and next full width (a locked next with its Pro chip was squeezed into half)
+    <nav aria-label={t("modules.lesson.pagerLabel")} className="grid grid-cols-1 gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2 sm:gap-4">
       {prev ? (
         <Link href={lessonHref(base, prev)} onClick={viewOnOpen(course.id, prev, track)} className={cls}>
           <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
@@ -123,19 +124,19 @@ export function LessonPager({ lessons, current, track }: { lessons: LessonRef[];
           </span>
           <span className="break-words text-sm font-semibold leading-5 text-brand-700 group-hover:underline">{titleOf(prev)}</span>
         </Link>
-      ) : <span />}
+      ) : <span className="hidden sm:block" />}
       {next ? (
-        <Link href={lessonHref(base, next)} onClick={viewOnOpen(course.id, next, track)} className={cn(cls, "items-end text-right")}>
+        <Link href={lessonHref(base, next)} onClick={viewOnOpen(course.id, next, track)} className={cn(cls, "sm:items-end sm:text-right")}>
           <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
             {t("modules.lesson.next")}<ArrowRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
           </span>
-          <span className="inline-flex max-w-full items-center justify-end gap-1.5 text-sm font-semibold leading-5 text-brand-700 group-hover:underline">
+          <span className="flex max-w-full flex-wrap items-center gap-1.5 text-sm font-semibold leading-5 text-brand-700 group-hover:underline sm:justify-end">
             {isLocked(next.mod, next.item) && (isAccessLocked(next.item) ? <ProChip /> : <Lock aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-400" />)}
             <span className="min-w-0 break-words">{titleOf(next)}</span>
           </span>
           {isLocked(next.mod, next.item) && <span className="sr-only">{t("modules.syllabus.status.locked")}</span>}
         </Link>
-      ) : <span />}
+      ) : <span className="hidden sm:block" />}
     </nav>
   );
 }
@@ -358,7 +359,10 @@ export function LessonView({ moduleId, itemId }: { moduleId: string; itemId: str
       onWatched={readOnly ? undefined : () => videoWatched(videoItem.id)} />;
   }
   let check: React.ReactNode = null;
-  if (lesson?.check) {
+  if (lesson?.check && checkItem && !readOnly && isLocked(mod, checkItem)) {
+    // sux-fix1: a locked check says so up front (Pro: the one Pro button), never a «Начать» that then fails
+    check = <LockedCheck pro={isAccessLocked(checkItem)} />;
+  } else if (lesson?.check) {
     const assessmentId = lesson.check.assessment_id;
     check = assessmentId && inlineEligible(lesson.check)
       ? <InlineCheck key={assessmentId} assessmentId={assessmentId} check={lesson.check} checkItem={checkItem} lessonUrl={lessonUrl} readOnly={readOnly} onFinished={refresh} />
@@ -441,7 +445,9 @@ export function LessonView({ moduleId, itemId }: { moduleId: string; itemId: str
           )}
         </div>
         {body}
-        {check}
+        {/* sux-fix1: the check card is as wide as the text's screen cards (`.page-body section.lesson-card`: the 40 rem
+            text column + padding + border), not the whole column */}
+        {check && <div className="w-full max-w-[calc(43rem+2px)]">{check}</div>}
         {actionError ? <ErrorState variant="inline" message={errorText(actionError)} /> : null}
         {doneRow && <div className="flex flex-col sm:items-start">{doneRow}</div>}
         <LessonPager lessons={lessons} current={current} track={!readOnly} />

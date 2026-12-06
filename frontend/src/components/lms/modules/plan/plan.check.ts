@@ -5,7 +5,7 @@
 import type { ItemStudentOut, ModuleStudentOut, StageStudentOut } from "@/lib/lms/modulesTypes";
 import {
   bySubject, checkCounts, checkLabel, currentModuleId, currentStage, lessonUnits, parseSubject, planGroups, planRows,
-  presentSubjects, stageStatus,
+  presentSubjects, shownCounts, stageStatus,
 } from "./plan";
 
 let failed = 0;
@@ -87,6 +87,14 @@ const cc = checkCounts(modules, undefined, isDone);
 ok(cc.done === 1 && cc.total === 2, "checks figure fallback: every lesson check");
 const sc = checkCounts(modules, { checks_done: 3, checks_total: 9 }, isDone);
 ok(sc.done === 3 && sc.total === 9, "checks figure: the server's");
+
+// sux-fix1: «k из n» counts the rows the open module shows (an unattached check is a row too)
+const m1rows = planRows([m1]);
+const sh = shownCounts(m1, m1rows, isDone);
+ok(sh.total === m1rows.length && sh.done === m1rows.filter((r) => isDone(r.item)).length, "module figure: the rows shown");
+const srv = shownCounts({ ...m1, done: 0, total: 1 }, m1rows, isDone);
+ok(srv.total === m1rows.length, "module figure: the rows win over the server's lesson count");
+ok(shownCounts({ ...m1, done: 0, total: 1 }, [], isDone).total === 1, "module figure without rows: the server's");
 
 if (failed) {
   console.error(`${failed} check(s) failed`);
