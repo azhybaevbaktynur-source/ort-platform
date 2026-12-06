@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useId, useRef } from "react";
-import { Bookmark } from "lucide-react";
+import { Bookmark, Check } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { Button, cn, focusRing } from "@/components/ui";
 import { paletteEntryLabel, type PaletteGroup } from "./Palette";
@@ -30,16 +30,17 @@ export function SectionReview({ groups, currentPosition, summary, finishLabel, o
   }, []);
 
   return (
-    <section aria-labelledby={headingId} className="mx-auto w-full max-w-4xl space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs md:p-7">
+    // Mobile: on phones no card (the page is white), a smaller heading and a denser grid.
+    <section aria-labelledby={headingId} className="mx-auto w-full max-w-4xl space-y-4 sm:space-y-5 sm:rounded-2xl sm:border sm:border-slate-200 sm:bg-white sm:p-5 sm:shadow-xs md:p-7">
       <div className="space-y-1">
-        <h2 id={headingId} ref={headingRef} tabIndex={-1} className="text-xl font-bold text-slate-900 outline-none">{t("player.review.title")}</h2>
+        <h2 id={headingId} ref={headingRef} tabIndex={-1} className="text-heading font-bold text-slate-900 outline-none sm:text-xl">{t("player.review.title")}</h2>
         <p className="text-sm text-slate-700">{summary}</p>
         <p className="text-sm text-slate-600">{t("player.review.hint")}</p>
       </div>
       {groups.map((g) => (
         <div key={g.sectionPos} className="space-y-2">
           {groups.length > 1 && g.title ? <h3 className="text-sm font-semibold text-slate-700">{g.title}</h3> : null}
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-6">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(3rem,1fr))] gap-2 sm:grid-cols-5 lg:grid-cols-6">
             {g.entries.map((e) => (
               <button
                 key={e.position}
@@ -48,7 +49,7 @@ export function SectionReview({ groups, currentPosition, summary, finishLabel, o
                 aria-current={e.position === currentPosition ? "true" : undefined}
                 aria-label={paletteEntryLabel(t, e)}
                 className={cn(
-                  "relative flex min-h-16 flex-col items-center justify-center rounded-xl border px-1 py-2 text-center transition-colors",
+                  "relative flex min-h-12 flex-col items-center justify-center rounded-xl border px-1 py-1 text-center transition-colors sm:min-h-16 sm:py-2",
                   focusRing,
                   e.answered
                     ? "border-emerald-400 bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
@@ -56,9 +57,11 @@ export function SectionReview({ groups, currentPosition, summary, finishLabel, o
                 )}
               >
                 <span className="text-base font-bold leading-6">{e.label}</span>
-                <span className="text-xs leading-4">{e.answered ? t("player.palette.answered") : t("player.palette.unanswered")}</span>
+                {/* phones: the state as a check mark (the button's name keeps the words) */}
+                {e.answered ? <Check className="h-3.5 w-3.5 sm:hidden" aria-hidden="true" /> : null}
+                <span className="hidden text-xs leading-4 sm:inline">{e.answered ? t("player.palette.answered") : t("player.palette.unanswered")}</span>
                 {e.flagged ? (
-                  <Bookmark className="absolute right-1.5 top-1.5 h-3.5 w-3.5 fill-amber-500 text-amber-600" aria-hidden="true" />
+                  <Bookmark className="absolute right-1 top-1 h-3 w-3 fill-amber-500 text-amber-600 sm:right-1.5 sm:top-1.5 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                 ) : null}
               </button>
             ))}

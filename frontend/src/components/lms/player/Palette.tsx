@@ -43,7 +43,7 @@ export function Palette({
         {groups.map((g) => (
           <div key={g.sectionPos}>
             {groups.length > 1 && g.title ? <p className="mb-1.5 text-xs font-semibold text-slate-600">{g.title}</p> : null}
-            <div className="grid grid-cols-5 gap-2">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-2 sm:grid-cols-5">
               {g.entries.map((e) => {
                 const cur = e.position === currentPosition;
                 return (

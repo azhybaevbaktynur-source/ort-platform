@@ -41,7 +41,7 @@ export function SaveStatus({ snap, onRetry, compact = false }: { snap: QueueSnap
   }
   return (
     <div className="flex min-w-0 items-center gap-2" role="status" aria-live="polite">
-      <span title={short || (compact && calm) ? text : undefined} className={`inline-flex min-w-0 items-center gap-1.5 rounded-2xl border px-2.5 py-1 text-xs font-medium leading-4 ${tone}`}>
+      <span title={short || (compact && calm) ? text : undefined} className={`inline-flex min-w-0 items-center gap-1.5 rounded-2xl border px-2.5 py-1 text-xs font-medium leading-4 ${tone} ${compact && calm ? "max-sm:px-1.5" : ""}`}>
         <span className="shrink-0">{icon}</span>
         {compact && calm ? (
           <span className="sr-only sm:not-sr-only">{text}</span>

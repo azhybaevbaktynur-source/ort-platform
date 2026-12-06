@@ -43,6 +43,7 @@ import { SaveStatus } from "./SaveStatus";
 import { ClosedDialog, SectionEndDialog, SubmitDialog, TimeUpDialog } from "./PlayerDialogs";
 import { isAnswered, isTypingTarget, itemPassage, itemQuestion, mergeContent, type ResponseObj } from "./playerUtils";
 import { ScrollingItems, type ScrollRequest } from "./ScrollingItems"; // Phase 8b S3
+import { preloadMath } from "@/components/math/MathRenderer";
 import { useReturnPath, withReturn } from "./returnPath"; // Phase 8b S3
 import { PracticeCheck, usePracticeFeedback } from "@/components/lms/practice/PracticeCheck"; // Phase 10 S3
 
@@ -230,6 +231,11 @@ export function PlayerShell({ courseId, attemptId }: { courseId: string; attempt
       queueRef.current?.dispose();
     };
   }, [load]);
+
+  // KaTeX loads lazily: start it with the player, so formulas are ready by the first question.
+  useEffect(() => {
+    void preloadMath();
+  }, []);
 
   // ---- browser events ----
   useEffect(() => {
@@ -714,7 +720,7 @@ export function PlayerShell({ courseId, attemptId }: { courseId: string; attempt
         <div aria-hidden="true" className="w-full flex-1 px-4 py-5 lg:px-8">
           <div className="mx-auto w-full max-w-4xl"><QuestionSkeleton /></div>
         </div>
-        <div aria-hidden="true" className="grid h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-t border-slate-200 bg-white px-4 lg:px-8">
+        <div aria-hidden="true" className="grid h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-t border-slate-200 bg-white px-4 sm:h-16 lg:px-8">
           <span />
           <Skeleton className="h-11 w-36 rounded-xl" />
           <Skeleton className="ml-auto h-11 w-24 rounded-xl" />
@@ -778,7 +784,8 @@ export function PlayerShell({ courseId, attemptId }: { courseId: string; attempt
   );
 
   return (
-    <div ref={scrollRootRef} className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-slate-50">
+    // Mobile (P1): white page on phones, where the question sits on the page instead of in a card.
+    <div ref={scrollRootRef} className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-white sm:bg-slate-50">
       <StudentViewBanner />
       {state.is_preview ? (
         <div className="flex shrink-0 items-center justify-center gap-2 bg-amber-100 px-4 py-2 text-sm font-medium text-amber-900">
@@ -819,7 +826,7 @@ export function PlayerShell({ courseId, attemptId }: { courseId: string; attempt
         </div>
       ) : null}
 
-      <main className={cn("w-full flex-1 px-4 py-5 lg:px-8", passageShown && "lg:flex lg:min-h-0 lg:flex-col lg:overflow-hidden lg:p-0")}>
+      <main className={cn("w-full flex-1 px-4 py-3 sm:py-5 lg:px-8", passageShown && "lg:flex lg:min-h-0 lg:flex-col lg:overflow-hidden lg:p-0")}>
         {reviewOpen ? (
           <SectionReview groups={paletteGroups} currentPosition={curItem?.position ?? -1} summary={progressText} finishLabel={finishLabel}
             onJump={leaveReview} onFinish={finishPressed} />

@@ -31,7 +31,8 @@ export const PassagePane = React.forwardRef<HTMLElement, {
         tabIndex={fill ? 0 : undefined}
         aria-label={fill ? t("player.passage.text") : undefined}
         className={cn(
-          "rounded-2xl border border-slate-200 bg-white p-3 shadow-xs sm:p-5",
+          // Mobile (P1): on phones no card, a full-bleed tinted band (the question below sits on the white page).
+          "-mx-4 bg-slate-50 px-4 py-4 sm:mx-0 sm:rounded-2xl sm:border sm:border-slate-200 sm:bg-white sm:p-5 sm:shadow-xs",
           fill
             ? `lg:block lg:overflow-y-auto lg:rounded-none lg:border-0 lg:p-6 lg:shadow-none ${focusRing} focus-visible:ring-inset focus-visible:ring-offset-0`
             : "lg:max-h-[calc(100vh-11rem)] lg:overflow-y-auto",
