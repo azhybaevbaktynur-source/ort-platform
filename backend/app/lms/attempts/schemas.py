@@ -140,5 +140,50 @@ class PracticeFeedbackListOut(BaseModel):
 # --- Phase 10 S2 end ---
 
 
+# --- STUDENT_STEP1 S2 begin --- (design 5.1: inline lesson checks; keys and explanations only in InlineFeedback, which
+# is only built for items the student answered)
+class InlineAnswerIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    position: int = Field(ge=1, le=32767)
+    response: dict[str, Any]
+    client_ts: Optional[int] = Field(default=None, ge=0, le=10**15)
+
+
+class InlineQuestionOut(BaseModel):
+    """The first unanswered item: `data` is the stripped student question of the shared payload (stem, image, the
+    type's student view; never a key or an explanation), `passage` the student passage when the item has one."""
+    position: int
+    qv: str
+    type: str
+    data: dict[str, Any]
+    passage: Optional[dict[str, Any]] = None
+    choice_order: Optional[list[str]] = None
+
+
+class InlineSummaryOut(BaseModel):
+    correct: int
+    total: int
+    points: str
+    points_possible: str
+    percent: Optional[float] = None
+
+
+class InlineStateOut(BaseModel):
+    attempt_id: str
+    status: Literal["in_progress", "submitted"]
+    total: int
+    answered: int
+    question: Optional[InlineQuestionOut] = None
+    feedback: list[PracticeFeedbackOut] = Field(default_factory=list)
+    summary: Optional[InlineSummaryOut] = None
+
+
+class InlineAnswerOut(BaseModel):
+    feedback: PracticeFeedbackOut
+    next_position: Optional[int] = None
+    summary: Optional[InlineSummaryOut] = None
+# --- STUDENT_STEP1 S2 end ---
+
+
 class SweepOut(BaseModel):
     finalized: int

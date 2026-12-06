@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.authz import A, AuthzContext, get_authz
 from app.db.session import get_db
-from app.lms.attempts import autosave, engine, practice, results, serializers as ser, sweep
+from app.lms.attempts import autosave, engine, inline, practice, results, serializers as ser, sweep
 from app.lms.attempts.schemas import (
     AnswersIn, AttemptStateOut, MyAttemptOut, PracticeFeedbackListOut, PracticeFeedbackOut, SaveOut, StartIn, SubmitIn,
     SubmitOut,
@@ -166,7 +166,11 @@ def get_review(attempt_id: str, user: User = Depends(get_lms_user), db: Session 
     attempt, env, plan = _open_for_results(db, user, attempt_id)
     items = results.load_items(db, attempt.id)
     with_keys = results.keys_allowed(env.assessment) or bool(attempt.is_preview)
-    return results.review_out(attempt, items, plan, None, with_keys=with_keys)
+    out = results.review_out(attempt, items, plan, None, with_keys=with_keys)
+    if with_keys and not attempt.is_preview:  # STUDENT_STEP1 S2: a blank item of a lesson check keeps its key hidden
+        out.items = [i if inline.item_keys_allowed(env.assessment, i.correctness)
+                     else ser.ReviewItemOut(**i.model_dump(exclude={"key", "explanation"})) for i in out.items]
+    return out
 
 
 # ------------------------------------------------------------------ practice (Phase 10 S2)

@@ -86,6 +86,9 @@ TEST_STUDENT_ROUTES: frozenset[tuple[str, str]] = frozenset({
     ("POST", f"{_T}/submit"),
     ("POST", f"{_T}/items/{{position}}/check"),  # Phase 10 S2
     ("GET", f"{_T}/practice-feedback"),  # Phase 10 S2
+    ("POST", f"{_A}/inline-attempt"),  # STUDENT_STEP1 S2: inline lesson checks
+    ("GET", f"{_T}/inline"),
+    ("POST", f"{_T}/inline/answer"),
     # images and files in course content (`/media/{name}` is public and has no user at all)
     ("GET", f"{_V}/assets/{{asset_id}}/content"),
 })

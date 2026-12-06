@@ -104,6 +104,9 @@ class Settings(BaseSettings):
     LMS_ADMISSION_WAIT_SECONDS: float = 20.0
     # Rate limits (P3-28): DB-backed start/manual scoring; in-process autosave token bucket per (worker, user)
     ATTEMPT_START_RATE_PER_10M: int = 20
+    # STUDENT_STEP1 S2 (inline lesson checks): new inline attempts per user and quiz a day; answers per user a minute
+    INLINE_START_RATE_PER_DAY: int = 5
+    INLINE_ANSWER_RATE_PER_MIN: int = 30
     GRADE_ITEM_RATE_PER_HOUR: int = 600
     AUTOSAVE_BUCKET_REQUESTS: int = 30
     AUTOSAVE_BUCKET_WINDOW_S: int = 30

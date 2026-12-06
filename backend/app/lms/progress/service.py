@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from app.lms.analytics.scope import final_attempt
 from app.lms.assessments.cache import get_plan
 from app.lms.assessments.models import Assessment
-from app.lms.attempts import results, serializers as ser
+from app.lms.attempts import inline, results, serializers as ser
 from app.lms.attempts.models import Attempt, AttemptItem
 from app.lms.content import repository as content_repo
 from app.lms.content.models import BankQuestion, QuestionVersion
@@ -171,7 +171,8 @@ def mistakes(db: Session, course: Course, user_id: str, *, status: str, cursor: 
             pid = pv_ids[(row.attempt_id, it.position)]
             asm = assessments[row.assessment_id]
             item = ser.review_item(it, versions[it.question_version_id], passages.get(pid) if pid else None,
-                                   Decimal(str(slot["points"])), with_keys=results.keys_allowed(asm))
+                                   Decimal(str(slot["points"])), with_keys=results.keys_allowed(asm)
+                                   and inline.item_keys_allowed(asm, it.correctness))  # STUDENT_STEP1 S2
             out.append(MistakeOut(attempt_id=row.attempt_id, submitted_at=row.submitted_at, assessment_title=asm.title,
                                   topic=row.topic, section=row.section, item=item))
     nxt = None
@@ -344,7 +345,8 @@ def saved(db: Session, course: Course, user_id: str, *, cursor: Optional[str], l
                 slot = next(s for s in plan.slots[row.language] if int(s["slot"]) == int(it.slot))
                 pid = pv_ids[(row.attempt_id, it.position)]
                 item = ser.review_item(it, versions[it.question_version_id], passages.get(pid) if pid else None,
-                                       Decimal(str(slot["points"])), with_keys=results.keys_allowed(asm))
+                                       Decimal(str(slot["points"])), with_keys=results.keys_allowed(asm)
+                                       and inline.item_keys_allowed(asm, it.correctness))  # STUDENT_STEP1 S2
             out.append(SavedOut(attempt_id=row.attempt_id, submitted_at=row.submitted_at,
                                 assessment_title=asm.title if asm is not None else None, topic=row.topic,
                                 section=row.section, position=int(it.position), item=item, released=item is not None))
