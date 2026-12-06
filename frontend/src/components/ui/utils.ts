@@ -1,5 +1,15 @@
 import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+/* The semantic type scale and spacing tokens of `tailwind.config.ts` (docs/MOBILE_REVIEW_2026-12.md §3): without this,
+   tailwind-merge reads `text-title` as a text colour and drops it next to `text-slate-900`, and `p-card` would not
+   give way to a later `p-0`. */
+const twMerge = extendTailwindMerge({
+  extend: {
+    classGroups: { "font-size": [{ text: ["display", "title", "heading", "body", "ui", "meta"] }] },
+    theme: { spacing: ["page", "section", "card"] },
+  },
+});
 
 /** Merge class names; later Tailwind classes win over earlier ones. */
 export function cn(...inputs: ClassValue[]): string {

@@ -87,7 +87,7 @@ function useRevealSelected(listRef: React.RefObject<HTMLDivElement | null>, sele
 }
 
 const TAB_BASE =
-  "relative -mb-px inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-4 text-sm font-semibold leading-5 transition-colors";
+  "relative -mb-px inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-4 text-ui font-semibold transition-colors";
 const TAB_ON = "border-brand-600 text-brand-700";
 const TAB_OFF = "border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900";
 

@@ -34,7 +34,8 @@ export function StatTile({ label, value, hint, icon, href, tone = "default", ico
   const sm = size === "sm";
   const box = cn(
     "flex items-start rounded-2xl border shadow-sm",
-    sm ? "gap-2.5 p-3" : "min-h-[5.5rem] gap-3 p-4",
+    // phones: compact, so two tiles fit one row at 360 px (MOBILE_REVIEW §3.2)
+    sm ? "gap-2.5 p-3" : "gap-2.5 p-3 sm:min-h-[5.5rem] sm:gap-3 sm:p-4",
     tone === "gold" ? "border-gold-300 bg-gold-50" : "border-slate-200 bg-white",
     href && cn("transition-colors hover:border-brand-300 hover:bg-brand-50/40", focusRing),
     className,
@@ -43,15 +44,15 @@ export function StatTile({ label, value, hint, icon, href, tone = "default", ico
     <>
       {icon && (
         <span aria-hidden="true" className={cn("inline-flex shrink-0 items-center justify-center",
-          sm ? "h-8 w-8 rounded-lg [&>svg]:h-4 [&>svg]:w-4" : "h-10 w-10 rounded-xl [&>svg]:h-5 [&>svg]:w-5",
+          sm ? "h-8 w-8 rounded-lg [&>svg]:h-4 [&>svg]:w-4" : "h-8 w-8 rounded-lg [&>svg]:h-4 [&>svg]:w-4 sm:h-10 sm:w-10 sm:rounded-xl sm:[&>svg]:h-5 sm:[&>svg]:w-5",
           tone === "gold" ? "bg-gold-100 text-gold-800" : STAT_ICON_TONE[iconTone])}>
           {icon}
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium leading-5 text-slate-600">{label}</span>
-        <span className={cn("block font-bold text-slate-900", sm ? "mt-0.5 text-xl leading-7" : "mt-1 text-2xl leading-8")}>{value}</span>
-        {hint && <span className="mt-0.5 block text-sm leading-5 text-slate-600">{hint}</span>}
+        <span className="block break-words text-meta font-medium text-slate-600 sm:text-sm sm:leading-5">{label}</span>
+        <span className={cn("block font-bold text-slate-900", sm ? "mt-0.5 text-xl leading-7" : "mt-0.5 text-xl leading-7 sm:mt-1 sm:text-2xl sm:leading-8")}>{value}</span>
+        {hint && <span className="mt-0.5 block text-meta text-slate-600 sm:text-sm sm:leading-5">{hint}</span>}
       </span>
       {href && <ChevronRight aria-hidden="true" className={cn("shrink-0 text-slate-500", sm ? "mt-0.5 h-4 w-4" : "mt-1 h-5 w-5")} />}
     </>

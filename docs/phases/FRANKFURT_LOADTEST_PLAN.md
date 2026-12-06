@@ -86,6 +86,18 @@ and live only in the load-test database (`lt_meta`).
    (`/attempts/{id}/result`) right after submitting (`LT_RESULT_P=0.5`), the post-exam rush. Their latencies are
    reported apart and do not decide the verdict.
 
+4. **«Сегодня» burst** (added 2026-12-07, owner: step 2 exam space; `run_frankfurt.sh today <n> simultaneous|staggered
+   [spread_s]`, n = 6,000): every student opens the exam space as on an exam morning: `GET /me/bootstrap`, then
+   `GET /courses/{exam}/space` (the «Сегодня» read), then 50 % open «Путь» (`GET /courses/{exam}/path`) and 20 %
+   «Прогресс». *Simultaneous*: all within 60 s; *staggered*: over 600 s. Data on top of the exam seed: one linked
+   lesson course (~200 lessons in 9 modules with `subject` set, 222 lesson checks, the production shape), implicit
+   enrolments created by the seed through the real join path (so the space read finds every row and **writes
+   nothing**), and a mix of histories: 40 % with 1–3 graded mocks (forecast shown), 30 % with lesson checks only,
+   30 % new. Pass: space read p95 < 1 s and p99 < 2 s at 6,000; 503 < 0.5 %; **0** `exam_membership_missing`
+   warnings in the log (the GET fallback never fires); Neon CPU and connections from the console. Runs on the type
+   that passed the exam ladder, after the exam runs, the same day (no extra instance hours beyond ~15 minutes).
+   The statement count per space read is asserted locally first (≤ 12, design C.2) with a SQL counter in the dry run.
+
 **Ladder rule** (owner): one run per size; on each instance type start at the first size the previous type failed
 (Starter starts at 1,000); stop a type at its first failing size; **stop the ladder at the first type that passes
 6,000**. Expected from `PHASE_3_LOADTEST.md` §7: Starter 1,000 ✓ / 2,000 ✗; Standard 2,000 ✓ / 3,000 ✗; Pro 3,000 ✓
