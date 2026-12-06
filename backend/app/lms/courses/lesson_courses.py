@@ -115,9 +115,12 @@ def lesson_courses(db: Session, exam: Course, user_id: str, *, joinable_only: bo
             .where(CourseModule.course_id == Course.id, CourseModule.deleted_at.is_(None),
                    CourseModule.published.is_(True), CourseModule.access_tier == "paid")
             .correlate(Course).exists())
+    from app.lms.exam_prep.space_flag import exam_row_hidden
+
     enrolled = (select(Enrollment.id)
                 .where(Enrollment.course_id == Course.id, Enrollment.user_id == user_id,
-                       Enrollment.role == "student", Enrollment.state == "active")
+                       Enrollment.role == "student", Enrollment.state == "active",
+                       ~exam_row_hidden(Enrollment, user_id))  # Exam space E1: the join button stays (flag off)
                 .correlate(Course).exists())
     staff = (select(Enrollment.id)
              .where(Enrollment.course_id == Course.id, Enrollment.user_id == user_id,

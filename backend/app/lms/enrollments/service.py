@@ -132,6 +132,11 @@ def _join(db: Session, user: User, course: Course, *, source: str,
         select(Enrollment).where(Enrollment.course_id == course.id, Enrollment.user_id == user_id).with_for_update()
     ).scalar_one_or_none()
     if existing is not None and existing.state == "active":
+        from app.lms.enrollments import exam_membership
+
+        if exam_membership.adopt(db, existing, source, user_id):  # Exam space E1: an implicit row joined by hand
+            db.commit()
+            return existing, db.get(Course, course.id), False
         db.rollback()
         return db.get(Enrollment, existing.id), db.get(Course, course.id), True
     if refuse:
@@ -207,7 +212,10 @@ def _enroll_student(db: Session, user: User, course: Course, *, source: str, act
         select(Enrollment).where(Enrollment.course_id == course.id, Enrollment.user_id == user.id).with_for_update()
     ).scalar_one_or_none()
     if existing is not None and existing.state == "active":
-        return existing, True
+        from app.lms.enrollments import exam_membership
+
+        # Exam space E1: an implicit row enrolled explicitly becomes a normal one (not "already")
+        return existing, not exam_membership.adopt(db, existing, source, actor_id)
     if course.enrollment_limit is not None and active_student_count(db, course.id) >= course.enrollment_limit:
         raise Conflict("The course is full", code=COURSE_FULL)
     now = utcnow()

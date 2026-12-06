@@ -344,3 +344,82 @@ def test_a_general_course_has_no_membership(db, kind):
                           organization_id=platform_org_id())
     enroll(db, general, w.s)
     assert em.ensure_exam_enrolments(db, db.get(User, w.s.id), db.get(Course, general.id)) == 0
+
+
+# ------------------------------------------------------------------ flag off: today's screens unchanged (E1 follow-up)
+
+async def _seen(api, user, w):
+    """What the student's screens show of the eligible lesson course `w.lc`."""
+    boot = (await api.call(user, "GET", "/me/bootstrap")).json()
+    home = (await api.call(user, "GET", "/me/home/courses", params={"limit": 50})).json()["items"]
+    mine = (await api.call(user, "GET", "/courses", params={"as": "learning"})).json()["items"]
+    card = (await api.call(user, "GET", f"/catalog/courses/{w.lc.id}")).json()
+    lessons = (await api.call(user, "GET", f"/courses/{w.exam.id}/lesson-courses")).json()
+    lc = str(w.lc.id)
+    return {
+        "bootstrap": lc in {c["id"] for c in boot["student"]["courses"]},
+        "home": lc in {c["id"] for c in home},
+        "my_courses": lc in {c["id"] for c in mine},
+        "catalog": card.get("my_enrollment") is not None,
+        "lesson_courses": next(x["enrolled"] for x in lessons if x["id"] == lc),
+    }
+
+
+NONE = {"bootstrap": False, "home": False, "my_courses": False, "catalog": False, "lesson_courses": False}
+ALL = {k: True for k in NONE}
+
+
+async def test_flag_off_implicit_rows_are_invisible(db, api):
+    w = world(db)
+    await api.call(w.s, "POST", f"/courses/{w.exam.id}/join")
+    assert implicit(db, w.s) == {w.lc.id}  # the row exists (the hooks run regardless of the flag)
+    assert await _seen(api, w.s, w) == NONE
+    home = (await api.call(w.s, "GET", "/me/home")).json()
+    assert str(w.lc.id) in {c["id"] for c in home.get("platform_courses", [])}  # still offered to join
+
+
+async def test_hand_join_turns_the_implicit_row_into_a_normal_one(db, api):
+    w = world(db)
+    await api.call(w.s, "POST", f"/courses/{w.exam.id}/join")
+    r = await api.call(w.s, "POST", f"/courses/{w.lc.id}/join")
+    assert r.status_code == 200 and r.json()["already_enrolled"] is False, r.text
+    assert rows(db, w.s)[w.lc.id] == ("open", "active")
+    assert await _seen(api, w.s, w) == ALL
+    r = await api.call(w.s, "POST", f"/courses/{w.exam.id}/leave")
+    assert r.status_code == 204
+    assert rows(db, w.s)[w.lc.id] == ("open", "active")  # leaving the exam keeps a hand-joined row
+
+
+def test_invitation_admin_and_form_adopt_the_implicit_row(db):
+    w = world(db)
+    students = [make_user(db) for _ in range(3)]
+    for s in students:
+        enroll(db, w.exam, s)
+        em.ensure_exam_enrolments(db, s, db.get(Course, w.exam.id))
+        db.commit()
+    _, already = enr_svc.accept_student_invitation(db, students[0], db.get(Course, w.lc.id),
+                                                   invitation_id=uuid.uuid4())
+    db.commit()
+    assert already is False and rows(db, students[0])[w.lc.id] == ("invite", "active")
+    enr_svc.admin_add_student(db, db.get(User, w.admin.id), students[1], db.get(Course, w.lc.id))
+    db.commit()
+    assert rows(db, students[1])[w.lc.id] == ("admin", "active")
+    applications._enroll_locked(db, db.get(Course, w.lc.id), students[2].id, w.admin.id)
+    db.commit()
+    assert rows(db, students[2])[w.lc.id] == ("form", "active")
+
+
+async def test_allowlist_shows_implicit_rows_to_listed_users_only(db, api, monkeypatch):
+    from app.core.config import settings
+
+    w = world(db)
+    other = make_user(db)
+    for s in (w.s, other):
+        await api.call(s, "POST", f"/courses/{w.exam.id}/join")
+    monkeypatch.setattr(settings, "LMS_EXAM_SPACE", "allowlist")
+    r = await api.call(w.admin, "PUT", "/admin/features/exam-space", json={"user_ids": [w.s.id]})
+    assert r.status_code == 200, r.text
+    assert await _seen(api, w.s, w) == ALL
+    assert await _seen(api, other, w) == NONE
+    monkeypatch.setattr(settings, "LMS_EXAM_SPACE", "on")
+    assert await _seen(api, other, w) == ALL

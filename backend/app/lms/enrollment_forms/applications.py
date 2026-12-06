@@ -105,6 +105,9 @@ def _enroll_locked(db: Session, course: Course, user_id: str, actor_id: Optional
     existing = db.execute(select(Enrollment).where(Enrollment.course_id == course.id, Enrollment.user_id == user_id)
                           .with_for_update()).scalar_one_or_none()
     if existing is not None and existing.state == "active":
+        from app.lms.enrollments import exam_membership
+
+        exam_membership.adopt(db, existing, "form", actor_id)  # Exam space E1: an implicit row becomes a form one
         return existing
     if course.enrollment_limit is not None and active_student_count(db, course.id) >= course.enrollment_limit:
         raise _Full()

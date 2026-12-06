@@ -75,10 +75,14 @@ def _utc(dt: Optional[datetime]) -> Optional[datetime]:
 
 def _mine(user_id: str):
     """The caller's active student enrollments in live, non-draft courses (students cannot read drafts; a test
-    student works in its draft course, UX rework S1)."""
+    student works in its draft course, UX rework S1). Exam space E1: an implicit exam row counts only while the exam
+    space is on for the caller (`space_flag.exam_row_hidden`)."""
+    from app.lms.exam_prep.space_flag import exam_row_hidden
+
     return and_(Enrollment.user_id == user_id, Enrollment.role == "student", Enrollment.state == "active",
                 Course.id == Enrollment.course_id, Course.deleted_at.is_(None),
-                or_(Course.status != "draft", Enrollment.is_test_student.is_(True)))
+                or_(Course.status != "draft", Enrollment.is_test_student.is_(True)),
+                ~exam_row_hidden(Enrollment, user_id))
 
 
 def _open_course():
@@ -727,13 +731,16 @@ def _platform_courses(db: Session, user: User) -> list[sch.HomePlatformCourseOut
     test student (Student view) gets none: it cannot join anything."""
     if getattr(user, "is_test_student", False):
         return []
+    from app.lms.exam_prep.space_flag import exam_row_hidden
+
     stmt, root = course_scopes._catalog_select(user.id)
     rows = db.execute(
         stmt.add_columns(root.name.label("root_name"), User.display_name.label("owner"))
         .outerjoin(User, User.id == Course.owner_id)
         .where(root.kind == "platform", Course.enrollment_mode == "open",
                ~exists().where(Enrollment.course_id == Course.id, Enrollment.user_id == user.id,
-                               Enrollment.state == "active"))
+                               Enrollment.state == "active",
+                               ~exam_row_hidden(Enrollment, user.id)))  # Exam space E1
         .order_by(Course.published_at.desc(), Course.id.desc()).limit(sch.PLATFORM_COURSES_MAX)
     ).all()
     extras = card_extras(db, (r[0].id for r in rows))  # F7a

@@ -166,6 +166,20 @@ def on_student_active(db: Session, enr: Enrollment, course: Course) -> None:
         ensure_exam_enrolments(db, user, course)
 
 
+def adopt(db: Session, enr: Enrollment, source: str, actor_id: Optional[str]) -> bool:
+    """A join by hand (open join, code, invitation, admin add, form) of a course where the student holds an active
+    implicit row: the row becomes a normal enrolment of that `source` (visible with the flag off, never removed by
+    leaving the exam). No commit. False when `enr` is not an active implicit student row."""
+    from app.lms.courses.service import add_event
+
+    if enr.source != SOURCE or enr.state != "active" or enr.role != "student":
+        return False
+    enr.source = source
+    add_event(db, enr, "joined", actor_id, from_role="student", to_role="student", from_state="active",
+              to_state="active", details={"from_source": SOURCE})
+    return True
+
+
 def missing_course_ids(db: Session, user: User, exam: Course) -> list:
     """(d) Eligible lesson courses where the caller (an active, non-test student of `exam`) has no enrolment row at
     all. One bounded statement."""
@@ -197,5 +211,5 @@ def heal(db: Session, user: User, exam: Course) -> int:
     return n
 
 
-__all__ = ["SOURCE", "ensure_exam_enrolments", "ensure_course_exam_enrolments", "remove_exam_enrolments",
+__all__ = ["SOURCE", "adopt", "ensure_exam_enrolments", "ensure_course_exam_enrolments", "remove_exam_enrolments",
            "on_enrollment_removed", "on_student_active", "missing_course_ids", "heal"]

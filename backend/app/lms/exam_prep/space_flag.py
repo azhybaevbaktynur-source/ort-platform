@@ -58,6 +58,27 @@ def enabled(db: Session, user: Optional[User]) -> bool:
     return str(user.id) in set(_allowlist(db))
 
 
+def exam_row_hidden(enrollment, user_id: str):
+    """SQL: `enrollment` (an Enrollment entity or alias of the caller's own rows) is an implicit exam row
+    (`source = 'exam'`) while the exam space is off for `user_id`. Student-facing lists and joined states treat such a
+    row as absent, so today's screens stay as they were until the flag turns on (access checks do not use it).
+    `off`: `source = 'exam'`; `on`: false; `allowlist`: `source = 'exam'` unless the caller's id is in the stored
+    list (one primary-key subquery, no statement of its own)."""
+    from sqlalchemy import Text, cast, false
+
+    m = mode()
+    is_exam = enrollment.source == "exam"
+    if m == "on":
+        return false()
+    if m == "off":
+        return is_exam
+    needle = '%"' + str(user_id).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + '"%'
+    listed = (select(PlatformSetting.key)
+              .where(PlatformSetting.key == ALLOWLIST_KEY, cast(PlatformSetting.value, Text).like(needle, escape="\\"))
+              .correlate(None).exists())
+    return is_exam & ~listed
+
+
 def require_enabled(db: Session, user: User) -> None:
     if not enabled(db, user):
         raise NotFound("Not found", code="not_found")

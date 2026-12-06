@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Literal, Optional
 
-from sqlalchemy import Select, String, and_, cast, exists, func, or_, select
+from sqlalchemy import Select, String, and_, case, cast, exists, func, or_, select
 from sqlalchemy.orm import aliased
 
 from app.lms.courses.models import Course
@@ -19,9 +19,12 @@ def regular_courses():
 
 
 def _visible_predicate(user_id: str):
+    from app.lms.exam_prep.space_flag import exam_row_hidden
+
     return and_(
         Enrollment.user_id == user_id,
         Enrollment.state == "active",
+        ~exam_row_hidden(Enrollment, user_id),  # Exam space E1: implicit rows only with the flag on
         Course.deleted_at.is_(None),
         regular_courses(),  # Phase 8b S1
         or_(Enrollment.role.in_(("teacher", "assistant")), Course.status != "draft",
@@ -100,10 +103,15 @@ def listing_predicate(scope: CatalogScope = "listed"):
 def _catalog_select(user_id: str, scope: CatalogScope = "listed"):
     from app.lms.organizations.models import Organization  # Phase 6 S1
 
+    from app.lms.exam_prep.space_flag import exam_row_hidden
+
     mine = aliased(Enrollment)
+    hidden = func.coalesce(exam_row_hidden(mine, user_id), False)  # null without a row
     root = aliased(Organization, name="catalog_root")  # Phase 9 S4: the root's path is its own id (32 hex chars)
     stmt = (
-        select(Course, mine.role.label("my_role"), mine.state.label("my_state"))
+        # Exam space E1: an implicit exam row reads as no enrollment while the flag is off for the caller
+        select(Course, case((hidden, None), else_=mine.role).label("my_role"),
+               case((hidden, None), else_=mine.state).label("my_state"))
         .outerjoin(mine, and_(mine.course_id == Course.id, mine.user_id == user_id))
         .join(Organization, Organization.id == Course.organization_id)  # Phase 6 S1: suspended orgs leave
         .join(root, root.path == func.substr(Organization.path, 1, 32))  # Phase 9 S4
