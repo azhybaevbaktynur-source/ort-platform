@@ -320,11 +320,13 @@ def _module_counts(db: Session, course: Course) -> list[sch.SourceOut]:
               .where(_visible_test(course.id))
               .group_by(CourseModule.id).subquery())
     rows = db.execute(
-        select(CourseModule.id, CourseModule.title, counts.c.n)
+        select(CourseModule.id, CourseModule.title, CourseModule.subject, counts.c.n)
         .join(counts, counts.c.mid == CourseModule.id)
         .order_by(CourseModule.position, CourseModule.id).limit(sch.SOURCES_MAX)
     ).all()
-    return [sch.SourceOut(module_id=mid, title=title, count=int(n)) for mid, title, n in rows]
+    from app.lms.modules.plan import display_title_of
+    return [sch.SourceOut(module_id=mid, title=display_title_of(title, subject), count=int(n))
+            for mid, title, subject, n in rows]
 
 
 def page(db: Session, course: Course, user_id: str, *, now: datetime) -> sch.ExamPrepOut:

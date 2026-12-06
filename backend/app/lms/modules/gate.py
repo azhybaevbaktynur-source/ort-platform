@@ -26,6 +26,7 @@ from app.lms.core.errors import LMSError
 from app.lms.modules import evaluator as ev_mod
 from app.lms.modules.ids import E_MODULE_LOCKED, REASON_SEQUENTIAL
 from app.lms.modules.models import CourseModule, ModuleItem
+from app.lms.modules.plan import display_title
 
 
 class ModuleLocked(LMSError):
@@ -87,7 +88,7 @@ def lock_details(structure: "ev_mod.Structure", me: "ev_mod.ModuleEval",
         for k in ("module_id", "item_id"):
             if r.get(k) is not None:
                 r[k] = str(r[k])
-    return {"module_id": str(me.module.id), "module_title": dict(me.module.title or {}), "reasons": reasons}
+    return {"module_id": str(me.module.id), "module_title": display_title(me.module), "reasons": reasons}
 
 
 def _referencing_tiers(db: Session, course, column, targets: list) -> set:
