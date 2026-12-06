@@ -22,6 +22,7 @@ from app.lms.attempts.models import Attempt, AttemptItem
 from app.lms.attempts.schemas import PracticeFeedbackListOut, PracticeFeedbackOut
 from app.lms.content import repository as content_repo
 from app.lms.content.types import get_type
+from app.lms.core import ratelimit
 from app.lms.core.errors import Conflict, NotFound, ValidationFailed
 
 _T = AttemptItem.__table__
@@ -29,20 +30,35 @@ _ROW = (_T.c.position, _T.c.slot, _T.c.question_version_id, _T.c.response, _T.c.
 _UNANSWERED = "unanswered"  # written only by `finalize`: a check refuses a blank answer
 
 
-def _practice_attempt(db: Session, user, attempt_id) -> Attempt:
+def lesson_keys_shown(assessment) -> bool:
+    """STUDENT_STEP1 S2 (orchestrator decision): a lesson check honours the teacher's settings. The key and the
+    explanation of an answered item are shown only when `show_correct_answers` is on and results show after submit;
+    otherwise the feedback is the verdict alone."""
+    return bool(assessment.show_correct_answers) and (assessment.results_policy or "after_submit") == "after_submit"
+
+
+def _practice_attempt(db: Session, user, attempt_id) -> tuple[Attempt, bool]:
     """The caller's own visible practice attempt: 404 like every other attempt read, 409 `not_practice`.
-    STUDENT_STEP1 S2 (design 5.2): a lesson check (`placement = lesson`) is checked item by item too; feedback is only
-    ever built for rows with a written result, i.e. items the student answered."""
+    STUDENT_STEP1 S2 (design 5.2): a lesson check (`placement = lesson`) that meets the inline rules (untimed, free
+    navigation, at most 10 questions; else 409 `not_inline`) is checked item by item too; feedback is only ever built
+    for rows with a written result, i.e. items the student answered. Returns (attempt, keys shown)."""
     attempt, env = engine.load_attempt_bundle(db, user, attempt_id)
     engine.hide_void(attempt)
     if not engine.can_access(attempt, env):
         raise engine.attempt_not_found()
-    if not attempt.is_practice and (env.assessment.placement or "tests") != "lesson":
+    if attempt.is_practice:
+        return attempt, True
+    if (env.assessment.placement or "tests") != "lesson":
         raise Conflict("Not a practice attempt", code="not_practice")
-    return attempt
+    from app.lms.attempts import inline  # inline imports this module
+
+    inline._require_lesson(env.assessment)
+    inline._require_inline_plan(engine.plan_for(db, attempt))
+    return attempt, bool(attempt.is_preview) or lesson_keys_shown(env.assessment)
 
 
-def _feedback(db: Session, attempt: Attempt, plan, rows: Iterable) -> list[PracticeFeedbackOut]:
+def _feedback(db: Session, attempt: Attempt, plan, rows: Iterable, *, with_keys: bool = True
+              ) -> list[PracticeFeedbackOut]:
     rows = list(rows)
     versions = content_repo.load_versions(db, [r.question_version_id for r in rows])
     slots = grading._slots_by_number(plan, attempt.language)
@@ -52,7 +68,8 @@ def _feedback(db: Session, attempt: Attempt, plan, rows: Iterable) -> list[Pract
         out.append(PracticeFeedbackOut(
             position=r.position, correctness=r.correctness, score=points_str(r.score or Decimal("0")),
             points=points_str(slots[int(r.slot)]["points"]),
-            key=content_repo.expand_images(get_type(qv.type).key_view(qv.data)), explanation=qv.explanation))
+            key=content_repo.expand_images(get_type(qv.type).key_view(qv.data)) if with_keys else None,
+            explanation=qv.explanation if with_keys else None))
     return out
 
 
@@ -61,7 +78,8 @@ def _read_row(db: Session, attempt_id: uuid.UUID, position: int, *, lock: bool =
     return db.execute(stmt.with_for_update() if lock else stmt).first()
 
 
-def _feedback_or_closed(db: Session, attempt: Attempt, plan, row) -> Optional[PracticeFeedbackOut]:
+def _feedback_or_closed(db: Session, attempt: Attempt, plan, row, *, with_keys: bool = True
+                        ) -> Optional[PracticeFeedbackOut]:
     """A row that already has a result: its feedback (idempotent; `finalize` wrote the same score), but a blank answer
     has nothing to check, only a closed attempt holds one. None: no result yet."""
     if row.correctness == _UNANSWERED:
@@ -69,19 +87,24 @@ def _feedback_or_closed(db: Session, attempt: Attempt, plan, row) -> Optional[Pr
         raise engine.attempt_closed()
     if row.correctness is None:
         return None
-    out = _feedback(db, attempt, plan, [row])[0]
+    out = _feedback(db, attempt, plan, [row], with_keys=with_keys)[0]
     db.rollback()  # nothing written; releases the row lock
     return out
 
 
-def check_item(db: Session, user, attempt_id, position: int, *, now: datetime) -> PracticeFeedbackOut:
-    attempt = _practice_attempt(db, user, attempt_id)
+def check_item(db: Session, user, attempt_id, position: int, *, now: datetime,
+               count_answer: bool = True) -> PracticeFeedbackOut:
+    """`count_answer` (STUDENT_STEP1 S2): a lesson check's item check counts against the inline answer limit, the same
+    counter as `/inline/answer` (which counts itself and passes False)."""
+    attempt, keys = _practice_attempt(db, user, attempt_id)
+    if count_answer and not attempt.is_practice:
+        ratelimit.enforce(str(user.id), ratelimit.inline_answer_limit())
     plan = engine.plan_for(db, attempt)
     row = _read_row(db, attempt.id, position, lock=True)
     if row is None:
         db.rollback()
         raise NotFound("Item not found", code="item_not_found")
-    done = _feedback_or_closed(db, attempt, plan, row)
+    done = _feedback_or_closed(db, attempt, plan, row, with_keys=keys)
     if done is not None:
         return done
     if attempt.status != "in_progress":
@@ -98,20 +121,21 @@ def check_item(db: Session, user, attempt_id, position: int, *, now: datetime) -
     ).rowcount
     if not written:  # closed meanwhile (course, enrollment or set gone; or finalize on a database without row locks)
         row = _read_row(db, attempt.id, position)
-        done = _feedback_or_closed(db, attempt, plan, row)
+        done = _feedback_or_closed(db, attempt, plan, row, with_keys=keys)
         if done is not None:
             return done
         db.rollback()
         raise engine.attempt_closed()
-    out = _feedback(db, attempt, plan, [_read_row(db, attempt.id, position)])[0]
+    out = _feedback(db, attempt, plan, [_read_row(db, attempt.id, position)], with_keys=keys)[0]
     db.commit()
     return out
 
 
 def list_feedback(db: Session, user, attempt_id) -> PracticeFeedbackListOut:
     """Every item with a result, for a reload of the player. Blank items of a closed attempt were never checked."""
-    attempt = _practice_attempt(db, user, attempt_id)
+    attempt, keys = _practice_attempt(db, user, attempt_id)
     rows = db.execute(select(*_ROW).where(
         _T.c.attempt_id == attempt.id, _T.c.correctness.is_not(None), _T.c.correctness != _UNANSWERED,
     ).order_by(_T.c.position)).all()
-    return PracticeFeedbackListOut(items=_feedback(db, attempt, engine.plan_for(db, attempt), rows) if rows else [])
+    return PracticeFeedbackListOut(items=_feedback(db, attempt, engine.plan_for(db, attempt), rows, with_keys=keys)
+                                   if rows else [])

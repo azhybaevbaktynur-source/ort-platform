@@ -131,7 +131,7 @@ class PracticeFeedbackOut(BaseModel):
     correctness: str
     score: str
     points: str
-    key: dict[str, Any]
+    key: Optional[dict[str, Any]] = None  # STUDENT_STEP1 S2: null for a lesson check that hides keys
     explanation: Optional[str] = None
 
 
