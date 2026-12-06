@@ -92,7 +92,7 @@ function NavLinks({ items, onChoose, labelledBy }: { items: AreaNavItem[]; onCho
         <li key={i.href}>
           <Link href={i.href} aria-current={i.active ? "page" : undefined} onClick={onChoose}
             className={cn(
-              "relative flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium leading-5 transition-colors",
+              "relative flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 text-ui font-medium transition-colors",
               focusRing,
               i.active ? "bg-brand-50 font-semibold text-brand-800" : "text-slate-700 hover:bg-slate-100 hover:text-slate-900",
             )}>
@@ -123,11 +123,12 @@ function PhoneDrawer({ label, menuLabel, items, heading, navFooter }: {
   // a navigation (link chosen, back button) closes the sheet
   useEffect(() => { setOpen(false); }, [activeHref]);
   return (
-    <div className="mb-5 md:hidden">
+    <div className="mb-4 md:hidden">
       <button type="button" aria-expanded={open} aria-controls={open ? sheetId : undefined} onClick={() => setOpen(true)}
-        className={cn("flex min-h-11 w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-sm font-medium text-slate-800 hover:bg-slate-50", focusRing)}>
+        // MOBILE_REVIEW §3.4: one 44 px line (a long area · page label is cut, the drawer shows it whole)
+        className={cn("flex h-11 w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-left text-ui font-medium text-slate-800 hover:bg-slate-50", focusRing)}>
         <Menu aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-500" />
-        <span className="min-w-0 flex-1 break-words">
+        <span className="min-w-0 flex-1 truncate">
           {menuLabel}{active ? <> · <span className="font-semibold text-slate-900">{active.label}</span></> : null}
         </span>
         <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-500" />
@@ -164,7 +165,7 @@ export function AreaShell({ label, items, heading, banner, children, className, 
       ) : (
         <TabsNav
           label={label}
-          className="-mx-4 mb-5 bg-white px-1 sm:-mx-6 md:hidden"
+          className="-mx-4 mb-4 bg-white px-1 sm:-mx-6 md:hidden"
           items={items.map((i) => ({ href: i.href, label: i.label, active: i.active, count: i.count ? i.count : undefined }))}
         />
       )}

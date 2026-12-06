@@ -19,8 +19,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
 
 // Every size keeps a 44 px touch target on phones; `sm` shrinks only from the `sm` breakpoint up.
 const SIZES: Record<ButtonSize, string> = {
-  sm: "min-h-11 px-3 text-sm sm:min-h-9",
-  md: "min-h-11 px-4 text-base sm:text-sm",
+  sm: "min-h-11 px-3 text-ui sm:min-h-9",
+  md: "min-h-11 px-4 text-ui",
   lg: "min-h-12 px-5 text-base",
 };
 

@@ -45,7 +45,7 @@ const RING_LIGHT = "focus-visible:outline-none focus-visible:ring-2 focus-visibl
 
 function itemClass(tone: "navy" | "light", active: boolean, sub: boolean): string {
   return cn(
-    "flex min-h-11 w-full items-center gap-3 rounded-control px-3 text-left text-sm leading-5 transition-colors",
+    "flex min-h-11 w-full items-center gap-3 rounded-control px-3 text-left text-ui transition-colors",
     sub ? "pl-10 font-medium" : "font-semibold",
     tone === "navy"
       ? cn(RING_NAVY, active ? "bg-white text-navy-800" : "text-white/90 hover:bg-white/10 hover:text-white")

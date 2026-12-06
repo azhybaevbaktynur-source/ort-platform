@@ -26,14 +26,21 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 const CAPTURE_INSTALL_PROMPT =
   "window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__pwaInstallPrompt=e;window.dispatchEvent(new Event('pwa-install-available'));});";
 
+// MOBILE_REVIEW §3.1: `<html lang>` before the first paint, so headings hyphenate (`hyphens: auto` needs the language)
+// and screen readers pick the right voice. The root layout is outside `[lang]` and the pages are static, so the language
+// comes from the path here; `LanguageProvider` keeps it current after a language switch.
+const SET_LANG =
+  "document.documentElement.lang=(location.pathname.match(/^\\/(en|ky|ru)(?=\\/|$)/)||[0,'ky'])[1];";
+
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <html>
+    <html suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: SET_LANG }} />
         <script dangerouslySetInnerHTML={{ __html: CAPTURE_INSTALL_PROMPT }} />
       </head>
       <body suppressHydrationWarning className="min-h-screen bg-slate-50 antialiased font-sans">

@@ -51,7 +51,7 @@ export function PageHeader({
   const hasOverflow = !!overflow && overflow.some((g) => g.items.length > 0);
   const hasActions = primaryAction || secondaryActions || hasOverflow;
   return (
-    <header className={cn("mb-6", className)}>
+    <header className={cn("mb-4 sm:mb-6", className)}>
       {breadcrumbs && breadcrumbs.length > 0 && (
         <nav aria-label={t("ui.breadcrumbs")} className="mb-2">
           <ol className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-sm leading-6 text-slate-600">
@@ -71,13 +71,13 @@ export function PageHeader({
           </ol>
         </nav>
       )}
-      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-3 sm:gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1 sm:min-w-[16rem]">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="min-w-0 break-words text-2xl font-bold leading-8 text-slate-900">{title}</h1>
+            <h1 className="min-w-0 break-words text-title font-bold text-slate-900 hyphens-auto">{title}</h1>
             {badge}
           </div>
-          {description && <p className="mt-1 max-w-3xl text-base leading-6 text-slate-600 sm:text-sm sm:leading-6">{description}</p>}
+          {description && <p className="mt-1 max-w-3xl text-[15px] leading-[22px] text-slate-600 sm:text-sm sm:leading-6">{description}</p>}
         </div>
         {hasActions && (
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end [&>*]:w-full sm:[&>*]:w-auto">
