@@ -99,7 +99,7 @@ const videoEl = (page: Page) => page.locator("video");
 const currentTime = (page: Page) => videoEl(page).evaluate((v: HTMLVideoElement) => v.currentTime);
 
 test.describe("lesson videos (ru)", () => {
-  test("player: stream, speed, captions, position memory, done at 95 %, Просмотрено; access; staff upload", async ({ page, browser }) => {
+  test("player: stream, our control bar, captions, position memory, done at 95 %, lesson unit; access; staff upload", async ({ page, browser }) => {
     test.setTimeout(300_000);
     if (SHOTS) { fs.rmSync(PNG_DIR, { recursive: true, force: true }); fs.mkdirSync(PNG_DIR, { recursive: true }); }
     const s = seed();
