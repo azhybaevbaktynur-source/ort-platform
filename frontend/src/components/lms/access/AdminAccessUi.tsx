@@ -44,12 +44,17 @@ export function RevealAlert({ count, className }: { count: number; className?: s
   );
 }
 
+const PHONE_ROWS = 5;
+
 /** Exams of platform courses published in the last 14 days, with their tier (design 7.7). */
 export function RecentExamsCard({ data, error, onRetry, compact = false, className }: {
   data: AccessOverviewOut | null; error?: { code?: string } | null; onRetry?: () => void; compact?: boolean; className?: string;
 }) {
   const { lang, t } = useTranslation();
   const manage = `/${lang}/admin/access/exams`;
+  // phones (< 640 px): the first PHONE_ROWS rows, the rest behind "Show all (n)"
+  const [expanded, setExpanded] = useState(false);
+  const total = data?.recent_exams.length ?? 0;
   return (
     <Card className={className} data-testid="recent-exams" title={t("access.admin.recent.title")} description={t("access.admin.recent.hint")}
       actions={compact ? <Link href={manage} className={cn("inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline sm:min-h-0", focusRing)}>{t("access.admin.recent.manage")}</Link> : undefined}>
@@ -57,9 +62,10 @@ export function RecentExamsCard({ data, error, onRetry, compact = false, classNa
         : !data ? <Skeleton className="h-6 w-2/3" /> : data.recent_exams.length === 0 ? (
         <p className="text-sm text-slate-600">{t("access.admin.recent.empty")}</p>
       ) : (
+        <>
         <ul className="divide-y divide-slate-100">
-          {data.recent_exams.map((e) => (
-            <li key={e.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5">
+          {data.recent_exams.map((e, i) => (
+            <li key={e.id} className={cn("flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5", !expanded && i >= PHONE_ROWS && "max-sm:hidden")}>
               <span className="min-w-0">
                 <span className="block break-words font-medium text-slate-900">{pickLocalized(e.title, lang) || t("assessments.untitled")}</span>
                 <span className="block text-sm text-slate-600">{pickLocalized(e.course_title, lang)} · {fmtApiDate(e.published_at, lang)}</span>
@@ -68,6 +74,13 @@ export function RecentExamsCard({ data, error, onRetry, compact = false, classNa
             </li>
           ))}
         </ul>
+        {!expanded && total > PHONE_ROWS && (
+          <button type="button" data-testid="recent-exams-more" onClick={() => setExpanded(true)}
+            className={cn("mt-1 inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline sm:hidden", focusRing)}>
+            {t("access.admin.recent.showAll", { count: total })}
+          </button>
+        )}
+        </>
       )}
     </Card>
   );

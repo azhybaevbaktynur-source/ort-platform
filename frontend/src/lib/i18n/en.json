@@ -2164,7 +2164,6 @@
     },
     "exit": {
       "button": "Save and exit",
-      "short": "Exit",
       "title": "Leave the test?",
       "timedBody": "Your answers will be saved. The timer keeps running: you can continue the test from the course page until the time runs out.",
       "untimedBody": "Your answers will be saved. You can continue the test later from the course page.",
@@ -7274,7 +7273,8 @@
         "title": "Exams published in the last 14 days",
         "hint": "New exams in platform courses start as paid. Check that this is what you want.",
         "empty": "No exams were published in the last 14 days.",
-        "manage": "Manage paid exams"
+        "manage": "Manage paid exams",
+        "showAll": "Show all ({count})"
       },
       "revealAlert": "{count} codes were shown in the last hour. If that was not you, check the audit log.",
       "batches": {
