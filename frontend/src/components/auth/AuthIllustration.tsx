@@ -50,12 +50,12 @@ function Scene({ prefix, viewBox }: { prefix: string; viewBox: string }) {
   );
 }
 
-/** Desktop: fills the right column. Phone: a header band of 140 px (`AuthSplit` places each). */
+/** Desktop: fills the right column. Phone: a header band of 96 px (140 px from `sm`) (`AuthSplit` places each). */
 export function AuthIllustration({ pose, variant }: { pose: MascotPose; variant: "panel" | "band" }) {
   const id = useId().replace(/:/g, "");
   if (variant === "band") {
     return (
-      <div className="relative h-[140px] overflow-hidden lg:hidden">
+      <div className="relative h-24 overflow-hidden sm:h-[140px] lg:hidden">
         <Scene prefix={`${id}b`} viewBox="0 450 800 300" />
         <Mascot pose={pose} size={72} eager className="absolute bottom-0 right-6" />
       </div>

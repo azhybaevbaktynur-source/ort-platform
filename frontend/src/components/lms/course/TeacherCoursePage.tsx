@@ -64,7 +64,7 @@ export function TeacherCoursePage({ course }: { course: CourseStaffOut }) {
       )}
       {waiting && <ToGradeLine courseId={course.id} data={waiting} className="xl:hidden" />}
       <div className={cn("min-w-0", waiting && "xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start xl:gap-8")}>
-        <div className="min-w-0 space-y-6">
+        <div className="min-w-0 space-y-section">
           {tab === "exams" ? <StaffAssessmentList embedded /> : (
             <ModuleOutlineEditor refreshKey={outlineKey} onChanged={onOutlineChanged} onModules={setModules}
               afterModules={(

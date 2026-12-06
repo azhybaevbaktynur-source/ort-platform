@@ -46,7 +46,7 @@ export default function AdminUsersPage() {
       key: "user", header: t("platformAdmin.users.user"), primary: true,
       cell: (u) => (
         <>
-          <Link href={`/${lang}/admin/users/${u.id}`} className="break-words font-semibold text-brand-700 hover:underline">{u.display_name || u.email}</Link>
+          <Link href={`/${lang}/admin/users/${u.id}`} className="break-words font-semibold text-brand-700 hover:underline max-sm:after:absolute max-sm:after:inset-0 max-sm:after:rounded-2xl max-sm:after:content-['']">{u.display_name || u.email}</Link>
           <span className="block break-all text-sm font-normal text-slate-600">{u.email}</span>
         </>
       ),
@@ -79,6 +79,8 @@ export default function AdminUsersPage() {
         columns={columns}
         rows={list.items}
         rowKey={(u) => u.id}
+        // phones: the whole stacked card opens the person (the name link stretches over it)
+        rowClassName={() => "max-sm:relative"}
         {...state}
         search={
           <FilterBar
@@ -87,10 +89,13 @@ export default function AdminUsersPage() {
           >
             <Select label={t("platformAdmin.users.teacherStatus")} value={status} onChange={(e) => setStatus(e.target.value as TeacherStatus | "")}
               options={STATUSES.map((s) => ({ value: s, label: s ? t(`platformAdmin.teacherStatus.${s}`) : t("platformAdmin.users.anyStatus") }))} />
-            <Checkbox label={t("platformAdmin.users.disabledOnly")} checked={disabledOnly} onChange={(e) => setDisabledOnly(e.target.checked)} />
-            <Checkbox label={t("platformAdmin.users.filterUnverified")} checked={unverified} onChange={(e) => setUnverified(e.target.checked)} />
-            <Checkbox label={t("platformAdmin.users.filterAdmins")} checked={adminsOnly} onChange={(e) => setAdminsOnly(e.target.checked)} />
-            <Checkbox label={t("platformAdmin.users.filterAccess")} checked={withAccess} onChange={(e) => setWithAccess(e.target.checked)} />
+            {/* phones: the four filters two per row; from `sm` the wrapper is gone and they sit in the bar as before */}
+            <div className="grid grid-cols-2 gap-x-3 sm:contents sm:[&>*]:min-w-[12rem]">
+              <Checkbox label={t("platformAdmin.users.disabledOnly")} checked={disabledOnly} onChange={(e) => setDisabledOnly(e.target.checked)} />
+              <Checkbox label={t("platformAdmin.users.filterUnverified")} checked={unverified} onChange={(e) => setUnverified(e.target.checked)} />
+              <Checkbox label={t("platformAdmin.users.filterAdmins")} checked={adminsOnly} onChange={(e) => setAdminsOnly(e.target.checked)} />
+              <Checkbox label={t("platformAdmin.users.filterAccess")} checked={withAccess} onChange={(e) => setWithAccess(e.target.checked)} />
+            </div>
           </FilterBar>
         }
         empty={<EmptyState title={t("platformAdmin.users.empty")} />}

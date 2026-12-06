@@ -124,7 +124,7 @@ export function NeedsAttention({ pending, storageLevel, reveals, failedChecks, h
           {rows.map((r) => (
             <li key={r.id} data-attention={r.id}>
               <Link href={r.href} className={cn("flex min-h-11 items-center gap-3 rounded-lg py-2 text-sm text-slate-800 hover:text-brand-700", focusRing)}>
-                <span aria-hidden="true" className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700 [&>svg]:h-4 [&>svg]:w-4">{r.icon}</span>
+                <span aria-hidden="true" className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700 sm:inline-flex [&>svg]:h-4 [&>svg]:w-4">{r.icon}</span>
                 <span className="min-w-0 flex-1 font-medium">{r.text}</span>
                 {r.badge}
                 <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-500" />

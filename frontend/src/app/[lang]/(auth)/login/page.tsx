@@ -131,7 +131,7 @@ function LoginForm() {
             {slow && <p className="text-sm text-center text-slate-600">{t("auth.wakingServer")}</p>}
           </form>
 
-          <div className="mt-6 text-center text-sm text-slate-600">
+          <div className="mt-3 text-center text-sm text-slate-600 sm:mt-6">
             <span>{t("auth.noAccount")} </span>
             <Link
               href={`/${lang}/register${redirectParam ? `?redirect=${encodeURIComponent(redirectParam)}` : ""}`}

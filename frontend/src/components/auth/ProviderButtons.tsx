@@ -101,7 +101,7 @@ export function ProviderButtons({ redirect }: { redirect?: string | null }) {
     window.location.assign(`${e.currentTarget.href}${bind ? `&bind=${bind}` : ""}`);
   };
   return (
-    <div className="mb-5">
+    <div className="mb-4 sm:mb-5">
       <div className="space-y-3">
         {providers.google && (
           <a href={`${API_BASE_URL}/auth/google/start${qs}`} onClick={go} className={cls}>
@@ -116,7 +116,7 @@ export function ProviderButtons({ redirect }: { redirect?: string | null }) {
           </a>
         )}
       </div>
-      <div className="mt-5 flex items-center gap-3 text-xs font-semibold uppercase text-slate-600" role="separator">
+      <div className="mt-4 flex items-center gap-3 text-xs sm:mt-5 font-semibold uppercase text-slate-600" role="separator">
         <span className="h-px flex-1 bg-slate-200" />
         <span>{t("auth.orDivider")}</span>
         <span className="h-px flex-1 bg-slate-200" />

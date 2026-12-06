@@ -116,7 +116,7 @@ function PublishSwitch({ published, name, busy, onToggle }: {
 }) {
   const { t } = useTranslation();
   return (
-    <span title={published ? t("modules.editor.publishedIcon") : t("modules.editor.draftIcon")} className="inline-flex shrink-0">
+    <span title={published ? t("modules.editor.publishedIcon") : t("modules.editor.draftIcon")} className="inline-flex shrink-0 max-sm:order-2">
       <Switch size="sm" hideLabel label={t("modules.editor.publishToggle", { title: name })} checked={published} busy={busy}
         onChange={() => onToggle()} />
     </span>
@@ -586,7 +586,7 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
   );
   const header = (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-xl font-semibold leading-7 text-slate-900">{t("modules.editor.title")}</h2>
+      <h2 className="text-heading font-semibold text-slate-900 sm:text-xl sm:leading-7">{t("modules.editor.title")}</h2>
       <div className="flex items-center gap-1 sm:gap-2">
         {/* an empty course shows "New module" in its empty state */}
         {canEdit && (live.length > 0 || deleted.length > 0) && newModuleButton}
@@ -653,7 +653,9 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
                 dropTarget ? "border-brand-500 ring-2 ring-brand-200" : "border-slate-200",
                 drag?.type === "module" && drag.id === m.id && "opacity-60")}>
               <header className="group/mod rounded-t-xl bg-slate-50 px-1 sm:px-2">
-                <div className="flex min-h-12 items-center gap-0.5">
+                {/* phones (MOBILE_REVIEW P8): the title keeps the row with the chevron and «⋯»; the meta line, Pro lock and
+                    publish switch go to a second line (`contents` wrappers + `order`, a flex line break) */}
+                <div className="flex min-h-12 items-center gap-0.5 max-sm:flex-wrap">
                   <button type="button" aria-expanded={!isCollapsed} aria-controls={itemsId} onClick={() => toggleCollapsed(m.id)}
                     aria-label={t("coursePage.toggleModule", { title: name })} title={t("coursePage.toggleModule", { title: name })}
                     className={cn("inline-flex h-11 w-9 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100", focusRing)}>
@@ -664,9 +666,9 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
                       busy={inlineBusy} error={inlineError} onSubmit={(v) => submitRenameModule(m, v)} onCancel={cancelInline} />
                   ) : (
                     <>
-                      <div className="min-w-0 flex-1 py-1 sm:flex sm:items-baseline sm:gap-3">
-                        <h3 id={headingId} className="break-words text-base font-semibold leading-6 text-slate-900">{name}</h3>
-                        <p className="flex flex-wrap items-center gap-x-2 text-sm leading-5 text-slate-600 sm:shrink-0">
+                      <div className="min-w-0 flex-1 py-1 max-sm:contents sm:flex sm:items-baseline sm:gap-3">
+                        <h3 id={headingId} className="break-words text-base font-semibold leading-6 text-slate-900 max-sm:min-w-0 max-sm:flex-1 max-sm:py-1.5">{name}</h3>
+                        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-5 text-slate-600 max-sm:order-2 max-sm:min-w-0 max-sm:flex-1 max-sm:pb-1 max-sm:pl-[2.375rem] sm:shrink-0">
                           {modulePlan(m).stage_id && stageName(modulePlan(m).stage_id!) && (
                             <span data-stage-chip className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-800">{stageName(modulePlan(m).stage_id!)}</span>
                           )}
@@ -685,13 +687,14 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
                           )}
                         </p>
                       </div>
+                      <span aria-hidden="true" className="hidden max-sm:order-1 max-sm:block max-sm:basis-full" />
                       {canEdit && (
-                        <div className="flex shrink-0 items-center">
+                        <div className="flex shrink-0 items-center max-sm:contents">
                           {/* F5c: only where the server accepts it (platform courses) */}
                           {isPlatform && (
                             <LockToggle locked={m.access_tier === "paid"} label={t("modules.editor.proSwitch", { title: name })}
                               lockedHint={t("modules.editor.proHintOn")} unlockedHint={t("modules.editor.proHintOff")}
-                              busy={busy === `pro-${m.id}`} onToggle={() => toggleModulePro(m)} />
+                              busy={busy === `pro-${m.id}`} onToggle={() => toggleModulePro(m)} className="max-sm:order-2" />
                           )}
                           <PublishSwitch published={m.published} name={name} busy={busy === `pub-${m.id}`}
                             onToggle={() => toggleModulePublished(m)} />
@@ -753,7 +756,7 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
                       const isVideo = it.kind === "url" && !!parseVideo(it.url);
                       return (
                         <li key={it.id} id={`mi-${it.id}`} onDragOver={canEdit ? onItemDragOver(it) : undefined} onDrop={canEdit ? onItemDrop(m, ii) : undefined}
-                          className={cn("group/row flex min-h-11 items-center gap-1 px-1 sm:px-2", pad,
+                          className={cn("group/row flex min-h-11 items-center gap-1 px-1 max-sm:flex-wrap sm:px-2", pad,
                             over === `i:${it.id}` && "shadow-[inset_0_2px_0_0_theme(colors.brand.500)]",
                             drag?.type === "item" && drag.id === it.id && "opacity-60")}>
                           {isVideo
@@ -764,8 +767,9 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
                               busy={inlineBusy} error={inlineError} onSubmit={(v) => submitRenameItem(it, v)} onCancel={cancelInline} />
                           ) : (
                             <>
-                              <div className="min-w-0 flex-1 py-1.5 pl-2 sm:flex sm:items-center sm:gap-3">
-                                <div className="min-w-0 sm:shrink" title={language ? `${iname} · ${language}` : iname}>
+                              {/* phones (P8): title and «⋯» on the first line; kind, duration and publish switch on the second */}
+                              <div className="min-w-0 flex-1 py-1.5 pl-2 max-sm:contents sm:flex sm:items-center sm:gap-3">
+                                <div className="min-w-0 max-sm:flex-1 max-sm:py-1.5 max-sm:pl-2 sm:shrink" title={language ? `${iname} · ${language}` : iname}>
                                   {it.kind === "video" ? (
                                     <button type="button" onClick={() => setDialog({ kind: "preview", item: it })}
                                       className={cn(titleCls, "max-w-full rounded text-left hover:text-brand-700 hover:underline", focusRing)}>
@@ -781,7 +785,7 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
                                     <p className={titleCls}>{iname}</p>
                                   )}
                                 </div>
-                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-5 text-slate-600 sm:shrink-0 sm:flex-nowrap sm:whitespace-nowrap">
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-5 text-slate-600 max-sm:order-2 max-sm:min-w-0 max-sm:flex-1 max-sm:pl-8 sm:shrink-0 sm:flex-nowrap sm:whitespace-nowrap">
                                   {it.kind !== "header" && <span>{isVideo ? t("modules.editor.addVideo") : kindText(it.kind, it.target?.assignment_kind)}</span>}
                                   {!it.published && <span>{t("modules.editor.draft")}</span>}
                                   {it.requirement && reqLine && (
@@ -794,17 +798,20 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
                                   <Warnings warnings={it.warnings} />
                                 </div>
                               </div>
+                              <span aria-hidden="true" className="hidden max-sm:order-1 max-sm:block max-sm:basis-full" />
                               {LESSON_KINDS.includes(it.kind) && (canEdit ? (
-                                <DurationChip seconds={it.duration_s} name={iname} onSave={(sec) => saveDuration(m, it, sec)} />
+                                <span className="inline-flex shrink-0 max-sm:order-2">
+                                  <DurationChip seconds={it.duration_s} name={iname} onSave={(sec) => saveDuration(m, it, sec)} />
+                                </span>
                               ) : it.duration_s ? (
-                                <span className="shrink-0 px-1 text-sm text-slate-600">{durationText(it.duration_s)}</span>
+                                <span className="shrink-0 px-1 text-sm text-slate-600 max-sm:order-2">{durationText(it.duration_s)}</span>
                               ) : null)}
                               {/* LESSON_VIDEOS V4: a hosted video's length comes from the file (read-only) */}
                               {it.kind === "video" && it.duration_s ? (
-                                <span className="shrink-0 px-1 text-sm tabular-nums text-slate-600">{durationText(it.duration_s)}</span>
+                                <span className="shrink-0 px-1 text-sm tabular-nums text-slate-600 max-sm:order-2">{durationText(it.duration_s)}</span>
                               ) : null}
                               {canEdit && (
-                                <div className="flex shrink-0 items-center">
+                                <div className="flex shrink-0 items-center max-sm:contents">
                                   <MoveButtons name={iname} first={ii === 0} last={ii === items.length - 1} onMove={(dir) => moveItemBy(m, ii, dir)} />
                                   <PublishSwitch published={it.published} name={iname} busy={busy === `ip-${it.id}`}
                                     onToggle={() => toggleItemPublished(m, it)} />

@@ -47,11 +47,11 @@ export function MfaStep({ challenge, onDone, onRestart }: MfaStepProps) {
 
   return (
     <div>
-      <div className="mb-6 text-center">
+      <div className="mb-4 text-center sm:mb-6">
         <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
           <ShieldCheck aria-hidden="true" className="h-6 w-6" />
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">{t("auth.mfa.title")}</h1>
+        <h1 className="text-title font-bold tracking-tight text-slate-900">{t("auth.mfa.title")}</h1>
         <p className="mt-1 text-sm text-slate-600">{recovery ? t("auth.mfa.recoverySubtitle") : t("auth.mfa.subtitle")}</p>
       </div>
 

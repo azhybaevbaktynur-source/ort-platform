@@ -98,11 +98,11 @@ export const VerifyEmailStep: React.FC<VerifyEmailStepProps> = ({
 
   return (
     <div>
-      <div className="mb-6 text-center">
+      <div className="mb-4 text-center sm:mb-6">
         <div className="w-12 h-12 mx-auto mb-3 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center">
           <KeyRound className="w-6 h-6" />
         </div>
-        <Heading className="text-2xl font-bold tracking-tight text-slate-900">{t("auth.verify.title")}</Heading>
+        <Heading className="text-title font-bold tracking-tight text-slate-900">{t("auth.verify.title")}</Heading>
         <p className="mt-1 text-sm text-slate-600">
           {reason === "registered" ? t("auth.verify.subtitle", { email }) : t("auth.verify.notVerifiedNotice", { email })}
         </p>

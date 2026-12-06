@@ -9,19 +9,20 @@ import type { MascotPose } from "@/components/ui/Mascot";
 
 /**
  * The shared layout of the auth screens (AUTH_SOCIAL_DESIGN 8.1). Desktop: form column (max 440 px) left, scene right.
- * Phone: the scene is a 140 px band above the form. Light theme only.
+ * Phone: a compact header (brand without the tagline), the scene as a 96 px band, then the form. Light theme only.
  */
 export function AuthSplit({ pose, children }: { pose: MascotPose; children: React.ReactNode }) {
   const { lang } = useTranslation();
   return (
     <div className="min-h-screen bg-white lg:grid lg:grid-cols-2">
       <div className="flex min-w-0 flex-col">
-        <div className="flex items-center justify-between gap-3 px-4 py-4 sm:px-8 lg:px-10">
-          <Brand href={`/${lang}`} tagline />
+        <div className="flex items-center justify-between gap-3 px-4 py-2 sm:px-8 sm:py-4 lg:px-10">
+          <Brand href={`/${lang}`} className="sm:hidden" />
+          <Brand href={`/${lang}`} tagline className="hidden sm:inline-flex" />
           <UiLanguageSwitcher />
         </div>
         <AuthIllustration pose={pose} variant="band" />
-        <main className="flex flex-1 flex-col justify-center px-4 py-8 sm:px-8 lg:py-10">
+        <main className="flex flex-1 flex-col justify-center px-4 py-5 sm:px-8 sm:py-8 lg:py-10">
           <div className="mx-auto w-full max-w-[440px]">{children}</div>
         </main>
       </div>
@@ -33,9 +34,9 @@ export function AuthSplit({ pose, children }: { pose: MascotPose; children: Reac
 /** Title + subtitle block of a form column. */
 export function AuthTitle({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    <div className="mb-6">
-      <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{title}</h1>
-      {subtitle && <p className="mt-2 text-sm text-slate-600">{subtitle}</p>}
+    <div className="mb-4 sm:mb-6">
+      <h1 className="text-title font-bold tracking-tight text-slate-900 sm:text-3xl">{title}</h1>
+      {subtitle && <p className="mt-1 text-sm text-slate-600 sm:mt-2">{subtitle}</p>}
     </div>
   );
 }

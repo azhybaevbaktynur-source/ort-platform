@@ -43,11 +43,11 @@ export default function OrgOverviewPage() {
           </Button>
         }
       />
-      {/* 6a carry-over: tiles link to the list they count. */}
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <StatTile href={`${base}/teachers`} icon={<Users />} label={t("organizations.counts.teachers")} value={c.teachers} />
-        <StatTile href={`${base}/courses`} icon={<GraduationCap />} label={t("organizations.counts.courses")} value={c.courses} />
-        <StatTile icon={<UsersRound />} label={t("organizations.counts.students")} value={c.students} />
+      {/* 6a carry-over: tiles link to the list they count. Phones: two per row without the icon chip (MOBILE_REVIEW P4). */}
+      <div className="mb-section grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <StatTile className="max-sm:[&>span:first-child]:hidden" href={`${base}/teachers`} icon={<Users />} label={t("organizations.counts.teachers")} value={c.teachers} />
+        <StatTile className="max-sm:[&>span:first-child]:hidden" href={`${base}/courses`} icon={<GraduationCap />} label={t("organizations.counts.courses")} value={c.courses} />
+        <StatTile className="max-sm:[&>span:first-child]:hidden" icon={<UsersRound />} label={t("organizations.counts.students")} value={c.students} />
       </div>
       {/* Phase 9 S2: per-department roll-up (hidden without departments). */}
       <UsageByDepartment orgId={org.id} />

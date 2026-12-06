@@ -32,7 +32,7 @@ export function UsageByDepartment({ orgId }: { orgId: string }) {
     { key: "students", header: t("organizations.counts.students"), cell: (d) => d.students },
   ];
   return (
-    <Card title={t("departments.usageTitle")} padding={usage ? "none" : "md"} className="mb-6">
+    <Card title={t("departments.usageTitle")} padding={usage ? "none" : "md"} className="mb-section">
       {error ? <OrgError error={error} onRetry={load} /> : !usage ? <LoadingState label={t("lms.common.loading")} rows={1} /> : (
         <Table columns={columns} rows={usage.by_department} rowKey={(d) => d.id} caption={t("departments.usageTitle")} />
       )}

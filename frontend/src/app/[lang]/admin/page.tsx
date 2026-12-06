@@ -44,11 +44,11 @@ export default function AdminOverviewPage() {
       <PageHeader title={t("platformAdmin.overview.title")} />
       {/* FIX_ROUND_2026-11-12 1a: no page-level gate; each card loads, fails and retries alone (CardBoundary for a
           card that crashes while drawing), and the summary's failure shows only inside "Needs attention" */}
-      <div className="space-y-4">
+      <div className="space-y-3 sm:space-y-4">
         <CardBoundary onRetry={() => void overview.reload()} resetKey={overview.data}>
           <MetricsRow data={overview.data} error={overview.error} onRetry={() => void overview.reload()} />
         </CardBoundary>
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <CardBoundary resetKey={pending}>
             <NeedsAttention pending={pending} storageLevel={storageLevel}
               reveals={overview.data ? { count: overview.data.reveals_last_hour, alert: overview.data.reveal_alert } : null}
@@ -61,7 +61,7 @@ export default function AdminOverviewPage() {
               summaryError={ready ? error : null} onRetry={refresh} />
           </CardBoundary>
           <CardBoundary>
-            <section aria-labelledby="quick-actions-title" className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+            <section aria-labelledby="quick-actions-title" className="rounded-2xl border border-slate-200 bg-white p-card">
               <h2 id="quick-actions-title" className="text-base font-semibold text-slate-900">{t("platformAdmin.overview.quick.title")}</h2>
               <div className="mt-3 flex flex-wrap gap-2 lg:flex-col lg:items-stretch">
                 <LinkButton href={`/${lang}/courses/new`} variant="secondary" size="sm" leftIcon={<Plus aria-hidden="true" className="h-4 w-4" />}>
