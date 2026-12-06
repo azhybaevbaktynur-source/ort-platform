@@ -9,15 +9,19 @@
 // - Position: remembered per item in localStorage (try/catch) and restored once the metadata is in.
 // - View fact: `onWatched` once, when playback reaches 90 % of the duration (the lesson page sends `viewed`).
 // - Captions: `captions_url` is an API route; it is fetched with the auth header and given to <track> as a blob URL.
-import React, { useCallback, useEffect, useId, useRef, useState } from "react";
-import { AlertTriangle } from "lucide-react";
+// Student step 1 S4 (STUDENT_STEP1_DESIGN §6.3): no native controls; our bar (`VideoControls`) sits inside the frame
+// (play / pause, sound, time, seek, speed, captions, full screen on the frame). «Просмотрено» is a state chip under
+// the frame (`watched`), never a button: the view fact is sent at 90 % only.
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { getAuthHeader } from "@/lib/api";
 import { API_BASE_URL } from "@/lib/apiBase";
 import { getItemPlay } from "@/lib/lms/modules";
 import type { VideoPlayOut } from "@/lib/lms/modulesTypes";
-import { Button, Spinner, cn, focusRing } from "@/components/ui";
+import { Button, Spinner, cn } from "@/components/ui";
 import { useModuleErrorText } from "./moduleUi";
+import { VideoControls } from "./VideoControls";
 import {
   VIDEO_RATES, isStale, positionToSave, reachedWatched, refreshDelay, resolveApiUrl, restorablePosition, storedRate,
 } from "./videoPlayback";
@@ -56,7 +60,9 @@ async function captionsBlobUrl(url: string, signal: AbortSignal): Promise<string
   return URL.createObjectURL(new Blob([text], { type: "text/vtt" }));
 }
 
-export function LessonVideo({ courseId, moduleId, itemId, title, durationS, onWatched, remember = true }: {
+type FsVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void; webkitExitFullscreen?: () => void; webkitDisplayingFullscreen?: boolean };
+
+export function LessonVideo({ courseId, moduleId, itemId, title, durationS, onWatched, watched: watchedState = false, remember = true }: {
   courseId: string;
   moduleId: string;
   itemId: string;
@@ -65,13 +71,15 @@ export function LessonVideo({ courseId, moduleId, itemId, title, durationS, onWa
   durationS?: number | null;
   /** once, at 90 % of the duration */
   onWatched?: () => void;
+  /** the view fact is in (the «Просмотрено» chip) */
+  watched?: boolean;
   /** keep the position in localStorage (off in the staff preview) */
   remember?: boolean;
 }) {
   const { lang, t } = useTranslation();
   const errorText = useModuleErrorText();
-  const rateId = useId();
   const video = useRef<HTMLVideoElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
   const [play, setPlay] = useState<VideoPlayOut | null>(null);
   const [src, setSrc] = useState<string | null>(null);
   // a new element per address: the same URL again (a real media error) still reloads, and counts towards MAX_ERRORS
@@ -81,6 +89,14 @@ export function LessonVideo({ courseId, moduleId, itemId, title, durationS, onWa
   const [failed, setFailed] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [rate, setRate] = useState<number>(1);
+  // the bar's view of the element
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const [length, setLength] = useState(durationS ?? 0);
+  const [buffered, setBuffered] = useState(0);
+  const [muted, setMuted] = useState(false);
+  const [captionsOn, setCaptionsOn] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
 
   // the time to seek to (and whether to play) once the next source's metadata is in
   const resume = useRef<{ time: number; play: boolean } | null>(null);
@@ -180,7 +196,9 @@ export function LessonVideo({ courseId, moduleId, itemId, title, durationS, onWa
     const v = video.current;
     if (!v) return;
     v.playbackRate = rate;
+    v.muted = muted;
     setWaiting(false);
+    if (Number.isFinite(v.duration) && v.duration > 0) setLength(v.duration);
     const r = resume.current;
     resume.current = null;
     if (!r) return;
@@ -195,6 +213,9 @@ export function LessonVideo({ courseId, moduleId, itemId, title, durationS, onWa
     const duration = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : (play?.duration_s || durationS || 0);
     lastTime.current = v.currentTime;
     lastDuration.current = duration;
+    setTime(v.currentTime);
+    if (duration > 0) setLength(duration);
+    readBuffered();
     savePosition();
     if (!watched.current && !v.paused && reachedWatched(v.currentTime, duration)) {
       watched.current = true;
@@ -202,7 +223,59 @@ export function LessonVideo({ courseId, moduleId, itemId, title, durationS, onWa
     }
   };
 
+  const readBuffered = () => {
+    const v = video.current;
+    if (!v) return;
+    const b = v.buffered;
+    for (let i = 0; i < b.length; i += 1) {
+      if (b.start(i) <= v.currentTime + 0.5 && b.end(i) >= v.currentTime) { setBuffered(b.end(i)); return; }
+    }
+    setBuffered(0);
+  };
+
+  // captions: the track is shown only when the student turns it on (the element's own default is off)
+  useEffect(() => {
+    const tracks = video.current?.textTracks;
+    if (!tracks || tracks.length === 0) return;
+    tracks[0].mode = captionsOn ? "showing" : "hidden";
+  }, [captionsOn, captions, gen]);
+
+  useEffect(() => {
+    const onChange = () => setFullscreen(!!document.fullscreenElement && document.fullscreenElement === frame.current);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  const toggle = () => {
+    const v = video.current;
+    if (!v) return;
+    if (v.paused || v.ended) v.play().catch(() => undefined);
+    else v.pause();
+  };
+  const seek = (to: number) => {
+    const v = video.current;
+    if (!v) return;
+    v.currentTime = to;
+    setTime(to);
+  };
+  const changeRate = (r: number) => { setRate(r); writeValue(RATE_KEY, String(r)); };
+  const toggleMute = () => {
+    const v = video.current;
+    const next = !muted;
+    if (v) v.muted = next;
+    setMuted(next);
+  };
+  const toggleFullscreen = () => {
+    const el = frame.current;
+    const v = video.current as FsVideo | null;
+    if (document.fullscreenElement) { document.exitFullscreen().catch(() => undefined); return; }
+    if (el && typeof el.requestFullscreen === "function") { el.requestFullscreen().catch(() => undefined); return; }
+    // iOS Safari: only the element itself goes full screen (with the system's own controls)
+    if (v?.webkitEnterFullscreen) v.webkitEnterFullscreen();
+  };
+
   const onPlay = () => {
+    setPlaying(true);
     const v = video.current;
     if (v && play && isStale(play.expires_at, Date.now())) void fetchPlay({ time: v.currentTime, play: true });
   };
@@ -222,23 +295,26 @@ export function LessonVideo({ courseId, moduleId, itemId, title, durationS, onWa
     void fetchPlay({ time: lastTime.current, play: false });
   };
 
-  const fmtRate = (r: number) => `${new Intl.NumberFormat(lang).format(r)}×`;
   const code = (error as { code?: string } | null)?.code;
   // a spinner until the first address is in and while the element waits for data (never over an error)
   const busy = !failed && (!src || waiting);
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <div className="relative aspect-video w-full overflow-hidden rounded-card bg-navy-800">
+      <div ref={frame} className={cn("relative w-full overflow-hidden bg-navy-800", fullscreen ? "h-full" : "aspect-video rounded-card")}>
         {src && !failed && (
-          <video key={gen} ref={video} src={src} aria-label={title}
-            className="absolute inset-0 h-full w-full bg-black object-contain"
-            controls preload="metadata" playsInline controlsList="nodownload"
+          <video key={gen} ref={video} src={src} aria-label={title} tabIndex={-1}
+            className="absolute inset-0 h-full w-full cursor-pointer bg-black object-contain"
+            preload="metadata" playsInline controlsList="nodownload"
+            onClick={toggle}
             onContextMenu={(e) => e.preventDefault()}
             onLoadedMetadata={onLoadedMetadata} onTimeUpdate={onTimeUpdate} onPlay={onPlay}
-            onPause={() => savePosition(true)} onEnded={() => savePosition(true)} onError={onError}
-            onWaiting={() => setWaiting(true)} onCanPlay={() => setWaiting(false)}
-            onPlaying={() => { setWaiting(false); errors.current = 0; }} onLoadedData={() => setWaiting(false)}>
+            onPause={() => { setPlaying(false); savePosition(true); }} onEnded={() => { setPlaying(false); savePosition(true); }} onError={onError}
+            onWaiting={() => setWaiting(true)} onCanPlay={() => setWaiting(false)} onProgress={readBuffered}
+            onSeeked={() => { const v = video.current; if (v) setTime(v.currentTime); readBuffered(); }}
+            onVolumeChange={() => { const v = video.current; if (v) setMuted(v.muted); }}
+            onRateChange={() => { const v = video.current; if (v && v.playbackRate !== rate) v.playbackRate = rate; }}
+            onPlaying={() => { setPlaying(true); setWaiting(false); errors.current = 0; }} onLoadedData={() => setWaiting(false)}>
             {captions && <track kind="subtitles" src={captions} srcLang={lang} label={t("modules.lesson.video.captions")} />}
           </video>
         )}
@@ -248,6 +324,12 @@ export function LessonVideo({ courseId, moduleId, itemId, title, durationS, onWa
           </div>
         )}
         {busy && <span role="status" className="sr-only">{t("modules.lesson.video.loading")}</span>}
+        {src && !failed && (
+          <VideoControls playing={playing} current={time} duration={length} buffered={buffered} rate={rate} rates={VIDEO_RATES}
+            muted={muted} captions={!!captions} captionsOn={captionsOn} fullscreen={fullscreen} disabled={!src}
+            onToggle={toggle} onSeek={seek} onRate={changeRate} onMute={toggleMute} onCaptions={() => setCaptionsOn((c) => !c)}
+            onFullscreen={toggleFullscreen} />
+        )}
         {failed && (
           <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-white">
             <AlertTriangle aria-hidden="true" className="h-8 w-8 text-white/80" />
@@ -260,15 +342,11 @@ export function LessonVideo({ courseId, moduleId, itemId, title, durationS, onWa
           </div>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <label htmlFor={rateId} className="text-sm font-medium text-slate-700">{t("modules.lesson.video.speed")}</label>
-        <select id={rateId} value={String(rate)} disabled={failed}
-          onChange={(e) => { const r = Number(e.target.value); setRate(r); writeValue(RATE_KEY, String(r)); }}
-          className={cn("min-h-11 rounded-control border border-slate-300 bg-white px-3 text-sm text-slate-900 disabled:opacity-60", focusRing)}>
-          {VIDEO_RATES.map((r) => <option key={r} value={String(r)}>{fmtRate(r)}</option>)}
-        </select>
-        {captions && <span className="text-sm leading-5 text-slate-600">{t("modules.lesson.video.captionsHint")}</span>}
-      </div>
+      {watchedState && (
+        <p className="inline-flex items-center gap-1.5 self-start rounded-full bg-success-50 px-2.5 py-0.5 text-sm font-medium leading-6 text-success-800">
+          <CheckCircle2 aria-hidden="true" className="h-4 w-4" />{t("modules.lesson.video.watched")}
+        </p>
+      )}
     </div>
   );
 }

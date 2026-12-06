@@ -5901,11 +5901,47 @@
       "video": {
         "speed": "Speed",
         "captions": "Captions",
-        "captionsHint": "Captions can be turned on in the player menu.",
         "loading": "Loading the video",
         "error": "The video could not be loaded. Check your connection and try again.",
-        "watched": "Mark as watched"
-      }
+        "watched": "Watched",
+        "controls": "Video controls",
+        "play": "Play",
+        "pause": "Pause",
+        "mute": "Mute",
+        "unmute": "Unmute",
+        "seek": "Seek",
+        "time": "{current} of {total}",
+        "speedValue": "Speed: {rate}",
+        "captionsOn": "Turn captions on",
+        "captionsOff": "Turn captions off",
+        "fullscreen": "Full screen",
+        "exitFullscreen": "Exit full screen"
+      },
+      "positionInModule": "Lesson {n} of {total} in the module",
+      "moduleEyebrow": "Module {n}",
+      "moduleOutline": "Module contents"
+    },
+    "inline": {
+      "title": "Check yourself",
+      "intro": "{count} questions. The answer and an explanation come right after each one.",
+      "intro_one": "{count} question. The answer and an explanation come right after it.",
+      "intro_few": "{count} questions. The answer and an explanation come right after each one.",
+      "intro_many": "{count} questions. The answer and an explanation come right after each one.",
+      "intro_other": "{count} questions. The answer and an explanation come right after each one.",
+      "introNoCount": "A few questions on this lesson. The answer and an explanation come right after each one.",
+      "start": "Start",
+      "answer": "Answer",
+      "next": "Next question",
+      "correct": "Correct.",
+      "wrong": "Not quite.",
+      "optionCorrect": "correct answer",
+      "optionWrong": "your answer, wrong",
+      "result": "Result: {correct} of {total}",
+      "resultDone": "Check done",
+      "again": "Try again",
+      "noAttemptsToday": "No more attempts today. Come back tomorrow.",
+      "questionOf": "Question {n} of {total}",
+      "reviewMistakes": "Review mistakes"
     }
   },
   "courseNav": {
