@@ -45,3 +45,14 @@ MODULE_POLICIES.update({
     ("POST", f"{_M}/duplicate"): "course:content.manage",  # under lock_course; caps -> 422 limit_reached
 })
 # --- Phase 8c S1 end ---
+
+# --- STUDENT_STEP1 S1 begin --- (docs/phases/STUDENT_STEP1_DESIGN.md 3: course plan stages; staff only)
+_S = _C + "/stages"
+MODULE_POLICIES.update({
+    ("GET", _S): "course:content.manage",
+    ("POST", _S): "course:content.manage",
+    ("PUT", f"{_S}/order"): "course:content.manage",
+    ("PATCH", f"{_S}/{{stage_id}}"): "course:content.manage",
+    ("DELETE", f"{_S}/{{stage_id}}"): "course:content.manage",  # its modules become ungrouped (one UPDATE)
+})
+# --- STUDENT_STEP1 S1 end ---

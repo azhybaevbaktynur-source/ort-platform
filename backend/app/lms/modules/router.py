@@ -184,6 +184,46 @@ def clear_requirement(course_id: uuid.UUID, module_id: uuid.UUID, item_id: uuid.
     return svc.staff_item_out(ctx.db, course, item_id)
 
 
+# --- STUDENT_STEP1 S1 begin --- (STUDENT_STEP1_DESIGN 3: stages; `course:content.manage`)
+_S = "/{course_id}/stages"
+
+
+@router.get(_S, response_model=sch.StagesOut)
+def list_stages(course_id: uuid.UUID, ctx: AuthzContext = Depends(get_authz)):
+    course = _course(ctx, course_id)
+    return svc.list_stages(ctx.db, ctx, course)
+
+
+@router.post(_S, status_code=201, response_model=sch.StageOut)
+def create_stage(course_id: uuid.UUID, data: sch.StageIn, ctx: AuthzContext = Depends(get_authz)):
+    course = _course(ctx, course_id)
+    s = svc.create_stage(ctx.db, ctx, course, data)
+    return svc.stage_out_for(ctx.db, course, s.id)
+
+
+@router.put(_S + "/order", status_code=204, response_class=Response)
+def reorder_stages(course_id: uuid.UUID, data: sch.StageOrderIn, ctx: AuthzContext = Depends(get_authz)):
+    course = _course(ctx, course_id)
+    svc.reorder_stages(ctx.db, ctx, course, data.ids)
+    return Response(status_code=204)
+
+
+@router.patch(_S + "/{stage_id}", response_model=sch.StageOut)
+def update_stage(course_id: uuid.UUID, stage_id: uuid.UUID, data: sch.StageUpdateIn,
+                 ctx: AuthzContext = Depends(get_authz)):
+    course = _course(ctx, course_id)
+    svc.update_stage(ctx.db, ctx, course, stage_id, data)
+    return svc.stage_out_for(ctx.db, course, stage_id)
+
+
+@router.delete(_S + "/{stage_id}", status_code=204, response_class=Response)
+def delete_stage(course_id: uuid.UUID, stage_id: uuid.UUID, ctx: AuthzContext = Depends(get_authz)):
+    course = _course(ctx, course_id)
+    svc.delete_stage(ctx.db, ctx, course, stage_id)
+    return Response(status_code=204)
+# --- STUDENT_STEP1 S1 end ---
+
+
 # ------------------------------------------------------------------ student facts (6.6)
 
 @router.post(_I + "/view", response_model=sch.ModuleStudentOut)

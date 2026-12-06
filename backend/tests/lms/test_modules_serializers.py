@@ -12,9 +12,11 @@ from tests.lms.modules_support import (
 from tests.lms.s3_support import api, clean_rate_limits, db  # noqa: F401
 
 MODULE_KEYS = {"id", "title", "state", "unlock_at", "sequential", "completion_mode", "current_position",
-               "lock_reasons", "items", "access_tier", "access_locked", "done", "total", "duration_s"}  # + F5a
+               "lock_reasons", "items", "access_tier", "access_locked", "done", "total", "duration_s",  # + F5a
+               "subject", "subject_source", "stage_id", "number"}  # + STUDENT_STEP1
 ITEM_KEYS = {"id", "kind", "title", "indent", "locked", "requirement", "link", "due_at", "video",
-             "duration_s", "done", "locked_reason", "video_file"}  # + F5a, + LESSON_VIDEOS V3
+             "duration_s", "done", "locked_reason", "video_file",  # + F5a, + LESSON_VIDEOS V3
+             "lesson_item_id", "lesson"}  # + STUDENT_STEP1
 REQ_KEYS = {"type", "threshold", "met", "best_score_percent"}
 LINK_KEYS = {"page_id", "file_id", "assignment_id", "assessment_id", "assignment_kind", "url",
              "placement"}  # LESSON_COURSE_REQUESTS C1
@@ -58,8 +60,8 @@ async def test_student_payload_is_an_allow_list(db, api):
     r = await api.call(w.S, "GET", f"{C(w)}/modules")
     assert r.status_code == 200
     body = r.json()
-    assert set(body) == {"modules", "up_next", "progress"}  # + F5a
-    assert set(body["progress"]) == {"done", "total", "duration_s"}
+    assert set(body) == {"modules", "up_next", "progress", "stages"}  # + F5a, + STUDENT_STEP1
+    assert set(body["progress"]) == {"done", "total", "duration_s", "checks_done", "checks_total"}
     assert [m["title"] for m in body["modules"]] == [{"en": "Visible"}]
     mod = body["modules"][0]
     assert set(mod) == MODULE_KEYS

@@ -112,7 +112,7 @@ async def test_locked_rows_reveal_no_destination(db, api):
     fm = module_of(body, w.free)
     assert fm["access_locked"] is False and fm["items"][0]["link"]["page_id"] == str(w.free_page.id)
     assert body["up_next"]["item_id"] == str(w.free_item.id)
-    assert body["progress"] == {"done": 0, "total": 5, "duration_s": 300 + 600 + 480}
+    assert body["progress"] == {"done": 0, "total": 5, "duration_s": 300 + 600 + 480, "checks_done": 0, "checks_total": 0}
 
 
 async def test_facts_page_file_quiz_refused(db, api):

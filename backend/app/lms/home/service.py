@@ -557,6 +557,7 @@ def _modules_next(db: Session, uid: str, course_ids: Optional[list] = None,
         CourseModule, ItemCompletionRequirement, ItemProgress, ItemRequirementStatus, ModuleItem, ModuleProgress,
     )
     from app.lms.modules.schemas import ItemLinkOut
+    from app.lms.modules.plan import display_title_of  # STUDENT_STEP1: no «NN. » prefix in fallback mode
     from app.lms.modules.video import parse_video
     from app.lms.pages.models import Page
 
@@ -566,7 +567,7 @@ def _modules_next(db: Session, uid: str, course_ids: Optional[list] = None,
             CourseModule.title.label("module_title"), ModuleProgress.state.label("state"),
             ModuleProgress.evaluated_at.label("evaluated_at"), CourseModule.access_tier.label("tier"),
             Enrollment.is_test_student.label("is_test"), org_path.label("org_path"),
-            CourseModule.position.label("position"))
+            CourseModule.position.label("position"), CourseModule.subject.label("module_subject"))
     scan = (
         select(*cols)
         .select_from(Enrollment).join(Course, Course.id == Enrollment.course_id)
@@ -655,7 +656,8 @@ def _modules_next(db: Session, uid: str, course_ids: Optional[list] = None,
                            assessment_id=it.assessment_id if it.kind == "assignment" else None,
                            assignment_kind=it.assignment_kind if it.kind == "assignment" else None, url=it.url)
         out.append(sch.HomeModuleNextOut(course_id=m.course_id, course_title=m.course_title, module_id=m.module_id,
-                                         module_title=m.module_title, state=m.state, item_id=it.id, kind=it.kind,
+                                         module_title=display_title_of(m.module_title, m.module_subject),
+                                         state=m.state, item_id=it.id, kind=it.kind,
                                          title=title, link=link,
                                          is_video=it.kind == "url" and parse_video(it.url) is not None))
     return out

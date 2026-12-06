@@ -48,7 +48,7 @@ async def test_done_per_kind_progress_and_up_next(db, api):
     assert [m["title"] for m in body["modules"]] == [{"en": "One"}, {"en": "Two"}]
     assert (m1["done"], m1["total"], m1["duration_s"]) == (0, 3, 720)
     assert (m2["done"], m2["total"], m2["duration_s"]) == (0, 1, 0)
-    assert body["progress"] == {"done": 0, "total": 4, "duration_s": 720}
+    assert body["progress"] == {"done": 0, "total": 4, "duration_s": 720, "checks_done": 0, "checks_total": 0}
     assert body["up_next"]["item_id"] == str(w.p.id) and body["up_next"]["link"]["page_id"] == str(w.page.id)
     assert rows(body)[str(w.h.id)]["done"] is False and rows(body)[str(w.p.id)]["duration_s"] == 600
 
@@ -82,7 +82,7 @@ async def test_done_per_kind_progress_and_up_next(db, api):
     assert r.status_code == 201, r.text
     body = await outline(api, w)
     assert rows(body)[str(w.t.id)]["done"] is True
-    assert body["progress"] == {"done": 4, "total": 4, "duration_s": 720}
+    assert body["progress"] == {"done": 4, "total": 4, "duration_s": 720, "checks_done": 0, "checks_total": 0}
     assert body["up_next"] is None
 
     # staff read of the same student: the same numbers
@@ -113,7 +113,7 @@ async def test_requirement_decides_done_and_view_requirement(db, api):
 async def test_observer_outline_counts_rows_but_no_progress(db, api):
     w = progress_world(db)
     body = await outline(api, w, w.OA)
-    assert body["progress"] == {"done": 0, "total": 4, "duration_s": 720} and body["up_next"] is None
+    assert body["progress"] == {"done": 0, "total": 4, "duration_s": 720, "checks_done": 0, "checks_total": 0} and body["up_next"] is None
     assert all(not i["locked"] and not i["done"] for i in rows(body).values())
 
 
