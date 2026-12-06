@@ -37,7 +37,7 @@ export function NextCard({ next, courseId, className }: { next: ExamNextOut | nu
       className={cn("flex flex-col gap-4 rounded-2xl border border-brand-200 bg-brand-50 p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5", className)}>
       <div className="min-w-0">
         <h2 id="exam-next" className="text-sm font-semibold uppercase leading-5 tracking-wide text-brand-800">{t("examPrep.next.title")}</h2>
-        <p className="mt-1 break-words text-xl font-bold leading-7 text-slate-900">{title}</p>
+        <p className="mt-1 break-words text-xl font-bold leading-7 text-slate-900 max-sm:text-heading">{title}</p>
         <p className="mt-1 text-base leading-6 text-slate-700 sm:text-sm sm:leading-5">{t(`examPrep.next.reason.${next.kind}`, { section })}</p>
       </div>
       <LinkButton href={href} size="lg" rightIcon={<ArrowRight aria-hidden="true" className="h-5 w-5" />} className="w-full shrink-0 sm:w-auto">

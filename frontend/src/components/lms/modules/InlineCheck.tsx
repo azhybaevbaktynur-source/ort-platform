@@ -41,8 +41,9 @@ const FALLBACK_CODES = new Set([
 
 type Phase = "loading" | "intro" | "question" | "finished" | "fallback" | "pro";
 
-/** The check card's frame (the inline check and its locked state share it). */
-const CARD = "space-y-4 rounded-card border border-slate-200 bg-white p-4 shadow-sm sm:p-6";
+/** The check card's frame (the inline check and its locked state share it). Phones (mobile fix, MOBILE_REVIEW §3.2,
+ * one surface level): no card, the check sits on the page under a top rule, so the answers take the full width. */
+const CARD = "space-y-4 rounded-card border border-slate-200 bg-white p-4 shadow-sm max-sm:rounded-none max-sm:border-0 max-sm:border-t max-sm:bg-transparent max-sm:px-0 max-sm:pb-0 max-sm:pt-4 max-sm:shadow-none sm:p-6";
 
 function CardHead({ children }: { children?: React.ReactNode }) {
   const { t } = useTranslation();
@@ -108,7 +109,7 @@ function OptionRow({ option, language, tone, answered, disabled, onPick }: {
     : tone === "chosen-wrong" ? t("modules.inline.optionWrong") : null;
   return (
     <button type="button" role="radio" aria-checked={on} disabled={disabled} onClick={onPick}
-      className={cn("flex min-h-11 w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-base transition-colors", focusRing,
+      className={cn("flex min-h-11 w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-base transition-colors max-sm:min-h-12 max-sm:px-3", focusRing,
         TONE[tone], !answered && tone === "idle" && "hover:border-brand-300 hover:bg-slate-50/50",
         answered && tone === "idle" && "text-slate-500", "disabled:cursor-default")}>
       <span aria-hidden="true" className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold", badge)}>
@@ -372,7 +373,7 @@ export function InlineCheck({ assessmentId, check, checkItem, lessonUrl, readOnl
                 {question.type === "comparison" && (
                   <div className="grid grid-cols-2 gap-3">
                     {(["a", "b"] as const).map((k) => (
-                      <div key={k} className="flex flex-col items-center rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
+                      <div key={k} className="flex flex-col items-center rounded-xl border border-slate-200 bg-slate-50 p-3 text-center max-sm:bg-white max-sm:p-2.5">
                         <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">
                           {k === "a" ? t("player.comparison.columnA") : t("player.comparison.columnB")}
                         </span>
@@ -400,7 +401,7 @@ export function InlineCheck({ assessmentId, check, checkItem, lessonUrl, readOnl
 
           {verdict && (
             <div ref={feedbackRef} tabIndex={-1} role="status" data-testid="inline-feedback" data-correctness={verdict.correctness}
-              className={cn("flex items-start gap-2 rounded-xl px-4 py-3 text-sm leading-6 outline-none",
+              className={cn("flex items-start gap-2 rounded-xl px-4 py-3 text-sm leading-6 outline-none max-sm:px-3 max-sm:py-2.5",
                 verdict.correctness === "correct" ? "bg-success-50 text-success-900" : "bg-danger-50 text-danger-900")}>
               {verdict.correctness === "correct"
                 ? <Check aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-success-700" />

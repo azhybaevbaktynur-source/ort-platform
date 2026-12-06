@@ -42,7 +42,7 @@ const PAGE_SIZE = 24;
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" aria-pressed={active} onClick={onClick}
-      className={cn("inline-flex min-h-11 max-w-full items-center rounded-full border px-4 text-sm font-medium leading-5 transition-colors sm:min-h-9",
+      className={cn("inline-flex min-h-10 max-w-full items-center rounded-full border px-4 text-sm font-medium leading-5 transition-colors max-sm:px-3.5 max-sm:text-ui sm:min-h-9",
         focusRing,
         active ? "border-brand-600 bg-brand-600 text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50")}>
       <span className="truncate">{children}</span>

@@ -432,7 +432,7 @@ export function LessonView({ moduleId, itemId }: { moduleId: string; itemId: str
         <div className="min-w-0">
           {/* exam-prep courses show no course header here: the lesson title is the page's h1 */}
           {examPrep
-            ? <h1 className={cn(STUDENT_TITLE, "break-words max-sm:text-title")}>{title}</h1>
+            ? <h1 className={cn(STUDENT_TITLE, "break-words")}>{title}</h1>
             : <h2 className="break-words text-2xl font-bold leading-8 text-slate-900 max-sm:text-title">{title}</h2>}
           {meta.length > 0 && (
             <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm leading-5 text-slate-600 max-sm:mt-1 max-sm:text-meta">

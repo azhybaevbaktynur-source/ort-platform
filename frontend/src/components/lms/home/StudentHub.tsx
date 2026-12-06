@@ -43,7 +43,7 @@ function Greeting({ mascot = true }: { mascot?: boolean }) {
   return (
     <header className="flex min-w-0 items-center gap-3">
       {mascot && <Mascot pose="hello" size={64} eager className="h-10 w-auto sm:h-16" />}
-      <h1 className={cn(STUDENT_TITLE, "max-sm:text-title")}>{greeting}</h1>
+      <h1 className={STUDENT_TITLE}>{greeting}</h1>
     </header>
   );
 }

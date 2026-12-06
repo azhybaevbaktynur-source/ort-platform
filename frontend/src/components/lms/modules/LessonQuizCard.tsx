@@ -174,14 +174,15 @@ export function LessonQuizCard({ item, lessonUrl, primary, readOnly, onOpen }: {
   }
 
   return (
-    <section aria-labelledby={`quiz-${item.id}`} className="space-y-4 rounded-card border border-slate-200 bg-white p-5 shadow-sm">
+    // phones (mobile fix, one surface level): on the page under a top rule, like the inline check
+    <section aria-labelledby={`quiz-${item.id}`} className="space-y-4 rounded-card border border-slate-200 bg-white p-5 shadow-sm max-sm:rounded-none max-sm:border-0 max-sm:border-t max-sm:bg-transparent max-sm:px-0 max-sm:pb-0 max-sm:pt-4 max-sm:shadow-none">
       <div className="flex items-start gap-3">
         <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-brand-50 text-brand-700">
           <ListChecks className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
           {/* the lesson's h1 already names the quiz: the card heading says what it is, the title stays for screen readers */}
-          <h2 id={`quiz-${item.id}`} className="text-lg font-semibold leading-7 text-slate-900">
+          <h2 id={`quiz-${item.id}`} className="text-lg font-semibold leading-7 text-slate-900 max-sm:text-heading">
             {t("modules.lesson.quiz.eyebrow")}<span className="sr-only">: {title}</span>
           </h2>
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-5 text-slate-600">
