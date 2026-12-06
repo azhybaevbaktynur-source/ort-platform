@@ -36,7 +36,7 @@ import { LeaveCourseLink } from "@/components/lms/home/LeaveCourseLink";
 import { useLessonCourseRows } from "@/components/lms/home/LessonCourses";
 import { useErrorText } from "@/components/lms/home/useErrorText";
 import { ItemKindIcon } from "@/components/lms/modules/moduleUi";
-import { isDone, isLocked, lessonHref, lessonList, nextOpen, type LessonRef } from "@/components/lms/modules/lessons";
+import { courseProgress as lessonProgress, isDone, isLocked, lessonHref, lessonList, lessonUnits, nextOpen, type LessonRef } from "@/components/lms/modules/lessons";
 import { PageView } from "@/components/lms/pages/PageView";
 import { noteExamPrep } from "@/components/lms/student/gettingStarted";
 import { excerptText } from "./excerpt";
@@ -290,7 +290,7 @@ function useLatestGrade() {
   }, [grades]);
 }
 
-function ExamOverview({ lessons, lessonData }: { lessons: LessonRef[]; lessonData: ReturnType<typeof useStudentModules>["data"] }) {
+function ExamOverview({ lessons, units, lessonData }: { lessons: LessonRef[]; units: LessonRef[]; lessonData: ReturnType<typeof useStudentModules>["data"] }) {
   const { lang, t } = useTranslation();
   const { course } = useCourse();
   const errorText = useErrorText();
@@ -298,7 +298,8 @@ function ExamOverview({ lessons, lessonData }: { lessons: LessonRef[]; lessonDat
   const { data: prep, error, refresh } = useExamPrep(course.id);
   useEffect(() => { if (prep) noteExamPrep(course.id, prep); }, [course.id, prep]); // the getting-started checklist
   const next = lessonData ? nextOpen(lessons, lessonData.up_next) : null;
-  const done = lessons.filter((l) => isDone(l.item)).length;
+  // Student step 1 S3: «N из M» is the server's lesson progress (lesson units; attached parts are not lessons)
+  const { done, total } = lessonData ? lessonProgress(lessonData, units) : { done: 0, total: 0 };
   const hasResult = !!prep && (!!prep.latest || prep.history.length > 0);
   const main = (
     <div className="min-w-0 space-y-4 lg:space-y-5">
@@ -310,15 +311,15 @@ function ExamOverview({ lessons, lessonData }: { lessons: LessonRef[]; lessonDat
           sections={prep.sections.length > 0 ? <SectionBars data={prep} className="border-0 p-0 shadow-none" /> : null} />
       )}
       {course.features?.announcements && <AnnouncementStrip base={base} />}
-      {lessons.length > 0 && <LessonsTeaser next={next} done={done} total={lessons.length} base={base} />}
+      {lessons.length > 0 && <LessonsTeaser next={next} done={done} total={total} base={base} />}
       {prep?.needs_pass && <UnlockCard />}
     </div>
   );
-  const counts = lessonData ? { modules: lessonData.modules.length, lessons: lessons.filter((l) => LESSON_KINDS.has(l.item.kind)).length } : null;
+  const counts = lessonData ? { modules: lessonData.modules.length, lessons: units.filter((l) => LESSON_KINDS.has(l.item.kind)).length } : null;
   return <Columns main={main} side={<AboutCard exam counts={counts} testsCount={prep?.library_total ?? null} />} />;
 }
 
-function GeneralOverview({ lessons, lessonData }: { lessons: LessonRef[]; lessonData: ReturnType<typeof useStudentModules>["data"] }) {
+function GeneralOverview({ lessons, units, lessonData }: { lessons: LessonRef[]; units: LessonRef[]; lessonData: ReturnType<typeof useStudentModules>["data"] }) {
   const { lang, t } = useTranslation();
   const { course } = useCourse();
   const errorText = useErrorText();
@@ -328,7 +329,8 @@ function GeneralOverview({ lessons, lessonData }: { lessons: LessonRef[]; lesson
   const { items, next: nextA, error, retry } = useNextAssignment(hasWork);
   const grade = useLatestGrade();
   const nextL = lessonData ? nextOpen(lessons, lessonData.up_next) : null;
-  const done = lessons.filter((l) => isDone(l.item)).length;
+  // Student step 1 S3: «N из M» is the server's lesson progress (lesson units; attached parts are not lessons)
+  const { done, total } = lessonData ? lessonProgress(lessonData, units) : { done: 0, total: 0 };
   const lessonsLoading = !!f?.modules && !lessonData;
   // the running quiz first, then the next lesson, then the next assignment
   let step: React.ReactNode = null;
@@ -347,11 +349,11 @@ function GeneralOverview({ lessons, lessonData }: { lessons: LessonRef[]; lesson
       {step}
       {grade && <GradeResult grade={grade} base={base} />}
       {f?.announcements && <AnnouncementStrip base={base} />}
-      {lessons.length > 0 && <LessonsTeaser next={nextL} done={done} total={lessons.length} base={base} />}
+      {lessons.length > 0 && <LessonsTeaser next={nextL} done={done} total={total} base={base} />}
       {locked && <UnlockCard />}
     </div>
   );
-  const counts = lessonData ? { modules: lessonData.modules.length, lessons: lessons.filter((l) => LESSON_KINDS.has(l.item.kind)).length } : null;
+  const counts = lessonData ? { modules: lessonData.modules.length, lessons: units.filter((l) => LESSON_KINDS.has(l.item.kind)).length } : null;
   const testsCount = items ? items.filter((a) => a.kind === "quiz").length : null;
   return <Columns main={main} side={<AboutCard exam={false} counts={counts} testsCount={testsCount} />} />;
 }
@@ -405,7 +407,8 @@ export function CourseOverview() {
   const { course } = useCourse();
   const { data: lessonData } = useStudentModules(course.id, !!course.features?.modules);
   const lessons = useMemo(() => lessonList(lessonData?.modules ?? []), [lessonData]);
+  const units = useMemo(() => lessonUnits(lessonData?.modules ?? []), [lessonData]);
   return isExamCourse(course)
-    ? <ExamOverview lessons={lessons} lessonData={lessonData} />
-    : <GeneralOverview lessons={lessons} lessonData={lessonData} />;
+    ? <ExamOverview lessons={lessons} units={units} lessonData={lessonData} />
+    : <GeneralOverview lessons={lessons} units={units} lessonData={lessonData} />;
 }

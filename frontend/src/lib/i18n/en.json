@@ -5906,6 +5906,37 @@
         "error": "The video could not be loaded. Check your connection and try again.",
         "watched": "Mark as watched"
       }
+    },
+    "plan": {
+      "next": "Next",
+      "start": "Start",
+      "continue": "Continue",
+      "lesson": "Lesson",
+      "myPlan": "My plan",
+      "chipsLabel": "Show the plan",
+      "subject": {
+        "math": "Mathematics",
+        "analogies": "Analogies",
+        "reading": "Reading",
+        "grammar": "Grammar",
+        "general": "General"
+      },
+      "stage": "Stage {n}",
+      "stageDone": "Done",
+      "stageModuleOf": "Module {k} of {n}",
+      "stageModules": "{count} modules",
+      "stageModules_one": "{count} module",
+      "stageModules_few": "{count} modules",
+      "stageModules_many": "{count} modules",
+      "stageModules_other": "{count} modules",
+      "lessonsFigure": "Lessons",
+      "checksFigure": "Checks",
+      "figureValue": "{done} of {total}",
+      "check": "Check",
+      "checkScore": "Check {points}/{total}",
+      "checkPercent": "Check {percent}%",
+      "checkDone": "Check passed",
+      "ungrouped": "Other modules"
     }
   },
   "courseNav": {

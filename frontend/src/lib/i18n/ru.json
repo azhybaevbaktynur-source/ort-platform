@@ -5906,6 +5906,37 @@
         "error": "Не удалось загрузить видео. Проверьте интернет и попробуйте снова.",
         "watched": "Просмотрено"
       }
+    },
+    "plan": {
+      "next": "Далее",
+      "start": "Начать",
+      "continue": "Продолжить",
+      "lesson": "Урок",
+      "myPlan": "Мой план",
+      "chipsLabel": "Показать план",
+      "subject": {
+        "math": "Математика",
+        "analogies": "Аналогии",
+        "reading": "Чтение",
+        "grammar": "Грамматика",
+        "general": "Общее"
+      },
+      "stage": "Этап {n}",
+      "stageDone": "Пройден",
+      "stageModuleOf": "Модуль {k} из {n}",
+      "stageModules": "{count} модулей",
+      "stageModules_one": "{count} модуль",
+      "stageModules_few": "{count} модуля",
+      "stageModules_many": "{count} модулей",
+      "stageModules_other": "{count} модуля",
+      "lessonsFigure": "Уроки",
+      "checksFigure": "Проверки",
+      "figureValue": "{done} из {total}",
+      "check": "Проверка",
+      "checkScore": "Проверка {points}/{total}",
+      "checkPercent": "Проверка {percent}%",
+      "checkDone": "Проверка пройдена",
+      "ungrouped": "Другие модули"
     }
   },
   "courseNav": {
