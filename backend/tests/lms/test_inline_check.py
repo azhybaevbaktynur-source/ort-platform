@@ -210,6 +210,26 @@ async def test_review_without_show_correct_answers_has_no_keys(db, api):
     assert "key" not in rv["items"][0]
 
 
+async def test_teacher_settings_hide_keys_the_verdict_stays(db, api):
+    """Orchestrator decision (security review 3): `show_correct_answers` off, or results not shown after submit, means
+    the verdict alone in every feedback payload (answer, reload, item check, practice-feedback)."""
+    for kw in ({"show_correct_answers": False}, {"show_correct_answers": True, "results_policy": "after_close"},
+               {"show_correct_answers": True, "results_policy": "never"}):
+        q = lesson_quiz(db, 2, **kw)
+        aid = (await start(api, q)).json()["attempt_id"]
+        r = await answer(api, q.student, aid, 1, "A")
+        assert r.status_code == 200, r.text
+        fb = r.json()["feedback"]
+        assert (fb["correctness"], fb["key"], fb["explanation"]) == ("incorrect", None, None), kw
+        assert EXPL.format(1) not in r.text and KEY_SENTINEL not in r.text
+        st = (await api.call(q.student, "GET", f"/attempts/{aid}/inline")).json()
+        assert [(f["position"], f["key"], f["explanation"]) for f in st["feedback"]] == [(1, None, None)]
+        r = await api.call(q.student, "POST", f"/attempts/{aid}/items/1/check")
+        assert r.status_code == 200 and r.json()["key"] is None and r.json()["explanation"] is None
+        r = await api.call(q.student, "GET", f"/attempts/{aid}/practice-feedback")
+        assert [f["key"] for f in r.json()["items"]] == [None] and EXPL.format(1) not in r.text
+
+
 # ------------------------------------------------------------------ refusals
 
 async def test_tests_quiz_ort_and_long_checks_refuse_inline(db, api):
@@ -240,6 +260,30 @@ async def test_timed_lesson_quiz_is_not_inline(db, api):
     q = lesson_quiz(db, 2, time_limit_s=600)
     r = await start(api, q)
     assert r.status_code == 409 and code(r) == "not_inline"
+    db.expire_all()
+    assert db.scalar(select(Attempt.id).where(Attempt.assessment_id == q.assessment.id)) is None
+
+
+async def test_ineligible_lesson_attempt_from_the_player_gets_no_inline_or_item_check(db, api):
+    """Security review 3: a timed or > 10-question lesson quiz started in the player has no per-item check, no
+    practice feedback and no inline state or answer (the rules are checked on every inline read, not only at start)."""
+    for q in (lesson_quiz(db, 2, time_limit_s=600), lesson_quiz(db, 11)):
+        r = await api.call(q.student, "POST", f"{q.base}/attempts", json={})
+        assert r.status_code == 201, r.text
+        tid = r.json()["id"]
+        r = await api.call(q.student, "PUT", f"/attempts/{tid}/answers",
+                           json={"answers": [{"position": 1, "client_ts": 1, "response": {"choice_id": "B"}}]})
+        assert r.status_code == 200, r.text
+        for method, path in (("POST", f"/attempts/{tid}/items/1/check"), ("GET", f"/attempts/{tid}/practice-feedback"),
+                             ("GET", f"/attempts/{tid}/inline")):
+            r = await api.call(q.student, method, path)
+            assert r.status_code == 409 and code(r) in ("not_inline", "inline_too_long"), (path, r.text)
+            assert_no_secret(r.text)
+        r = await answer(api, q.student, tid, 2)
+        assert r.status_code == 409 and code(r) in ("not_inline", "inline_too_long")
+        # a resume through the inline start refuses the same way
+        r = await start(api, q)
+        assert r.status_code == 409 and code(r) in ("not_inline", "inline_too_long")
 
 
 async def test_ownership_bad_position_and_bad_response(db, api):
@@ -260,28 +304,41 @@ async def test_ownership_bad_position_and_bad_response(db, api):
     assert (await start(api, q, outsider)).status_code in (403, 404)
 
 
-async def test_module_locked_and_pro_locked_starts(db, api):
+async def test_module_locked_and_pro_locked_starts(db, api, monkeypatch):
+    monkeypatch.setattr(settings, "INLINE_START_RATE_PER_DAY", 1)  # a refused start never uses the day's quota
     q = lesson_quiz(db, 2)
     asg = mirror_from_assessment(db, q.assessment)
     db.commit()
     later = make_module(db, q.course, q.teacher, title={"en": "Later"}, unlock_at=clock.now() + timedelta(days=3))
     make_item(db, later, asg)
-    r = await start(api, q)
+    for _ in range(3):
+        r = await start(api, q)
+        assert r.status_code == 423 and code(r) == "module_locked"
+    # security review 5: the gates answer before the inline rules (a locked, too long check is 423, not 409)
+    long_q = lesson_quiz(db, 11)
+    long_asg = mirror_from_assessment(db, long_q.assessment)
+    db.commit()
+    make_item(db, make_module(db, long_q.course, long_q.teacher, title={"en": "Later"},
+                              unlock_at=clock.now() + timedelta(days=3)), long_asg)
+    r = await start(api, long_q)
     assert r.status_code == 423 and code(r) == "module_locked"
 
-    p = lesson_quiz(db, 2)
     ensure_platform_org(db.connection())
     db.commit()
-    p.course.organization_id = platform_org_id()
-    db.commit()
-    asg = mirror_from_assessment(db, p.assessment)
-    db.commit()
-    make_item(db, make_module(db, p.course, p.teacher, title={"en": "Free"}), None)
-    make_item(db, make_module(db, p.course, p.teacher, title={"en": "Pro"}, access_tier="paid"), asg)
-    r = await start(api, p)
-    assert r.status_code == 403 and code(r) == "access_required"
+    ids = [q.assessment.id, long_q.assessment.id]
+    for n in (2, 11):  # Pro answers before the inline rules too (a locked, too long check is 403)
+        p = lesson_quiz(db, n)
+        p.course.organization_id = platform_org_id()
+        db.commit()
+        asg = mirror_from_assessment(db, p.assessment)
+        db.commit()
+        make_item(db, make_module(db, p.course, p.teacher, title={"en": "Free"}), None)
+        make_item(db, make_module(db, p.course, p.teacher, title={"en": "Pro"}, access_tier="paid"), asg)
+        r = await start(api, p)
+        assert r.status_code == 403 and code(r) == "access_required"
+        ids.append(p.assessment.id)
     db.expire_all()
-    assert db.scalar(select(Attempt.id).where(Attempt.assessment_id.in_([q.assessment.id, p.assessment.id]))) is None
+    assert db.scalar(select(Attempt.id).where(Attempt.assessment_id.in_(ids))) is None
 
 
 async def test_staff_preview_is_inline_too(db, api):
@@ -312,6 +369,77 @@ async def test_inline_start_limit_counts_new_attempts_per_quiz(db, api, monkeypa
     enroll(db, other.course, q.student)
     other.student = q.student
     assert (await start(api, other)).status_code == 201
+
+
+async def test_lobby_and_inline_starts_share_the_daily_counter(db, api, monkeypatch):
+    """Security review 1: a lesson attempt started in the lobby counts against the same 5/day as the inline start."""
+    monkeypatch.setattr(settings, "INLINE_START_RATE_PER_DAY", 2)
+    q = lesson_quiz(db, 1)
+    lobby = f"{q.base}/attempts"
+    for _ in range(2):
+        r = await api.call(q.student, "POST", lobby, json={})
+        assert r.status_code == 201, r.text
+        assert (await api.call(q.student, "POST", lobby, json={})).status_code == 200  # resume: free
+        assert (await answer(api, q.student, r.json()["id"], 1)).status_code == 200  # finalizes
+    r = await start(api, q)
+    assert r.status_code == 429 and code(r) == "rate_limited"
+    r = await api.call(q.student, "POST", lobby, json={})
+    assert r.status_code == 429 and code(r) == "rate_limited"
+    # and the other way round
+    q2 = lesson_quiz(db, 1)
+    for _ in range(2):
+        r = await start(api, q2)
+        assert r.status_code == 201
+        assert (await answer(api, q2.student, r.json()["attempt_id"], 1)).status_code == 200
+    assert (await api.call(q2.student, "POST", f"{q2.base}/attempts", json={})).status_code == 429
+    # a `tests` quiz never uses the counter
+    t = lesson_quiz(db, 1, placement="tests")
+    for _ in range(3):
+        r = await api.call(t.student, "POST", f"{t.base}/attempts", json={})
+        assert r.status_code == 201, r.text
+        assert (await api.call(t.student, "POST", f"/attempts/{r.json()['id']}/submit", json={})).status_code == 200
+
+
+async def test_item_check_of_a_lesson_attempt_shares_the_answer_limit(db, api, monkeypatch):
+    """Security review 2: PUT /answers + /items/{p}/check of a lesson attempt counts against `inline_answer_limit`."""
+    monkeypatch.setattr(settings, "INLINE_ANSWER_RATE_PER_MIN", 3)
+    monkeypatch.setattr(ratelimit, "_now", lambda: 1_800_000_000)
+    q = lesson_quiz(db, 5)
+    tid = (await api.call(q.student, "POST", f"{q.base}/attempts", json={})).json()["id"]
+    for pos in (1, 2, 3, 4):
+        r = await api.call(q.student, "PUT", f"/attempts/{tid}/answers",
+                           json={"answers": [{"position": pos, "client_ts": 1, "response": {"choice_id": "B"}}]})
+        assert r.status_code == 200
+    assert (await api.call(q.student, "POST", f"/attempts/{tid}/items/1/check")).status_code == 200
+    assert (await api.call(q.student, "POST", f"/attempts/{tid}/items/2/check")).status_code == 200
+    assert (await answer(api, q.student, tid, 5)).status_code == 200  # the inline answer: the same counter
+    r = await api.call(q.student, "POST", f"/attempts/{tid}/items/3/check")
+    assert r.status_code == 429 and code(r) == "rate_limited"
+    st = (await api.call(q.student, "GET", f"/attempts/{tid}/inline")).json()
+    assert st["answered"] == 3
+
+
+async def test_concurrent_answer_of_the_same_item_is_item_locked(db, api, monkeypatch):
+    """Security review 4: when the response UPDATE writes nothing because another request answered the item first,
+    the caller gets 409 `item_locked`, not `attempt_closed`."""
+    from types import SimpleNamespace
+
+    from app.lms.attempts import practice
+
+    q = lesson_quiz(db, 2)
+    aid = (await start(api, q)).json()["attempt_id"]
+    assert (await answer(api, q.student, aid, 1, "B")).status_code == 200
+    real = practice._read_row
+
+    def stale(db_, attempt_id, position, *, lock=False):  # the locked read ran before the other answer landed
+        row = real(db_, attempt_id, position, lock=lock)
+        if lock and row is not None:
+            return SimpleNamespace(**{**row._asdict(), "correctness": None, "score": None})
+        return row
+
+    monkeypatch.setattr(practice, "_read_row", stale)
+    r = await answer(api, q.student, aid, 1, "A")
+    assert r.status_code == 409 and code(r) == "item_locked", r.text
 
 
 async def test_inline_answer_limit_per_user_per_minute(db, api, monkeypatch):

@@ -33,7 +33,7 @@ from app.lms.attempts.schemas import (
 )
 from app.lms.core import clock, ratelimit
 from app.lms.core.deps import client_ip_hash, get_lms_user
-from app.lms.core.errors import Conflict, NotFound, RateLimited, ValidationFailed
+from app.lms.core.errors import Conflict, NotFound, ValidationFailed
 from app.lms.courses.service import load_course, require_course
 from app.lms.modules import ids as _module_ids
 from app.models.user import User
@@ -151,6 +151,8 @@ def inline_state(db: Session, user, attempt_id, *, now: datetime) -> InlineState
     if not engine.can_access(attempt, env):
         raise engine.attempt_not_found()
     _require_lesson(env.assessment)
+    _require_inline_plan(plan)
+    keys = bool(attempt.is_preview) or practice.lesson_keys_shown(env.assessment)
     aid = attempt.id
     rows = _item_rows(db, aid)
     done = [r for r in rows if _answered(r)]
@@ -159,7 +161,7 @@ def inline_state(db: Session, user, attempt_id, *, now: datetime) -> InlineState
     out = InlineStateOut(
         attempt_id=str(aid), status="in_progress" if open_ else "submitted", total=len(rows), answered=len(done),
         question=_question(db, attempt, plan, nxt) if nxt is not None else None,
-        feedback=practice._feedback(db, attempt, plan, done) if done else [],
+        feedback=practice._feedback(db, attempt, plan, done, with_keys=keys) if done else [],
         summary=None if open_ else _summary(db, aid))
     db.rollback()  # read only; ends the read transaction (one pool checkout per request)
     return out
@@ -170,8 +172,10 @@ def inline_state(db: Session, user, attempt_id, *, now: datetime) -> InlineState
 @router.post("/courses/{course_id}/assessments/{assessment_id}/inline-attempt", response_model=InlineStateOut)
 def start_inline(course_id: uuid.UUID, assessment_id: uuid.UUID, response: Response, background: BackgroundTasks,
                  request: Request, ctx: AuthzContext = Depends(get_authz)):
-    """Start or resume (design 5.1). Creating an attempt also counts against `inline_start_limit` per user and quiz;
-    a resume is free. The engine applies the module gate, the Pro gate, max attempts and its own start limit."""
+    """Start or resume (design 5.1). The engine applies the module gate, the Pro gate, max attempts, its own start
+    limit and (for any lesson quiz, lobby or inline) the daily `inline_start_limit` per user and quiz; a resume is
+    free. The inline rules run after the gates on the version being started (`before_create`), and on a resume in
+    `inline_state`."""
     db = ctx.db
     course = load_course(db, course_id)
     require_course(ctx, A.ASSESSMENT_TAKE, course)
@@ -183,19 +187,8 @@ def start_inline(course_id: uuid.UUID, assessment_id: uuid.UUID, response: Respo
                                               or not assessment.published_version_id)):
         raise NotFound("Assessment not found", code="assessment_not_found")
     _require_lesson(assessment)
-    if assessment.published_version_id:
-        _require_inline_plan(engine.cache_api().get_plan(db, assessment.published_version_id))
-    aid = assessment.id
-    key, rule = f"{user.id}:{aid}", ratelimit.inline_start_limit()
-    if engine._existing_open(db, engine._attempt_rows(db, aid, user.id), staff) is None:
-        allowed, retry = ratelimit.peek(key, rule)  # a refused start (gate, Pro, attempts) costs nothing
-        if not allowed:
-            raise RateLimited("Too many requests", details={"retry_after_seconds": retry})
-    state, created = engine.start_attempt(db, ctx, course, aid, StartIn(), now=now, ip_hash=client_ip_hash(request))
-    if created:
-        ratelimit.hit(key, rule)
-    if staff:  # a preview may run unpublished changes: the same rules on the version it runs
-        _require_inline_plan(engine.cache_api().get_plan(db, uuid.UUID(state.version_id)))
+    state, created = engine.start_attempt(db, ctx, course, assessment.id, StartIn(), now=now,
+                                          ip_hash=client_ip_hash(request), before_create=_require_inline_plan)
     response.status_code = 201 if created else 200
     sweep.maybe_schedule_sweep(background)
     return inline_state(db, user, state.id, now=now)
@@ -220,6 +213,7 @@ def answer_inline(attempt_id: str, data: InlineAnswerIn, background: BackgroundT
     if not engine.can_access(attempt, env):
         raise engine.attempt_not_found()
     _require_lesson(env.assessment)
+    _require_inline_plan(plan)
     if attempt.status != "in_progress":
         raise engine.attempt_closed()
     aid = attempt.id
@@ -240,10 +234,14 @@ def answer_inline(attempt_id: str, data: InlineAnswerIn, background: BackgroundT
                           autosave._guard(aid, user.id, cutoff))
         .values(response=data.response, answered_at=now, client_ts=client_ts)
     ).rowcount
-    if not written:
+    if not written:  # a concurrent answer of the same item, or the attempt closed meanwhile
+        again = practice._read_row(db, aid, data.position)
         db.rollback()
+        if again is not None and again.correctness is not None and again.correctness != _UNANSWERED:
+            raise Conflict("This question is already answered", code="item_locked")
         raise engine.attempt_closed()
-    feedback = practice.check_item(db, user, aid, data.position, now=now)  # same transaction; commits
+    # same transaction; commits. Counted above, so not again (the shared `inline_answer_limit` counter).
+    feedback = practice.check_item(db, user, aid, data.position, now=now, count_answer=False)
     nxt = db.execute(select(func.min(_AI.c.position)).where(
         _AI.c.attempt_id == aid, _AI.c.correctness.is_(None))).scalar()
     summary = None

@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from sqlalchemy import insert, select, update
 from sqlalchemy import null as sql_null
@@ -33,7 +33,7 @@ from app.lms.attempts.schemas import (
     SubmitOut,
 )
 from app.lms.core import clock, ratelimit
-from app.lms.core.errors import Conflict, NotFound, ValidationFailed
+from app.lms.core.errors import Conflict, NotFound, RateLimited, ValidationFailed
 from app.lms.courses.models import Course
 from app.lms.enrollments.models import Enrollment
 
@@ -650,9 +650,10 @@ def _resume(db: Session, user, attempt_id, now: datetime) -> Optional[AttemptSta
 
 
 def start_attempt(db: Session, ctx: AuthzContext, course: Course, aid, data: StartIn, *, now: datetime,
-                  version: Any = None, fresh: bool = False, ip_hash: Optional[str] = None
-                  ) -> tuple[AttemptStateOut, bool]:
+                  version: Any = None, fresh: bool = False, ip_hash: Optional[str] = None,
+                  before_create: Optional[Callable[[Any], None]] = None) -> tuple[AttemptStateOut, bool]:
     """Returns (state, created). Authorization (load_course + require ASSESSMENT_TAKE) is done by the caller.
+    `before_create(plan)` (STUDENT_STEP1 S2: the inline rules) runs after every gate, only when an attempt is created.
     Staff always get a preview attempt (P3-18). `version`/`fresh` serve the preview route of the builder."""
     user = ctx.user
     staff = ctx.role_for(course.id) in STAFF_ROLES
@@ -726,6 +727,17 @@ def start_attempt(db: Session, ctx: AuthzContext, course: Course, aid, data: Sta
     # --- Phase 7a S4 end ---
 
     plan = cache_api().get_plan(db, version_id)
+    # --- STUDENT_STEP1 S2 begin --- (lesson checks: the caller's rules, then one daily counter per user and quiz shared
+    # by the lobby and the inline start; peeked here, after the gates, and counted only once the attempt exists)
+    if before_create is not None:
+        before_create(plan)
+    lesson_key = None
+    if not staff and (assessment.placement or "tests") == "lesson":
+        lesson_key = f"{user.id}:{assessment.id}"
+        allowed, retry = ratelimit.peek(lesson_key, ratelimit.inline_start_limit())
+        if not allowed:
+            raise RateLimited("Too many requests", details={"retry_after_seconds": retry})
+    # --- STUDENT_STEP1 S2 end ---
     enr = s4_enr if not staff else db.execute(  # Phase 7a S4: a student's row came with `eff` (same filter)
         select(Enrollment.id, Enrollment.content_language).where(
             Enrollment.course_id == course.id, Enrollment.user_id == user.id, Enrollment.state == "active")
@@ -787,6 +799,8 @@ def start_attempt(db: Session, ctx: AuthzContext, course: Course, aid, data: Sta
             if state is not None:
                 return state, False
         raise Conflict("No attempts left", code="attempts_exhausted") from None
+    if lesson_key is not None:  # STUDENT_STEP1 S2
+        ratelimit.hit(lesson_key, ratelimit.inline_start_limit())
 
     view = SimpleNamespace(
         id=attempt_id, assessment_id=assessment_id, assessment_version_id=version_id, language=lang,
