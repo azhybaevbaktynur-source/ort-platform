@@ -251,3 +251,7 @@ ROUTE_POLICIES.update({
     # people who teach 403 `teacher_cannot_enroll`; test students 403; 5 a minute per user; joins through `_join`
 })
 # --- STUDENT_IA_DESIGN 6.3 end ---
+
+# --- STUDENT_STEP1 S2 begin --- (inline lesson checks: the three routes live in attempts/policies.py ATTEMPT_POLICIES)
+POLICY_NAMES = POLICY_NAMES | frozenset({"attempt_owner+ratelimit"})
+# --- STUDENT_STEP1 S2 end ---

@@ -68,6 +68,18 @@ def attempt_start_limit() -> Limit:
     return Limit("attempt_start_10m", settings.ATTEMPT_START_RATE_PER_10M, 600)
 
 
+# --- STUDENT_STEP1 S2 begin --- (inline lesson checks, design 5.3; built per call so settings overrides apply)
+def inline_start_limit() -> Limit:
+    """New inline attempts, keyed `user:assessment` (resumes are free)."""
+    return Limit("inline_start_24h", settings.INLINE_START_RATE_PER_DAY, 86400)
+
+
+def inline_answer_limit() -> Limit:
+    """Inline answers, keyed by user."""
+    return Limit("inline_answer_1m", settings.INLINE_ANSWER_RATE_PER_MIN, 60)
+# --- STUDENT_STEP1 S2 end ---
+
+
 # --- Phase 7a S4 begin --- (PHASE_7A_DESIGN 3.8)
 def access_code_fail_limit() -> Limit:
     """Quiz access code tries, per user and assessment: 10 per 10 minutes (every try counts, security review 7a)."""
