@@ -22,12 +22,12 @@ function Figure({ label, done, total }: { label: string; done: number; total: nu
   const pct = total > 0 ? Math.round((Math.min(done, total) / total) * 100) : 0;
   return (
     <div className="min-w-0">
-      <div className="flex items-baseline justify-between gap-3 text-sm leading-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm leading-5 max-sm:text-meta">
         <span className="text-slate-700">{label}</span>
         <span className="font-semibold tabular-nums text-slate-900">{value}</span>
       </div>
       <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={total} aria-valuenow={Math.min(done, total)} aria-valuetext={value}
-        className="mt-2 h-1.5 overflow-hidden rounded-full bg-brand-50">
+        className="mt-2 h-1.5 overflow-hidden rounded-full bg-brand-50 max-sm:mt-1.5">
         <div className="h-full rounded-full bg-brand-600 transition-[width]" style={{ width: `${pct}%` }} />
       </div>
     </div>
@@ -73,7 +73,7 @@ export function NextCard({ rows, units, data, base, onOpen }: {
     );
     action = (
       <LinkButton href={lessonHref(base, st.next)} onClick={onOpen?.(st.next)} size="lg"
-        rightIcon={<ArrowRight aria-hidden="true" className="h-4 w-4" />} className="w-full shrink-0 sm:w-auto">
+        rightIcon={<ArrowRight aria-hidden="true" className="h-4 w-4" />} className="w-full shrink-0 max-sm:min-h-11 sm:w-auto">
         {lessons.done > 0 ? t("modules.plan.continue") : t("modules.plan.start")}
       </LinkButton>
     );
@@ -96,16 +96,17 @@ export function NextCard({ rows, units, data, base, onOpen }: {
 
   return (
     <section aria-labelledby="course-overview-title" className="overflow-hidden rounded-card border border-slate-200 bg-white">
-      <div className="flex flex-col gap-4 bg-gradient-to-br from-white to-brand-50/60 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div className="flex flex-col gap-4 bg-gradient-to-br from-white to-brand-50/60 p-4 max-sm:gap-3 max-sm:p-3 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="min-w-0">
           {eyebrow && <p className="text-xs font-semibold uppercase leading-4 tracking-wider text-slate-500">{eyebrow}</p>}
-          <h2 id="course-overview-title" className={cn("break-words text-lg font-semibold leading-7 text-slate-900", eyebrow && "mt-1")}>{title}</h2>
+          <h2 id="course-overview-title" className={cn("break-words text-lg font-semibold leading-7 text-slate-900 max-sm:text-heading", eyebrow && "mt-1")}>{title}</h2>
           {line && <p className="mt-1 break-words text-sm leading-5 text-slate-600">{line}</p>}
         </div>
         {action}
       </div>
       {lessons.total > 0 && (
-        <div className={cn("grid gap-4 border-t border-slate-100 px-4 py-4 sm:px-5", checks.total > 0 && "sm:grid-cols-2 sm:gap-6")}>
+        // phones: the two figures side by side in a tighter block (mobile fix)
+        <div className={cn("grid gap-4 border-t border-slate-100 px-4 py-4 max-sm:px-3 max-sm:py-3 sm:px-5", checks.total > 0 && "grid-cols-2 max-sm:gap-3 sm:gap-6")}>
           <Figure label={t("modules.plan.lessonsFigure")} done={lessons.done} total={lessons.total} />
           {checks.total > 0 && <Figure label={t("modules.plan.checksFigure")} done={checks.done} total={checks.total} />}
         </div>

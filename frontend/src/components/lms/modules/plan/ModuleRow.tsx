@@ -48,7 +48,7 @@ export function ModuleRow({ mod, rows, open, current, onToggle, ctx }: {
       <h3>
         <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={listId} aria-labelledby={titleId} aria-describedby={metaId}
           className={cn(
-            "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left",
+            "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left max-sm:gap-2 max-sm:px-2",
             focusRing, "focus-visible:ring-offset-0",
             open && current ? "bg-brand-50" : "hover:bg-slate-50",
           )}>
@@ -73,13 +73,13 @@ export function ModuleRow({ mod, rows, open, current, onToggle, ctx }: {
         </button>
       </h3>
       {reasons.length > 0 && (
-        <p className="pb-1 pl-[4.75rem] pr-3 text-sm leading-5 text-slate-600">{reasons.join(" · ")}</p>
+        <p className="pb-1 pl-[4.75rem] pr-3 text-sm leading-5 text-slate-600 max-sm:pl-[4.5rem]">{reasons.join(" · ")}</p>
       )}
       <div id={listId} hidden={!open}>
         {rows.length === 0 ? (
-          <p className="py-2 pl-[4.75rem] pr-3 text-sm leading-5 text-slate-600">{t("modules.noItemsStudent")}</p>
+          <p className="py-2 pl-[4.75rem] pr-3 text-sm leading-5 text-slate-600 max-sm:pl-[4.5rem]">{t("modules.noItemsStudent")}</p>
         ) : (
-          <ul className="ml-[1.375rem] space-y-1 border-l border-slate-200 py-1 pl-1 sm:pl-4">
+          <ul className="ml-[1.375rem] space-y-1 border-l border-slate-200 py-1 pl-1 max-sm:ml-[1.125rem] sm:pl-4">
             {rows.map((r) => <LessonRow key={r.item.id} row={r} subject={subject} ctx={ctx} />)}
           </ul>
         )}

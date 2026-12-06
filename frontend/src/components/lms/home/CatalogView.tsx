@@ -247,7 +247,7 @@ export function CatalogView() {
             const on = k === view;
             return (
               <Link key={k} href={`/${lang}/courses/catalog?exam=${k}`} replace scroll={false} aria-current={on ? "page" : undefined}
-                className={cn("inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold transition-colors sm:min-h-9",
+                className={cn("inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-semibold transition-colors max-sm:text-ui sm:min-h-9",
                   on ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 bg-white text-slate-700 hover:border-brand-400 hover:text-brand-700",
                   focusRing)}>
                 {chipLabel(k)}

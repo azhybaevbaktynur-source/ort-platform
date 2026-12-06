@@ -94,7 +94,7 @@ export function PlanView({ data, rows, next, ctx }: {
   );
   const list = (title: string, mods: typeof modules) => (
     // a plain block (not a section): each module is the section (tests and the lesson breadcrumb read them by id)
-    <div className="rounded-card border border-slate-200 bg-white px-2 py-2 sm:px-3">
+    <div className="rounded-card border border-slate-200 bg-white px-2 py-2 max-sm:px-1 max-sm:py-1 sm:px-3">
       <h2 className="sr-only">{title}</h2>
       <div className="space-y-0.5">{mods.map(moduleRow)}</div>
     </div>

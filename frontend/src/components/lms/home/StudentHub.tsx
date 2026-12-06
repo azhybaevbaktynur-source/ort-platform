@@ -42,8 +42,8 @@ function Greeting({ mascot = true }: { mascot?: boolean }) {
   const greeting = useGreeting();
   return (
     <header className="flex min-w-0 items-center gap-3">
-      {mascot && <Mascot pose="hello" size={64} eager className="h-12 w-auto sm:h-16" />}
-      <h1 className={STUDENT_TITLE}>{greeting}</h1>
+      {mascot && <Mascot pose="hello" size={64} eager className="h-10 w-auto sm:h-16" />}
+      <h1 className={cn(STUDENT_TITLE, "max-sm:text-title")}>{greeting}</h1>
     </header>
   );
 }
@@ -84,14 +84,15 @@ function ContinueCard({ target, courses, home, streak }: { target: ContinueTarge
   const { t } = useTranslation();
   const text = useContinueText(target, courses, home);
   return (
-    <section aria-labelledby="hub-continue" className={cn(CARD, "border-[#cde5fa] bg-gradient-to-br from-[#dff1ff] to-[#f5fbff]")}>
+    <section aria-labelledby="hub-continue" className={cn(CARD, "border-[#cde5fa] bg-gradient-to-br from-[#dff1ff] to-[#f5fbff] max-sm:p-3")}>
       <h2 id="hub-continue" className="text-xs font-semibold uppercase leading-4 tracking-wide text-slate-600">{t("home.hub.continue")}</h2>
-      <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mt-2 flex flex-col gap-3 max-sm:mt-1 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="break-words text-lg font-semibold leading-7 text-slate-900">{text.courseTitle}</p>
-          <p className="mt-0.5 break-words text-sm leading-5 text-slate-700">{text.place}</p>
+          <p className="break-words text-lg font-semibold leading-7 text-slate-900 max-sm:text-heading">{text.courseTitle}</p>
+          {/* phones: one meta line (mobile fix) */}
+          <p title={text.place} className="mt-0.5 break-words text-sm leading-5 text-slate-700 max-sm:truncate">{text.place}</p>
         </div>
-        <LinkButton href={text.href} size="lg" className="w-full shrink-0 sm:w-auto" rightIcon={<ArrowRight aria-hidden="true" className="h-5 w-5" />}>
+        <LinkButton href={text.href} size="lg" className="w-full shrink-0 max-sm:min-h-11 sm:w-auto" rightIcon={<ArrowRight aria-hidden="true" className="h-5 w-5" />}>
           {text.action}
         </LinkButton>
       </div>
@@ -252,8 +253,8 @@ export function StudentHub() {
   else {
     const target = continueTarget(lang, place, courses!, home ? { in_progress: home.in_progress, modules_next: home.modules_next } : null);
     body = (
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-        <div className="min-w-0 space-y-6">
+      <div className="flex flex-col gap-section lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+        <div className="min-w-0 space-y-section">
           <ContinueCard target={target} courses={courses!} home={home} streak={activity?.streak_current ?? 0} />
           <section id="courses" aria-labelledby="hub-courses" className="min-w-0 scroll-mt-20 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -268,7 +269,7 @@ export function StudentHub() {
             <CourseGroups courses={courses!} cap={HUB_GROUP_MAX} level={3} complete={complete} onNeedAll={needAll} loadingAll={loadingAll} />
           </section>
         </div>
-        <div className="min-w-0 space-y-6">
+        <div className="min-w-0 space-y-section">
           {home ? <HubTodo home={home} /> : error ? <ErrorState variant="inline" message={errorText(error)} onRetry={() => void load()} /> : (
             <Skeleton aria-hidden="true" className="h-40 w-full rounded-card" />
           )}
@@ -278,7 +279,7 @@ export function StudentHub() {
   }
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-section">
       <PlatformAnnouncementBanner />
       <Greeting mascot={!empty} />
       {notices}

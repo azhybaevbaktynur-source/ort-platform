@@ -38,7 +38,7 @@ export function CatalogFilters({ value, onChange, organizations }: {
     const on = (value.language ?? "") === lang;
     return (
       <button key={lang || "any"} type="button" aria-pressed={on} onClick={() => onChange({ ...value, language: lang })}
-        className={cn("min-h-11 rounded-full border px-4 text-sm font-medium transition-colors", focusRing,
+        className={cn("min-h-11 rounded-full border px-4 text-sm font-medium transition-colors max-sm:min-h-10 max-sm:text-ui", focusRing,
           on ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50")}>
         {label}
       </button>
