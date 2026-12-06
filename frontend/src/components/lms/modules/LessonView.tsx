@@ -167,7 +167,8 @@ function PageLessonBody({ pageId, onOpen, plain = false }: { pageId: string; onO
   // a lesson unit (step 1 S4) shows its text on the page itself, between the video and the check
   const cards = page.body_html.includes('<section class="lesson-card"');
   return (
-    <article className={cn("min-w-0", !cards && !plain && "rounded-card border border-slate-200 bg-white p-4 sm:p-6")}>
+    // phones (mobile fix, one surface level): the text sits on the page, like the screen cards (globals.css)
+    <article className={cn("min-w-0", !cards && !plain && "rounded-card border border-slate-200 bg-white p-4 max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:p-0 sm:p-6")}>
       <SafeHtml html={page.body_html} />
     </article>
   );
@@ -410,15 +411,15 @@ export function LessonView({ moduleId, itemId }: { moduleId: string; itemId: str
 
   return (
     <div className="grid w-full gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start xl:gap-8">
-      <div className="flex min-w-0 flex-col gap-5">
+      <div className="flex min-w-0 flex-col gap-5 max-sm:gap-4">
         <div className="hidden sm:flex">{back}</div>
         {/* phones and tablets: the module's lessons in one collapsible row above the lesson */}
         <details className="group rounded-card border border-slate-200 bg-white lg:hidden">
-          <summary className={cn("flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-2 [&::-webkit-details-marker]:hidden", focusRing, "focus-visible:ring-inset focus-visible:ring-offset-0")}>
+          <summary className={cn("flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-2 max-sm:min-h-12 max-sm:gap-2.5 max-sm:px-3 max-sm:py-1.5 [&::-webkit-details-marker]:hidden", focusRing, "focus-visible:ring-inset focus-visible:ring-offset-0")}>
             <ListTree aria-hidden="true" className="h-5 w-5 shrink-0 text-brand-700" />
             <span className="min-w-0 flex-1">
               <span className="block text-xs leading-4 text-slate-500">{t("modules.lesson.moduleOutline")}</span>
-              <span className="block break-words text-sm font-semibold leading-5 text-slate-900">{moduleTitle}</span>
+              <span className="block truncate text-sm font-semibold leading-5 text-slate-900 sm:whitespace-normal sm:break-words">{moduleTitle}</span>
             </span>
             <ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 text-slate-500 transition-transform group-[[open]]:rotate-180" />
           </summary>
@@ -432,11 +433,11 @@ export function LessonView({ moduleId, itemId }: { moduleId: string; itemId: str
           {/* exam-prep courses show no course header here: the lesson title is the page's h1 */}
           {examPrep
             ? <h1 className={cn(STUDENT_TITLE, "break-words")}>{title}</h1>
-            : <h2 className="break-words text-2xl font-bold leading-8 text-slate-900">{title}</h2>}
+            : <h2 className="break-words text-2xl font-bold leading-8 text-slate-900 max-sm:text-title">{title}</h2>}
           {meta.length > 0 && (
-            <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm leading-5 text-slate-600">
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm leading-5 text-slate-600 max-sm:mt-1 max-sm:text-meta">
               {SubjectIcon && (
-                <span aria-hidden="true" className="mr-0.5 flex h-6 w-6 items-center justify-center rounded-md bg-brand-50 text-brand-700">
+                <span aria-hidden="true" className="mr-0.5 flex h-6 w-6 items-center justify-center rounded-md bg-brand-50 text-brand-700 max-sm:h-5 max-sm:w-5">
                   <SubjectIcon className="h-3.5 w-3.5" />
                 </span>
               )}

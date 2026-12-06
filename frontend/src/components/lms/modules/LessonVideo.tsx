@@ -301,7 +301,8 @@ export function LessonVideo({ courseId, moduleId, itemId, title, durationS, onWa
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <div ref={frame} className={cn("relative w-full overflow-hidden bg-navy-800", fullscreen ? "h-full" : "aspect-video rounded-card")}>
+      {/* phones (mobile fix): the video runs edge to edge (the page gutter is 16 px) */}
+      <div ref={frame} className={cn("relative w-full overflow-hidden bg-navy-800", fullscreen ? "h-full" : "aspect-video rounded-card max-sm:-mx-4 max-sm:w-auto max-sm:rounded-none")}>
         {src && !failed && (
           <video key={gen} ref={video} src={src} aria-label={title} tabIndex={-1}
             className="absolute inset-0 h-full w-full cursor-pointer bg-black object-contain"

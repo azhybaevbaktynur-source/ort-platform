@@ -50,7 +50,8 @@ export function StageCard({ group, current, currentModule, open, onToggle, child
           <Chevron aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-400" />
         </button>
       </h2>
-      <div id={bodyId} hidden={!open} className="border-t border-slate-100 px-2 py-2 sm:px-3">
+      {/* phones (mobile fix): the module rows take the card's width (no inner inset) */}
+      <div id={bodyId} hidden={!open} className="border-t border-slate-100 px-2 py-2 max-sm:px-1 max-sm:py-1 sm:px-3">
         {children}
       </div>
     </div>

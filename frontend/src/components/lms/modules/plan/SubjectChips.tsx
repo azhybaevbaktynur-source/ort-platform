@@ -46,7 +46,7 @@ export function SubjectChips({ subjects, value, onChange }: {
   const chip = (key: string, label: string, icon: React.ReactNode, pressed: boolean, next: Exclude<Subject, "general"> | null) => (
     <button key={key} type="button" aria-pressed={pressed} onClick={() => onChange(next)}
       className={cn(
-        "inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-[15px] font-medium leading-5 transition-colors",
+        "inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-[15px] font-medium leading-5 transition-colors max-sm:min-h-10 max-sm:px-3.5",
         focusRing,
         pressed ? "border-navy-800 bg-navy-800 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-brand-200 hover:bg-brand-50",
       )}>

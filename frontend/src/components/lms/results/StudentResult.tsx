@@ -300,7 +300,7 @@ function ReviewList({ items, sections, passageDisplay, onlyMistakes, onOnlyMista
           aria-pressed={onlyMistakes}
           onClick={() => onOnlyMistakes(!onlyMistakes)}
           className={cn(
-            "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold transition-colors sm:min-h-9",
+            "inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-semibold transition-colors max-sm:text-ui sm:min-h-9",
             focusRing,
             onlyMistakes ? "border-brand-200 bg-brand-50 text-brand-800 hover:bg-brand-100" : "border-slate-300 bg-white text-slate-800 hover:bg-slate-50",
           )}

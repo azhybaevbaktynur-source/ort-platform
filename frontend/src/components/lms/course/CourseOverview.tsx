@@ -150,7 +150,7 @@ function LessonsTeaser({ next, done, total, base }: { next: LessonRef | null; do
       </div>
       {next ? (
         <Link href={lessonHref(base, next)}
-          className={cn("flex min-h-11 items-center gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 hover:border-brand-200 hover:bg-brand-50", focusRing)}>
+          className={cn("flex min-h-11 items-center gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 hover:border-brand-200 hover:bg-brand-50 max-sm:border-transparent", focusRing)}>
           <span aria-hidden="true" className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-brand-700">
             {next.item.kind === "url" || next.item.kind === "video" ? <PlayCircle className="h-4 w-4" /> : <ItemKindIcon kind={next.item.kind} assignmentKind={next.item.link?.assignment_kind} />}
           </span>
@@ -380,7 +380,7 @@ function LessonStep({ base, next, started }: { base: string; next: LessonRef; st
       className="flex flex-col gap-4 rounded-card border border-brand-200 bg-brand-50 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
       <div className="min-w-0">
         <h2 id="ov-next" className="text-sm font-semibold uppercase leading-5 tracking-wide text-brand-800">{t("course.overview.nextStep")}</h2>
-        <p className="mt-1 break-words text-xl font-bold leading-7 text-slate-900">{title}</p>
+        <p className="mt-1 break-words text-xl font-bold leading-7 text-slate-900 max-sm:text-heading">{title}</p>
         {mod && <p className="mt-1 break-words text-sm leading-5 text-slate-700">{mod}</p>}
       </div>
       <LinkButton href={lessonHref(base, next)} size="lg" rightIcon={<ArrowRight aria-hidden="true" className="h-5 w-5" />} className="w-full shrink-0 sm:w-auto">

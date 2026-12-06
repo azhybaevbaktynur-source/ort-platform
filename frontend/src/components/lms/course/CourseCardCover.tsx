@@ -20,7 +20,7 @@ function hash(s: string): number {
   return h;
 }
 
-export function CourseCardCover({ courseId, coverUrl, examFamily, subject, card = false, className }: {
+export function CourseCardCover({ courseId, coverUrl, examFamily, subject, card = false, thumb = false, className }: {
   courseId: string;
   coverUrl?: string | null;
   /** S9: the default cover's mark (`courseMark`); absent: the book */
@@ -28,19 +28,24 @@ export function CourseCardCover({ courseId, coverUrl, examFamily, subject, card 
   subject?: string | null;
   /** the course card: a fixed 150 px strip instead of 16:9 (banner and settings keep 16:9) */
   card?: boolean;
+  /** mobile fix (MOBILE_REVIEW §3.2): on phones the course card's cover is a 64 px square tile left of the text, the
+   * mark centred and the decoration left out; from 640 px it is the card's 150 px strip */
+  thumb?: boolean;
   className?: string;
 }) {
   const h = hash(courseId);
   return (
-    <div className={cn("relative w-full overflow-hidden bg-brand-50", card ? "h-[150px]" : "aspect-video", className)}>
+    <div className={cn("relative w-full overflow-hidden bg-brand-50", card ? "h-[150px]" : "aspect-video",
+      thumb && "max-sm:h-16 max-sm:w-16 max-sm:shrink-0 max-sm:rounded-xl", className)}>
       {coverUrl
         // eslint-disable-next-line @next/next/no-img-element
         ? <img src={coverUrl} alt="" loading="lazy" decoding="async" draggable={false} className="h-full w-full object-cover" />
         : (
           <div aria-hidden="true" className={cn("absolute inset-0 bg-gradient-to-br", TINTS[(h >>> 3) % TINTS.length])}>
-            <span className="absolute -right-8 -top-10 h-36 w-36 rounded-full bg-navy-800/10" />
-            <span className="absolute -bottom-12 left-6 h-28 w-28 rounded-full bg-white/50" />
-            <CourseMark course={{ exam_family: examFamily, subject }} strokeWidth={1.5} className="absolute bottom-3 right-4 h-12 w-12 text-brand-700/60" />
+            <span className={cn("absolute -right-8 -top-10 h-36 w-36 rounded-full bg-navy-800/10", thumb && "max-sm:hidden")} />
+            <span className={cn("absolute -bottom-12 left-6 h-28 w-28 rounded-full bg-white/50", thumb && "max-sm:hidden")} />
+            <CourseMark course={{ exam_family: examFamily, subject }} strokeWidth={1.5}
+              className={cn("absolute bottom-3 right-4 h-12 w-12 text-brand-700/60", thumb && "max-sm:inset-0 max-sm:m-auto max-sm:h-8 max-sm:w-8 max-sm:text-brand-700/80")} />
           </div>
         )}
     </div>

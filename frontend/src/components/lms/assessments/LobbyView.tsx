@@ -17,8 +17,10 @@ import { LockedState, isModuleLocked } from "@/components/lms/pages/ApiError"; /
 import { fmtDateTime } from "./format";
 
 const KNOWN_REASONS = new Set<string>(LOBBY_REASONS);
-/** Phones: the start / resume row sticks above the student tab bar (64 px + safe area); from 640 px it is static. */
-const STICKY_ACTION = "sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-10 rounded-card border border-slate-200 bg-white p-3 shadow-lg sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none";
+/** The start / resume row. Mobile fix (MOBILE_REVIEW P7): no longer a floating panel on phones (it covered the info
+ * card); there it is a normal block right under the facts (the section list moves below it), so it is still on the
+ * first screen. */
+const START_ROW = "min-w-0";
 
 /** Student lobby: rules, sections and times, language choice, attempts left, Start / Resume (player route is built by F2). */
 export function LobbyView({ lobby }: { lobby: AssessmentLobbyOut }) {
@@ -78,14 +80,15 @@ export function LobbyView({ lobby }: { lobby: AssessmentLobbyOut }) {
 
   return (
     // SF-1 (STUDENT_UI_FIX_PLAN §2.2 item 8): the student tokens (cards, controls), one primary "Start"
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <header>
-        <h1 className="break-words text-2xl font-bold leading-8 text-slate-900">{title}</h1>
+        <h1 className="break-words text-title font-bold text-slate-900 hyphens-auto">{title}</h1>
         {description && <p className="mt-1 whitespace-pre-line text-base leading-6 text-slate-600">{description}</p>}
       </header>
       {/* S9: empty date rows are not shown; the total time reads in hours and minutes. */}
-      <div className="space-y-4 rounded-card border border-slate-200 bg-white p-5 shadow-sm">
-        <DescriptionList twoColumns items={info} />
+      <div className="space-y-4 rounded-card border border-slate-200 bg-white p-5 shadow-sm max-sm:p-4">
+        {/* phones: the facts two per row (mobile fix) */}
+        <DescriptionList twoColumns items={info} className="grid-cols-2 max-sm:gap-x-4" />
         <p className="flex items-start gap-2 rounded-control bg-slate-50 px-3.5 py-2.5 text-sm leading-6 text-slate-700">
           <Info className="mt-1 h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
           <span>{lobby.navigation === "section_forward_only" ? t("assessments.lobby.forwardOnly") : t("assessments.lobby.freeNav")}</span>
@@ -93,7 +96,7 @@ export function LobbyView({ lobby }: { lobby: AssessmentLobbyOut }) {
       </div>
       {/* Phase 7c UX: one untitled, unkeyed section (the quiz editor's hidden default section) has nothing to list. */}
       {!(lobby.sections.length === 1 && !pickLocalized(lobby.sections[0].title, lang, course.default_language) && !lobby.sections[0].key) && (
-      <section className="rounded-card border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="lobby-sections">
+      <section className="rounded-card border border-slate-200 bg-white p-5 shadow-sm max-sm:order-last max-sm:p-4" aria-labelledby="lobby-sections">
         <h2 id="lobby-sections" className="mb-1 text-base font-semibold text-slate-900">{t("assessments.lobby.sections")}</h2>
         <ol className="divide-y divide-slate-100 text-sm">
           {lobby.sections.map((s) => {
@@ -120,12 +123,12 @@ export function LobbyView({ lobby }: { lobby: AssessmentLobbyOut }) {
         ? <LockedState error={error} courseId={course.id} compact />
         : <AssessmentError error={error} />)}
       {resume ? (
-        <div className={STICKY_ACTION}>
+        <div className={START_ROW}>
           <Button size="lg" className="w-full sm:w-auto" onClick={() => router.push(player(resume))}>{t("assessments.student.resume")}</Button>
         </div>
       ) : lobby.can_start ? (
-        // Phones: the start row stays at the bottom of the screen with its hint (L1), above the student tab bar (SF-1).
-        <div className={cn(STICKY_ACTION, "space-y-2")}>
+        // the start row with its hint (L1); on phones right under the facts (mobile fix)
+        <div className={cn(START_ROW, "space-y-2")}>
           {/* --- Phase 7a S5/S6: access code field, only when the exam has a code (S6: above Start, so the code is
               entered first; exams without a code, ORT included, render exactly as before) --- */}
           {needsCode && (

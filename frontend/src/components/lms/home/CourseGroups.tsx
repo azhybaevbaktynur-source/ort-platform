@@ -38,9 +38,9 @@ function ExamCountdown({ date }: { date: string }) {
   );
 }
 
-/** `compact`: the hub's lower cover on phones (96 px instead of 150; the catalog keeps its own). */
-export function HubCourseCard({ course, examTitle, headingLevel, compact = false }: {
-  course: HomeCourseOut; examTitle?: string | null; headingLevel: 3 | 4; compact?: boolean;
+/** One course of the hub (on phones a row with a 64 px cover tile, like every course card: mobile fix). */
+export function HubCourseCard({ course, examTitle, headingLevel }: {
+  course: HomeCourseOut; examTitle?: string | null; headingLevel: 3 | 4;
 }) {
   const { lang, t } = useTranslation();
   const gradeText = useGradeListText();
@@ -50,7 +50,7 @@ export function HubCourseCard({ course, examTitle, headingLevel, compact = false
       labels: course.last_result.labels, scheme_type: course.last_result.scheme_type })
     : "";
   return (
-    <CourseCard course={course} href={`/${lang}/courses/${course.id}`} headingLevel={headingLevel} progress={course.progress} nextDue={course.next_due_at} coverClassName={compact ? "max-sm:h-24" : undefined}
+    <CourseCard course={course} href={`/${lang}/courses/${course.id}`} headingLevel={headingLevel} progress={course.progress} nextDue={course.next_due_at}
       action={(
         <div className="space-y-2">
           {examTitle && <p className="break-words text-sm leading-5 text-slate-600">{t("home.hub.card.forExam", { exam: examTitle })}</p>}
@@ -111,7 +111,7 @@ export function CourseGroups({ courses, cap, level, complete = true, onNeedAll, 
               {" "}<span className="font-medium text-slate-500">({g.courses.length})</span>
             </H>
             <ul id={listId} className={HOME_CARD_GRID} aria-busy={(expanded && loadingAll) || undefined}>
-              {shown.map((c) => <HubCourseCard key={c.id} course={c} examTitle={examTitle(c)} headingLevel={level === 2 ? 3 : 4} compact={!!cap} />)}
+              {shown.map((c) => <HubCourseCard key={c.id} course={c} examTitle={examTitle(c)} headingLevel={level === 2 ? 3 : 4} />)}
             </ul>
             {(capped || (expanded && !!cap)) && (
               <button type="button" aria-expanded={expanded} aria-controls={listId} onClick={() => toggle(g.key)}

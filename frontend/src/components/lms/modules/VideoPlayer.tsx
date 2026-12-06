@@ -21,7 +21,7 @@ export function VideoPlayer({ video, title, onPlay }: { video: VideoOut; title: 
   useEffect(() => { if (on) frame.current?.focus(); }, [on]);
   if (!src) return null;
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-card bg-navy-800">
+    <div className="relative aspect-video w-full overflow-hidden rounded-card bg-navy-800 max-sm:-mx-4 max-sm:w-auto max-sm:rounded-none">
       {on ? (
         <iframe ref={frame} src={src} title={title} className="absolute inset-0 h-full w-full border-0"
           allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen

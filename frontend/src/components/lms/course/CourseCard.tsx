@@ -3,7 +3,7 @@
 // The one course card: student dashboard, catalog, Teaching list and trash (F7c, STUDENT_UI_FIX_PLAN 7.2). A low
 // cover (150 px) on top, the title (two lines), one meta line "Russian · 12 tests · 8 lessons" (zero parts left out), the teacher
 // and organization only for a course that is not the platform's, then a two-line description, or for a joined course
-// the progress bar. One action. The title is the link and stretches over the card, so the action slot can hold its own
+// the progress bar. One action. Phones (mobile fix, MOBILE_REVIEW §3.2, P4): a row, a 64 px cover tile left of the text. The title is the link and stretches over the card, so the action slot can hold its own
 // controls (a link inside a link is invalid). The action sits at the bottom, so cards in a grid align.
 import React from "react";
 import Link from "next/link";
@@ -97,9 +97,9 @@ export function CourseCard({ course, href, headingLevel = 3, badges, progress, n
   const soon = isDueSoon(nextDue);
   const Heading = headingLevel === 2 ? "h2" : headingLevel === 4 ? "h4" : "h3";
   return (
-    <li className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md">
-      <CourseCardCover card courseId={course.id} coverUrl={course.cover_url} examFamily={course.exam_family} subject={course.subject} className={coverClassName} />
-      <div className="flex flex-1 flex-col gap-2 px-4 py-3">
+    <li className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow hover:shadow-md max-sm:flex-row max-sm:items-start max-sm:gap-3 max-sm:p-3">
+      <CourseCardCover card thumb courseId={course.id} coverUrl={course.cover_url} examFamily={course.exam_family} subject={course.subject} className={coverClassName} />
+      <div className="flex flex-1 flex-col gap-2 px-4 py-3 max-sm:min-w-0 max-sm:gap-1.5 max-sm:p-0">
         {(badges || course.has_paid_tests) && (
           <div className="flex flex-wrap items-center gap-2">
             {course.has_paid_tests && (
