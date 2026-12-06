@@ -15,6 +15,7 @@ import { Button, Checkbox, Dialog, Input, Select } from "@/components/ui";
 import { LocalizedTextInput } from "@/components/lms/LocalizedTextInput";
 import { fromLocalInput, toLocalInput } from "@/components/lms/assessments/format";
 import { fmtThreshold } from "./moduleUi";
+import { SUBJECTS, itemLesson, modulePlan, type StageOut, type Subject } from "@/lib/lms/stages";
 
 export interface CourseLangs {
   languages: Lang[];
@@ -47,12 +48,15 @@ export interface ModuleSettingsValue {
   unlock_at: string | null;
   sequential: boolean;
   completion_mode: CompletionMode;
+  subject: Subject | null;
+  stage_id: string | null;
 }
 
-export function ModuleSettingsDialog({ open, module, langs, busy, error, onSave, onClose }: {
+export function ModuleSettingsDialog({ open, module, langs, stages, busy, error, onSave, onClose }: {
   open: boolean;
   module: ModuleStaffOut;
   langs: CourseLangs;
+  stages: StageOut[];
   busy: boolean;
   error: string | null;
   onSave: (v: ModuleSettingsValue) => void;
@@ -64,6 +68,9 @@ export function ModuleSettingsDialog({ open, module, langs, busy, error, onSave,
   const [unlock, setUnlock] = useState(toLocalInput(module.unlock_at));
   const [sequential, setSequential] = useState(module.sequential);
   const [mode, setMode] = useState<CompletionMode>(module.completion_mode);
+  const [subject, setSubject] = useState<string>(modulePlan(module).subject ?? "");
+  const [stageId, setStageId] = useState<string>(modulePlan(module).stage_id ?? "");
+  const { lang } = useTranslation();
   const [touched, setTouched] = useState(false);
   const cleaned = cleanLocalized(title, langs.languages);
   const titleOk = Object.keys(cleaned).length > 0;
@@ -72,7 +79,8 @@ export function ModuleSettingsDialog({ open, module, langs, busy, error, onSave,
     ev.preventDefault();
     setTouched(true);
     if (!titleOk) return;
-    onSave({ title: cleaned, unlock_at: fromLocalInput(unlock), sequential, completion_mode: mode });
+    onSave({ title: cleaned, unlock_at: fromLocalInput(unlock), sequential, completion_mode: mode,
+      subject: (subject || null) as Subject | null, stage_id: stageId || null });
   };
 
   return (
@@ -90,6 +98,14 @@ export function ModuleSettingsDialog({ open, module, langs, busy, error, onSave,
         {touched && !titleOk && <p role="alert" className="text-sm text-danger-700">{t("modules.settings.titleRequired")}</p>}
         <Input type="datetime-local" label={t("modules.settings.unlockAt")} hint={`${t("modules.settings.localTime")}. ${t("modules.settings.unlockAtHint")}`} optional
           value={unlock} disabled={busy} onChange={(e) => setUnlock(e.target.value)} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Select label={t("modules.moduleSettings.subject")} value={subject} disabled={busy} onChange={(e) => setSubject(e.target.value)}
+            options={[{ value: "", label: t("modules.moduleSettings.none") },
+              ...SUBJECTS.map((s) => ({ value: s, label: t(`modules.plan.subject.${s}`) }))]} />
+          <Select label={t("modules.moduleSettings.stage")} value={stageId} disabled={busy} onChange={(e) => setStageId(e.target.value)}
+            options={[{ value: "", label: t("modules.moduleSettings.none") },
+              ...stages.map((st) => ({ value: st.id, label: pickLocalized(st.title, lang, langs.defaultLanguage) }))]} />
+        </div>
         <Checkbox label={t("modules.settings.sequential")} hint={t("modules.settings.sequentialHint")} checked={sequential} disabled={busy}
           onChange={(e) => setSequential(e.target.checked)} />
         <fieldset>
@@ -232,13 +248,15 @@ export function RequirementDialog({ open, item, itemTitle, busy, error, onSave, 
 
 export const INDENTS = [0, 1, 2, 3] as const;
 
-export function ItemEditDialog({ open, item, langs, busy, error, onSave, onClose }: {
+export function ItemEditDialog({ open, item, langs, lessonPages, busy, error, onSave, onClose }: {
   open: boolean;
   item: ItemStaffOut;
   langs: CourseLangs;
+  /** the page items of the item's module (owners of a lesson part); null = this item cannot be a lesson part */
+  lessonPages: { id: string; label: string }[] | null;
   busy: boolean;
   error: string | null;
-  onSave: (v: { title_override: LocalizedText | null; indent: number; url?: string }) => void;
+  onSave: (v: { title_override: LocalizedText | null; indent: number; url?: string; lesson_item_id?: string | null }) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -246,6 +264,7 @@ export function ItemEditDialog({ open, item, langs, busy, error, onSave, onClose
   const [title, setTitle] = useState<LocalizedText>(item.title_override ?? {});
   const [indent, setIndent] = useState(item.indent);
   const [url, setUrl] = useState(item.url ?? "");
+  const [part, setPart] = useState<string>(itemLesson(item).lesson_item_id ?? "");
   const [touched, setTouched] = useState(false);
   const cleaned = cleanLocalized(title, langs.languages);
   const hasTitle = Object.keys(cleaned).length > 0;
@@ -255,7 +274,8 @@ export function ItemEditDialog({ open, item, langs, busy, error, onSave, onClose
     ev.preventDefault();
     setTouched(true);
     if (!urlOk || !titleOk) return;
-    onSave({ title_override: hasTitle ? cleaned : null, indent, ...(item.kind === "url" ? { url: url.trim() } : {}) });
+    onSave({ title_override: hasTitle ? cleaned : null, indent, ...(item.kind === "url" ? { url: url.trim() } : {}),
+      ...(lessonPages && part !== (itemLesson(item).lesson_item_id ?? "") ? { lesson_item_id: part || null } : {}) });
   };
   return (
     <Dialog open={open} onClose={onClose} busy={busy} size="lg" title={t("modules.itemEdit.title")}
@@ -277,6 +297,11 @@ export function ItemEditDialog({ open, item, langs, busy, error, onSave, onClose
         {touched && !titleOk && <p role="alert" className="text-sm text-danger-700">{t("modules.add.headerRequired")}</p>}
         <Select label={t("modules.add.indent")} value={String(indent)} disabled={busy} onChange={(e) => setIndent(Number(e.target.value))}
           options={INDENTS.map((n) => ({ value: String(n), label: t(`modules.add.indentLevels.${n}`) }))} containerClassName="max-w-xs" />
+        {lessonPages && (
+          <Select label={t("modules.itemEdit.lessonPart")} hint={t("modules.itemEdit.lessonPartHint")} value={part} disabled={busy}
+            onChange={(e) => setPart(e.target.value)}
+            options={[{ value: "", label: t("modules.itemEdit.lessonPartNone") }, ...lessonPages.map((p) => ({ value: p.id, label: p.label }))]} />
+        )}
         <ErrorLine text={error} />
       </form>
     </Dialog>

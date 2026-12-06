@@ -30,7 +30,7 @@ import {
   addItem, clearRequirement, createModule, createQuizItem, deleteItem, deleteModule, getModules, moveItem, reapplyCourse, reapplyModule, reorderItems,
   reorderModules, restoreModule, setPrerequisites, setRequirement, updateItem, updateModule,
 } from "@/lib/lms/modules";
-import type { ItemStaffOut, ModuleStaffOut, ModulesStaffOut, ModuleWarningOut } from "@/lib/lms/modulesTypes";
+import type { ItemStaffOut, ItemUpdateIn, ModuleStaffOut, ModulesStaffOut, ModuleUpdateIn, ModuleWarningOut } from "@/lib/lms/modulesTypes";
 import type { LocalizedText } from "@/lib/lms/types";
 import { withFrom } from "@/lib/lms/nav";
 import { createPage } from "@/lib/lms/pages";
@@ -45,6 +45,8 @@ import {
 import { fmtShortDateTime } from "@/components/lms/home/format";
 import { CreateAssessmentDialog } from "@/components/lms/assessments/CreateAssessmentDialog";
 import { ItemKindIcon, useItemKindText, useModuleErrorText, useRequirementText } from "./moduleUi";
+import { StagesDialog } from "./StagesDialog";
+import { itemLesson, listStages, modulePlan, useLessonErrorText, type StageOut } from "@/lib/lms/stages";
 import { ItemEditDialog, ModuleSettingsDialog, MoveItemDialog, PrerequisiteDialog, RequirementDialog, type ModuleSettingsValue } from "./OutlineDialogs";
 import { AddItemDialog, VideoDialog, moduleAnchor, type AddKind } from "./AddItemDialog";
 import { DurationChip, MoveButtons, parseMinutes, useDurationText } from "./EditorParts";
@@ -66,6 +68,7 @@ type DialogState =
   | { kind: "moveItem"; item: ItemStaffOut }
   | { kind: "deleteItem"; item: ItemStaffOut }
   | { kind: "progress" }
+  | { kind: "stages" }
   | { kind: "publishWarn"; module: ModuleStaffOut; names: string }
   | { kind: "video"; module: ModuleStaffOut }
   | { kind: "preview"; item: ItemStaffOut }
@@ -163,7 +166,8 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
   const { lang, t } = useTranslation();
   const router = useRouter();
   const { course } = useCourse();
-  const errorText = useModuleErrorText();
+  const errorText = useLessonErrorText(useModuleErrorText());
+  const [stages, setStages] = useState<StageOut[]>([]);
   const kindText = useItemKindText();
   const reqText = useRequirementText();
   const durationText = useDurationText();
@@ -204,6 +208,7 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
       const modules = [...(out.modules ?? [])].sort((a, b) => a.position - b.position);
       setData({ modules, is_platform_course: !!out.is_platform_course });
       onModulesRef.current?.(modules.filter((m) => !m.deleted_at));
+      listStages(course.id).then(setStages).catch(() => setStages([]));
     } catch (e) {
       setError(e);
     } finally {
@@ -215,6 +220,18 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
   const isPlatform = !!data?.is_platform_course;
   const live = useMemo(() => (data?.modules ?? []).filter((m) => !m.deleted_at), [data]);
   const deleted = useMemo(() => (data?.modules ?? []).filter((m) => m.deleted_at), [data]);
+  const stageName = (id: string) => {
+    const st = stages.find((x) => x.id === id);
+    return st ? pickLocalized(st.title, lang, course.default_language) : "";
+  };
+  /** Page items of the item's module when the item can be a lesson part (a video, or a lesson-placement quiz); else null. */
+  const lessonPagesFor = (it: ItemStaffOut) => {
+    const attachable = it.kind === "video" || (it.kind === "assignment" && it.target?.placement === "lesson");
+    if (!attachable) return null;
+    const mod = live.find((m) => m.id === it.module_id);
+    return (mod ? sortedItems(mod) : []).filter((x) => x.kind === "page" && !itemLesson(x).lesson_item_id)
+      .map((x) => ({ id: x.id, label: itemName(x) }));
+  };
   const moduleName = (m: ModuleStaffOut) => pickLocalized(m.title, lang, course.default_language) || t("modules.untitledModule");
   const itemName = (i: ItemStaffOut) =>
     pickLocalized(i.title_override, lang, course.default_language) || pickLocalized(i.target?.title, lang, course.default_language)
@@ -357,7 +374,9 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
   };
 
   const saveSettings = (v: ModuleSettingsValue, module: ModuleStaffOut) => run("settings", () => (
-    updateModule(course.id, module.id, { title: v.title, unlock_at: v.unlock_at, sequential: v.sequential, completion_mode: v.completion_mode })
+    updateModule(course.id, module.id, {
+      title: v.title, unlock_at: v.unlock_at, sequential: v.sequential, completion_mode: v.completion_mode, subject: v.subject, stage_id: v.stage_id,
+    } as ModuleUpdateIn)
   ), { inDialog: true });
 
   const moveModuleTo = (from: number, to: number) => {
@@ -571,6 +590,11 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
       <div className="flex items-center gap-1 sm:gap-2">
         {/* an empty course shows "New module" in its empty state */}
         {canEdit && (live.length > 0 || deleted.length > 0) && newModuleButton}
+        {canEdit && (
+          <Button variant="secondary" data-stages onClick={() => { setDialogError(null); setDialog({ kind: "stages" }); }}>
+            {t("modules.stages.button")}
+          </Button>
+        )}
         {(live.length > 0 || deleted.length > 0 || showDeleted) && (
           <OutlineMenu label={t("coursePage.moreActions")} groups={moreGroups} onSelect={onMore} />
         )}
@@ -643,6 +667,12 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
                       <div className="min-w-0 flex-1 py-1 sm:flex sm:items-baseline sm:gap-3">
                         <h3 id={headingId} className="break-words text-base font-semibold leading-6 text-slate-900">{name}</h3>
                         <p className="flex flex-wrap items-center gap-x-2 text-sm leading-5 text-slate-600 sm:shrink-0">
+                          {modulePlan(m).stage_id && stageName(modulePlan(m).stage_id!) && (
+                            <span data-stage-chip className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-800">{stageName(modulePlan(m).stage_id!)}</span>
+                          )}
+                          {modulePlan(m).subject && (
+                            <span data-subject-chip className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">{t(`modules.plan.subject.${modulePlan(m).subject}`)}</span>
+                          )}
                           {!m.published && <span>{t("modules.editor.draft")}</span>}
                           {m.published && !canEdit && <span>{t("modules.editor.published")}</span>}
                           {lessonsLine && <span>{lessonsLine}</span>}
@@ -858,8 +888,11 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
       )}
 
       {d?.kind === "settings" && (
-        <ModuleSettingsDialog open module={d.module} langs={langs} busy={busy === "settings"} error={dialogError}
+        <ModuleSettingsDialog open module={d.module} langs={langs} stages={stages} busy={busy === "settings"} error={dialogError}
           onSave={(v) => void saveSettings(v, d.module)} onClose={closeDialog} />
+      )}
+      {d?.kind === "stages" && (
+        <StagesDialog open courseId={course.id} langs={langs} onChanged={() => { void load(); onChanged?.(); }} onClose={closeDialog} />
       )}
       {d?.kind === "prereq" && (
         <PrerequisiteDialog open module={d.module} modules={live} defaultLang={course.default_language} busy={busy === "prereq"} error={dialogError}
@@ -915,8 +948,8 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
           }} />
       )}
       {d?.kind === "editItem" && (
-        <ItemEditDialog open item={d.item} langs={langs} busy={busy === "item"} error={dialogError}
-          onSave={(v) => void run("item", () => updateItem(course.id, d.item.module_id, d.item.id, v), { inDialog: true })} onClose={closeDialog} />
+        <ItemEditDialog open item={d.item} langs={langs} lessonPages={lessonPagesFor(d.item)} busy={busy === "item"} error={dialogError}
+          onSave={(v) => void run("item", () => updateItem(course.id, d.item.module_id, d.item.id, v as ItemUpdateIn), { inDialog: true })} onClose={closeDialog} />
       )}
       {d?.kind === "requirement" && (
         <RequirementDialog open item={d.item} itemTitle={itemName(d.item)} busy={busy === "req"} error={dialogError}
