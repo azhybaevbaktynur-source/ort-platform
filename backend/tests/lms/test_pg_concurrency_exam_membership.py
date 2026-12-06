@@ -130,6 +130,59 @@ def test_parallel_joins_and_links_never_collide(pg):
         assert n == len(students)
 
 
+def test_leave_racing_the_course_side_insert_leaves_no_active_row(pg):
+    """E1 review: the course-side INSERT reads the exam rows FOR SHARE; a student who leaves at the same moment never
+    keeps an active implicit row."""
+    from app.core.authz import AuthzContext, enrollment_role_resolver
+    from app.lms.enrollments import service as enr_svc
+
+    Session = sessionmaker(bind=pg, autoflush=False)
+    with Session() as s:
+        admin, exam, _lcs, _private = _world(s)
+        new = make_course(s, admin, title={"ru": "Race"}, languages=["ru"], default_language="ru",
+                          status="published", visibility="catalog", enrollment_mode="open",
+                          organization_id=platform_org_id(), published_at=utcnow(), listing="listed",
+                          exam_course_id=exam.id)
+        students = []
+        for _ in range(6):
+            u = make_user(s)
+            enroll(s, exam, u)
+            students.append(u.id)
+        exam_id, new_id = exam.id, new.id
+
+    for _round in range(3):
+        def work(i):
+            with Session() as s:
+                if i == 0:
+                    em.ensure_course_exam_enrolments(s, s.get(Course, new_id))
+                    s.commit()
+                else:
+                    uid = students[i]
+                    user = s.get(User, uid)
+                    ctx = AuthzContext(user, s, enrollment_role_resolver(s, uid))
+                    exam_course = s.get(Course, exam_id)
+                    if s.execute(select(Enrollment.state).where(Enrollment.course_id == exam_id,
+                                                                Enrollment.user_id == uid)).scalar() == "active":
+                        enr_svc.leave(s, ctx, exam_course)
+
+        _run(len(students), work)
+        with Session() as s:
+            left = set(s.execute(select(Enrollment.user_id).where(Enrollment.course_id == exam_id,
+                                                                  Enrollment.state == "removed")).scalars())
+            stuck = s.execute(select(Enrollment.user_id).where(
+                Enrollment.course_id == new_id, Enrollment.source == "exam", Enrollment.state == "active",
+                Enrollment.user_id.in_(left))).scalars().all()
+            assert stuck == []
+            # the next round: everyone back in the exam, the race course emptied
+            for e in s.execute(select(Enrollment).where(Enrollment.course_id == exam_id,
+                                                        Enrollment.user_id.in_(students))).scalars():
+                e.state, e.removed_at, e.removed_by_id = "active", None, None
+            for e in s.execute(select(Enrollment).where(Enrollment.course_id == new_id,
+                                                        Enrollment.source == "exam")).scalars():
+                e.state = "removed"
+            s.commit()
+
+
 def _fill_sql() -> str:
     path = Path(__file__).resolve().parents[2] / "alembic" / "versions" / "0040_exam_space.py"
     spec = importlib.util.spec_from_file_location("m0040", path)

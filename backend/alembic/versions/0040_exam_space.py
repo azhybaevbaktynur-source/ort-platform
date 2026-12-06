@@ -9,12 +9,13 @@ Create Date: 2026-12-07
    exam course gets an `enrollments` row (`role = student`, `state = active`, `source = 'exam'`, the exam enrolment's
    `content_language`) in each ELIGIBLE lesson course of that exam. Eligible is a frozen SQL copy of
    `app.lms.courses.lesson_courses.eligible_course_ids` (linked, published, not deleted, open-joinable:
-   `app.lms.enrollments.service.open_joinable_sql`): migrations never import application code. A private lesson course
+   `app.lms.enrollments.service.open_joinable_sql`, no seat limit): migrations never import application code. A private lesson course
    gets nothing. One INSERT … SELECT … ON CONFLICT DO NOTHING: idempotent (running it again inserts nothing) and
    never touches an existing row (a hand-joined, removed or staff enrolment stays as it is).
 
 Downgrade: the implicit rows keep their history (attempts reference enrollments), so they become `source = 'open'`
-and the CHECK loses `'exam'`.
+and the CHECK loses `'exam'`. This is permanent: upgrading again does not turn them back into `'exam'` rows (they then
+count as hand-joined: always visible, and leaving the exam no longer removes them).
 """
 from typing import Sequence, Union
 
@@ -41,7 +42,7 @@ JOIN organizations o ON o.id = lc.organization_id
 WHERE e.role = 'student' AND e.state = 'active' AND NOT e.is_test_student
   AND lc.status = 'published' AND lc.deleted_at IS NULL
   AND o.status = 'active' AND lc.sandbox_for_template_id IS NULL AND lc.enrollment_mode = 'open'
-  AND lc.visibility = 'catalog' AND lc.listing <> 'blocked'
+  AND lc.visibility = 'catalog' AND lc.listing <> 'blocked' AND lc.enrollment_limit IS NULL
 ON CONFLICT DO NOTHING
 """
 

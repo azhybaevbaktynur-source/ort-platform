@@ -117,6 +117,8 @@ def _aware(dt):
 
 def home_strip(db: Session, user_id: str) -> list[sch.AnnouncementHomeOut]:
     """Latest published announcements across the caller's active student enrollments in non-draft live courses."""
+    from app.lms.exam_prep.space_flag import exam_row_hidden
+
     now = clock.now()
     rows = db.execute(
         select(Announcement.id, Announcement.course_id, Course.title, Announcement.title, Announcement.published_at)
@@ -125,6 +127,7 @@ def home_strip(db: Session, user_id: str) -> list[sch.AnnouncementHomeOut]:
         .where(Enrollment.user_id == user_id, Enrollment.role == "student", Enrollment.state == "active",
                Course.deleted_at.is_(None), Announcement.deleted_at.is_(None),
                or_(Course.status != "draft", Enrollment.is_test_student.is_(True)),  # UX rework S1
+               ~exam_row_hidden(Enrollment, user_id),  # Exam space E1: implicit rows only with the flag on
                Announcement.published_at.isnot(None), Announcement.published_at <= now)
         .order_by(Announcement.published_at.desc(), Announcement.id.desc()).limit(ids.HOME_ANNOUNCEMENTS_LIMIT)
     ).all()

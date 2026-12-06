@@ -89,7 +89,8 @@ def test_sql_predicate_matches_the_join_rule(db):
 
     w = world(db)
     extra = [lesson_course(db, w.admin, "Sandbox-ish", w.exam, deleted_at=utcnow()),
-             lesson_course(db, w.admin, "Form", w.exam, enrollment_mode="form_auto")]
+             lesson_course(db, w.admin, "Form", w.exam, enrollment_mode="form_auto"),
+             lesson_course(db, w.admin, "Limited", w.exam, enrollment_limit=100)]
     courses = [w.exam, w.lc, w.private, w.draft, w.code_only, w.blocked, w.other] + extra
     lc, org = aliased(Course), aliased(Organization)
     sql = dict(db.execute(select(lc.id, enr_svc.open_joinable_sql(lc, org.status))
@@ -98,7 +99,8 @@ def test_sql_predicate_matches_the_join_rule(db):
     for c in courses:
         db.refresh(c)
         status = db.get(Organization, c.organization_id).status
-        assert bool(sql[c.id]) == (status == "active" and enr_svc._joinable(c, "open")), c.title
+        assert bool(sql[c.id]) == (status == "active" and enr_svc._joinable(c, "open")
+                                   and c.enrollment_limit is None), c.title
 
 
 # ------------------------------------------------------------------ user-side write paths
@@ -423,3 +425,41 @@ async def test_allowlist_shows_implicit_rows_to_listed_users_only(db, api, monke
     assert await _seen(api, other, w) == NONE
     monkeypatch.setattr(settings, "LMS_EXAM_SPACE", "on")
     assert await _seen(api, other, w) == ALL
+
+
+# ------------------------------------------------------------------ E1 review fixes
+
+async def test_flag_off_announcements_and_course_page_hide_the_implicit_row(db, api, monkeypatch):
+    from app.core.config import settings
+    from tests.lms.modules_support import make_announcement
+
+    w = world(db)
+    make_announcement(db, w.lc, w.admin, title="Lesson news")
+    await api.call(w.s, "POST", f"/courses/{w.exam.id}/join")
+    strip = (await api.call(w.s, "GET", "/me/home")).json()["announcements"]
+    assert all(a["course_id"] != str(w.lc.id) for a in strip)
+    r = await api.call(w.s, "GET", f"/courses/{w.lc.id}")  # as for any non-member: the landing, the join button
+    assert r.status_code == 404 and r.json()["error"]["code"] == "course_not_found"
+    monkeypatch.setattr(settings, "LMS_EXAM_SPACE", "on")
+    strip = (await api.call(w.s, "GET", "/me/home")).json()["announcements"]
+    assert any(a["course_id"] == str(w.lc.id) for a in strip)
+    r = await api.call(w.s, "GET", f"/courses/{w.lc.id}")
+    assert r.status_code == 200 and r.json()["my_enrollment"]["role"] == "student"
+    monkeypatch.setattr(settings, "LMS_EXAM_SPACE", "off")
+    assert (await api.call(w.s, "POST", f"/courses/{w.lc.id}/join")).status_code == 200  # by hand: a normal row
+    r = await api.call(w.s, "GET", f"/courses/{w.lc.id}")
+    assert r.status_code == 200 and r.json()["my_enrollment"] is not None
+
+
+async def test_a_limited_lesson_course_is_never_filled_implicitly(db, api):
+    w = world(db)
+    limited = lesson_course(db, w.admin, "Limited", enrollment_limit=2)
+    studs = _students(db, w, 3)
+    r = await api.call(w.admin, "PATCH", f"/courses/{limited.id}", json={"exam_course_id": str(w.exam.id)})
+    assert r.status_code == 200, r.text
+    assert all(limited.id not in rows(db, s) for s in studs)
+    late = make_user(db)
+    await api.call(late, "POST", f"/courses/{w.exam.id}/join")
+    assert limited.id not in rows(db, late)
+    lessons = (await api.call(late, "GET", f"/courses/{w.exam.id}/lesson-courses")).json()
+    assert str(limited.id) not in {x["id"] for x in lessons}  # no join that may fail is offered

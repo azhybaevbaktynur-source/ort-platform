@@ -82,6 +82,9 @@ async def test_admin_links_and_clears(db, api):
     assert db.execute(select(Enrollment.source, Enrollment.state).where(
         Enrollment.course_id == w.lc.id, Enrollment.user_id == w.s.id)).one() == ("exam", "active")
     assert (await api.call(w.admin, "GET", f"/courses/{w.lc.id}")).json()["exam_course_id"] == str(w.exam.id)
+    # with the exam space off the implicit row is no enrolment on the course page; joined by hand it is
+    assert (await api.call(w.s, "GET", f"/courses/{w.lc.id}")).status_code == 404
+    assert (await api.call(w.s, "POST", f"/courses/{w.lc.id}/join")).status_code == 200
     assert (await api.call(w.s, "GET", f"/courses/{w.lc.id}")).json()["exam_course_id"] == str(w.exam.id)
     r = await patch(api, w.admin, w.lc, None)
     assert r.status_code == 200 and r.json()["exam_course_id"] is None

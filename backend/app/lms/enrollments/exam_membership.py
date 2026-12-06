@@ -130,7 +130,10 @@ def ensure_course_exam_enrolments(db: Session, lesson_course: Course, *, now: Op
             .select_from(Enrollment).join(User, User.id == Enrollment.user_id)
             .where(Enrollment.course_id == exam_id, Enrollment.role == "student", Enrollment.state == "active",
                    Enrollment.is_test_student.is_(False), User.is_test_student.is_(False),
-                   exists().where(Course.id == lesson_course.id, Course.id.in_(_eligible(exam_id)))))
+                   exists().where(Course.id == lesson_course.id, Course.id.in_(_eligible(exam_id))))
+            # E1 review: the exam rows FOR SHARE (PostgreSQL), so a concurrent leave (its UPDATE of the exam row)
+            # either commits first (the row is re-checked and dropped) or waits and then removes the new row
+            .with_for_update(read=True, of=Enrollment))
     return _insert(db, rows)
 
 

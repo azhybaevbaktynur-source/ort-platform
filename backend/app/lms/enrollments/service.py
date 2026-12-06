@@ -97,10 +97,11 @@ def open_joinable_sql(course, organization_status):
     `organization_status` the status column of its organization (joined by the caller). The one rule of the lesson
     courses of an exam: the student list hides the others (sux-p1) and implicit exam membership uses it
     (`courses.lesson_courses.eligible_course_ids`). Keep in step with `_joinable` (tests/lms/test_exam_membership.py
-    checks both on the same rows)."""
+    checks both on the same rows). Plus no seat limit (E1 review): a limited course is never filled implicitly past its
+    cap, and the list never offers a join that may fail on a full course."""
     return and_(organization_status == "active", course.deleted_at.is_(None), course.status == "published",
                 course.sandbox_for_template_id.is_(None), course.enrollment_mode == _MODE_FOR_SOURCE["open"],
-                course.visibility == "catalog", course.listing != "blocked")
+                course.visibility == "catalog", course.listing != "blocked", course.enrollment_limit.is_(None))
 
 
 def _join(db: Session, user: User, course: Course, *, source: str,
