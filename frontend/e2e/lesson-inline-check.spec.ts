@@ -55,6 +55,9 @@ async function attachedCheck(teacher: SeedUser, cid: string, mid: string, owner:
   const base = `/courses/${cid}/assessments/${out.assessment_id}`;
   const sec = await api(teacher, "POST", `${base}/sections`, { title: { ru: "Часть 1" } });
   await api(teacher, "POST", `${base}/sections/${sec.id}/items/bulk`, { question_ids: ids });
+  // a lesson check is meant to be retried («Ещё раз»): unlimited attempts (a quiz allows one by default)
+  const draft = await api(teacher, "GET", base);
+  await api(teacher, "PATCH", base, { draft_rev: draft.draft_rev, allowed_attempts: -1 });
   await api(teacher, "POST", `${base}/publish`, {});
   await api(teacher, "PATCH", `/courses/${cid}/modules/${mid}/items/${out.item.id}`, { lesson_item_id: owner });
   return { itemId: out.item.id as string, assessmentId: out.assessment_id as string };
@@ -189,7 +192,13 @@ test.describe("lesson page: inline check (ru)", () => {
         await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
         await settle(page);
         await noHorizontalScroll(page);
-        await page.screenshot({ path: path.join(SHOTS_DIR, `lesson-feedback-${width}-ru.png`), fullPage: true, animations: "disabled", caret: "hide" });
+        const opts = { animations: "disabled" as const, caret: "hide" as const };
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await settle(page, false);
+        await page.screenshot({ ...opts, path: path.join(SHOTS_DIR, `lesson-top-${width}-ru.png`) });
+        await card.evaluate((el) => el.scrollIntoView({ block: "center" }));
+        await settle(page, false);
+        await page.screenshot({ ...opts, path: path.join(SHOTS_DIR, `lesson-check-${width}-ru.png`) });
       }
       await page.setViewportSize(VIEWPORTS.desktop);
     }

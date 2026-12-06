@@ -331,7 +331,6 @@ export function InlineCheck({ assessmentId, check, checkItem, lessonUrl, readOnl
           {options ? (
             <>
               <div ref={stemRef} tabIndex={-1} className="space-y-3 outline-none">
-                <p className="sr-only">{t("modules.inline.questionOf", { n, total })}</p>
                 {question.stem ? <MathRenderer content={question.stem} className="text-base leading-relaxed text-slate-900 sm:text-lg" /> : null}
                 {question.image_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
