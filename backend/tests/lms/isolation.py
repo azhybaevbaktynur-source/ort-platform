@@ -104,9 +104,11 @@ def reset_lms_state() -> None:
         from app.lms.pages.models import Page
 
         from app.lms.course_videos.models import CourseVideo  # lesson videos (0036): after items, before assets
+        from app.lms.modules.models import CourseStage  # STUDENT_STEP1 (0039): after modules, before courses
 
         for model in (ItemRequirementStatus, ModuleProgress, ItemProgress, ItemCompletionRequirement,
-                      ModulePrerequisite, ModuleItem, CourseVideo, CourseModule, CourseFile, Announcement):
+                      ModulePrerequisite, ModuleItem, CourseVideo, CourseModule, CourseStage, CourseFile,
+                      Announcement):
             conn.execute(delete(model.__table__))
         conn.execute(update(Course.__table__).values(home_page_id=None))
         conn.execute(delete(Page.__table__))
