@@ -133,6 +133,12 @@ ROUTE_POLICIES.update(EXAM_PREP_POLICIES)
 # the exam course (`course.read`), else 403 (`lesson_courses.require_member`, checked first); then 404 for a course
 # without the exam-prep page
 ROUTE_POLICIES[("GET", "/api/v1/courses/{course_id}/lesson-courses")] = "course:course.read"
+# Exam space E1 (EXAM_SPACE_DESIGN C.2): `GET /courses/{exam}/space` (course.read; 404 while the flag is off for the
+# caller; the one GET that may write: the logged implicit-membership fallback, `enrollments.exam_membership.heal`) and
+# the flag's allow-list for the platform admin
+from app.lms.exam_prep.space_router import SPACE_POLICIES  # noqa: E402
+
+ROUTE_POLICIES.update(SPACE_POLICIES)
 # --- Phase 8b S1 begin --- (PHASE_8B_DESIGN 6.1: no new route in S1; the preview policy name is registered here and
 # S2 moves `exam_templates.policies.PLANNED_POLICIES` into EXAM_TEMPLATE_POLICIES when it mounts the routes)
 from app.lms.exam_templates.ids import POLICY_NAMES as _EXAM_TEMPLATE_POLICY_NAMES_8B  # noqa: E402

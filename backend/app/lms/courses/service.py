@@ -320,8 +320,22 @@ def update_course(db: Session, ctx: AuthzContext, course: Course, data: CourseUp
         course.exam_course_id = exam_link
     if family is not _NO_LINK_CHANGE:
         course.exam_family, course.subject = family
+    if _EXAM_MEMBERSHIP_FIELDS & set(fields):
+        _exam_membership_hook(db, course)  # EXAM_SPACE_DESIGN B.1: the course may now be visible in its exam
     db.commit()
     return course
+
+
+# --- Exam space E1 begin --- (EXAM_SPACE_DESIGN B.1, owner answer Q1 b: rows for every student of the exam when a
+# lesson course becomes visible in it: linked, published, or open-joinable)
+_EXAM_MEMBERSHIP_FIELDS = frozenset({"exam_course_id", "visibility", "enrollment_mode"})
+
+
+def _exam_membership_hook(db: Session, course: Course) -> None:
+    from app.lms.enrollments import exam_membership
+
+    exam_membership.ensure_course_exam_enrolments(db, course)
+# --- Exam space E1 end ---
 
 
 # --- TEACHER_TO_STUDENT_MAP 2.2 begin --- (a platform lesson course attached to a platform exam-prep course)
@@ -549,6 +563,8 @@ def set_status(db: Session, ctx: AuthzContext, course: Course, transition: Trans
         course.concluded_at = now
     elif transition == "reopen":
         course.concluded_at = None
+    if after == "published":
+        _exam_membership_hook(db, course)  # EXAM_SPACE_DESIGN B.1
     db.commit()
     return course
 

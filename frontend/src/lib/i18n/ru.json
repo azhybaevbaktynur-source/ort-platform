@@ -1095,6 +1095,7 @@
       "org_department_deleted": "Подразделение удалено",
       "org_roster_import_applied": "Загружен список участников",
       "org_admin_joined_course": "Администратор организации вошёл в курс",
+      "features_exam_space_update": "Обновлён список тестирования пространства экзамена",
       "infra_refresh": "Обновлены данные сервисов",
       "maintenance_run": "Запущена очистка",
       "practice_retention_sweep": "Начата очистка старой практики",

@@ -1095,6 +1095,7 @@
       "org_department_deleted": "Department deleted",
       "org_roster_import_applied": "Member list imported",
       "org_admin_joined_course": "Organization admin joined a course",
+      "features_exam_space_update": "Exam space test list updated",
       "infra_refresh": "Service usage refreshed",
       "maintenance_run": "Cleanup run",
       "practice_retention_sweep": "Old practice cleanup started",

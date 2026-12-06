@@ -15,6 +15,7 @@ from app.core.route_inventory import ROUTE_POLICIES
 from app.db import session as db_session
 from app.lms.core.models import utcnow
 from app.lms.courses.models import Course
+from app.lms.enrollments.models import Enrollment
 from app.lms.modules.models import ItemRequirementStatus, ModuleProgress
 from app.lms.organizations.defaults import ensure_platform_org
 from app.lms.organizations.ids import platform_org_id
@@ -76,9 +77,14 @@ async def test_admin_links_and_clears(db, api):
     assert r.json()["exam_course_id"] == str(w.exam.id)
     db.refresh(w.lc)
     assert w.lc.exam_course_id == w.exam.id
-    # every course shape carries it (staff here; a student of the lesson course too)
-    enroll(db, w.lc, w.s)
+    # every course shape carries it (staff here; a student of the lesson course too). EXAM_SPACE_DESIGN B.1: the
+    # exam's student got an implicit row in the open lesson course when it was linked
+    assert db.execute(select(Enrollment.source, Enrollment.state).where(
+        Enrollment.course_id == w.lc.id, Enrollment.user_id == w.s.id)).one() == ("exam", "active")
     assert (await api.call(w.admin, "GET", f"/courses/{w.lc.id}")).json()["exam_course_id"] == str(w.exam.id)
+    # with the exam space off the implicit row is no enrolment on the course page; joined by hand it is
+    assert (await api.call(w.s, "GET", f"/courses/{w.lc.id}")).status_code == 404
+    assert (await api.call(w.s, "POST", f"/courses/{w.lc.id}/join")).status_code == 200
     assert (await api.call(w.s, "GET", f"/courses/{w.lc.id}")).json()["exam_course_id"] == str(w.exam.id)
     r = await patch(api, w.admin, w.lc, None)
     assert r.status_code == 200 and r.json()["exam_course_id"] is None
