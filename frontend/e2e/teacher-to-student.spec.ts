@@ -399,7 +399,7 @@ test.describe("teacher builds a lesson course, the student sees each step (ru)",
       await row.click();
       await sp.waitForURL(new RegExp(`/modules/${m1.id}/items/${v1Id}$`));
       await expect(sp.getByRole("heading", { level: 1, name: V1 })).toBeVisible();
-      const outline = sp.getByRole("navigation", { name: t("modules.overview.outlineTitle") });
+      const outline = sp.getByRole("navigation", { name: t("modules.lesson.moduleOutline") }); // STUDENT_STEP1 S4: the module outline
       await expect(outline.getByRole("link", { name: new RegExp(V1) })).toHaveAttribute("aria-current", "page");
       const play = sp.getByRole("button", { name: t("modules.lesson.play", { title: V1 }) });
       await expect(play).toBeVisible();

@@ -313,7 +313,6 @@ export function LessonVideo({ courseId, moduleId, itemId, title, durationS, onWa
             onWaiting={() => setWaiting(true)} onCanPlay={() => setWaiting(false)} onProgress={readBuffered}
             onSeeked={() => { const v = video.current; if (v) setTime(v.currentTime); readBuffered(); }}
             onVolumeChange={() => { const v = video.current; if (v) setMuted(v.muted); }}
-            onRateChange={() => { const v = video.current; if (v && v.playbackRate !== rate) v.playbackRate = rate; }}
             onPlaying={() => { setPlaying(true); setWaiting(false); errors.current = 0; }} onLoadedData={() => setWaiting(false)}>
             {captions && <track kind="subtitles" src={captions} srcLang={lang} label={t("modules.lesson.video.captions")} />}
           </video>

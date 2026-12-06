@@ -11,10 +11,10 @@ import { seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
  * the ORT modules student has no pass). The student opens "Уроки" from the sidebar: the Уроки tab (step 3a S2; banner, "Начать
  * курс" from up_next, "Пройдено N из M", the syllabus with the current module open, About), the Pro module shows the
  * gold chip and the unlock link and reveals no address (no href, no video id, no request), the locked lessons say why.
- * The lesson page: the outline aside, the click-to-load player (**no request reaches YouTube or Vimeo before the
+ * The lesson page: the module outline aside (STUDENT_STEP1 S4: the current module's lessons), the click-to-load player (**no request reaches YouTube or Vimeo before the
  * tap**; the providers are stubbed by a route, nothing leaves the machine), the view recorded on the play tap (not on
  * open), the page lesson inline (view on open), "Следующий урок", the overview's "Продолжить курс" to the first
- * unviewed lesson. 375 px: the outline collapses under the lesson, no horizontal scroll. Cleanup deletes the modules
+ * unviewed lesson. 375 px: the module outline is one collapsible row above the lesson, no horizontal scroll. Cleanup deletes the modules
  * and pages (the ORT specs see the course as seeded).
  *
  * With U7_SHOTS=<dir>: overview, syllabus, lesson (video, page), locked (Pro, module) at 375 / 1440 / 1920 in ru.
@@ -216,11 +216,13 @@ test.describe("course lessons (ru)", () => {
       await page.getByRole("link", { name: t("modules.syllabus.start"), exact: true }).click();
       await page.waitForURL(new RegExp(`/modules/${m1.id}/items/${v1.id}$`));
       await expect(page.getByRole("heading", { level: 1, name: V1 })).toBeVisible();
-      const outline = page.getByRole("navigation", { name: t("modules.overview.outlineTitle") });
+      // STUDENT_STEP1 S4: the aside lists the current module's lessons only (mock_lesson_*)
+      const outline = page.getByRole("navigation", { name: t("modules.lesson.moduleOutline") });
       await expect(outline).toHaveCount(1);
       await expect(outline.getByRole("link", { name: new RegExp(V1) })).toHaveAttribute("aria-current", "page");
-      await expect(outline.getByRole("button", { name: new RegExp(`^${M1}`) })).toHaveAttribute("aria-expanded", "true");
-      await expect(outline.getByRole("button", { name: new RegExp(`^${M3}`) })).toHaveAttribute("aria-expanded", "false");
+      await expect(outline.getByRole("link")).toHaveCount(5);
+      await expect(outline.getByRole("link", { name: new RegExp(V4) })).toHaveCount(0);
+      await expect(page.getByRole("complementary").getByText(M1, { exact: true })).toBeVisible();
       const play = page.getByRole("button", { name: t("modules.lesson.play", { title: V1 }) });
       await expect(play).toBeVisible();
       await expect(page.locator("iframe")).toHaveCount(0);
@@ -272,19 +274,19 @@ test.describe("course lessons (ru)", () => {
       await page.goto(`${base}/modules/${m2.id}/items/${v3.id}`);
       await expect(page.getByRole("button", { name: t("modules.lesson.play", { title: V3 }) })).toBeVisible();
 
-      // ---- phone: the outline is a collapsible under the lesson, the pager stays on screen, no horizontal scroll
+      // ---- phone: the module's lessons are one collapsible row above the lesson (with the way back to Уроки), the
+      // pager closes the lesson, no horizontal scroll (STUDENT_STEP1 S4, mock_lesson_375)
       await page.setViewportSize(VIEWPORTS.phone);
       await page.goto(`${base}/modules/${m1.id}/items/${v2.id}`);
       await expect(page.getByRole("heading", { level: 1, name: V2 })).toBeVisible();
-      // the phone breadcrumb names the module and leads back to it in the syllabus
-      await expect(page.getByRole("navigation", { name: t("modules.overview.breadcrumbLabel") }).getByRole("link", { name: M1 }))
-        .toHaveAttribute("href", `${base}/lessons#module-${m1.id}`);
-      const summary =page.locator("summary").filter({ hasText: t("modules.overview.outlineTitle") });
+      const summary = page.locator("summary").filter({ hasText: t("modules.lesson.moduleOutline") });
       await expect(summary).toBeVisible();
-      await expect(page.getByRole("navigation", { name: t("modules.overview.outlineTitle") })).toBeHidden();
+      await expect(summary).toContainText(M1);
+      await expect(page.getByRole("navigation", { name: t("modules.lesson.moduleOutline") })).toBeHidden();
       await summary.click();
-      await expect(page.getByRole("navigation", { name: t("modules.overview.outlineTitle") })).toBeVisible();
-      await expect(page.getByRole("navigation", { name: t("modules.lesson.pagerLabel") }).getByRole("link", { name: new RegExp(t("modules.lesson.next")) })).toBeInViewport();
+      await expect(page.getByRole("navigation", { name: t("modules.lesson.moduleOutline") })).toBeVisible();
+      await expect(page.locator("details").getByRole("link", { name: t("course.tabs.lessons"), exact: true })).toHaveAttribute("href", `${base}/lessons`);
+      await expect(page.getByRole("navigation", { name: t("modules.lesson.pagerLabel") }).getByRole("link", { name: new RegExp(t("modules.lesson.next")) })).toBeVisible();
       await settle(page);
       await noHorizontalScroll(page);
       await page.goto(`${base}/lessons`);
