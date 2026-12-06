@@ -961,3 +961,27 @@ live videos per course, the R2 free-tier guard for everything. Possible future c
   (`backup-2026-12-07-before-step1-0039` br-patient-sound-b2p5anfb, `…-12-06-before-cleanup-and-step1`,
   `…-12-06-before-announcements-0038`, `…-12-05-before-org-rename`); deleted the review copy
   `review-2026-12-06-student-ux` and the backups before 0035, 0036, zero-cost and 0037. Neon 5/10.
+
+## Agent 2026-12-07: mobile review (owner job 1, `docs/MOBILE_REVIEW_2026-12.md`)
+- Phone type scale as tokens (`text-display/title/heading/body/ui/meta`, `p-card`, `px-page`, `gap-section`), phone
+  values below 640 px, desktop values unchanged; shared components use them so new screens get them automatically.
+- Body and lesson text 16 px on phones (lesson text was 17); headings 22/18 px; button labels 15 px on 44/48 px
+  targets; inputs never under 16 px. No automatic hyphenation in headings (it split short words like «сколь-ко»).
+- One surface level on phones: lesson cards, the exam question, the inline check and the mock lobby start block are
+  not boxed inside another box.
+- Student tab bar 56 px (was 64). The course title shows once on phones (the top bar), also between 640 and 1024 px
+  where the top bar is shown.
+- Exam player on phones: exit is an icon with the accessible name «Сохранить и выйти» (it still asks before leaving);
+  Column A / B side by side when both are short; ORT exam rules unchanged; 13 + 8 ORT phone baselines re-approved.
+- KaTeX loads only when a text has `$…$`. The next speed step (cached bootstrap, render last known content at once)
+  is proposed, not built. `interactive-widget=resizes-content` not set: the player's bottom bar would ride above the
+  keyboard and cover the answer.
+
+## Agent 2026-12-07: step 2 E1 (owner answers to EXAM_SPACE_DESIGN Part D, see its Part E)
+- Implicit lesson-course enrolments are created by write hooks + a migration fill; the GET keeps a logged fallback
+  (`exam_membership_missing`) for paths without a hook (organisation resumed). Eligibility = the existing student rule
+  (linked, published, open-joinable, no enrolment limit): a private lesson course gets no rows.
+- With the flag off for a student, `source = 'exam'` rows are invisible on every student screen (home, catalog, course
+  page, lesson list, announcements); a hand join turns such a row into a normal one. Staff counts and rosters include
+  implicit rows.
+- Flag `LMS_EXAM_SPACE` off / allowlist / on; allowlist in `platform_settings`, edited by a platform admin, audited.
