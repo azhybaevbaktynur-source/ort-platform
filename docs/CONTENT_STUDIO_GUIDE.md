@@ -107,9 +107,47 @@ make it meaningful (the key visual of the lesson), not a blank background.
   page (without its quiz and video, which have their own times), rounded to 5 minutes.
 - The platform reads a video's length from the file; do not set it by hand.
 
-## 6. Checklist before publishing a module
+## 6. Upload contract: one lesson = video + text + check (from 2026-12, step 1 of the student redesign)
+
+The platform now shows one row and one page per lesson: the video on top, the text, then the «Проверь себя» check
+answered inline on the page (the server checks each answer; correct answers never reach the browser early). Modules carry
+a stored **subject** and **stage**; the student plan groups modules by stage and filters by subject. Until you
+re-upload, the platform guesses the subject from the module title's first word and shows modules without stages: please
+re-publish the course with the contract below. Exact request shapes: `docs/phases/STUDENT_STEP1_DESIGN.md` §3 and §8.
+
+One lesson = one page + optional video + optional check, inside a module that carries a subject and a stage. The studio
+keeps the platform ids it receives in `platform.json` (that is the idempotency key: modules, pages, items and stages have
+no external id; videos dedupe by SHA-256 within the course; re-running a step with a stored id is a PATCH).
+
+Order of calls per course (all as a staff user of the course):
+1. Stages once: `GET /courses/{c}/stages`; for each planned stage without a stored id, `POST /courses/{c}/stages {title:
+   {ru, ky?, en?}}`; `PUT /courses/{c}/stages/order {ids}` when the order changed. Titles are names («Знакомство с ОРТ»),
+   not numbers: the platform prints «Этап N».
+2. Module: `POST /courses/{c}/modules` (or `PATCH .../modules/{m}`) with `title` **without «NN.»** (guide §2),
+   `subject` (`math|analogies|reading|grammar|general`; intro and strategy → `general`), `stage_id`, `access_tier`.
+3. Per lesson, in the module: (a) page `POST /courses/{c}/pages` → `POST .../modules/{m}/items {kind: page, page_id,
+   published: true, duration_s}` → owner item id; (b) video `POST /courses/{c}/videos` (multipart; 200 with the existing
+   row on a duplicate) + `PUT .../videos/{v}/captions` → `POST .../items {kind: video, video_id, title_override,
+   lesson_item_id: <owner>}`; (c) check `POST .../modules/{m}/quiz {kind: quiz, quiz: {placement: lesson, title:
+   «Проверь себя», …}}` → `PATCH .../items/{quiz item} {lesson_item_id: <owner>}` (or `lesson_item_id` in the create
+   body once S1 lands it on `ItemIn`). Item order inside the module: owner, then its video and check.
+4. Module reviews (15–20 questions): `quiz.placement = tests`, title «Обзор модуля: <topic>»; they appear under «Тесты»
+   and as their own row in the module, in the full player.
+5. Re-publishing titles or subjects: PATCH with the stored ids; no deletes needed. A lesson removed from the plan:
+   `DELETE` the owner item (its video and check become own rows; delete them too if unwanted).
+Errors the studio must handle: 422 `lesson_link_invalid` (`details.reason`), 409 `lesson_linked` on a cross-module
+move, 422 `stage_other_course`, 409 `inline_too_long` is a student-side code (a lesson check must have ≤ 10 questions,
+5–8 recommended).
+
+**Stages for «Подготовка к ОРТ (рус.)».** You choose them (the platform does not invent names). About 7 stages of ~4
+modules, each named by what the student achieves, e.g. «Знакомство с ОРТ», «Метод для каждой части», …, «Стратегия и
+пробные тесты». Keep stage names ≤ 30 characters.
+
+## 7. Checklist before publishing a module
 
 1. Every lesson, video and quiz has an explicit title; no file names, keys or numbers of position.
+   The module has `subject` and `stage_id`; every video and check is attached to its lesson page (`lesson_item_id`);
+   a lesson check has 5–8 questions (≤ 10); module reviews are `placement = tests`.
 2. Lesson titles ≤ 50 characters (aim ≤ 40), module titles ≤ 45 without «NN.», quiz titles short.
 3. Videos: no corner lesson number, no progress bar, no countdowns that look like UI; text ≥ 32 px at 720p; bottom 15 %
    free; VTT attached.

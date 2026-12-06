@@ -933,3 +933,17 @@ live videos per course, the R2 free-tier guard for everything. Possible future c
 - **SUX-5** Kyrgyz text months are built from CLDR data when the browser has none (`formatDateIntl`, Chrome).
 - Part 2 (items 3, 4, 5, 7, 9) waits for the owner's choice; the content rules for the studio are in
   `docs/CONTENT_STUDIO_GUIDE.md`.
+
+## Owner 2026-12-06: student UX review Part 2 choices
+
+- 3B now, 3C with item 4; 4C; 5C with option A's player; 7B; item 9 direction «один экзамен — одно пространство» in three
+  steps. `mock_lesson_*` and `mock_lessons_*` are the approved step 1 design; `mock_exam_space_*` the step 2 direction.
+- Step 1 builds without another design review (design `docs/phases/STUDENT_STEP1_DESIGN.md`, decisions §1 there).
+  Inline checks never send keys/explanations before the answer; attempts kept; retries rate-limited. Subject and stage
+  are stored module data (migration 0039); title fallback only for existing content until the studio re-uploads.
+- Step 2 (exam space) is designed first and shown to the owner: `docs/phases/EXAM_SPACE_DESIGN.md`. «Прогноз» only after
+  ≥ 1 full mock, labelled an estimate, shown as a range.
+- Data (done 2026-12-06, Neon backup `backup-2026-12-06-before-cleanup-and-step1` br-small-hall-b2x47oao): «1st quarter»
+  module + its «watch» link soft-deleted in «ОРТ (на русском)»; the «l02_pace» item and video soft-deleted.
+- «Подготовка к ОРТ (рус.)» stays private and «ЖРТга даярдоо (кырг.)» a draft until their videos are uploaded and step 1
+  is live; the agent tells the owner when both hold.
