@@ -168,7 +168,7 @@ test.describe("lesson plan (ru)", () => {
       // ---- the ungrouped module follows the stages, without a stage
       const secU = page.locator(`#module-${mu}`);
       await expect(secU.getByRole("button", { name: MU, exact: true })).toBeVisible();
-      expect(await secU.evaluate((el) => !el.closest('section[id^="stage-"]'))).toBe(true);
+      expect(await secU.evaluate((el) => !el.closest('[data-stage]'))).toBe(true);
 
       // ---- the Pro lesson: muted with a lock, a link to the lesson page (no per-row button)
       await stageBtn(s3).click();
@@ -193,7 +193,7 @@ test.describe("lesson plan (ru)", () => {
       await expect(page).toHaveURL(/\?subject=analogies$/);
       await expect(page.locator(`#module-${mb2}`).getByRole("button", { name: MB2, exact: true })).toHaveAttribute("aria-expanded", "true");
       await expect(page.locator(`#module-${mb1}`)).toHaveCount(0);
-      await expect(page.locator('section[id^="stage-"]')).toHaveCount(0);
+      await expect(page.locator('[data-stage]')).toHaveCount(0);
       await shots(page, "lessons-analogies");
       await page.reload();
       await expect(chips.getByRole("button", { name: t("modules.plan.subject.analogies") })).toHaveAttribute("aria-pressed", "true");
@@ -201,7 +201,7 @@ test.describe("lesson plan (ru)", () => {
       await expect(page.locator(`#module-${mu}`)).toHaveCount(0);
       await chips.getByRole("button", { name: t("modules.plan.myPlan") }).click();
       await expect(page).toHaveURL(new RegExp(`${base}/lessons$`));
-      await expect(page.locator('section[id^="stage-"]')).toHaveCount(3);
+      await expect(page.locator('[data-stage]')).toHaveCount(3);
 
       // ---- phone: the chips scroll inside their row, never the page
       await page.setViewportSize(VIEWPORTS.phone);
