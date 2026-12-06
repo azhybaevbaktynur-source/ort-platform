@@ -4,7 +4,36 @@
 
 ## 0. NEXT SESSION PLAN (owner 2026-12-04, items 9 and 10; read this first)
 
-**>>> RESUME HERE (2026-12-07) <<<** **Student step 1 DEPLOYED** (`main` = `lms` 1a89cd8 + docs; Neon head
+**>>> RESUME HERE (2026-12-07, session 2: owner jobs 1 + 2) <<<** Owner brief 2026-12-07 (in the chat): job 1 mobile,
+job 2 exam space step 2 with answers to `EXAM_SPACE_DESIGN.md` Part D (recorded in its **Part E**).
+- **Job 1 mobile: DONE and DEPLOYED** (`main` def11d6, Worker `SW_VERSION` def11d6; frontend only). Doc
+  `docs/MOBILE_REVIEW_2026-12.md` (audit, rules §3, fixes §4, speed), before/after composites
+  `docs/MOBILE_REVIEW_2026-12_screens/<screen>_{360,390}.png`. Tokens `text-display/title/heading/body/ui/meta`,
+  `p-card`, `px-page`, `gap-section` (tailwind.config.ts + globals.css; `cn()` knows them). Gates: full e2e 275 passed,
+  13 + 8 ORT phone baselines re-approved, journey 13/13 at 360/390/1440. **Open from the owner: the bug screenshot**
+  (`~/ort-platform/scratch/bug-2026-12-07.png` never appeared; the original path in /var/folders is not readable):
+  check and fix it when the owner provides it. Speed follow-up proposed (cached bootstrap; LCP 3–5 s on Slow 4G is
+  data-bound), not built.
+- **Job 2 step 2: E1 DEPLOYED** (`main` 33abdf1, Render /health 33abdf1, Neon head `0040_exam_space`, backup
+  `backup-2026-12-07-before-exam-space-0040` br-rough-resonance-b27twu0i, Neon 6/10; fill inserted 0 rows because both
+  linked lesson courses are private/draft). Backend only: implicit `source='exam'` enrolments (write hooks + fill +
+  logged GET fallback `exam_membership_missing`), invisible on student screens while the flag is off for the student,
+  `GET /courses/{exam}/space` (`next`, `free_next`, `mock`, `parts` {accuracy, lessons}, `forecast` ±15/±10),
+  flag `LMS_EXAM_SPACE` default `allowlist` with an EMPTY list (= off for everyone) + `GET/PUT
+  /admin/features/exam-space`. Fable review findings fixed (announcements, course page 404, seat limit, FOR SHARE).
+- **Next: E2** (ExamFrame, sidebar «Мои экзамены», Сегодня + Путь pages, `GET /path`, redirects for `/lessons`,
+  journey e2e) **mobile-first with the §3 rules**; then E3 (Прогресс, Q5 display proposed in Part E, forecast label
+  «Оценка по пробным тестам BilimSpace … не прогноз официального результата ОРТ»), E4 (hub/catalog/duplicates), E5.
+  Rollout (owner Q8): after E2+E3, put the owner's and test accounts' user ids in the allowlist (admin endpoint),
+  owner checks, then `LMS_EXAM_SPACE=on`. Mocks: production has none: `docs/phases/ORT_MOCK_UPLOAD.md` (≥ 2 per
+  language, 1 free) tells the owner what to upload. Load test: scenario 4 «Сегодня» burst in
+  `docs/phases/FRANKFURT_LOADTEST_PLAN.md` (space read measured 18 statements on SQLite, design said ≤ 12: measure on PG).
+- Local review stack: prod-copy DB `sux` (local PG 55432, now at 0039: run `alembic upgrade head` before E2 checks),
+  backend script + journey/audit/player/perf scripts in this session's scratchpad `mob/` (backend.sh allows ports
+  3140, 3141, 3150–3153); worktree `agent-a644f9246c3597d16` (mobile-a, merged) is locked by a dead agent pid: remove
+  with `git worktree remove -f -f`.
+
+**Previous resume note (2026-12-07, session 1):** (was RESUME HERE) **Student step 1 DEPLOYED** (`main` = `lms` 1a89cd8 + docs; Neon head
 `0039_lesson_plan`; backup `backup-2026-12-07-before-step1-0039` br-patient-sound-b2p5anfb; Neon 5/10 after the owner's
 cleanup). Results: `docs/STUDENT_UX_REVIEW_2026-12.md` "Step 1 results"; decisions `PRODUCT_DECISIONS.md` "Agent
 2026-12-07". **Next: wait for the owner's review of step 2 (`docs/phases/EXAM_SPACE_DESIGN.md`, 10 questions in Part
