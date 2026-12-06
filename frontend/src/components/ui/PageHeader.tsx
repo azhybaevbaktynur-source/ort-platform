@@ -50,8 +50,10 @@ export function PageHeader({
   const { t } = useTranslation();
   const hasOverflow = !!overflow && overflow.some((g) => g.items.length > 0);
   const hasActions = primaryAction || secondaryActions || hasOverflow;
+  // a caller's own `mb-*` wins at every width (tailwind-merge would keep the default `sm:mb-6` next to it)
+  const ownMargin = /(^|\s)mb-/.test(className ?? "");
   return (
-    <header className={cn("mb-4 sm:mb-6", className)}>
+    <header className={cn(!ownMargin && "mb-4 sm:mb-6", className)}>
       {breadcrumbs && breadcrumbs.length > 0 && (
         <nav aria-label={t("ui.breadcrumbs")} className="mb-2">
           <ol className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-sm leading-6 text-slate-600">
