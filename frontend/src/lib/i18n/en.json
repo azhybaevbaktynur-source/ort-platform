@@ -5762,7 +5762,10 @@
       "submit": "Add"
     },
     "itemEdit": {
-      "title": "Edit item"
+      "title": "Edit item",
+      "lessonPart": "Lesson part",
+      "lessonPartHint": "Attaches a video or a check to a page of this module.",
+      "lessonPartNone": "— own row"
     },
     "move": {
       "title": "Move item",
@@ -5804,7 +5807,20 @@
       "video_invalid": "This is not a supported MP4 file. Use H.264 video with AAC audio (or no audio).",
       "video_in_use": "This video is used in a lesson. Remove the lesson from the module first.",
       "captions_invalid": "The captions file must be WebVTT (start with WEBVTT).",
-      "item_locked": "This lesson is locked for now."
+      "item_locked": "This lesson is locked for now.",
+      "lesson_linked": "This item is linked to a lesson. Detach it from the page first.",
+      "stage_not_found": "Stage not found.",
+      "stage_other_course": "That stage belongs to another course.",
+      "lesson_link_invalid": {
+        "generic": "This item cannot be attached to a lesson.",
+        "self": "An item cannot be attached to itself.",
+        "not_same_module": "The page must be in the same module.",
+        "owner_not_page": "Only a page can own a lesson part.",
+        "owner_attached": "That page is itself part of another lesson.",
+        "kind_not_attachable": "Only a video or a lesson check can be attached.",
+        "owner_has_video": "This lesson already has a video.",
+        "owner_has_check": "This lesson already has a check."
+      }
     },
     "availableInAssignments": "Available from Assignments",
     "syllabus": {
@@ -5973,6 +5989,28 @@
       "noAttemptsToday": "No more attempts today. Come back tomorrow.",
       "questionOf": "Question {n} of {total}",
       "reviewMistakes": "Review mistakes"
+    },
+    "stages": {
+      "button": "Stages",
+      "title": "Course stages",
+      "hint": "Stages group modules in the student plan. A module without a stage is shown separately.",
+      "close": "Close",
+      "add": "Add stage",
+      "empty": "No stages yet.",
+      "titleLabel": "Stage title",
+      "modulesCount": "Modules: {n}",
+      "up": "Move stage \"{title}\" up",
+      "down": "Move stage \"{title}\" down",
+      "rename": "Rename stage \"{title}\"",
+      "delete": "Delete stage \"{title}\"",
+      "deleteTitle": "Delete this stage?",
+      "deleteBody": "Its modules stay without a stage.",
+      "deleteConfirm": "Delete stage"
+    },
+    "moduleSettings": {
+      "subject": "Subject",
+      "stage": "Stage",
+      "none": "—"
     }
   },
   "courseNav": {
