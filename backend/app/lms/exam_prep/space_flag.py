@@ -1,6 +1,6 @@
 """The exam space rollout flag (docs/phases/EXAM_SPACE_DESIGN.md C.5; owner answer Q8 of 2026-12-07).
 
-`settings.LMS_EXAM_SPACE`: `off` (default) | `allowlist` | `on`. With `allowlist` only the user ids stored in the
+`settings.LMS_EXAM_SPACE`: `off` | `allowlist` (default; empty list = off) | `on`. With `allowlist` only the user ids stored in the
 `platform_settings` row `features.exam_space.allowlist` (`{"user_ids": [...]}`) see it; the platform admin edits the
 list (`GET/PUT /admin/features/exam-space`, audit `features.exam_space_update`). The flag gates `GET
 /courses/{exam}/space` (404 when off for the caller) and `GET /me/bootstrap`'s `features.exam_space`; the implicit
