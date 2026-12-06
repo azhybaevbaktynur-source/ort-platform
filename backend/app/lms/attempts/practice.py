@@ -30,12 +30,14 @@ _UNANSWERED = "unanswered"  # written only by `finalize`: a check refuses a blan
 
 
 def _practice_attempt(db: Session, user, attempt_id) -> Attempt:
-    """The caller's own visible practice attempt: 404 like every other attempt read, 409 `not_practice`."""
+    """The caller's own visible practice attempt: 404 like every other attempt read, 409 `not_practice`.
+    STUDENT_STEP1 S2 (design 5.2): a lesson check (`placement = lesson`) is checked item by item too; feedback is only
+    ever built for rows with a written result, i.e. items the student answered."""
     attempt, env = engine.load_attempt_bundle(db, user, attempt_id)
     engine.hide_void(attempt)
     if not engine.can_access(attempt, env):
         raise engine.attempt_not_found()
-    if not attempt.is_practice:
+    if not attempt.is_practice and (env.assessment.placement or "tests") != "lesson":
         raise Conflict("Not a practice attempt", code="not_practice")
     return attempt
 

@@ -15,5 +15,10 @@ ATTEMPT_POLICIES: dict[tuple[str, str], str] = {
     ("GET", f"{_T}/review"): "attempt_owner",
     ("POST", f"{_T}/items/{{position}}/check"): "attempt_owner",  # Phase 10 S2
     ("GET", f"{_T}/practice-feedback"): "attempt_owner",  # Phase 10 S2
+    # --- STUDENT_STEP1 S2 begin --- (inline lesson checks, attempts/inline.py)
+    ("POST", f"{_C}/inline-attempt"): "course:assessment.take+ratelimit",
+    ("GET", f"{_T}/inline"): "attempt_owner",
+    ("POST", f"{_T}/inline/answer"): "attempt_owner+ratelimit",
+    # --- STUDENT_STEP1 S2 end ---
     ("POST", "/api/v1/internal/attempts/sweep"): "internal_token",
 }
