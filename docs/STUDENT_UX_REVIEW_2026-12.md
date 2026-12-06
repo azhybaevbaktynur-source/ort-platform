@@ -305,3 +305,32 @@ Gates: SQLite suite 5143 passed / 63 skipped; `tsc`; i18n parity (6463 keys); `o
 (only `comparison-phone-ky` re-recorded: the new «Чыгуу» link plus answer letters that were already stale) and
 `role-links.spec.ts` 22/22; `bluebook-player.spec.ts` with the new exit check; UX check at 1440 and 375 px in ru (+ ky
 sidebar) on a copy of production data.
+
+## Step 1 results (lesson plan, lesson page, inline check)
+
+Owner brief of 2026-12-06 (3B now, 4C, 5C with A's player, 7B). Design `docs/phases/STUDENT_STEP1_DESIGN.md`; studio
+upload contract `docs/CONTENT_STUDIO_GUIDE.md`. **Deployed 2026-12-07 (`main` 1a89cd8; Render `/health` and the Worker `SW_VERSION` show it; Neon head `0039_lesson_plan`)** (migration `0039_lesson_plan`; Neon backup
+before the deploy: `backup-2026-12-07-before-step1-0039` br-patient-sound-b2p5anfb).
+
+| # | What changed | Where to look |
+|---|---|---|
+| 1 | «Проверь себя» runs inside the lesson, one question at a time: the server sends the verdict and explanation only after the answer (never the key before), attempts are kept, retries are rate-limited; tests and mocks stay in the full player with ORT rules | `after_lesson_*` |
+| 2 | Subjects and stages are real module data (`course_stages`, `course_modules.subject/stage_id`); title fallback only for content uploaded before the contract; strategy lessons never get «Математика» | `after_lessons_*` |
+| 3 | A lesson is one unit: page + video + check (`module_items.lesson_item_id`); the studio links existing items with `PATCH …/items/{i} {lesson_item_id}` (no video re-upload) | `after_lesson-full_*`, `after_video_*` |
+| 4 | Pro: the first module stays free; locked lessons look locked; one Pro label everywhere, «Открыть всё с Pro» | journey `pro_locked_lesson` |
+| — | Journey fixes (`sux-fix1`): lesson checks follow their module's tier (all 222 production checks are `paid`, so free-module checks were closed to non-Pro students; a check no module holds keeps its own tier); a locked check says so up front; 375 px plan: titles no longer break mid-word, «0 из 8» counts the rows shown; 375 px pager stacked; the check card is as wide as the text; in-text callout renamed «Подумай сам» / «Өзүң ойлонуп көр» / «Think first» (it clashed with the check's name); the last answer's verdict stays visible above the result | journey shots; `lesson-inline-check.spec.ts` |
+
+Checks: SQLite suite 5207 passed / 63 skipped; PostgreSQL 5312 passed / 35 skipped; `alembic check`; `tsc`; i18n parity
+(6551 keys); affected e2e specs (lesson-plan, lesson-inline-check, lessons, lesson-course, teacher-to-student,
+pro-courses, access, modules) and the full CI e2e suite; journey on a copy of production data at 1440 and 375 px
+(sign-up → join → first lesson → check of 5 → third lesson → Pro-locked lesson → ORT mock: start, save and exit,
+resume, all five sections, result): every step passed, no horizontal scroll, no console errors. Before/after shots in
+ru, ky, en at 1440 and 375: `docs/STUDENT_UX_REVIEW_2026-12_screens/step1/`.
+
+Content findings for the studio: module 4's review quizzes are numbered «Обзор модуля 02/03» (off by one); the
+production lesson course has no stored subjects/stages/lesson links until the studio uploads with the contract (until
+then students see the fallback: no stages, subject from the title, checks as their own rows). Opening a lesson marks it
+done even if its check is not done (design decision 4).
+
+Next: step 2 design `docs/phases/EXAM_SPACE_DESIGN.md` (one exam, one space; «Прогноз» only after a full mock, as a
+range) waits for the owner's review; 10 questions in its Part D.

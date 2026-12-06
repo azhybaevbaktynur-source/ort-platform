@@ -947,3 +947,17 @@ live videos per course, the R2 free-tier guard for everything. Possible future c
   module + its «watch» link soft-deleted in «ОРТ (на русском)»; the «l02_pace» item and video soft-deleted.
 - «Подготовка к ОРТ (рус.)» stays private and «ЖРТга даярдоо (кырг.)» a draft until their videos are uploaded and step 1
   is live; the agent tells the owner when both hold.
+
+## Agent 2026-12-07: student step 1 journey fixes (`sux-fix1`)
+- A lesson check (`placement = lesson`) follows the module that holds it: a free module opens it, a Pro module needs
+  Pro; its own `access_tier` is ignored then (all 222 production checks are `paid`, the platform default, which closed
+  free-module checks to non-Pro students). A lesson check **no module holds** keeps its own tier, so an unplaced paid
+  quiz is never open for free. Same rule in the start, the resume of an open attempt, the lobby and the student list.
+- One Pro label everywhere: «Открыть всё с Pro» / its ky and en strings (`access.unlockPro`).
+- The in-text callout «Проверь себя» is shown as «Подумай сам» / «Өзүң ойлонуп көр» / «Think first» (the inline check
+  keeps «Проверь себя»); old Markdown labels stay accepted and stored HTML is relabelled when read.
+- The inline check keeps its own state once an attempt is loaded: the last answer's verdict stays above the result.
+- Neon (owner 2026-12-07 "delete not important and not required branches"): kept production + the 4 newest backups
+  (`backup-2026-12-07-before-step1-0039` br-patient-sound-b2p5anfb, `…-12-06-before-cleanup-and-step1`,
+  `…-12-06-before-announcements-0038`, `…-12-05-before-org-rename`); deleted the review copy
+  `review-2026-12-06-student-ux` and the backups before 0035, 0036, zero-cost and 0037. Neon 5/10.

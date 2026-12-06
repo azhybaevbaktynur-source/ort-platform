@@ -4,7 +4,17 @@
 
 ## 0. NEXT SESSION PLAN (owner 2026-12-04, items 9 and 10; read this first)
 
-**>>> RESUME HERE (owner stopped the session 2026-12-06 evening; "do not forget fine details") <<<**
+**>>> RESUME HERE (2026-12-07) <<<** **Student step 1 DEPLOYED** (`main` = `lms` 1a89cd8 + docs; Neon head
+`0039_lesson_plan`; backup `backup-2026-12-07-before-step1-0039` br-patient-sound-b2p5anfb; Neon 5/10 after the owner's
+cleanup). Results: `docs/STUDENT_UX_REVIEW_2026-12.md` "Step 1 results"; decisions `PRODUCT_DECISIONS.md` "Agent
+2026-12-07". **Next: wait for the owner's review of step 2 (`docs/phases/EXAM_SPACE_DESIGN.md`, 10 questions in Part
+D); build step 2 only after the OK.** Still open: tell the owner when the ru lesson videos are uploaded (step 1 is now
+live) so they open «Подготовка к ОРТ (рус.)» / publish «ЖРТга даярдоо (кырг.)»; studio re-upload with the contract
+(stages, subjects, lesson links) and the module 4 «Обзор модуля 02/03» numbering; 2026-12-11 Vercel delete clicks +
+`ALLOWED_ORIGINS`; item-9 tokens on Render; #11 sales view with Finik; landing 3c; load test day.
+
+**Previous resume note (2026-12-06 evening, now done):**
+
 Owner brief (verbatim in the chat of 2026-12-06): Part 1 accepted; choices 3B now (3C with 4), 4C, 5C with A's player,
 7B; item 9 yes in 3 steps. Build **step 1 now** (no extra design review; `mock_lesson*`/`mock_lessons*` approved), show
 before/after at 1440 + 375 in ru, ky, en. Requirements: (1) inline checks never send keys/explanations before the
