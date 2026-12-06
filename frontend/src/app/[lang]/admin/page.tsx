@@ -63,7 +63,8 @@ export default function AdminOverviewPage() {
           <CardBoundary>
             <section aria-labelledby="quick-actions-title" className="rounded-2xl border border-slate-200 bg-white p-card">
               <h2 id="quick-actions-title" className="text-base font-semibold text-slate-900">{t("platformAdmin.overview.quick.title")}</h2>
-              <div className="mt-3 flex flex-wrap gap-2 lg:flex-col lg:items-stretch">
+              {/* phones: one full-width row per action (MOBILE_REVIEW §3.4) instead of a ragged wrap */}
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap lg:flex-col lg:items-stretch">
                 <LinkButton href={`/${lang}/courses/new`} variant="secondary" size="sm" leftIcon={<Plus aria-hidden="true" className="h-4 w-4" />}>
                   {t("platformAdmin.overview.quick.newCourse")}
                 </LinkButton>

@@ -747,7 +747,7 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
                       const pad = ["", "sm:pl-8", "sm:pl-12", "sm:pl-16"][Math.min(it.indent, 3)];
                       const iname = itemName(it);
                       const href = it.kind !== "header" ? itemHref(it) : null;
-                      const titleCls = cn("block break-words text-base leading-6 sm:truncate sm:text-sm",
+                      const titleCls = cn("block break-words text-base leading-6 max-sm:py-2 sm:truncate sm:text-sm",
                         it.kind === "header" ? "font-semibold uppercase tracking-wide text-slate-700" : "font-medium text-slate-900");
                       const reqLine = it.requirement ? t("modules.editor.requirement", { text: reqText(it.requirement.type, it.requirement.threshold) }) : null;
                       const language = it.target?.language && it.kind === "page" ? t(`courses.languages.${it.target.language}`) : null;
@@ -769,7 +769,7 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
                             <>
                               {/* phones (P8): title and «⋯» on the first line; kind, duration and publish switch on the second */}
                               <div className="min-w-0 flex-1 py-1.5 pl-2 max-sm:contents sm:flex sm:items-center sm:gap-3">
-                                <div className="min-w-0 max-sm:flex-1 max-sm:py-1.5 max-sm:pl-2 sm:shrink" title={language ? `${iname} · ${language}` : iname}>
+                                <div className="min-w-0 max-sm:flex-1 max-sm:pl-2 sm:shrink" title={language ? `${iname} · ${language}` : iname}>
                                   {it.kind === "video" ? (
                                     <button type="button" onClick={() => setDialog({ kind: "preview", item: it })}
                                       className={cn(titleCls, "max-w-full rounded text-left hover:text-brand-700 hover:underline", focusRing)}>

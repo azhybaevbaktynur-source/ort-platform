@@ -10,8 +10,7 @@ import { PublicShell } from "@/components/landing/PublicShell";
 import { LANDING_INNER, ROLE_ENTRIES } from "@/components/landing/roles";
 import { Screenshot, type LandingShot } from "@/components/landing/Screenshot";
 
-// Phone: the section heading token (22 px); desktop sizes unchanged. Token classes are not passed through `cn`
-// (tailwind-merge reads `text-title` as a colour and would drop it next to `text-slate-900`).
+// Phone: the page-title token (22 px) for section headings; desktop sizes unchanged.
 const H2 = "text-title font-bold leading-tight tracking-tight text-slate-900 sm:text-3xl lg:text-4xl";
 const arrow = <ArrowRight aria-hidden="true" className="h-5 w-5" />;
 
@@ -65,7 +64,7 @@ function WhyItWorks() {
   return (
     <section aria-labelledby="landing-why" className="bg-white">
       <div className={cn(LANDING_INNER, "py-8 sm:py-16 lg:py-24")}>
-        <h2 id="landing-why" className={`${H2} text-center`}>{t("landing.why.title")}</h2>
+        <h2 id="landing-why" className={cn(H2, "text-center")}>{t("landing.why.title")}</h2>
         <ul className="mt-6 grid gap-6 sm:mt-8 sm:gap-8 md:grid-cols-3 md:gap-10 lg:mt-14 lg:gap-14">
           {WHY.map(({ key, pose }) => (
             <li key={key} className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-3 sm:grid-cols-[5.5rem_minmax(0,1fr)] sm:gap-4 md:block md:text-center">
