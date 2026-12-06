@@ -23,8 +23,8 @@ export function ProCallout({ className, variant = "lobby" }: { className?: strin
         </div>
       </div>
       {variant === "tests"
-        ? <GoldPill href={`/${lang}/pro`} className="w-full justify-center sm:w-auto sm:shrink-0">{t(`${k}.action`)}</GoldPill>
-        : <LinkButton href={`/${lang}/pro`} className="w-full shrink-0 sm:w-auto">{t(`${k}.action`)}</LinkButton>}
+        ? <GoldPill href={`/${lang}/pro`} className="w-full justify-center sm:w-auto sm:shrink-0">{t("access.unlockPro")}</GoldPill>
+        : <LinkButton href={`/${lang}/pro`} className="w-full shrink-0 sm:w-auto">{t("access.unlockPro")}</LinkButton>}
     </section>
   );
 }

@@ -68,7 +68,7 @@ export function StudentUiDemo() {
           <h3 className="mb-3 text-base font-semibold text-slate-900">{d("countdown")}</h3>
           <Countdown target={examDay} label={d("countdown")} />
           <div className="mt-4 flex flex-wrap gap-2">
-            <GoldPill href={`${base}#student`}>{t("access.menu")}</GoldPill>
+            <GoldPill href={`${base}#student`}>{t("access.unlockPro")}</GoldPill>
             <GoldPill href={`${base}#student`} variant="secondary">{t("access.pill.until", { date: "31.05.2027" })}</GoldPill>
           </div>
         </Card>
@@ -77,7 +77,7 @@ export function StudentUiDemo() {
         <h3 className="mb-3 text-base font-semibold text-slate-900">{d("heatmap")}</h3>
         <Heatmap days={days} end={end} label={d("heatmap")} summary={d("heatmapSummary", { n: total })} />
       </Card>
-      <LockOverlay locked title={d("lockTitle")} body={d("lockBody")} action={<GoldPill href={`${base}#student`}>{t("access.menu")}</GoldPill>}>
+      <LockOverlay locked title={d("lockTitle")} body={d("lockBody")} action={<GoldPill href={`${base}#student`}>{t("access.unlockPro")}</GoldPill>}>
         <Card>{meters}</Card>
       </LockOverlay>
       <div className="grid gap-4 md:grid-cols-2">

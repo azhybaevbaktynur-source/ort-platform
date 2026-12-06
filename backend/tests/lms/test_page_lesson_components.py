@@ -9,7 +9,7 @@ import re
 import pytest
 
 from app.lms.pages import ids
-from app.lms.pages.render import render
+from app.lms.pages.render import relabel, render
 
 RU = """## Дроби
 
@@ -70,7 +70,7 @@ RU_HTML = """<section class="lesson-card">
 <p>Числитель сверху.</p>
 </aside>
 <aside class="callout callout--check" role="note">
-<p class="callout__label">Проверь себя</p>
+<p class="callout__label">Подумай сам</p>
 <p>Сколько будет $1/2 + 1/2$?</p>
 <details>
 <summary>Показать ответ</summary>
@@ -120,7 +120,7 @@ def test_all_components_ru():
 def test_all_components_ky():
     out = render(KY)
     assert "<summary>Жоопту көрсөт</summary>" in out and "<summary>Эмне үчүн?</summary>" in out
-    for label in ("Маанилүү", "Ыкма", "Тузак", "Эскертүү", "Тапшырма", "Талдоо"):
+    for label in ("Маанилүү", "Ыкма", "Тузак", "Эскертүү", "Өзүң ойлонуп көр", "Талдоо"):
         assert f'<p class="callout__label">{label}</p>' in out, label
     assert out.count("<section ") == 3 and '<div class="worked">' in out and '<details class="why">' in out
     assert '<p class="worked__answer"><strong>Жообу:</strong> $x = 2$.</p>' in out
@@ -174,10 +174,11 @@ def test_code_is_not_touched():
     "> **Тапшырма.** Канча болот $1/2 + 1/2$?\n\n> **Жообу.** $1$.",
 ])
 def test_ky_book_check_hides_answer(md):
-    """R9: a Kyrgyz «Тапшырма» is a self-check; its «Жообу» is hidden behind «Жоопту көрсөт»."""
+    """R9: a Kyrgyz «Тапшырма» is a self-check (shown «Өзүң ойлонуп көр», sux-fix1); its «Жообу» is hidden behind
+    «Жоопту көрсөт»."""
     out = render(md)
     assert out == (
-        '<aside class="callout callout--check" role="note">\n<p class="callout__label">Тапшырма</p>\n'
+        '<aside class="callout callout--check" role="note">\n<p class="callout__label">Өзүң ойлонуп көр</p>\n'
         "<p>Канча болот $1/2 + 1/2$?</p>\n<details>\n<summary>Жоопту көрсөт</summary>\n"
         "<p><strong>Жообу.</strong> $1$.</p>\n</details>\n</aside>"
     )
@@ -185,9 +186,10 @@ def test_ky_book_check_hides_answer(md):
 
 @pytest.mark.parametrize(("label", "role", "shown"), [
     ("Маанилүү!", "key", "Маанилүү"), ("Маанилүү", "key", "Маанилүү"), ("маанилүү.", "key", "Маанилүү"),
-    ("Эскертүү.", "recall", "Эскертүү"), ("Тапшырма.", "check", "Тапшырма"),
+    ("Эскертүү.", "recall", "Эскертүү"), ("Тапшырма.", "check", "Өзүң ойлонуп көр"),
     # the provisional labels stay accepted and show the book form
-    ("Негизгиси.", "key", "Маанилүү"), ("Эсиңе түшүр.", "recall", "Эскертүү"), ("Өзүңдү текшер.", "check", "Тапшырма"),
+    ("Негизгиси.", "key", "Маанилүү"), ("Эсиңе түшүр.", "recall", "Эскертүү"),
+    ("Өзүңдү текшер.", "check", "Өзүң ойлонуп көр"), ("Өзүң ойлонуп көр.", "check", "Өзүң ойлонуп көр"),
 ])
 def test_ky_book_labels(label, role, shown):
     out = render(f"> **{label}** текст")
@@ -293,3 +295,34 @@ def test_check_without_answer_and_answer_hidden_only_from_answer():
 def test_existing_blockquote_and_plain_bold_unchanged():
     assert render("> quote line") == "<blockquote>\n<p>quote line</p>\n</blockquote>"
     assert render("**Главное.** not a quote") == "<p><strong>Главное.</strong> not a quote</p>"
+
+
+# ------------------------------------------------------------------ sux-fix1: «Подумай сам»
+
+@pytest.mark.parametrize(("label", "shown"), [
+    ("Проверь себя.", "Подумай сам"), ("Подумай сам.", "Подумай сам"), ("подумай сам", "Подумай сам"),
+    ("Тапшырма.", "Өзүң ойлонуп көр"), ("Өзүң ойлонуп көр", "Өзүң ойлонуп көр"), ("Think first.", "Think first"),
+])
+def test_check_callout_is_think_first_not_the_inline_check_name(label, shown):
+    """The in-text self-check is no longer labelled «Проверь себя» (the inline lesson check's name); the studio's
+    Markdown and the HTML / class contract stay the same, only the shown label changes."""
+    out = render(f"> **{label}** q\n>\n> **Ответ.** a")
+    assert out.startswith(f'<aside class="callout callout--check" role="note">\n<p class="callout__label">{shown}</p>')
+    assert "<details>" in out and "Проверь себя" not in out and "Тапшырма" not in out
+
+
+def test_think_first_en_hides_its_answer():
+    out = render("> **Think first** q\n>\n> **Ответ.** a")
+    assert "<summary>Show answer</summary>" in out
+
+
+def test_relabel_rewrites_stored_pages_only_in_check_callouts():
+    old_ru = ('<aside class="callout callout--check" role="note">\n<p class="callout__label">Проверь себя</p>\n'
+              "<p>q</p>\n</aside>")
+    old_ky = old_ru.replace("Проверь себя", "Тапшырма")
+    assert relabel(old_ru) == old_ru.replace("Проверь себя", "Подумай сам")
+    assert relabel(old_ky) == old_ru.replace("Проверь себя", "Өзүң ойлонуп көр")
+    plain = "<p>Проверь себя: Тапшырма</p>"
+    assert relabel(plain) == plain  # text outside the server's callout label is never touched
+    assert relabel(render("> **Подумай сам** q")) == render("> **Подумай сам** q")
+    assert relabel("") == ""

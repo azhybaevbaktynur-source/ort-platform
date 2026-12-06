@@ -155,7 +155,7 @@ export function GoalStrip({ data, courseId, onGoal, className }: {
           <Lock aria-hidden="true" className="h-4 w-4 shrink-0" />
           <span>{t("access.needsPass")}</span>
           <Link href={`/${lang}/pro`} className={cn("inline-flex min-h-11 items-center font-medium text-brand-700 underline-offset-2 hover:underline sm:min-h-0", focusRing)}>
-            {t("access.needsPassLink")}
+            {t("access.unlockPro")}
           </Link>
         </p>
       )}

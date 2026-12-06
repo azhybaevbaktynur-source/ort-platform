@@ -140,7 +140,7 @@ function usePrefetchIntent(props: StudentShellProps) {
 const SHEET_ROW = cn("flex min-h-11 w-full items-center gap-3 rounded-control px-3 text-left text-sm font-medium leading-5 text-slate-800 hover:bg-slate-100",
   focusRing, "focus-visible:ring-offset-0");
 
-/** The access pill: "Открыть все экзамены" (gold) or, with Pro, "Pro до …" (quiet); both open /pro. */
+/** The access pill: "Открыть всё с Pro" (gold) or, with Pro, "Pro до …" (quiet); both open /pro. */
 function AccessPill({ data, onNavigate }: { data: StudentShellData; onNavigate?: () => void }) {
   const { lang, t } = useTranslation();
   if (!data.loaded) return null;
@@ -149,7 +149,7 @@ function AccessPill({ data, onNavigate }: { data: StudentShellData; onNavigate?:
     const until = fmtPassEnd(data.access.ends_at, lang, false);
     return <GoldPill href={href} block variant="secondary" onClick={onNavigate}>{until ? t("access.pill.until", { date: until }) : t("access.pill.active")}</GoldPill>;
   }
-  return <GoldPill href={href} block onClick={onNavigate}>{t("access.menu")}</GoldPill>;
+  return <GoldPill href={href} block onClick={onNavigate}>{t("access.unlockPro")}</GoldPill>;
 }
 
 function LogoutButton({ props, onNavigate }: { props: StudentShellProps; onNavigate: () => void }) {

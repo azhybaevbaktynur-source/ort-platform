@@ -5862,7 +5862,6 @@
       "later": "The next lessons will open later.",
       "completed": "Course completed",
       "restart": "Start again from the beginning",
-      "unlock": "Get access",
       "pro": "Pro",
       "proModuleBody": "The lessons of this module open with access. You can see their titles now.",
       "proLockTitle": "This lesson is part of Pro",
@@ -5988,7 +5987,8 @@
       "again": "Try again",
       "noAttemptsToday": "No more attempts today. Come back tomorrow.",
       "questionOf": "Question {n} of {total}",
-      "reviewMistakes": "Review mistakes"
+      "reviewMistakes": "Review mistakes",
+      "proLocked": "This check opens with Pro."
     },
     "stages": {
       "button": "Stages",
@@ -7149,8 +7149,7 @@
       "emptyStatus": "No tests with this status.",
       "start": "Start",
       "resume": "Continue",
-      "result": "Result",
-      "unlock": "Unlock"
+      "result": "Result"
     }
   },
   "adminSecurity": {
@@ -7247,12 +7246,10 @@
     }
   },
   "access": {
-    "menu": "Unlock exams",
     "paid": "Paid",
     "free": "Free",
     "lockedLabel": "Needs a pass",
     "needsPass": "Some tests here are paid.",
-    "needsPassLink": "Unlock all exams",
     "howToPay": "Payment details will appear here soon. Until then, ask the platform team for a code.",
     "unlock": {
       "codeHint": "12 characters, for example ABCD-EFGH-JKMN. Spaces and dashes do not matter.",
@@ -7261,8 +7258,7 @@
     },
     "lobby": {
       "title": "This exam is part of Pro",
-      "body": "Pro opens every paid test and the Pro lessons. Results you already have stay with you.",
-      "action": "Unlock all exams"
+      "body": "Pro opens every paid test and the Pro lessons. Results you already have stay with you."
     },
     "admin": {
       "nav": "Access",
@@ -7546,14 +7542,13 @@
     },
     "courseBar": {
       "title": "Unlock the Pro lessons",
-      "body": "Pro opens the locked modules of this course: videos, pages, files and tests. The first lessons stay free.",
-      "action": "Unlock all with Pro"
+      "body": "Pro opens the locked modules of this course: videos, pages, files and tests. The first lessons stay free."
     },
     "testsBar": {
       "title": "Some tests here are paid",
-      "body": "Pro opens every paid test and the Pro lessons. The free tests are already yours.",
-      "action": "Unlock all exams"
-    }
+      "body": "Pro opens every paid test and the Pro lessons. The free tests are already yours."
+    },
+    "unlockPro": "Unlock everything with Pro"
   },
   "person": {
     "lastLogin": "Last sign-in",

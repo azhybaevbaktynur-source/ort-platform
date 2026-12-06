@@ -58,13 +58,16 @@ test.describe("Pro includes lesson courses (ru)", () => {
       await signIn(page, student);
       await page.goto(`${base}/modules`);
       await expect(bar(page)).toBeVisible();
-      await expect(bar(page).getByRole("link", { name: t("access.courseBar.action") })).toHaveAttribute("href", `/${L}/pro`);
+      await expect(bar(page).getByRole("link", { name: t("access.unlockPro") })).toHaveAttribute("href", `/${L}/pro`);
       await expect(page.locator(`section[id^="module-"]`).filter({ hasText: PRO_M }).getByText(t("modules.overview.pro"), { exact: true })).toBeVisible();
       await expect(page.locator(`section[id^="module-"]`).filter({ hasText: FREE_M }).getByText(t("modules.overview.pro"), { exact: true })).toHaveCount(0);
       await shoot(page, "syllabus-bar");
       await page.goto(`${base}/modules/${m2.id}/items/${lesson.id}`);
       await expect(page.getByText(t("modules.overview.proLockTitle"))).toBeVisible();
-      await expect(bar(page)).toBeVisible();
+      // step 1: a locked lesson has one Pro button, the lock card's (no bar on top of it)
+      await expect(bar(page)).toHaveCount(0);
+      await expect(page.getByRole("main").getByRole("link", { name: t("access.unlockPro") })).toHaveCount(1);
+      await expect(page.getByRole("main").getByRole("link", { name: t("access.unlockPro") })).toHaveAttribute("href", `/${L}/pro`);
       await shoot(page, "lesson-locked");
 
       // ---- /pro lists the lesson courses and the analytics in "Everything in Free"

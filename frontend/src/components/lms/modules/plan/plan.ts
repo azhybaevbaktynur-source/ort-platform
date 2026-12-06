@@ -75,6 +75,13 @@ export function moduleCounts(mod: ModuleStudentOut, done: (item: ItemStudentOut)
   return { done: units.filter(done).length, total: units.length };
 }
 
+/** sux-fix1: «k из n» of an open module in the plan: the rows the module shows (its own rows: lessons, unattached
+ * checks, tests), so the number and the rows agree. Without rows: `moduleCounts`. */
+export function shownCounts(mod: ModuleStudentOut, shown: PlanRef[], done: (item: ItemStudentOut) => boolean): { done: number; total: number } {
+  if (shown.length === 0) return moduleCounts(mod, done);
+  return { done: shown.filter((r) => done(r.item)).length, total: shown.length };
+}
+
 export function moduleFinished(mod: ModuleStudentOut, done: (item: ItemStudentOut) => boolean): boolean {
   const c = moduleCounts(mod, done);
   return c.total > 0 ? c.done >= c.total : mod.state === "completed";

@@ -1129,18 +1129,35 @@ def student_gate(db: Session, ctx: AuthzContext, course: Course, rows: list):
     no row is a paid test or a practice set."""
     from app.lms.access import service as access
 
-    if not any(access.needs_pass(is_practice=bool(a.is_practice), access_tier=a.access_tier,
-                                 course_settings=course.settings) for a in rows):
+    # a lesson check follows its module (`access.is_lesson_check`): the gate is read for it too (its Pro modules)
+    if not any(access.is_lesson_check(a) or access.needs_pass(is_practice=bool(a.is_practice),
+                                                              access_tier=access.own_tier(a),
+                                                              course_settings=course.settings) for a in rows):
         return access.OPEN_GATE
     return access.course_gate(db, course, ctx.user.id)
 
 
-def locked_for(db: Session, gate, a: Assessment, atts: list) -> bool:
+def student_tier(a: Assessment, pro_lessons: set) -> str:
+    """The tier the student sees: a lesson check's is its module's (`paid` only when Pro modules alone hold it and
+    the caller is gated: `access.pro_only_lessons`)."""
+    from app.lms.access import service as access
+
+    if access.is_lesson_check(a):
+        return "paid" if a.id in pro_lessons else "free"
+    return a.access_tier
+
+
+def locked_for(db: Session, gate, a: Assessment, atts: list, pro_lessons: frozenset | set = frozenset()) -> bool:
     """Locked unless the caller's open attempt is timed, i.e. its version has a time limit (it may be finished: design
-    7.1). `atts`: _student_attempts rows (the version id is the last column)."""
+    7.1). `atts`: _student_attempts rows (the version id is the last column). `pro_lessons`: the lesson checks only
+    Pro modules hold (`access.pro_only_lessons`); a lesson check is locked only then."""
+    from app.lms.access import service as access
     from app.lms.access.service import version_is_timed
 
-    if not gate.locked(is_practice=bool(a.is_practice), access_tier=a.access_tier):
+    if access.is_lesson_check(a):
+        if not (gate.gated and a.id in pro_lessons):
+            return False
+    elif not gate.locked(is_practice=bool(a.is_practice), access_tier=a.access_tier):
         return False
     return not any(r[3] == "in_progress" and version_is_timed(db, r[6]) for r in atts)
 # --- S3 access end ---
@@ -1168,6 +1185,9 @@ def list_student(db: Session, ctx: AuthzContext, course: Course, *, cursor: Opti
     _effs = _acc.effective_for_assessments(db, course.id, ctx.user.id, assessments)
     # --- Phase 7a S6 end ---
     gate = student_gate(db, ctx, course, assessments)  # S3 access
+    from app.lms.access.service import pro_only_lessons
+
+    pro_lessons = pro_only_lessons(db, gate, assessments)  # a lesson check follows its module
     out = []
     for a, snap, item_count in rows:
         atts = mine[a.id]
@@ -1185,7 +1205,7 @@ def list_student(db: Session, ctx: AuthzContext, course: Course, *, cursor: Opti
             allowed_attempts=_e.allowed_attempts, attempts_used=used, in_progress_attempt_id=open_id,
             last_result=last, due_at=utc(_e.due_at),
             scheme=sch.scheme_student_ref(briefs.get(a.grading_scheme_version_id)),
-            access_tier=a.access_tier, locked=locked_for(db, gate, a, atts),  # S3 access
+            access_tier=student_tier(a, pro_lessons), locked=locked_for(db, gate, a, atts, pro_lessons),  # S3
             placement=a.placement or "tests"))  # LESSON_COURSE_REQUESTS C1
     return out, nxt
 
@@ -1249,8 +1269,12 @@ def lobby(db: Session, ctx: AuthzContext, course: Course, aid: uuid.UUID) -> sch
     out.requires_access_code = (a.access_code_hash is not None and (a.preset or "none") == "none"
                                 and ctx.role_for(course.id) not in ("teacher", "assistant"))
     # --- S3 access --- (a locked test: the lobby says so and offers the unlock page instead of Start)
-    out.access_tier = a.access_tier
-    out.locked = locked_for(db, student_gate(db, ctx, course, [a]), a, atts)
+    from app.lms.access.service import pro_only_lessons
+
+    _gate = student_gate(db, ctx, course, [a])
+    _pro = pro_only_lessons(db, _gate, [a])  # a lesson check follows its module
+    out.access_tier = student_tier(a, _pro)
+    out.locked = locked_for(db, _gate, a, atts, _pro)
     if out.locked and out.can_start:
         out.can_start, out.reason = False, "access_required"
     return out

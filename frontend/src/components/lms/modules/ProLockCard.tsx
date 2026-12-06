@@ -1,7 +1,7 @@
 "use client";
 
 // F5b (COURSE_LESSONS_DESIGN 5, 7.2): a lesson of a Pro module for a student without access. The Тесты page's lock
-// cover (`LockOverlay`) over an empty 16:9 card, with the gold "Открыть доступ" pill (gold only for money,
+// cover (`LockOverlay`) over an empty 16:9 card, with the gold "Открыть всё с Pro" pill (gold only for money,
 // STUDENT_UI_FIX_PLAN 4.1). The server sent no address, video id, page id or file id for this row, so there is
 // nothing to load behind the cover.
 import React from "react";
@@ -13,7 +13,7 @@ export function ProLockCard() {
   const { lang, t } = useTranslation();
   return (
     <LockOverlay locked title={t("modules.overview.proLockTitle")} body={t("modules.overview.proLockBody")}
-      action={<GoldPill href={`/${lang}/pro`} icon={<Lock />}>{t("modules.overview.unlock")}</GoldPill>}>
+      action={<GoldPill href={`/${lang}/pro`} icon={<Lock />}>{t("access.unlockPro")}</GoldPill>}>
       <div className="aspect-video min-h-[16rem] w-full rounded-card bg-gradient-to-br from-navy-800 to-[#13698f]" />
     </LockOverlay>
   );

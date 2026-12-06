@@ -36,7 +36,7 @@ from app.lms.modules.models import ModuleItem
 from app.lms.pages import ids
 from app.lms.pages import schemas as sch
 from app.lms.pages.models import Page
-from app.lms.pages.render import render
+from app.lms.pages.render import relabel, render
 
 STAFF_ROLES = ("teacher", "assistant")
 E_PAGE_NOT_FOUND = "page_not_found"
@@ -177,7 +177,7 @@ def staff_out(db: Session, course: Course, page: Page) -> sch.PageStaffOut:
     group = _group(db, course, page.translation_group_id, published_only=False)
     return sch.PageStaffOut(
         id=page.id, course_id=page.course_id, translation_group_id=page.translation_group_id, language=page.language,
-        title=page.title, body_md=page.body_md, body_html=page.body_html, published=page.published, rev=page.rev,
+        title=page.title, body_md=page.body_md, body_html=relabel(page.body_html), published=page.published, rev=page.rev,
         variants=_variants(group, page), created_at=page.created_at, updated_at=page.updated_at,
         deleted_at=page.deleted_at,
     )
@@ -186,7 +186,7 @@ def staff_out(db: Session, course: Course, page: Page) -> sch.PageStaffOut:
 def student_out(page: Page, group: list[Page]) -> sch.PageStudentOut:
     return sch.PageStudentOut(
         id=page.id, translation_group_id=page.translation_group_id, language=page.language, title=page.title,
-        body_html=page.body_html, variants=_variants(group, page), updated_at=page.updated_at,
+        body_html=relabel(page.body_html), variants=_variants(group, page), updated_at=page.updated_at,
     )
 
 

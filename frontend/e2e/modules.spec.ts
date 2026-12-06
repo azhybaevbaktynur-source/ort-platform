@@ -305,7 +305,10 @@ test.describe("modules walk (ru)", () => {
     await expect(sp.getByRole("navigation", { name: t("course.tabs.label") }).getByRole("link", { name: t("course.tabs.lessons"), exact: true })).toHaveAttribute("aria-current", "page");
     await expect(sidebar(sp)).toHaveCount(0);
     await expect.poll(async () => (await api(md.student, "GET", `/courses/${cid}/modules`)).modules[0].state).toBe("completed");
-    await sp.getByRole("link", { name: t("modules.overview.syllabusTitle"), exact: true }).click();
+    // the lesson page's back link reads «← Уроки» in the course space (the approved mock); the tab of the same name is
+    // the current one (aria-current), so the back link is the other visible link to /lessons
+    await sp.locator(`a[href$="/courses/${cid}/lessons"]:not([aria-current])`).filter({ hasText: t("course.tabs.lessons") })
+      .locator("visible=true").first().click();
     await sp.waitForURL(new RegExp(`/courses/${cid}/lessons$`));
     await studentModules(sp, cid);
     await expect(badge(sp, M1, "completed")).toBeVisible();

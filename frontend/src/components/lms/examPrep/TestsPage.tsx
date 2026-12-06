@@ -98,7 +98,7 @@ function TestCard({ card, lobby, primary }: { card: LibraryCardOut; lobby: strin
   const duration = fmtDuration(card.time_limit_s, t);
   let action: React.ReactNode;
   if (card.locked) {
-    action = <GoldPill href={`/${lang}/pro`} icon={<Lock />} block className="justify-center">{t("examPrep.tests.unlock")}</GoldPill>;
+    action = <GoldPill href={`/${lang}/pro`} icon={<Lock />} block className="justify-center">{t("access.unlockPro")}</GoldPill>;
   } else if (card.status === "done") {
     action = <LinkButton href={lobby} variant="secondary" fullWidth aria-describedby={titleId}>{t("examPrep.tests.result")}</LinkButton>;
   } else {

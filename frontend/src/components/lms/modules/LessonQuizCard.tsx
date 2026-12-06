@@ -8,7 +8,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CheckCircle2, ListChecks } from "lucide-react";
+import { ArrowRight, CheckCircle2, ListChecks, Lock } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { getAssessment, startAssessmentAttempt } from "@/lib/lms/assessments";
 import { listMyAttempts } from "@/lib/lms/attempts";
@@ -20,7 +20,7 @@ import { useCourse } from "@/components/lms/CourseContext";
 import { AssessmentError } from "@/components/lms/assessments/AssessmentError";
 import { LockedState, isModuleLocked } from "@/components/lms/pages/ApiError";
 import { withReturn } from "@/components/lms/player/returnPath";
-import { Button, LoadingState, cn, focusRing } from "@/components/ui";
+import { Button, GoldPill, LoadingState, cn, focusRing } from "@/components/ui";
 import { isDone } from "./lessons";
 
 const KNOWN_REASONS = new Set<string>(LOBBY_REASONS);
@@ -153,6 +153,14 @@ export function LessonQuizCard({ item, lessonUrl, primary, readOnly, onOpen }: {
       <Button size="lg" variant={primary ? "primary" : "secondary"} className="w-full sm:w-auto" loading={busy} onClick={() => void start()}>
         {used > 0 ? t("modules.lesson.quiz.again") : t("modules.lesson.quiz.start")}
       </Button>
+    );
+  } else if (lobby.reason === "access_required" || lobby.locked) {
+    // sux-fix1: a Pro check says so with the one Pro button (the lobby would only say the same)
+    action = (
+      <div className="space-y-3">
+        <p className="text-sm leading-6 text-slate-700">{t("modules.inline.proLocked")}</p>
+        <GoldPill href={`/${lang}/pro`} icon={<Lock />} className="w-full justify-center sm:w-auto">{t("access.unlockPro")}</GoldPill>
+      </div>
     );
   } else {
     action = (

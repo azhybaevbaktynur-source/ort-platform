@@ -16,7 +16,7 @@ export function UnlockCard({ className }: { className?: string }) {
         <h2 id="home-unlock" className="text-base font-semibold leading-6 text-gold-900">{t("home.prep.unlock.title")}</h2>
         <p className="text-base leading-6 text-slate-800 sm:text-sm sm:leading-5">{t("home.prep.unlock.body")}</p>
       </div>
-      <GoldPill href={`/${lang}/pro`} className="justify-center sm:shrink-0">{t("access.needsPassLink")}</GoldPill>
+      <GoldPill href={`/${lang}/pro`} className="justify-center sm:shrink-0">{t("access.unlockPro")}</GoldPill>
     </section>
   );
 }

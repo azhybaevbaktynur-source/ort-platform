@@ -472,4 +472,17 @@ def render(body_md: str) -> str:
     return _external_targets(clean).strip()
 
 
-__all__ = ["render", "CLEAN_CONTENT_TAGS", "LINK_REL"]
+_LEGACY_CHECK_RE = re.compile(
+    r'(<aside class="callout callout--check" role="note">\s*<p class="callout__label">)('
+    + "|".join(re.escape(k) for k in ids.LEGACY_CHECK_LABELS) + r")(</p>)")
+
+
+def relabel(body_html: str) -> str:
+    """sux-fix1: a page rendered before the check callout's rename shows the current label (only the label text of a
+    server-written `aside.callout--check` changes; author HTML cannot carry these classes). No work without one."""
+    if not body_html or "callout--check" not in body_html:
+        return body_html
+    return _LEGACY_CHECK_RE.sub(lambda m: m.group(1) + ids.LEGACY_CHECK_LABELS[m.group(2)] + m.group(3), body_html)
+
+
+__all__ = ["render", "relabel", "CLEAN_CONTENT_TAGS", "LINK_REL"]

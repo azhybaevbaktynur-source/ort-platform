@@ -209,7 +209,7 @@ test.describe("course lessons (ru)", () => {
       // ---- the Pro lesson by URL: the lock card with the gold unlock pill; no iframe, no video id, no request
       await page.goto(`${base}/modules/${m3.id}/items/${v4.id}`);
       await expect(page.getByText(t("modules.overview.proLockTitle"))).toBeVisible();
-      await expect(page.getByRole("main").getByRole("link", { name: t("modules.overview.unlock") })).toHaveAttribute("href", `/${L}/pro`);
+      await expect(page.getByRole("main").getByRole("link", { name: t("access.unlockPro") })).toHaveAttribute("href", `/${L}/pro`);
       await expect(page.locator("iframe")).toHaveCount(0);
       await expect(page.getByRole("button", { name: t("modules.lesson.play", { title: V4 }) })).toHaveCount(0);
       expect(await page.content()).not.toContain(PRO_YT);

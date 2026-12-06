@@ -11,7 +11,7 @@
 // card, which says it the way the lobby does.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, CheckCheck, RotateCcw, X } from "lucide-react";
+import { ArrowRight, Check, CheckCheck, Lock, RotateCcw, X } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { answerInline, getInline, startInline } from "@/lib/lms/inline";
 import {
@@ -30,7 +30,7 @@ import { MathRenderer } from "@/components/math/MathRenderer";
 import { ItemView } from "@/components/lms/player/ItemView";
 import type { ResponseObj } from "@/components/lms/player/playerUtils";
 import { withReturn } from "@/components/lms/player/returnPath";
-import { Button, LoadingState, cn, focusRing } from "@/components/ui";
+import { Button, GoldPill, LoadingState, cn, focusRing } from "@/components/ui";
 import { LessonQuizCard } from "./LessonQuizCard";
 
 /** Codes after which the lesson quiz card takes over (it explains them with the lobby as the way on). */
@@ -39,7 +39,38 @@ const FALLBACK_CODES = new Set([
   "attempts_exhausted", "access_code_required", "assessment_closed", "not_open_yet", "assessment_not_available",
 ]);
 
-type Phase = "loading" | "intro" | "question" | "finished" | "fallback";
+type Phase = "loading" | "intro" | "question" | "finished" | "fallback" | "pro";
+
+/** The check card's frame (the inline check and its locked state share it). */
+const CARD = "space-y-4 rounded-card border border-slate-200 bg-white p-4 shadow-sm sm:p-6";
+
+function CardHead({ children }: { children?: React.ReactNode }) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex items-center gap-3">
+      <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-brand-50 text-brand-700">
+        <CheckCheck className="h-4 w-4" />
+      </span>
+      <h2 id="inline-check-title" className="min-w-0 flex-1 text-lg font-semibold leading-7 text-slate-900">{t("modules.inline.title")}</h2>
+      {children}
+    </div>
+  );
+}
+
+/** sux-fix1: a check the student cannot start yet, said up front (no «Начать» that then fails): a Pro module's check
+ * with the one Pro button, or a module rule («Сначала выполните элементы выше»). */
+export function LockedCheck({ pro }: { pro: boolean }) {
+  const { lang, t } = useTranslation();
+  return (
+    <section aria-labelledby="inline-check-title" data-testid="inline-check-locked" className={CARD}>
+      <CardHead><Lock aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-400" /></CardHead>
+      <p className="text-sm leading-6 text-slate-700">{pro ? t("modules.inline.proLocked") : t("modules.reason.sequentialItem")}</p>
+      {pro && (
+        <GoldPill href={`/${lang}/pro`} icon={<Lock />} className="w-full justify-center sm:w-auto">{t("access.unlockPro")}</GoldPill>
+      )}
+    </section>
+  );
+}
 
 const codeOf = (e: unknown): string | null => (isLmsApiError(e) ? e.code : (e as { code?: string } | null)?.code ?? null);
 const statusOf = (e: unknown): number | null => (isLmsApiError(e) ? e.status : null);
@@ -147,7 +178,12 @@ export function InlineCheck({ assessmentId, check, checkItem, lessonUrl, readOnl
   const finishedCb = useRef(onFinished);
   finishedCb.current = onFinished;
 
+  // an attempt this card has loaded or started: its own state is the truth from then on (the lesson's refresh after the
+  // last answer changes `check.state`, which must not replace the last verdict with the bare result)
+  const live = useRef(false);
+
   const show = useCallback((s: InlineStateOut) => {
+    live.current = true;
     setState(s);
     setLastAttempt(s.attempt_id);
     setVerdict(null);
@@ -165,6 +201,7 @@ export function InlineCheck({ assessmentId, check, checkItem, lessonUrl, readOnl
 
   const fail = useCallback((e: unknown): boolean => {
     const code = codeOf(e);
+    if (code === "access_required") { setPhase("pro"); return true; } // sux-fix1: the Pro state, not the lobby card
     if (code && FALLBACK_CODES.has(code)) { setPhase("fallback"); return true; }
     if (statusOf(e) === 429 || code === "rate_limited") { setLimitHit(true); return true; }
     setError(e);
@@ -173,29 +210,29 @@ export function InlineCheck({ assessmentId, check, checkItem, lessonUrl, readOnl
 
   // first look: an open attempt is restored; a finished check shows its result; else the intro
   useEffect(() => {
-    if (readOnly) return;
-    let live = true;
+    if (readOnly || live.current) return;
+    let alive = true;
     const ctrl = new AbortController();
     (async () => {
       try {
         const rows = await listMyAttempts(course.id, assessmentId);
-        if (!live) return;
+        if (!alive) return;
         const open = rows.find((a) => a.status === "in_progress");
         const finished = rows.filter((a) => a.status !== "in_progress" && a.status !== "void")
           .sort((a, b) => (b.submitted_at ?? b.started_at).localeCompare(a.submitted_at ?? a.started_at))[0];
         if (open) {
           const s = await getInline(open.id, ctrl.signal);
-          if (live) show(s);
+          if (alive) show(s);
           return;
         }
         if (finished) setLastAttempt(finished.id);
         setPhase(check.state === "done" && finished ? "finished" : "intro");
       } catch (e) {
-        if (!live) return;
+        if (!alive) return;
         if (!fail(e)) { setError(null); setPhase("intro"); } // the intro still starts (or resumes) on the server
       }
     })();
-    return () => { live = false; ctrl.abort(); };
+    return () => { alive = false; ctrl.abort(); };
   }, [course.id, assessmentId, readOnly, check.state, show, fail]);
 
   const start = async () => {
@@ -259,6 +296,7 @@ export function InlineCheck({ assessmentId, check, checkItem, lessonUrl, readOnl
     }
   };
 
+  if (phase === "pro") return <LockedCheck pro />;
   if (phase === "fallback") {
     return checkItem
       ? <LessonQuizCard key={checkItem.id} item={checkItem} lessonUrl={lessonUrl} primary={false} readOnly={readOnly} onOpen={() => undefined} />
@@ -298,15 +336,10 @@ export function InlineCheck({ assessmentId, check, checkItem, lessonUrl, readOnl
   ) : null;
 
   return (
-    <section aria-labelledby="inline-check-title" data-testid="inline-check"
-      className="space-y-4 rounded-card border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-      <div className="flex items-center gap-3">
-        <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-brand-50 text-brand-700">
-          <CheckCheck className="h-4 w-4" />
-        </span>
-        <h2 id="inline-check-title" className="min-w-0 flex-1 text-lg font-semibold leading-7 text-slate-900">{t("modules.inline.title")}</h2>
+    <section aria-labelledby="inline-check-title" data-testid="inline-check" className={CARD}>
+      <CardHead>
         {total > 0 && (phase === "question" || phase === "intro") && <Dots total={total} feedback={feedback} current={phase === "question" && !finishedNow} />}
-      </div>
+      </CardHead>
 
       {phase === "loading" && <LoadingState rows={2} />}
 
