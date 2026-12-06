@@ -187,6 +187,10 @@ def update_assessment(db: Session, ctx: AuthzContext, course: Course, aid: uuid.
     # --- LESSON_COURSE_REQUESTS C1 --- (`lesson` only on a plain quiz; not snapshot content, no new version)
     if "placement" in fields and data.placement == "lesson" and (a.is_practice or (a.preset or "none") != "none"):
         raise _placement_not_allowed()
+    if "placement" in fields and data.placement == "tests" and (a.placement or "tests") == "lesson":
+        from app.lms.modules.service import assert_no_lesson_link
+
+        assert_no_lesson_link(db, a.id)  # STUDENT_STEP1: 409 `lesson_linked` while a lesson owns the check
     placement_only = "placement" in fields and fields <= {"placement", "omit_from_total"}
     was_in_sync = a.published_version_id is not None and a.published_draft_rev == a.draft_rev
     # --- Phase 10 S2 --- (PHASE_10_DESIGN 3)

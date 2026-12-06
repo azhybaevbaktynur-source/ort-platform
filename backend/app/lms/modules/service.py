@@ -26,9 +26,11 @@ from app.lms.enrollments.models import not_test_enrollment
 from app.lms.modules import evaluator as ev_mod
 from app.lms.modules import ids
 from app.lms.modules import schemas as sch
+from app.lms.modules.plan import display_title, subject_of
 from app.lms.modules.video import parse_video
 from app.lms.modules.models import (
-    CourseModule, ItemCompletionRequirement, ItemRequirementStatus, ModuleItem, ModulePrerequisite, ModuleProgress,
+    CourseModule, CourseStage, ItemCompletionRequirement, ItemRequirementStatus, ModuleItem, ModulePrerequisite,
+    ModuleProgress,
 )
 
 STAFF_ROLES = ("teacher", "assistant")
@@ -302,18 +304,188 @@ def pro_only_assessment(model):
 # --- F5a end ---
 
 
+# --- STUDENT_STEP1 S1 begin --- (STUDENT_STEP1_DESIGN 2, 3: stages, subjects, lesson links; never a rules bump)
+
+PLAN_ONLY_MODULE_FIELDS = frozenset({"subject", "stage_id"})
+PLAN_ONLY_ITEM_FIELDS = frozenset({"lesson_item_id"})
+
+
+def stage_not_found() -> NotFound:
+    return NotFound("Stage not found", code=ids.E_STAGE_NOT_FOUND)
+
+
+def lesson_link_invalid(reason: str) -> ValidationFailed:
+    return _invalid("This item cannot be part of that lesson", ids.E_LESSON_LINK_INVALID, {"reason": reason})
+
+
+def lesson_linked() -> Conflict:
+    return Conflict("The item is part of a lesson; detach it first", code=ids.E_LESSON_LINKED)
+
+
+def _check_stage(db: Session, course: Course, stage_id: Optional[uuid.UUID]) -> None:
+    """A module's stage: a stage of this course (404 `stage_not_found`; another course's: 422 `stage_other_course`)."""
+    if stage_id is None:
+        return
+    course_id = db.execute(select(CourseStage.course_id).where(CourseStage.id == stage_id)).scalar_one_or_none()
+    if course_id is None:
+        raise stage_not_found()
+    if course_id != course.id:
+        raise _invalid("The stage belongs to another course", ids.E_STAGE_OTHER_COURSE,
+                       [{"loc": ["stage_id"], "msg": "stage of another course"}])
+
+
+def _stages(db: Session, course: Course) -> list[CourseStage]:
+    return list(db.execute(select(CourseStage).where(CourseStage.course_id == course.id)
+                           .order_by(CourseStage.position, CourseStage.id)
+                           .execution_options(populate_existing=True)).scalars())
+
+
+def _load_stage(db: Session, course: Course, stage_id: uuid.UUID) -> CourseStage:
+    s = db.execute(select(CourseStage).where(CourseStage.id == stage_id, CourseStage.course_id == course.id)
+                   .execution_options(populate_existing=True)).scalar_one_or_none()
+    if s is None:
+        raise stage_not_found()
+    return s
+
+
+def _stage_counts(db: Session, course: Course) -> dict:
+    return dict(db.execute(select(CourseModule.stage_id, func.count())
+                           .where(CourseModule.course_id == course.id, CourseModule.deleted_at.is_(None),
+                                  CourseModule.stage_id.isnot(None))
+                           .group_by(CourseModule.stage_id)).all())
+
+
+def _stage_out(s: CourseStage, counts: dict) -> sch.StageOut:
+    return sch.StageOut(id=s.id, position=s.position, title=dict(s.title or {}), modules_count=int(counts.get(s.id, 0)))
+
+
+def list_stages(db: Session, ctx: AuthzContext, course: Course) -> sch.StagesOut:
+    """`GET _C/stages` (staff): every stage by position (<= 30, no cursor)."""
+    course_svc.require_course(ctx, A.CONTENT_MANAGE, course)
+    counts = _stage_counts(db, course)
+    return sch.StagesOut(stages=[_stage_out(s, counts) for s in _stages(db, course)])
+
+
+def stage_out_for(db: Session, course: Course, stage_id: uuid.UUID) -> sch.StageOut:
+    return _stage_out(_load_stage(db, course, stage_id), _stage_counts(db, course))
+
+
+def create_stage(db: Session, ctx: AuthzContext, course: Course, data: sch.StageIn) -> CourseStage:
+    _manage(db, ctx, course)
+    stages = _stages(db, course)
+    if len(stages) >= ids.STAGES_PER_COURSE_MAX:
+        raise _limit("stages", ids.STAGES_PER_COURSE_MAX)
+    s = CourseStage(course_id=course.id, title=dict(data.title), position=len(stages) + 1)
+    db.add(s)
+    db.flush()
+    _place(stages, s, data.position)
+    db.commit()
+    return s
+
+
+def update_stage(db: Session, ctx: AuthzContext, course: Course, stage_id: uuid.UUID,
+                 data: sch.StageUpdateIn) -> CourseStage:
+    _manage(db, ctx, course)
+    s = _load_stage(db, course, stage_id)
+    if "title" in data.model_fields_set:
+        s.title = dict(data.title)
+    db.commit()
+    return s
+
+
+def reorder_stages(db: Session, ctx: AuthzContext, course: Course, order: list[uuid.UUID]) -> None:
+    _manage(db, ctx, course)
+    stages = _stages(db, course)
+    if len(order) != len(set(order)) or set(order) != {s.id for s in stages}:
+        raise _invalid("ids must list every stage exactly once", ids.E_ORDER_INCOMPLETE)
+    by_id = {s.id: s for s in stages}
+    _redense([by_id[i] for i in order])
+    db.commit()
+
+
+def delete_stage(db: Session, ctx: AuthzContext, course: Course, stage_id: uuid.UUID) -> None:
+    """Its modules (live or deleted) become ungrouped in one UPDATE; the stage row is removed; positions re-densed."""
+    _manage(db, ctx, course)
+    s = _load_stage(db, course, stage_id)
+    t = CourseModule.__table__
+    db.execute(update(t).where(t.c.stage_id == s.id).values(stage_id=None))
+    db.execute(delete(CourseStage).where(CourseStage.id == s.id))
+    db.flush()
+    _redense(_stages(db, course))
+    db.commit()
+
+
+def _is_lesson_quiz(db: Session, assignment_id: Optional[uuid.UUID]) -> bool:
+    from app.lms.assessments.models import Assessment
+    from app.lms.assignments.models import Assignment
+
+    if assignment_id is None:
+        return False
+    placement = db.execute(select(Assessment.placement).join(Assignment, Assignment.assessment_id == Assessment.id)
+                           .where(Assignment.id == assignment_id, Assignment.kind == "quiz")).scalar_one_or_none()
+    return placement == "lesson"
+
+
+def _check_lesson_link(db: Session, module: CourseModule, owner_id: uuid.UUID, *, kind: str,
+                       assignment_id: Optional[uuid.UUID], item_id: Optional[uuid.UUID] = None) -> None:
+    """2, invariants: the owner is a live page item of the same module that is not itself attached; the item is a
+    video or a lesson-placement quiz; the owner keeps <= 1 video and <= 1 check (422 `lesson_link_invalid`)."""
+    if item_id is not None and owner_id == item_id:
+        raise lesson_link_invalid(ids.LINK_SELF)
+    owner = db.execute(select(ModuleItem).where(ModuleItem.id == owner_id, ModuleItem.module_id == module.id,
+                                                ModuleItem.deleted_at.is_(None))).scalar_one_or_none()
+    if owner is None:
+        raise lesson_link_invalid(ids.LINK_NOT_SAME_MODULE)
+    if owner.kind != "page":
+        raise lesson_link_invalid(ids.LINK_OWNER_NOT_PAGE)
+    if owner.lesson_item_id is not None:
+        raise lesson_link_invalid(ids.LINK_OWNER_ATTACHED)
+    if kind == "video":
+        slot = "video"
+    elif kind == "assignment" and _is_lesson_quiz(db, assignment_id):
+        slot = "assignment"
+    else:
+        raise lesson_link_invalid(ids.LINK_KIND_NOT_ATTACHABLE)
+    taken = db.execute(select(ModuleItem.id).where(
+        ModuleItem.module_id == module.id, ModuleItem.lesson_item_id == owner.id, ModuleItem.deleted_at.is_(None),
+        ModuleItem.kind == slot, *([ModuleItem.id != item_id] if item_id is not None else [])).limit(1)).first()
+    if taken is not None:
+        raise lesson_link_invalid(ids.LINK_OWNER_HAS_VIDEO if slot == "video" else ids.LINK_OWNER_HAS_CHECK)
+
+
+def _has_lesson_link(db: Session, it: ModuleItem) -> bool:
+    """The item is attached, or owns a live attached item."""
+    if it.lesson_item_id is not None:
+        return True
+    return db.execute(select(ModuleItem.id).where(ModuleItem.lesson_item_id == it.id,
+                                                  ModuleItem.deleted_at.is_(None)).limit(1)).first() is not None
+
+
+def assert_no_lesson_link(db: Session, assessment_id: uuid.UUID) -> None:
+    """3: `placement: tests` is refused (409 `lesson_linked`) while a live attached item references the quiz."""
+    from app.lms.assignments.models import Assignment
+
+    hit = db.execute(select(ModuleItem.id).join(Assignment, Assignment.id == ModuleItem.assignment_id)
+                     .where(Assignment.assessment_id == assessment_id, ModuleItem.lesson_item_id.isnot(None),
+                            ModuleItem.deleted_at.is_(None)).limit(1)).first()
+    if hit is not None:
+        raise lesson_linked()
+# --- STUDENT_STEP1 S1 end ---
+
+
 # =========================================================================== modules
 
 def create_module(db: Session, ctx: AuthzContext, course: Course, data: sch.ModuleIn) -> CourseModule:
     _manage(db, ctx, course)
     _check_tier(db, course, data.access_tier)
+    _check_stage(db, course, data.stage_id)  # STUDENT_STEP1
     live = _live_modules(db, course)
     if len(live) >= ids.MODULES_PER_COURSE_MAX:
         raise _limit("modules", ids.MODULES_PER_COURSE_MAX)
     m = CourseModule(course_id=course.id, title=dict(data.title), position=len(live) + 1,
                      published=data.published, unlock_at=_utc(data.unlock_at), sequential=data.sequential,
                      completion_mode=data.completion_mode, rules_version=1, created_by_id=ctx.user.id,
-                     access_tier=data.access_tier)
+                     access_tier=data.access_tier, subject=data.subject, stage_id=data.stage_id)
     db.add(m)
     db.commit()
     return m
@@ -326,6 +498,8 @@ def update_module(db: Session, ctx: AuthzContext, course: Course, module_id: uui
     fields = data.model_fields_set
     if "access_tier" in fields:
         _check_tier(db, course, data.access_tier)
+    if "stage_id" in fields:
+        _check_stage(db, course, data.stage_id)  # STUDENT_STEP1
     published_changed = "published" in fields and bool(data.published) != bool(m.published)
     for f in fields:
         v = getattr(data, f)
@@ -335,7 +509,8 @@ def update_module(db: Session, ctx: AuthzContext, course: Course, module_id: uui
             v = _utc(v)
         setattr(m, f, v)
     db.flush()
-    _bump(db, {m.id} | (_dependents(db, [m.id]) if published_changed else set()))
+    if not fields or fields - PLAN_ONLY_MODULE_FIELDS:  # STUDENT_STEP1: subject and stage are no gating rule (no bump)
+        _bump(db, {m.id} | (_dependents(db, [m.id]) if published_changed else set()))
     db.commit()
     return m
 
@@ -457,13 +632,16 @@ def add_item(db: Session, ctx: AuthzContext, course: Course, module_id: uuid.UUI
     duration_s = data.duration_s
     if data.kind == "video":
         duration_s = video_item_duration(_live_video(db, course, data.video_id).duration_s)
+    if data.lesson_item_id is not None:  # STUDENT_STEP1: attach in the same call (the studio's upload)
+        _check_lesson_link(db, m, data.lesson_item_id, kind=data.kind, assignment_id=data.assignment_id)
     items = _live_items(db, m.id)
     if len(items) >= ids.ITEMS_PER_MODULE_MAX:
         raise _limit("items", ids.ITEMS_PER_MODULE_MAX)
     it = ModuleItem(module_id=m.id, kind=data.kind, position=len(items) + 1, indent=data.indent,
                     title_override=dict(data.title_override) if data.title_override else None,
                     published=data.published, page_id=data.page_id, file_id=data.file_id,
-                    assignment_id=data.assignment_id, url=url, duration_s=duration_s, video_id=data.video_id)
+                    assignment_id=data.assignment_id, url=url, duration_s=duration_s, video_id=data.video_id,
+                    lesson_item_id=data.lesson_item_id)
     db.add(it)
     db.flush()
     _place(items, it, data.position)
@@ -503,8 +681,14 @@ def update_item(db: Session, ctx: AuthzContext, course: Course, module_id: uuid.
     if "duration_s" in fields:
         _check_duration(it.kind, data.duration_s)
         it.duration_s = data.duration_s
+    if "lesson_item_id" in fields:  # STUDENT_STEP1: attach (validated) or detach (`null`)
+        if data.lesson_item_id is not None:
+            _check_lesson_link(db, m, data.lesson_item_id, kind=it.kind, assignment_id=it.assignment_id,
+                               item_id=it.id)
+        it.lesson_item_id = data.lesson_item_id
     db.flush()
-    _bump(db, [m.id])
+    if not fields or fields - PLAN_ONLY_ITEM_FIELDS:  # a lesson link is no gating rule (no bump)
+        _bump(db, [m.id])
     db.commit()
     return it
 
@@ -515,6 +699,8 @@ def move_item(db: Session, ctx: AuthzContext, course: Course, module_id: uuid.UU
     src = load_module(db, course, module_id)
     it = load_item(db, src, item_id)
     dst = src if data.module_id == src.id else load_module(db, course, data.module_id)
+    if dst.id != src.id and _has_lesson_link(db, it):
+        raise lesson_linked()  # STUDENT_STEP1: a lesson stays in one module (detach first)
     if dst.id == src.id:
         _place(_live_items(db, src.id), it, data.position)
     else:
@@ -551,6 +737,8 @@ def delete_item(db: Session, ctx: AuthzContext, course: Course, module_id: uuid.
     m = load_module(db, course, module_id)
     it = load_item(db, m, item_id)
     db.execute(delete(ItemCompletionRequirement).where(ItemCompletionRequirement.item_id == it.id))
+    t = ModuleItem.__table__  # STUDENT_STEP1: an owner's video and check become own rows (one UPDATE)
+    db.execute(update(t).where(t.c.lesson_item_id == it.id).values(lesson_item_id=None))
     it.soft_delete(ctx.user.id)
     db.flush()
     _redense(_live_items(db, m.id))
@@ -699,7 +887,7 @@ def item_staff_out(r: ev_mod.ItemRow) -> sch.ItemStaffOut:
         title_override=it.title_override, published=bool(it.published), page_id=it.page_id, file_id=it.file_id,
         assignment_id=it.assignment_id, url=it.url, video_id=it.video_id,
         requirement=sch.RequirementStaffOut(type=r.req_type, threshold=_f(r.threshold)) if r.req_type else None,
-        target=target, warnings=_item_warnings(r), duration_s=item_duration(r))
+        target=target, warnings=_item_warnings(r), duration_s=item_duration(r), lesson_item_id=it.lesson_item_id)
 
 
 def _module_staff_out(st: ev_mod.Structure, m: CourseModule) -> sch.ModuleStaffOut:
@@ -721,7 +909,10 @@ def _module_staff_out(st: ev_mod.Structure, m: CourseModule) -> sch.ModuleStaffO
         prerequisites=list(st.prereqs.get(m.id, [])), items=[item_staff_out(r) for r in st.items.get(m.id, [])],
         warnings=warnings, deleted_at=_utc(m.deleted_at), access_tier=m.access_tier or "free",
         duration_s=sum(item_duration(r) or 0 for r in visible),
-        lessons_count=sum(1 for r in visible if r.kind in ids.LESSON_KINDS))
+        # STUDENT_STEP1 4.1: an attached video is part of its lesson, not a lesson of its own
+        lessons_count=sum(1 for r in visible if r.kind in ids.LESSON_KINDS
+                          and not (r.kind == "video" and r.lesson_item_id is not None)),
+        subject=m.subject, stage_id=m.stage_id)
 
 
 def staff_outline(db: Session, course: Course, *, include_deleted: bool = False) -> sch.ModulesStaffOut:
@@ -841,20 +1032,87 @@ def module_student_out(st: ev_mod.Structure, me: ev_mod.ModuleEval, *, evaluated
     tier_locked = bool(evaluated and gated and m.access_tier == "paid")
     items = [_item_student_out(st.course, ie, evaluated=evaluated, due_overrides=due_overrides, mem=mem,
                                tier_locked=tier_locked) for ie in me.items]
+    _attach_lessons(me, items, mem)  # STUDENT_STEP1: `lesson_item_id` on attached rows, `lesson` on owners
+    pairs = [(ie, io) for ie, io in zip(me.items, items) if io.kind != "header"]
     rows = [i for i in items if i.kind != "header"]
-    return sch.ModuleStudentOut(
-        id=m.id, title=m.title or {}, state=me.state if evaluated else None, unlock_at=_utc(m.unlock_at),
+    own = [io for ie, io in pairs if io.lesson_item_id is None and not ie.row.is_lesson_check]  # 1.6
+    checks = [io for ie, io in pairs if ie.row.is_lesson_check]
+    subject, source = subject_of(m.subject, m.title, st.course.default_language)
+    out = sch.ModuleStudentOut(
+        id=m.id, title=display_title(m), state=me.state if evaluated else None, unlock_at=_utc(m.unlock_at),
         sequential=bool(m.sequential), completion_mode=m.completion_mode,
         current_position=me.current_position if evaluated else None, lock_reasons=reasons, items=items,
-        access_tier=m.access_tier or "free", access_locked=tier_locked, done=sum(1 for i in rows if i.done),
-        total=len(rows), duration_s=sum(i.duration_s or 0 for i in rows))
+        access_tier=m.access_tier or "free", access_locked=tier_locked, done=sum(1 for i in own if i.done),
+        total=len(own), duration_s=sum(i.duration_s or 0 for i in rows), subject=subject, subject_source=source,
+        stage_id=m.stage_id, number=m.position)
+    out._checks_done = sum(1 for i in checks if i.done)
+    out._checks_total = len(checks)
+    return out
+
+
+# --- STUDENT_STEP1 S1 begin --- (STUDENT_STEP1_DESIGN 4: lesson units in the student outline)
+
+def _check_out(ie: ev_mod.ItemEval, io: sch.ItemStudentOut, mem: Optional[ev_mod.Memory]) -> sch.LessonCheckOut:
+    """The attached check's state from the latest submission (`Memory.subs`, already loaded); points only once the
+    grade is released (as everywhere a student reads a score)."""
+    r = ie.row
+    sub = mem.subs.get(r.item.assignment_id) if mem is not None else None
+    done = sub is not None and sub.state in ids.SUBMIT_MET_STATES
+    points = possible = None
+    if done and sub.state == "graded" and sub.released_at is not None and sub.effective_points is not None:
+        points = float(sub.effective_points)
+        pp = sub.points_possible if sub.points_possible is not None else r.points_possible
+        possible = float(pp) if pp is not None else None
+    return sch.LessonCheckOut(assessment_id=None if io.locked else r.assessment_id, questions=r.questions,
+                              state="done" if done else "none", points=points, points_possible=possible)
+
+
+def _attach_lessons(me: ev_mod.ModuleEval, items: list[sch.ItemStudentOut], mem: Optional[ev_mod.Memory]) -> None:
+    """An attached row carries its owner only while the owner is a visible page row of the module (else it reads as
+    an own row); an unlocked owner gets the `lesson` block (first attached video and check)."""
+    owners = {ie.row.id: io for ie, io in zip(me.items, items) if ie.row.kind == "page"}
+    attached: dict = {}
+    for ie, io in zip(me.items, items):
+        oid = ie.row.lesson_item_id
+        if oid is not None and oid in owners and ie.row.kind in ("video", "assignment"):
+            io.lesson_item_id = oid
+            attached.setdefault(oid, []).append((ie, io))
+    for oid, parts in attached.items():
+        owner = owners[oid]
+        if owner.locked:
+            continue  # a locked row carries no lesson details
+        video = next(((ie, io) for ie, io in parts if ie.row.kind == "video"), None)
+        check = next(((ie, io) for ie, io in parts if ie.row.is_lesson_check), None)
+        owner.lesson = sch.LessonOut(video_item_id=video[1].id if video else None,
+                                     video_done=bool(video and video[1].done),
+                                     check_item_id=check[1].id if check else None,
+                                     check=_check_out(check[0], check[1], mem) if check else None)
+
+
+def _stages_out(st: ev_mod.Structure, modules: list[sch.ModuleStudentOut]) -> list[sch.StageStudentOut]:
+    """Stages with at least one visible module, by position; a module counts as done when all its rows are."""
+    by_stage: dict = {}
+    for mo in modules:
+        if mo.stage_id is not None:
+            by_stage.setdefault(mo.stage_id, []).append(mo)
+    out = []
+    for s in st.stages:
+        ms = by_stage.get(s.id)
+        if not ms:
+            continue
+        out.append(sch.StageStudentOut(id=s.id, position=s.position, title=dict(s.title or {}),
+                                       modules_total=len(ms),
+                                       modules_done=sum(1 for mo in ms if mo.total > 0 and mo.done >= mo.total)))
+    return out
+# --- STUDENT_STEP1 S1 end ---
 
 
 def _up_next(modules: list[sch.ModuleStudentOut]) -> Optional[sch.ItemRefOut]:
-    """F5a (design 4): the first visible non-header item in course order that is not locked and not done."""
+    """F5a (design 4): the first visible non-header item in course order that is not locked and not done; an attached
+    row (video or check of a lesson) is never "up next": its lesson page is (STUDENT_STEP1 1.5)."""
     for mo in modules:
         for io in mo.items:
-            if io.kind != "header" and not io.locked and not io.done:
+            if io.kind != "header" and io.lesson_item_id is None and not io.locked and not io.done:
                 return sch.ItemRefOut(module_id=mo.id, module_title=mo.title, item_id=io.id, kind=io.kind,
                                       title=io.title, link=io.link)
     return None
@@ -862,7 +1120,9 @@ def _up_next(modules: list[sch.ModuleStudentOut]) -> Optional[sch.ItemRefOut]:
 
 def _progress(modules: list[sch.ModuleStudentOut]) -> sch.ProgressOut:
     return sch.ProgressOut(done=sum(m.done for m in modules), total=sum(m.total for m in modules),
-                           duration_s=sum(m.duration_s for m in modules))
+                           duration_s=sum(m.duration_s for m in modules),
+                           checks_done=sum(m._checks_done for m in modules),
+                           checks_total=sum(m._checks_total for m in modules))
 
 
 def _due_overrides(db: Session, st: ev_mod.Structure, enrollment_id: uuid.UUID) -> dict:
@@ -882,7 +1142,8 @@ def student_outline(st: ev_mod.Structure, ev: ev_mod.Evaluation, *, db: Optional
     overrides = _due_overrides(db, st, enrollment_id) if db is not None and enrollment_id is not None else None
     modules = [module_student_out(st, me, due_overrides=overrides, mem=mem, gated=gated)
                for me in ev.modules.values() if me.visible]
-    return sch.ModulesStudentOut(modules=modules, up_next=_up_next(modules), progress=_progress(modules))
+    return sch.ModulesStudentOut(modules=modules, up_next=_up_next(modules), progress=_progress(modules),
+                                 stages=_stages_out(st, modules))
 
 
 def observer_outline(st: ev_mod.Structure) -> sch.ModulesStudentOut:
@@ -894,7 +1155,7 @@ def observer_outline(st: ev_mod.Structure) -> sch.ModulesStudentOut:
         me = ev_mod.ModuleEval(module=m, visible=True, state="locked",
                                items=[ev_mod.ItemEval(row=r) for r in st.items.get(m.id, []) if r.visible])
         out.append(module_student_out(st, me, evaluated=False))
-    return sch.ModulesStudentOut(modules=out, up_next=None, progress=_progress(out))
+    return sch.ModulesStudentOut(modules=out, up_next=None, progress=_progress(out), stages=_stages_out(st, out))
 
 
 def outline_for(db: Session, ctx: AuthzContext, course: Course, *, include_deleted: bool = False):
@@ -1071,7 +1332,7 @@ def duplicate_module(db: Session, ctx: AuthzContext, course: Course, module_id: 
     copy = CourseModule(course_id=course.id, title=_copy_title(src.title), position=src.position + 1,
                         published=False, unlock_at=src.unlock_at, sequential=bool(src.sequential),
                         completion_mode=src.completion_mode, rules_version=1, created_by_id=ctx.user.id,
-                        access_tier=src.access_tier)
+                        access_tier=src.access_tier, subject=src.subject, stage_id=src.stage_id)
     db.add(copy)
     db.flush()
     before = {m.id: m.position for m in live}
@@ -1079,6 +1340,7 @@ def duplicate_module(db: Session, ctx: AuthzContext, course: Course, module_id: 
     items = _live_items(db, src.id)
     reqs = {r.item_id: r for r in db.execute(select(ItemCompletionRequirement).where(
         ItemCompletionRequirement.item_id.in_([it.id for it in items]))).scalars()} if items else {}
+    new_ids: dict = {}  # STUDENT_STEP1: old item id -> copy, so lesson links point inside the copy
     for it in items:
         new = ModuleItem(module_id=copy.id, kind=it.kind, position=it.position, indent=it.indent,
                          title_override=dict(it.title_override) if it.title_override else None,
@@ -1087,9 +1349,14 @@ def duplicate_module(db: Session, ctx: AuthzContext, course: Course, module_id: 
                          video_id=it.video_id)
         db.add(new)
         db.flush()
+        new_ids[it.id] = new
         req = reqs.get(it.id)
         if req is not None:
             db.add(ItemCompletionRequirement(item_id=new.id, type=req.type, threshold=req.threshold))
+    for it in items:
+        owner = new_ids.get(it.lesson_item_id) if it.lesson_item_id is not None else None
+        if owner is not None:
+            new_ids[it.id].lesson_item_id = owner.id
     db.flush()
     _bump(db, [m.id for m in live if m.id in before and before[m.id] != m.position])
     db.commit()
@@ -1100,4 +1367,5 @@ def duplicate_module(db: Session, ctx: AuthzContext, course: Course, module_id: 
 __all__ = ["create_module", "update_module", "delete_module", "restore_module", "reorder_modules",
            "set_prerequisites", "add_item", "update_item", "move_item", "reorder_items", "delete_item",
            "set_requirement", "clear_requirement", "create_quiz_item", "reapply", "staff_outline", "outline_for",
-           "student_progress", "student_outline", "module_student_out", "item_staff_out"]
+           "student_progress", "student_outline", "module_student_out", "item_staff_out", "list_stages",
+           "create_stage", "update_stage", "reorder_stages", "delete_stage", "stage_out_for", "assert_no_lesson_link"]

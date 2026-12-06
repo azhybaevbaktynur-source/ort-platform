@@ -25,8 +25,8 @@ from app.db.session import Base
 from app.lms.core.models import SoftDeleteMixin, TimestampMixin, UUIDPKMixin, utcnow
 from app.lms.core.types import JSONType
 from app.lms.modules.ids import (
-    COMPLETION_MODES, DURATION_S_MAX, DURATION_S_MIN, ITEM_KINDS, MODULE_STATES, MODULE_TIERS, PROGRESS_EVENTS,
-    REQUIREMENT_TYPES,
+    COMPLETION_MODES, DURATION_S_MAX, DURATION_S_MIN, ITEM_KINDS, MODULE_STATES, MODULE_SUBJECTS, MODULE_TIERS,
+    PROGRESS_EVENTS, REQUIREMENT_TYPES,
 )
 
 
@@ -54,6 +54,20 @@ def _fk(target: str, nullable: bool = False) -> Mapped:
     return mapped_column(Uuid(as_uuid=True), ForeignKey(target, ondelete="RESTRICT"), nullable=nullable)
 
 
+class CourseStage(UUIDPKMixin, TimestampMixin, Base):
+    """STUDENT_STEP1 (0039): a named stage of the course plan; modules point to it (`course_modules.stage_id`).
+    Hard-deleted: a delete detaches its modules first (one UPDATE)."""
+    __tablename__ = "course_stages"
+
+    course_id: Mapped[uuid.UUID] = _fk("courses.id")
+    position: Mapped[int] = mapped_column(Integer, nullable=False)  # dense 1..n, service-owned (no DB unique)
+    title: Mapped[dict] = mapped_column(JSONType, nullable=False)  # LocalizedText
+
+    __table_args__ = (
+        Index("ix_course_stages_course_id_position", "course_id", "position"),
+    )
+
+
 class CourseModule(UUIDPKMixin, TimestampMixin, SoftDeleteMixin, Base):
     __tablename__ = "course_modules"
 
@@ -69,11 +83,16 @@ class CourseModule(UUIDPKMixin, TimestampMixin, SoftDeleteMixin, Base):
     deleted_by_id: Mapped[Optional[str]] = _user()
     # F5a (0024): `paid` = Pro module; effective only where the S3 access Gate is (platform course, no pass)
     access_tier: Mapped[str] = mapped_column(String(8), nullable=False, default="free", server_default="free")
+    # STUDENT_STEP1 (0039): both optional; a missing subject falls back to the title's first word at read time
+    subject: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+    stage_id: Mapped[Optional[uuid.UUID]] = _fk("course_stages.id", nullable=True)
 
     __table_args__ = (
         CheckConstraint(_in("completion_mode", COMPLETION_MODES), name="completion_mode_valid"),
         CheckConstraint(_in("access_tier", MODULE_TIERS), name="access_tier_valid"),
+        CheckConstraint("subject IS NULL OR " + _in("subject", MODULE_SUBJECTS), name="subject_valid"),
         Index("ix_course_modules_course_id_position", "course_id", "position"),
+        Index("ix_course_modules_stage_id", "stage_id"),
     )
 
 
@@ -107,6 +126,8 @@ class ModuleItem(UUIDPKMixin, TimestampMixin, SoftDeleteMixin, Base):
     duration_s: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)  # F5a (0024): lesson length
     # LESSON_VIDEOS V1 (0036): a platform-hosted lesson video; `duration_s` mirrors the video's when in range
     video_id: Mapped[Optional[uuid.UUID]] = _fk("course_videos.id", nullable=True)
+    # STUDENT_STEP1 (0039): the lesson (a page item of the same module) this video or lesson check belongs to
+    lesson_item_id: Mapped[Optional[uuid.UUID]] = _fk("module_items.id", nullable=True)
 
     __table_args__ = (
         CheckConstraint(_in("kind", ITEM_KINDS), name="kind_valid"),
@@ -119,6 +140,7 @@ class ModuleItem(UUIDPKMixin, TimestampMixin, SoftDeleteMixin, Base):
         Index("ix_module_items_page_id", "page_id"),
         Index("ix_module_items_file_id", "file_id"),
         Index("ix_module_items_video_id", "video_id"),
+        Index("ix_module_items_lesson_item_id", "lesson_item_id"),
     )
 
 

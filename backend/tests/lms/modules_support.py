@@ -6,6 +6,8 @@
   the API: `make_page`, `make_course_file` (a private PDF asset row + the course file), `make_announcement`,
   `make_module`, `make_item` (any kind; `requirement=("min_percent", 80)` adds the requirement), `set_requirement`,
   `add_prerequisite`, `record_fact`. Positions are appended (dense) when not given.
+- STUDENT_STEP1 S1: `make_stage`, `make_video` (a course video row, no blob), `lesson_quiz` (a published quiz with
+  `placement = lesson` and a given question count).
 - Route helpers `C(w)`, `M(w, m)`, `I(w, m, i)` for the 7.1/7.2 paths (relative to /api/v1, as `api.call` expects).
 
 Fixtures `api`, `db`, `clean_rate_limits` come from `s3_support` via `assignment_support` (import them in the test
@@ -149,6 +151,57 @@ def record_fact(db, enrollment: Enrollment, item: ModuleItem, event: str = "view
     db.add(row)
     db.commit()
     return row
+
+
+# ------------------------------------------------------------------ STUDENT_STEP1 S1: stages, videos, lesson checks
+
+def make_stage(db, course: Course, *, title: Optional[dict] = None, position: Optional[int] = None):
+    """A `course_stages` row (appended when `position` is None)."""
+    from app.lms.modules.models import CourseStage
+
+    pos = position or _next_position(db, CourseStage.position, CourseStage.course_id == course.id)
+    s = CourseStage(course_id=course.id, title=title or {"ru": f"Этап {pos}"}, position=pos)
+    db.add(s)
+    db.commit()
+    return s
+
+
+def make_video(db, course: Course, actor: User, *, title: str = "Lesson.mp4", duration_s: int = 300):
+    """A `course_videos` row over a private asset row (metadata only, no blob)."""
+    from app.lms.course_videos.models import CourseVideo
+
+    sha = hashlib.sha256(uuid.uuid4().bytes).hexdigest()
+    asset = Asset(owner_id=actor.id, course_id=course.id, kind="file", visibility="private", source_sha256=sha,
+                  sha256=sha, storage_key=f"files/{sha}.mp4", mime="video/mp4", bytes=1000, source_bytes=1000,
+                  original_filename=title, extension="mp4")
+    db.add(asset)
+    db.flush()
+    v = CourseVideo(course_id=course.id, asset_id=asset.id, title=title, size_bytes=1000, sha256=sha,
+                    duration_s=duration_s, width=640, height=360, created_by_id=actor.id)
+    db.add(v)
+    db.commit()
+    return v
+
+
+def lesson_quiz(db, course: Course, actor: User, *, questions: int = 5, placement: str = "lesson", **fields):
+    """A published quiz assignment whose assessment has `placement` (default `lesson`) and whose published version
+    counts `questions` items."""
+    from app.lms.assessments.models import AssessmentVersion
+    from app.lms.assignments.sync import mirror_from_assessment
+    from tests.lms.factories import make_assessment
+
+    x = make_assessment(db, course, actor, placement=placement, **fields)
+    x.last_version_no += 1
+    snapshot = {"schema": 1, "languages": list(x.languages), "sections": [], "slots": {}}
+    v = AssessmentVersion(assessment_id=x.id, kind="published", version_no=x.last_version_no, snapshot=snapshot,
+                          content_hash=hashlib.sha256(uuid.uuid4().bytes).hexdigest(), draft_rev=x.draft_rev,
+                          item_count=questions, points_possible=Decimal(questions), created_by_id=actor.id)
+    db.add(v)
+    db.flush()
+    x.published_version_id, x.status, x.published_draft_rev, x.published_at = v.id, "published", x.draft_rev, utcnow()
+    a = mirror_from_assessment(db, x)
+    db.commit()
+    return a
 
 
 # ------------------------------------------------------------------ routes (relative to /api/v1)
