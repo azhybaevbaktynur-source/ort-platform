@@ -85,6 +85,31 @@ const config: Config = {
         sans: ["var(--font-inter, system-ui)", ...SYSTEM_STACK.slice(1)],
         system: SYSTEM_STACK,
       },
+      // Mobile type scale and spacing (docs/MOBILE_REVIEW_2026-12.md §3): semantic names that read CSS variables
+      // from styles/globals.css, phone values below 640 px and desktop values from 640 px. Use these for new screens
+      // instead of raw `text-2xl`/`p-6`, so every screen gets the phone sizes automatically.
+      //   display  hero titles (landing)      28/34 phone, 36/40 desktop
+      //   title    the page h1                22/28 phone, 24/32 desktop
+      //   heading  section h2 / card title    18/24 phone, 18/28 desktop
+      //   body     reading text, inputs       16/24 everywhere (inputs never below 16 px on phones: no iOS zoom)
+      //   ui       buttons, tabs, list rows   15/20 phone, 14/20 desktop
+      //   meta     meta lines, captions       13/18 everywhere
+      fontSize: {
+        display: ["var(--fs-display)", { lineHeight: "var(--lh-display)", letterSpacing: "-0.01em" }],
+        title: ["var(--fs-title)", { lineHeight: "var(--lh-title)" }],
+        heading: ["var(--fs-heading)", { lineHeight: "var(--lh-heading)" }],
+        body: ["1rem", { lineHeight: "1.5rem" }],
+        ui: ["var(--fs-ui)", { lineHeight: "1.25rem" }],
+        meta: ["0.8125rem", { lineHeight: "1.125rem" }],
+      },
+      //   page     page side gutter           16 phone, 24 desktop
+      //   section  gap between page sections  16 phone, 24 desktop
+      //   card     card inner padding         16 phone, 24 desktop (one card level on phones: no card in a card)
+      spacing: {
+        page: "var(--sp-page)",
+        section: "var(--sp-section)",
+        card: "var(--sp-card)",
+      },
       // Student UI U1: controls (buttons, inputs, sidebar pills) and cards
       borderRadius: {
         control: "12px",
