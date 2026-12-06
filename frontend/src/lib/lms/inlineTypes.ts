@@ -2,7 +2,7 @@
 // the lesson-unit fields of the outline it reads (§4). Pure: types and helpers only, checked by inlineTypes.check.ts.
 // The browser never holds a key or an explanation before the student answered: the question comes from the student
 // payload (no key), the key and the explanation only in the answer's feedback.
-import type { Correctness, StudentQuestion } from "./attemptTypes";
+import type { Correctness, StudentPassage, StudentQuestion } from "./attemptTypes";
 import type { ItemStudentOut, ModuleStudentOut } from "./modulesTypes";
 import type { Lang } from "./types";
 
@@ -27,6 +27,8 @@ export interface InlineQuestion {
   qv: string;
   type: string;
   data: Record<string, unknown>;
+  /** the student passage of a reading item */
+  passage?: StudentPassage | null;
   choice_order: string[] | null;
 }
 
@@ -119,9 +121,12 @@ export function toStudentQuestion(q: InlineQuestion, language: Lang): StudentQue
   const d = q.data ?? {};
   if (typeof d.stem === "string" || typeof d.id === "string") {
     const sq = d as unknown as StudentQuestion;
-    return { ...sq, id: sq.id ?? q.qv, type: (sq.type ?? q.type) as StudentQuestion["type"], language: sq.language ?? language, data: sq.data ?? {} };
+    return {
+      ...sq, id: sq.id ?? q.qv, type: (sq.type ?? q.type) as StudentQuestion["type"], language: sq.language ?? language,
+      data: sq.data ?? {}, passage: q.passage ?? sq.passage ?? null,
+    };
   }
-  return { id: q.qv, type: q.type as StudentQuestion["type"], language, stem: "", image_url: null, data: d as StudentQuestion["data"] };
+  return { id: q.qv, type: q.type as StudentQuestion["type"], language, stem: "", image_url: null, data: d as StudentQuestion["data"], passage: q.passage ?? null };
 }
 
 /** One answer option of a choice-like question. */

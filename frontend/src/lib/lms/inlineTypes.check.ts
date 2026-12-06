@@ -43,6 +43,8 @@ ok(sq.stem === "Сколько?" && sq.data.choices?.length === 3, "the whole st
 const bare = toStudentQuestion({ position: 1, qv: "qv2", type: "comparison", choice_order: null, data: { column_a: "1", column_b: "2" } }, "ky");
 ok(bare.id === "qv2" && bare.type === "comparison" && bare.language === "ky" && bare.data.column_a === "1", "type data only: wrapped");
 ok(!("key" in sq) && !("explanation" in sq), "no key or explanation in the question");
+const withPassage = toStudentQuestion({ ...whole, passage: { id: "p1", title: null, body: "Текст", image_url: null } }, "ru");
+ok(withPassage.passage?.body === "Текст", "the item's passage rides along");
 
 const opts = choiceOptions(sq, whole.choice_order)!;
 ok(opts.map((o) => o.value).join("") === "cab" && opts[0].letter === 0, "choice order is the display order");

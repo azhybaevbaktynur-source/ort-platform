@@ -146,7 +146,6 @@ export function InlineCheck({ assessmentId, check, checkItem, lessonUrl, readOnl
   const feedbackRef = useRef<HTMLDivElement>(null);
   const finishedCb = useRef(onFinished);
   finishedCb.current = onFinished;
-  const courseLang = course.languages.includes(lang as Lang) ? (lang as Lang) : undefined;
 
   const show = useCallback((s: InlineStateOut) => {
     setState(s);
@@ -204,14 +203,7 @@ export function InlineCheck({ assessmentId, check, checkItem, lessonUrl, readOnl
     setError(null);
     setLimitHit(false);
     try {
-      let s: InlineStateOut;
-      try {
-        s = await startInline(course.id, assessmentId, courseLang);
-      } catch (e) {
-        if (codeOf(e) !== "language_not_available" || !courseLang) throw e;
-        s = await startInline(course.id, assessmentId);
-      }
-      show(s);
+      show(await startInline(course.id, assessmentId));
       window.requestAnimationFrame(() => stemRef.current?.focus());
     } catch (e) {
       fail(e);
