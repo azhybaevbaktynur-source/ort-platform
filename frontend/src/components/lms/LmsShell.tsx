@@ -266,7 +266,7 @@ export function LmsShell({ children }: { children: React.ReactNode }) {
     return (
       <div data-shell="neutral" className="min-h-screen bg-slate-50">
         <NeutralTopBar lang={lang} />
-        <main className={cn("py-6 sm:py-8", SHELL_WIDTH)}><NeutralBody label={t("lms.common.loading")} /></main>
+        <main className={cn("pb-6 pt-4 sm:py-8", SHELL_WIDTH)}><NeutralBody label={t("lms.common.loading")} /></main>
       </div>
     );
   }
@@ -345,7 +345,7 @@ export function LmsShell({ children }: { children: React.ReactNode }) {
             />
           )}
           <StudentViewBanner />
-          <main id="main" tabIndex={-1} className={studentFrame ? cn(STUDENT_MAIN, "focus:outline-none") : cn("py-6 focus:outline-none sm:py-8", SHELL_WIDTH)}>
+          <main id="main" tabIndex={-1} className={studentFrame ? cn(STUDENT_MAIN, "focus:outline-none") : cn("pb-6 pt-4 focus:outline-none sm:py-8", SHELL_WIDTH)}>
             {/* S1: cold, the page renders hidden under the neutral skeleton (its requests start at once) */}
             {hideChildren ? <NeutralBody label={t("lms.common.loading")} /> : null}
             {/* UX rework (PUR-6): result and review outside the student shell (staff previews) keep their column; SF-1:

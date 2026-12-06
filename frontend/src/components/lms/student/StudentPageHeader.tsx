@@ -18,7 +18,8 @@ export interface StudentPageHeaderProps {
   className?: string;
 }
 
-export const STUDENT_TITLE = "break-words text-2xl font-bold leading-8 text-slate-900 lg:text-[28px] lg:leading-9";
+// MOBILE_REVIEW §3.1: 22 px on phones (`text-title`), 24 px from 640 px, 28 px from 1024 px
+export const STUDENT_TITLE = "break-words text-title font-bold text-slate-900 hyphens-auto lg:text-[28px] lg:leading-9";
 export const STUDENT_SUBTITLE = "mt-1 break-words text-sm leading-5 text-slate-600";
 
 export function StudentPageHeader({ title, subtitle, action, id, className }: StudentPageHeaderProps) {

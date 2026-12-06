@@ -20,15 +20,15 @@ export interface EmptyStateProps {
 
 export function EmptyState({ title, description, action, icon, mascot, variant = "bordered", className }: EmptyStateProps) {
   return (
-    <div className={cn("flex flex-col items-center px-4 py-10 text-center", variant === "bordered" && "rounded-2xl border border-dashed border-slate-300 bg-white", className)}>
+    <div className={cn("flex flex-col items-center px-4 py-8 text-center sm:py-10", variant === "bordered" && "rounded-2xl border border-dashed border-slate-300 bg-white", className)}>
       {mascot
-        ? <Mascot pose={mascot} size={96} className="mb-3" />
+        ? <Mascot pose={mascot} size={96} className="mb-3 h-16 w-auto sm:h-24" />
         : (
-          <span aria-hidden="true" className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-600 [&>svg]:h-6 [&>svg]:w-6">
+          <span aria-hidden="true" className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-600 [&>svg]:h-5 [&>svg]:w-5 sm:h-12 sm:w-12 sm:[&>svg]:h-6 sm:[&>svg]:w-6">
             {icon ?? <Inbox />}
           </span>
         )}
-      <p className="max-w-md text-base font-semibold leading-6 text-slate-900">{title}</p>
+      <p className="max-w-md break-words text-base font-semibold leading-6 text-slate-900 hyphens-auto">{title}</p>
       {description && <p className="mt-1 max-w-md text-sm leading-6 text-slate-600">{description}</p>}
       {action && <div className="mt-4 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">{action}</div>}
     </div>
