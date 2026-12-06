@@ -44,7 +44,7 @@ export const STUDENT_FRAME = cn(inter.variable, "student-theme bg-[#eef6fc] font
 /** The sidebar's teal gradient (§1.1: #0e4a6b → #13698f; `navy-800` is #0e4a6b inside `.student-theme`). */
 export const STUDENT_SIDEBAR_BG = "bg-gradient-to-b from-navy-800 to-[#13698f]";
 /** Classes of <main> in the student frame: content up to 1200 px, room for the tab bar on phones. */
-export const STUDENT_MAIN = cn("mx-auto w-full max-w-[1200px] px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8", TAB_BAR_SPACE);
+export const STUDENT_MAIN = cn("mx-auto w-full max-w-[1200px] px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8", TAB_BAR_SPACE);
 
 export interface StudentShellProps {
   data: StudentShellData;
@@ -181,7 +181,7 @@ function AccountPanel({ props, onNavigate }: { props: StudentShellProps; onNavig
         <div role="group" aria-labelledby={langLabelId} className="grid grid-cols-3 gap-1 rounded-control bg-slate-100 p-1">
           {LANGS.map((l) => (
             <button key={l} type="button" aria-pressed={l === lang} lang={l} title={langName[l]} onClick={() => props.onLanguageChange(l)}
-              className={cn("min-h-11 rounded-lg px-2 text-sm font-semibold", focusRing, "focus-visible:ring-offset-0",
+              className={cn("min-h-11 rounded-lg px-2 text-ui font-semibold", focusRing, "focus-visible:ring-offset-0",
                 l === lang ? "bg-white text-brand-800 shadow-sm" : "text-slate-700 hover:text-slate-900")}>
               {l.toUpperCase()}<span className="sr-only"> {langName[l]}</span>
             </button>
@@ -320,7 +320,8 @@ export function StudentChrome(props: StudentShellProps) {
               <GraduationCap className="h-5 w-5" />
             </span>
           </Link>
-          <span className="min-w-0 truncate text-base font-bold text-slate-900">{pageTitle}</span>
+          {/* MOBILE_REVIEW §3.4: the current place, 17 px on one line (the course title lives here on phones, CourseFrame) */}
+          <span className="min-w-0 flex-1 truncate text-[17px] font-semibold leading-[22px] text-slate-900">{pageTitle}</span>
           <button type="button" onClick={() => setSheet("account")} aria-haspopup="dialog" aria-expanded={sheet === "account"} aria-controls={accountId}
             aria-label={t("shell.account.menu", { name: user.name })}
             className={cn("ml-auto inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full", focusRing)}>

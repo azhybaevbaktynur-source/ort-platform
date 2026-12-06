@@ -127,20 +127,20 @@ export function Dialog({
     >
       {open && (
         <>
-          <div className="flex items-start gap-3 px-5 pt-5 sm:px-6">
+          <div className="flex items-start gap-3 px-4 pt-4 sm:px-6 sm:pt-5">
             <div className="min-w-0 flex-1 pt-2">
-              <h2 id={titleId} className="text-lg font-semibold leading-7 text-slate-900">{title}</h2>
+              <h2 id={titleId} className="break-words text-heading font-semibold text-slate-900 hyphens-auto">{title}</h2>
               {description && <div id={descId} className="mt-1 text-sm leading-6 text-slate-600">{description}</div>}
             </div>
             {!hideCloseButton && (
               <IconButton aria-label={t("ui.close")} icon={<X />} onClick={requestClose} disabled={busy} className="-mr-2" />
             )}
           </div>
-          <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 pt-3 text-base leading-6 sm:px-6 sm:text-sm sm:leading-6">
+          <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-3 text-base leading-6 sm:px-6 sm:pb-5 sm:text-sm sm:leading-6">
             {children}
           </div>
           {footer && (
-            <div className="flex flex-col-reverse gap-2 border-t border-slate-100 bg-slate-50 px-5 py-4 sm:flex-row sm:justify-end sm:px-6 [&>*]:w-full sm:[&>*]:w-auto">
+            <div className="flex flex-col-reverse gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3 sm:flex-row sm:py-4 sm:justify-end sm:px-6 [&>*]:w-full sm:[&>*]:w-auto">
               {footer}
             </div>
           )}

@@ -121,7 +121,7 @@ function AreaMenu({ areas, activeArea, routeKey, className }: { areas: AppHeader
   return (
     <div ref={pop.rootRef} onBlur={pop.onBlur} className={cn("min-w-0", className)}>
       <button ref={pop.buttonRef} type="button" aria-expanded={pop.open} aria-controls={panelId} onClick={() => pop.setOpen(!pop.open)}
-        className={cn("inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800 shadow-sm hover:bg-slate-50", focusRing)}>
+        className={cn("inline-flex h-11 max-w-full items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-ui font-semibold text-slate-800 shadow-sm hover:bg-slate-50", focusRing)}>
         <span className="sr-only">{t("shell.areas.switch")}: </span>
         {current.icon && <span aria-hidden="true" className="inline-flex shrink-0 text-brand-700 [&>svg]:h-4 [&>svg]:w-4">{current.icon}</span>}
         <span className="min-w-0 truncate">{current.label}</span>
