@@ -15,6 +15,9 @@ export type LockReasonKind = "unlock_at" | "prerequisite" | "sequential";
 /** F5a (COURSE_LESSONS_DESIGN 2, 3): Pro module tier; why a student row is locked. */
 export type AccessTier = "free" | "paid";
 export type ItemLockedReason = "module" | "access_required";
+/** Student step 1 (STUDENT_STEP1_DESIGN §2, §4): a module's subject (stored, else the server's fallback from the title). */
+export type Subject = "math" | "analogies" | "reading" | "grammar" | "general";
+export const SUBJECTS: Subject[] = ["math", "analogies", "reading", "grammar", "general"];
 /** F5a: `duration_s` range (the editor sends minutes x 60, 1..600 minutes). */
 export const DURATION_S_MIN = 60;
 export const DURATION_S_MAX = 36000;
@@ -234,6 +237,27 @@ export interface ItemStudentOut {
   duration_s?: number | null;
   done?: boolean;
   locked_reason?: ItemLockedReason | null;
+  /** Student step 1 §4: set on a video / check attached to a lesson page (its owner item); absent on an older backend */
+  lesson_item_id?: string | null;
+  /** Student step 1 §4: on an owner page only (never on a locked row) */
+  lesson?: LessonPartsOut | null;
+}
+
+/** Student step 1 §4: the check of a lesson; `points` from the latest met submission (`state = "done"`). */
+export interface LessonCheckOut {
+  assessment_id: string | null;
+  questions: number | null;
+  state: "none" | "done";
+  points: number | null;
+  points_possible: number | null;
+}
+
+/** Student step 1 §4: what an owner page says about its attached video and check. */
+export interface LessonPartsOut {
+  video_item_id: string | null;
+  video_done: boolean;
+  check_item_id: string | null;
+  check: LessonCheckOut | null;
 }
 
 export interface ModuleStudentOut {
@@ -253,13 +277,31 @@ export interface ModuleStudentOut {
   done?: number;
   total?: number;
   duration_s?: number;
+  /** Student step 1 §4 (absent on an older backend): stored subject or the title fallback; null stage = ungrouped;
+   * `number` = position (the UI prints it, the display title carries no «NN.») */
+  subject?: Subject;
+  subject_source?: "stored" | "title";
+  stage_id?: string | null;
+  number?: number;
 }
 
-/** F5a: the course bar (the same rows as the modules' done / total; tests count). */
+/** Student step 1 §4: a stage of the plan, by position. */
+export interface StageStudentOut {
+  id: string;
+  position: number;
+  title: LocalizedText;
+  modules_total: number;
+  modules_done: number;
+}
+
+/** F5a: the course bar. Student step 1 §1.6: `done/total` = own rows that are not lesson checks; `checks_*` = lesson
+ * checks (absent on an older backend). */
 export interface ProgressOut {
   done: number;
   total: number;
   duration_s: number;
+  checks_done?: number;
+  checks_total?: number;
 }
 
 export interface ItemRefOut {
@@ -276,6 +318,8 @@ export interface ModulesStudentOut {
   /** F5a: the first visible non-header item, in course order, that is neither locked nor done */
   up_next: ItemRefOut | null;
   progress?: ProgressOut;
+  /** Student step 1 §4: by position; [] when none (absent on an older backend) */
+  stages?: StageStudentOut[];
 }
 
 /** `GET _C/modules` answers with the staff or the student shape; staff modules carry `rules_version`. */

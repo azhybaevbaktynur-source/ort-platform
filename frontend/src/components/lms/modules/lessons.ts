@@ -4,6 +4,7 @@
 // F5b (COURSE_LESSONS_DESIGN 4, 8): done, progress and "up next" are the server's; these helpers only read them.
 import type { ItemRefOut, ItemStudentOut, ModuleStudentOut, ModulesStudentOut, VideoOut } from "@/lib/lms/modulesTypes";
 import { itemHref } from "./moduleUi";
+import { isAttached, lessonUnits as planLessonUnits } from "./plan/plan";
 
 export interface LessonRef {
   mod: ModuleStudentOut;
@@ -21,6 +22,12 @@ export function lessonList(modules: ModuleStudentOut[]): LessonRef[] {
     }
   }
   return out;
+}
+
+/** Student step 1 §6.2: the lesson units (own rows that are not lesson checks; attached videos and checks live inside
+ * their lesson page). `lessonList` keeps every non-header row for the legacy readers. */
+export function lessonUnits(modules: ModuleStudentOut[]): LessonRef[] {
+  return planLessonUnits(modules);
 }
 
 /** A gating-exempt exam (ORT preset) opens inside a locked module; every other row of a locked module is locked. */
@@ -47,6 +54,8 @@ export function isLessonQuiz(item: Pick<ItemStudentOut, "kind" | "link">): boole
  * pages render inline). */
 export function lessonHref(base: string, ref: LessonRef): string {
   const { mod, item } = ref;
+  // Student step 1: an attached video / check opens inside its lesson (the owner page)
+  if (item.lesson_item_id) return lessonRoute(base, mod.id, item.lesson_item_id);
   if (!isLocked(mod, item) && item.kind === "assignment" && !isLessonQuiz(item)) {
     const href = itemHref(base, item.kind, item.link);
     if (href) return href;
@@ -78,9 +87,9 @@ export function courseProgress(data: ModulesStudentOut, lessons: LessonRef[]): {
 export function nextOpen(lessons: LessonRef[], upNext: ItemRefOut | null): LessonRef | null {
   if (upNext) {
     const hit = lessons.find((l) => l.item.id === upNext.item_id && l.mod.id === upNext.module_id);
-    if (hit && !isLocked(hit.mod, hit.item)) return hit;
+    if (hit && !isLocked(hit.mod, hit.item) && !isAttached(hit.item)) return hit;
   }
-  return lessons.find((l) => !isLocked(l.mod, l.item) && !isDone(l.item)) ?? null;
+  return lessons.find((l) => !isAttached(l.item) && !isLocked(l.mod, l.item) && !isDone(l.item)) ?? null;
 }
 
 /** The overview banner's one state (design 4): no rows yet, a next row, only Pro rows left, only rule-locked rows left

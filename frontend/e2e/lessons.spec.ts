@@ -8,9 +8,10 @@ import { seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
  * course lessons. The platform admin adds three modules to the seeded ORT course (exam-prep, a platform course):
  * "Видеоуроки E2E" (a YouTube lesson with "mark as done", a Vimeo lesson, a page lesson, a plain link, a lookalike
  * host; with durations), "Закрытый модуль E2E" behind it (prerequisite) and "Pro модуль E2E" (`access_tier = paid`;
- * the ORT modules student has no pass). The student opens "Уроки" from the sidebar: the Уроки tab (step 3a S2; banner, "Начать
- * курс" from up_next, "Пройдено N из M", the syllabus with the current module open, About), the Pro module shows the
- * gold chip and the unlock link and reveals no address (no href, no video id, no request), the locked lessons say why.
+ * the ORT modules student has no pass). The student opens "Уроки" from the sidebar: the Уроки tab (step 3a S2; student
+ * step 1 S3: the «Далее» card with «Начать» from up_next and «Уроки N из M», the plan with the current module open, no
+ * About), the Pro module shows the gold chip, the one Pro bar under the card and reveals no address (its rows open the
+ * lesson page; no video id, no request), the locked lessons say why.
  * The lesson page: the module outline aside (STUDENT_STEP1 S4: the current module's lessons), the click-to-load player (**no request reaches YouTube or Vimeo before the
  * tap**; the providers are stubbed by a route, nothing leaves the machine), the view recorded on the play tap (not on
  * open), the page lesson inline (view on open), "Следующий урок", the overview's "Продолжить курс" to the first
@@ -144,25 +145,26 @@ test.describe("course lessons (ru)", () => {
       await expect(row).toHaveAttribute("aria-current", "page");
       await expect(nav.getByRole("link", { name: M1, exact: true })).toHaveCount(0);
 
-      // ---- the Уроки tab: one h1 (the tab), the banner with "Начать курс" to the first lesson, "Пройдено 0 из 8", About
+      // ---- the Уроки tab: one h1 (the tab), the «Далее» card with «Начать» to the first lesson, «Уроки 0 из 8», no About
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-      await expect(page.getByText(t("modules.overview.nextUp", { title: V1 }))).toBeVisible();
-      const cta = page.getByRole("link", { name: t("modules.syllabus.start"), exact: true });
+      const nextCard = page.locator('section[aria-labelledby="course-overview-title"]');
+      await expect(nextCard.getByRole("heading", { name: V1 })).toBeVisible();
+      const cta = nextCard.getByRole("link", { name: t("modules.plan.start"), exact: true });
       await expect(cta).toHaveAttribute("href", `${base}/modules/${m1.id}/items/${v1.id}`);
-      const bar = page.getByRole("progressbar", { name: t("modules.syllabus.progressLabel") });
+      const bar = page.getByRole("progressbar", { name: t("modules.plan.lessonsFigure") });
       await expect(bar).toHaveAttribute("aria-valuenow", "0");
       await expect(bar).toHaveAttribute("aria-valuemax", "8");
-      await expect(page.getByText(t("modules.syllabus.doneCount", { done: 0, total: 8 }))).toBeVisible();
-      await expect(page.getByRole("heading", { name: t("modules.syllabus.aboutTitle") })).toBeVisible();
-      await expect(page.getByRole("heading", { name: t("modules.overview.syllabusTitle"), exact: true })).toBeVisible();
+      await expect(nextCard).toContainText(t("modules.plan.figureValue", { done: 0, total: 8 }));
+      await expect(page.getByRole("heading", { name: t("modules.syllabus.aboutTitle") })).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: t("modules.overview.syllabusTitle"), exact: true })).toHaveCount(1);
       const sec1 = page.locator(`#module-${m1.id}`);
       const sec2 = page.locator(`#module-${m2.id}`);
       const sec3 = page.locator(`#module-${m3.id}`);
-      // the current module is open, the others closed; M1: 0 of 5 · 24 min
+      // the current module is open (0 of 5), the others closed (their duration)
       await expect(sec1.getByRole("button", { name: M1, exact: true })).toHaveAttribute("aria-expanded", "true");
       await expect(sec2.getByRole("button", { name: M2, exact: true })).toHaveAttribute("aria-expanded", "false");
       await expect(sec1).toContainText(t("modules.overview.moduleDone", { done: 0, total: 5 }));
-      await expect(sec1).toContainText(t("modules.overview.durationMin", { n: 24 }));
+      await expect(sec2).toContainText(t("modules.overview.durationMin", { n: 5 }));
       // lessons open the lesson page (the page lesson too); a plain link and a lookalike host stay links to the address
       await expect(sec1.getByRole("link", { name: new RegExp(V1) })).toHaveAttribute("href", `${base}/modules/${m1.id}/items/${v1.id}`);
       await expect(sec1.getByRole("link", { name: new RegExp(PG) })).toHaveAttribute("href", `${base}/modules/${m1.id}/items/${pg.item.id}`);
@@ -176,14 +178,17 @@ test.describe("course lessons (ru)", () => {
       await sec2.getByRole("button", { name: M2, exact: true }).click();
       await expect(sec2.getByText(V3)).toBeVisible();
       await expect(sec2.getByRole("link")).toHaveCount(0);
-      // the Pro module: the gold chip, the unlock link and titles with durations only (no address anywhere)
+      // the Pro module: the gold chip, one Pro bar on the page (student step 1: no per-module pill), titles with
+      // durations only; its rows open the lesson page (the Pro card there), never an address
       await expect(sec3.getByText(t("modules.overview.pro"), { exact: true })).toBeVisible();
-      await expect(sec3.getByRole("link", { name: t("modules.overview.unlock") })).toHaveAttribute("href", `/${L}/pro`);
+      await expect(page.getByRole("region", { name: t("access.courseBar.title") })).toHaveCount(1);
+      await expect(page.getByRole("main").locator(`a[href="/${L}/pro"]`)).toHaveCount(1);
       await sec3.getByRole("button", { name: M3, exact: true }).click();
       await expect(sec3.getByText(V4)).toBeVisible();
       await expect(sec3.getByText(PG_PRO)).toBeVisible();
       await expect(sec3).toContainText(t("modules.overview.durationMin", { n: 7 }));
-      await expect(sec3.getByRole("link")).toHaveCount(1); // the unlock pill only
+      await expect(sec3.getByRole("link")).toHaveCount(2);
+      await expect(sec3.getByRole("link", { name: new RegExp(V4) })).toHaveAttribute("href", `${base}/modules/${m3.id}/items/${v4.id}`);
       // Pro rows: title and duration only, no guessed kind ("Ссылка") for a video the server does not name
       await expect(sec3).not.toContainText(t("modules.kinds.url"));
       await expect(sec3).not.toContainText(t("modules.kinds.page"));
@@ -213,7 +218,7 @@ test.describe("course lessons (ru)", () => {
 
       // ---- the lesson: the outline aside, the player card, nothing fetched before the tap
       await page.goto(`${base}/lessons`);
-      await page.getByRole("link", { name: t("modules.syllabus.start"), exact: true }).click();
+      await page.getByRole("link", { name: t("modules.plan.start"), exact: true }).click();
       await page.waitForURL(new RegExp(`/modules/${m1.id}/items/${v1.id}$`));
       await expect(page.getByRole("heading", { level: 1, name: V1 })).toBeVisible();
       // STUDENT_STEP1 S4: the aside lists the current module's lessons only (mock_lesson_*)
@@ -265,9 +270,9 @@ test.describe("course lessons (ru)", () => {
       // ---- the overview counts it: "Продолжить курс" to the first lesson not done (the plain link)
       await page.goto(`${base}/lessons`);
       await expect(bar).toHaveAttribute("aria-valuenow", "3");
-      const cont = page.getByRole("link", { name: t("modules.syllabus.continue"), exact: true });
+      const cont = page.getByRole("link", { name: t("modules.plan.continue"), exact: true });
       await expect(cont).toHaveAttribute("href", `${base}/modules/${m1.id}/items/${link.id}`);
-      await expect(page.getByText(t("modules.overview.nextUp", { title: LINK }))).toBeVisible();
+      await expect(nextCard.getByRole("heading", { name: LINK })).toBeVisible();
       await expect(sec1).toContainText(t("modules.overview.moduleDone", { done: 3, total: 5 }));
 
       // ---- M1 complete (its one requirement): M2 opens, its lesson plays after a tap
@@ -359,7 +364,9 @@ test.describe("course lessons (ru)", () => {
       await api(admin, "POST", `/courses/${cid}/modules/${c.id}/items`, { kind: "url", url: "https://example.org/c", title_override: { ru: "Урок В" }, published: true });
       await open();
       await only(t("modules.overview.proLeft"));
-      await expect(hero.getByRole("link", { name: t("modules.overview.unlock") })).toHaveAttribute("href", `/${L}/pro`);
+      // student step 1: the one Pro bar under the card carries the action (the card has none)
+      await expect(hero.getByRole("link")).toHaveCount(0);
+      await expect(page.getByRole("region", { name: t("access.courseBar.title") }).getByRole("link")).toHaveAttribute("href", `/${L}/pro`);
 
       // everything open is done: "Курс пройден" and "Повторить с начала" to the first lesson
       await api(admin, "DELETE", `/courses/${cid}/modules/${created.pop()}`);
@@ -367,7 +374,7 @@ test.describe("course lessons (ru)", () => {
       await open();
       await only(t("modules.overview.completed"));
       await expect(hero.getByRole("link", { name: t("modules.overview.restart") })).toHaveAttribute("href", `${base}/modules/${a.id}/items/${la.id}`);
-      await expect(page.getByRole("progressbar", { name: t("modules.syllabus.progressLabel") })).toHaveAttribute("aria-valuenow", "1");
+      await expect(page.getByRole("progressbar", { name: t("modules.plan.lessonsFigure") })).toHaveAttribute("aria-valuenow", "1");
     } finally {
       await ctx.close();
       for (const id of created.reverse()) await api(admin, "DELETE", `/courses/${cid}/modules/${id}`);

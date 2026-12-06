@@ -5921,6 +5921,37 @@
       "moduleEyebrow": "{n}-модуль",
       "moduleOutline": "Модулдун мазмуну"
     },
+    "plan": {
+      "next": "Кийинки",
+      "start": "Баштоо",
+      "continue": "Улантуу",
+      "lesson": "Сабак",
+      "myPlan": "Менин планым",
+      "chipsLabel": "Планды көрсөтүү",
+      "subject": {
+        "math": "Математика",
+        "analogies": "Аналогиялар",
+        "reading": "Окуу",
+        "grammar": "Грамматика",
+        "general": "Жалпы"
+      },
+      "stage": "{n}-этап",
+      "stageDone": "Бүттү",
+      "stageModuleOf": "{n} модулдун {k}-си",
+      "stageModules": "{count} модуль",
+      "stageModules_one": "{count} модуль",
+      "stageModules_few": "{count} модуль",
+      "stageModules_many": "{count} модуль",
+      "stageModules_other": "{count} модуль",
+      "lessonsFigure": "Сабактар",
+      "checksFigure": "Текшерүүлөр",
+      "figureValue": "{total} ичинен {done}",
+      "check": "Текшерүү",
+      "checkScore": "Текшерүү {points}/{total}",
+      "checkPercent": "Текшерүү {percent}%",
+      "checkDone": "Текшерүү өттү",
+      "ungrouped": "Башка модулдар"
+    },
     "inline": {
       "title": "Өзүңдү текшер",
       "intro": "{count} суроо. Жооп жана түшүндүрмө ар биринен кийин дароо чыгат.",

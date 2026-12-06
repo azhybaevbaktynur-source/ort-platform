@@ -27,7 +27,7 @@ import type { CourseOut } from "@/lib/lms/types";
 import { cn, focusRing } from "@/components/ui";
 import { STUDENT_TITLE } from "@/components/lms/student/StudentPageHeader";
 import { useStudentShellDataContext } from "@/components/lms/student/StudentShellDataContext";
-import { courseProgress as lessonProgress, lessonList } from "@/components/lms/modules/lessons";
+import { courseProgress as lessonProgress, lessonUnits } from "@/components/lms/modules/lessons";
 import { CourseCardCover } from "./CourseCardCover";
 import { ExamCountdown, ExamGoalLine } from "./ExamHeaderBlock";
 
@@ -132,7 +132,8 @@ function FullHeader({ course, tabs }: { course: CourseOut; tabs: CourseTab[] }) 
   const { data: modules } = useStudentModules(course.id, !!course.features?.modules);
   const title = pickLocalized(course.title, lang, course.default_language) || t("courses.list.untitled");
   const provider = course.is_platform_course ? t("courses.home.providerPlatform") : course.owner_display_name;
-  const lessons = modules ? lessonList(modules.modules) : [];
+  // Student step 1 S3: lesson units (attached videos / checks live inside their lesson); the server's progress first
+  const lessons = modules ? lessonUnits(modules.modules) : [];
   const lessonCount = lessons.filter((l) => LESSON_KINDS.has(l.item.kind)).length;
   const meta = [
     provider,
