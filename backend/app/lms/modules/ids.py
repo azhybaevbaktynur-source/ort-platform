@@ -100,3 +100,35 @@ HTTP_STATUS = {
 
 # ------------------------------------------------------------------ audit actions
 AUDIT_MODULE_REAPPLY = "module.reapply"
+
+# --- STUDENT_STEP1 S1 begin --- (docs/phases/STUDENT_STEP1_DESIGN.md 2, 4.2: stages, subjects, lesson units)
+MODULE_SUBJECTS = ("math", "analogies", "reading", "grammar", "general")  # CHECK in models.py / 0039
+SUBJECT_GENERAL = "general"
+STAGES_PER_COURSE_MAX = 30     # stages per course (422 `limit_reached`)
+STAGE_TITLE_MAX = 200          # per language value (LocalizedText)
+INLINE_MAX_QUESTIONS = 10      # a lesson check answered inline on the lesson page (S2)
+# 4.2: the first word of a module title without a stored subject (pre-step-1 content); anything else -> general
+SUBJECT_FALLBACK_WORDS = {
+    "математика": "math", "math": "math", "mathematics": "math",
+    "аналогии": "analogies", "аналогиялар": "analogies", "analogies": "analogies",
+    "чтение": "reading", "окуу": "reading", "reading": "reading",
+    "грамматика": "grammar", "grammar": "grammar",
+}
+# `module_items.lesson_item_id` (422 `lesson_link_invalid`, `details.reason`)
+LINK_SELF = "self"
+LINK_NOT_SAME_MODULE = "not_same_module"
+LINK_OWNER_NOT_PAGE = "owner_not_page"
+LINK_OWNER_ATTACHED = "owner_attached"
+LINK_KIND_NOT_ATTACHABLE = "kind_not_attachable"
+LINK_OWNER_HAS_VIDEO = "owner_has_video"
+LINK_OWNER_HAS_CHECK = "owner_has_check"
+LINK_INVALID_REASONS = (LINK_SELF, LINK_NOT_SAME_MODULE, LINK_OWNER_NOT_PAGE, LINK_OWNER_ATTACHED,
+                        LINK_KIND_NOT_ATTACHABLE, LINK_OWNER_HAS_VIDEO, LINK_OWNER_HAS_CHECK)
+E_LESSON_LINK_INVALID = "lesson_link_invalid"  # 422
+E_LESSON_LINKED = "lesson_linked"              # 409: a cross-module move, or placement tests of an attached check
+E_STAGE_NOT_FOUND = "stage_not_found"          # 404
+E_STAGE_OTHER_COURSE = "stage_other_course"    # 422
+ERROR_CODES = ERROR_CODES + (E_LESSON_LINK_INVALID, E_LESSON_LINKED, E_STAGE_NOT_FOUND, E_STAGE_OTHER_COURSE)
+HTTP_STATUS = {**HTTP_STATUS, E_LESSON_LINK_INVALID: 422, E_LESSON_LINKED: 409, E_STAGE_NOT_FOUND: 404,
+               E_STAGE_OTHER_COURSE: 422}
+# --- STUDENT_STEP1 S1 end ---

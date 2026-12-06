@@ -31,7 +31,7 @@ from typing import Optional
 from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.orm import Session
 
-from app.lms.assessments.models import Assessment
+from app.lms.assessments.models import Assessment, AssessmentVersion
 from app.lms.assignments.models import Assignment
 from app.lms.course_files.models import CourseFile
 from app.lms.course_videos.models import CourseVideo
@@ -39,9 +39,10 @@ from app.lms.courses.models import Course
 from app.lms.grading.models import Submission
 from app.lms.modules import ids
 from app.lms.modules.models import (
-    CourseModule, ItemCompletionRequirement, ItemProgress, ItemRequirementStatus, ModuleItem, ModulePrerequisite,
-    ModuleProgress,
+    CourseModule, CourseStage, ItemCompletionRequirement, ItemProgress, ItemRequirementStatus, ModuleItem,
+    ModulePrerequisite, ModuleProgress,
 )
+from app.lms.modules.plan import display_title
 from app.lms.pages.models import Page
 
 STATES = ids.MODULE_STATES                       # locked < unlocked < started < completed
@@ -81,10 +82,21 @@ class ItemRow:
     due_at: Optional[datetime] = None          # assignment: its due date; a quiz's assessment is the truth (UX rework)
     video_duration_s: Optional[int] = None     # video (LESSON_VIDEOS V3): the file's duration
     video_has_captions: bool = False           # video
+    questions: Optional[int] = None            # quiz assignment: the published version's item count (STUDENT_STEP1)
 
     @property
     def id(self) -> uuid.UUID:
         return self.item.id
+
+    @property
+    def lesson_item_id(self) -> Optional[uuid.UUID]:
+        """STUDENT_STEP1: the owner page item of an attached video or lesson check (as stored)."""
+        return self.item.lesson_item_id
+
+    @property
+    def is_lesson_check(self) -> bool:
+        """STUDENT_STEP1 1.6: a quiz item whose assessment has `placement = lesson` (attached or not)."""
+        return self.item.kind == "assignment" and self.placement == "lesson"
 
     @property
     def kind(self) -> str:
@@ -116,6 +128,7 @@ class Structure:
     prereqs: dict[uuid.UUID, list[uuid.UUID]]                     # module -> prerequisite ids (as stored)
     items: dict[uuid.UUID, list[ItemRow]]                         # module -> live items, by position
     deleted_modules: list[CourseModule] = field(default_factory=list)  # only when asked (staff `?deleted`)
+    stages: list[CourseStage] = field(default_factory=list)  # STUDENT_STEP1: by position (read only when used)
 
     def __post_init__(self):
         self.by_id = {m.id: m for m in self.modules}
@@ -132,7 +145,8 @@ class Structure:
 
 
 def load_structure(db: Session, course: Course, *, include_deleted: bool = False) -> Structure:
-    """3 queries: modules, prerequisites, items (+ requirement + target columns through outer joins)."""
+    """3 queries: modules, prerequisites, items (+ requirement + target columns through outer joins); a 4th for the
+    course's stages only when a module points to one (STUDENT_STEP1)."""
     stmt = select(CourseModule).where(CourseModule.course_id == course.id)
     if not include_deleted:
         stmt = stmt.where(CourseModule.deleted_at.is_(None))
@@ -153,20 +167,23 @@ def load_structure(db: Session, course: Course, *, include_deleted: bool = False
                Assignment.title, Assignment.published, Assignment.deleted_at, Assignment.kind,
                Assignment.assessment_id, Assignment.points_possible, Assessment.preset, Assignment.due_at,
                Assessment.due_at, Assessment.placement,
-               CourseVideo.title, CourseVideo.deleted_at, CourseVideo.duration_s, CourseVideo.captions_asset_id)
+               CourseVideo.title, CourseVideo.deleted_at, CourseVideo.duration_s, CourseVideo.captions_asset_id,
+               AssessmentVersion.item_count)
         .join(CourseModule, CourseModule.id == ModuleItem.module_id)
         .outerjoin(ItemCompletionRequirement, ItemCompletionRequirement.item_id == ModuleItem.id)
         .outerjoin(Page, Page.id == ModuleItem.page_id)
         .outerjoin(CourseFile, CourseFile.id == ModuleItem.file_id)
         .outerjoin(Assignment, Assignment.id == ModuleItem.assignment_id)
         .outerjoin(Assessment, Assessment.id == Assignment.assessment_id)
+        .outerjoin(AssessmentVersion, AssessmentVersion.id == Assessment.published_version_id)
         .outerjoin(CourseVideo, CourseVideo.id == ModuleItem.video_id)
         .where(CourseModule.course_id == course.id, ModuleItem.deleted_at.is_(None))
         .order_by(ModuleItem.module_id, ModuleItem.position, ModuleItem.id)
         .execution_options(populate_existing=True)
     ).all()
     for (it, rtype, thr, p_title, p_lang, p_pub, p_del, f_title, f_pub, f_del, a_title, a_pub, a_del, a_kind,
-         a_assessment, a_points, a_preset, a_due, q_due, a_placement, v_title, v_del, v_dur, v_caps) in rows:
+         a_assessment, a_points, a_preset, a_due, q_due, a_placement, v_title, v_del, v_dur, v_caps,
+         q_count) in rows:
         row = ItemRow(item=it, req_type=rtype, threshold=thr)
         if it.kind == "page":
             row.target_published, row.target_deleted = bool(p_pub), p_del is not None
@@ -182,12 +199,18 @@ def load_structure(db: Session, course: Course, *, include_deleted: bool = False
             row.preset = a_preset
             row.placement = a_placement if a_kind == "quiz" else None
             row.due_at = q_due if a_kind == "quiz" else a_due
+            row.questions = q_count if a_kind == "quiz" else None
         elif it.kind == "video":  # no publish state of its own: live = visible
             row.target_published, row.target_deleted = True, v_del is not None
             row.target_title = {course.default_language: v_title} if v_title is not None else None
             row.video_duration_s, row.video_has_captions = v_dur, v_caps is not None
         items.setdefault(it.module_id, []).append(row)
-    return Structure(course=course, modules=live, prereqs=prereqs, items=items, deleted_modules=deleted)
+    stages: list[CourseStage] = []
+    if any(m.stage_id is not None for m in all_modules):
+        stages = list(db.execute(select(CourseStage).where(CourseStage.course_id == course.id)
+                                 .order_by(CourseStage.position, CourseStage.id)).scalars())
+    return Structure(course=course, modules=live, prereqs=prereqs, items=items, deleted_modules=deleted,
+                     stages=stages)
 
 
 # =========================================================================== memory (per enrollment)
@@ -368,7 +391,7 @@ def compute(structure: Structure, mem: Memory, now: datetime) -> Evaluation:
             done = out[pid].rank == COMPLETED if pid in out else (
                 pid in mem.progress and mem.progress[pid]["state"] == "completed")
             if not done:
-                reasons.append({"kind": ids.REASON_PREREQUISITE, "module_id": pm.id, "title": dict(pm.title or {})})
+                reasons.append({"kind": ids.REASON_PREREQUISITE, "module_id": pm.id, "title": display_title(pm)})
         is_open = course_open and (not reasons or stored_rank >= UNLOCKED)
         # ---- step 4: requirements (visible items only)
         evals: list[ItemEval] = []
@@ -557,7 +580,7 @@ def evaluate(db: Session, course: Course, enrollment_id: uuid.UUID, now: datetim
     if course.status == "draft" and _is_test_enrollment(db, enrollment_id):  # one statement, drafts only
         view = Structure(course=_AsPublished(course), modules=structure.modules,  # type: ignore[arg-type]
                          prereqs=structure.prereqs, items=structure.items,
-                         deleted_modules=structure.deleted_modules)
+                         deleted_modules=structure.deleted_modules, stages=structure.stages)
     ev = compute(view, mem, now)
     if persist_changes:
         persist(db, ev, mem, now)

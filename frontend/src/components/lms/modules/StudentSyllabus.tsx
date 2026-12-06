@@ -30,6 +30,9 @@ import {
 import { rememberLessonModules } from "./lessonNav";
 import { ProChip } from "./ProLockCard";
 import { ProCallout } from "@/components/lms/access/ProCallout";
+import { NextCard } from "./plan/NextCard";
+import { PlanView } from "./plan/PlanView";
+import { lessonUnits, planRows } from "./plan/plan";
 
 const LESSON_KINDS = new Set(["page", "file", "url", "video"]);
 
@@ -402,7 +405,7 @@ export function StudentSyllabus({ after = null }: { after?: React.ReactNode } = 
       if (!mounted.current) return;
       const student: ModulesStudentOut = isStaffModules(out)
         ? { modules: [], up_next: null }
-        : { modules: out.modules ?? [], up_next: out.up_next ?? null, progress: out.progress };
+        : { modules: out.modules ?? [], up_next: out.up_next ?? null, progress: out.progress, stages: out.stages ?? [] };
       setData(student);
       rememberLessonModules(course.id, student.modules);
     } catch (e) {
@@ -476,6 +479,35 @@ export function StudentSyllabus({ after = null }: { after?: React.ReactNode } = 
       <div className="flex w-full flex-col gap-4 lg:gap-6">
         {tabTitle}
         {early}
+        {after}
+      </div>
+    );
+  }
+  if (space) {
+    // Student step 1 S3 (STUDENT_STEP1_DESIGN §6.2, 3B): the «Далее» card with two figures, one Pro bar under it, the
+    // plan by stages with subject chips; «О курсе» lives on Обзор only. The tab title stays the page's (visually
+    // hidden) h1.
+    const rows = planRows(data.modules);
+    const nextRow = nextOpen(rows, data.up_next);
+    const pro = data.modules.some((m) => m.access_locked) || rows.some((r) => isAccessLocked(r.item));
+    return (
+      <div className="flex w-full flex-col gap-4 lg:gap-5">
+        <h1 className="sr-only">{t("course.tabs.lessons")}</h1>
+        <NextCard rows={rows} units={lessonUnits(data.modules)} data={data} base={base} onOpen={(r) => viewOnOpen(course.id, r, !readOnly)} />
+        {pro && <ProCallout variant="course" />}
+        {course.status === "concluded" && (
+          <p role="status" className="rounded-xl border border-slate-200 bg-slate-100 px-4 py-3 text-base leading-6 text-slate-700 sm:text-sm">{t("courses.home.concludedNotice")}</p>
+        )}
+        <div aria-live="polite" className="empty:hidden">
+          {celebrate && (
+            <p className="flex items-start gap-2 rounded-xl border border-success-200 bg-success-50 px-4 py-3 text-base leading-6 text-success-900">
+              <PartyPopper aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />{t("modules.celebrate", { title: celebrate })}
+            </p>
+          )}
+        </div>
+        {rowError ? <ErrorState variant="inline" message={errorText(rowError)} /> : null}
+        <PlanView data={data} rows={rows} next={nextRow}
+          ctx={{ base, courseId: course.id, student: !readOnly, nextId: nextRow?.item.id ?? null, onFact: ctx.onFact, onError: setRowError }} />
         {after}
       </div>
     );

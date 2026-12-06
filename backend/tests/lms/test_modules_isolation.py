@@ -61,7 +61,8 @@ def routes(w):
 
 
 def test_every_route_is_listed_with_its_policy():
-    assert len(MODULE_POLICIES) == 22  # Phase 8c S1: + GET modules/unsorted, POST modules/{mid}/duplicate
+    # Phase 8c S1: + GET modules/unsorted, POST modules/{mid}/duplicate; STUDENT_STEP1 S1: + 5 stage routes
+    assert len(MODULE_POLICIES) == 27
     for key, policy in MODULE_POLICIES.items():
         assert ROUTE_POLICIES[key] == policy
 

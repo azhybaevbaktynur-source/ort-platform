@@ -15,7 +15,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Literal, Optional, Union
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
 from app.lms.assignments.schemas import AssignmentStaffOut
 from app.lms.core.types import localized_text
@@ -35,6 +35,8 @@ LockReasonKind = Literal["unlock_at", "prerequisite", "sequential"]
 AccessTier = Literal["free", "paid"]                      # F5a: Pro module
 ItemLockedReason = Literal["module", "access_required"]   # F5a
 DurationS = Optional[Annotated[int, Field(ge=ids.DURATION_S_MIN, le=ids.DURATION_S_MAX)]]  # F5a: seconds
+Subject = Literal["math", "analogies", "reading", "grammar", "general"]  # STUDENT_STEP1: course_modules.subject
+StageTitle = localized_text(ids.STAGE_TITLE_MAX)
 
 _TARGET_FIELDS = {"page": "page_id", "file": "file_id", "assignment": "assignment_id", "url": "url",
                   "video": "video_id"}
@@ -54,6 +56,8 @@ class ModuleIn(_In):
     sequential: bool = False
     completion_mode: CompletionMode = "all"
     access_tier: AccessTier = "free"  # F5a: `paid` only in platform courses (service, 422)
+    subject: Optional[Subject] = None     # STUDENT_STEP1
+    stage_id: Optional[uuid.UUID] = None  # STUDENT_STEP1: a stage of this course (404 / 422 `stage_other_course`)
 
 
 class ModuleUpdateIn(_In):
@@ -64,6 +68,8 @@ class ModuleUpdateIn(_In):
     sequential: Optional[bool] = None
     completion_mode: Optional[CompletionMode] = None
     access_tier: Optional[AccessTier] = None  # F5a: never null; `paid` only in platform courses (service, 422)
+    subject: Optional[Subject] = None     # STUDENT_STEP1: `null` clears (the title fallback applies again)
+    stage_id: Optional[uuid.UUID] = None  # STUDENT_STEP1: `null` detaches (ungrouped)
 
     @model_validator(mode="after")
     def _not_null(self):
@@ -117,6 +123,7 @@ class ItemIn(_In):
     position: Optional[int] = Field(default=None, ge=1)  # None = append at the end
     requirement: Optional[RequirementIn] = None
     duration_s: DurationS = None  # F5a: page / file / url only (service, 422 `loc=["duration_s"]`)
+    lesson_item_id: Optional[uuid.UUID] = None  # STUDENT_STEP1: attach to a page item of this module (422 reasons)
 
     @model_validator(mode="after")
     def _target(self):
@@ -142,6 +149,7 @@ class ItemUpdateIn(_In):
     url: Optional[str] = Field(default=None, min_length=1, max_length=ids.URL_MAX)
     duration_s: DurationS = None  # F5a: `null` clears; page / file / url only (service)
     video_id: Optional[uuid.UUID] = None  # LESSON_VIDEOS V2
+    lesson_item_id: Optional[uuid.UUID] = None  # STUDENT_STEP1: `null` detaches (an own row again)
 
     @model_validator(mode="after")
     def _not_null(self):
@@ -223,6 +231,7 @@ class ItemStaffOut(BaseModel):
     target: Optional[ItemTargetOut] = None    # None for url and header
     warnings: list[WarningOut] = []
     duration_s: Optional[int] = None          # F5a
+    lesson_item_id: Optional[uuid.UUID] = None  # STUDENT_STEP1: the owner page item (stored)
 
 
 class ModuleStaffOut(BaseModel):
@@ -241,6 +250,8 @@ class ModuleStaffOut(BaseModel):
     access_tier: AccessTier = "free"          # F5a
     duration_s: int = 0                       # F5a: sum over the published (visible) items
     lessons_count: int = 0                    # F5a: published (visible) page / file / url items
+    subject: Optional[Subject] = None         # STUDENT_STEP1: stored (no fallback in the staff shape)
+    stage_id: Optional[uuid.UUID] = None      # STUDENT_STEP1
 
 
 class ModulesStaffOut(BaseModel):
@@ -259,6 +270,41 @@ class QuizItemOut(BaseModel):
 
 class ReapplyOut(BaseModel):
     cleared_students: int
+
+
+# --- STUDENT_STEP1 S1 begin --- (STUDENT_STEP1_DESIGN 3: stages)
+class StageIn(_In):
+    """`POST _C/stages`: `position` None = append at the end."""
+    title: StageTitle
+    position: Optional[int] = Field(default=None, ge=1)
+
+
+class StageUpdateIn(_In):
+    """`PATCH _C/stages/{sid}`."""
+    title: Optional[StageTitle] = None
+
+    @model_validator(mode="after")
+    def _not_null(self):
+        if "title" in self.model_fields_set and self.title is None:
+            raise ValueError("title cannot be null")
+        return self
+
+
+class StageOrderIn(_In):
+    """`PUT _C/stages/order`: every stage id exactly once (422 `order_incomplete`)."""
+    ids: list[uuid.UUID] = Field(max_length=ids.STAGES_PER_COURSE_MAX)
+
+
+class StageOut(BaseModel):
+    id: uuid.UUID
+    position: int
+    title: dict
+    modules_count: int = 0  # live modules of the stage
+
+
+class StagesOut(BaseModel):
+    stages: list[StageOut] = []
+# --- STUDENT_STEP1 S1 end ---
 
 
 # --------------------------------------------------------------------------- student outputs (allow-lists)
@@ -294,6 +340,34 @@ class VideoFileOut(BaseModel):
     has_captions: bool = False
 
 
+# --- STUDENT_STEP1 S1 begin --- (STUDENT_STEP1_DESIGN 4: the lesson unit on its owner page row)
+class LessonCheckOut(BaseModel):
+    """The attached lesson check: `points/points_possible` of the latest submission in `SUBMIT_MET_STATES` once its
+    grade is released (else null); `questions` = the published version's item count."""
+    assessment_id: Optional[uuid.UUID] = None
+    questions: Optional[int] = None
+    state: Literal["none", "done"] = "none"
+    points: Optional[float] = None
+    points_possible: Optional[float] = None
+
+
+class LessonOut(BaseModel):
+    video_item_id: Optional[uuid.UUID] = None
+    video_done: bool = False
+    check_item_id: Optional[uuid.UUID] = None
+    check: Optional[LessonCheckOut] = None
+
+
+class StageStudentOut(BaseModel):
+    """A stage with at least one visible module; `modules_done` = its modules whose rows are all done."""
+    id: uuid.UUID
+    position: int
+    title: dict
+    modules_total: int = 0
+    modules_done: int = 0
+# --- STUDENT_STEP1 S1 end ---
+
+
 class ItemStudentOut(BaseModel):
     id: uuid.UUID
     kind: ItemKind
@@ -308,6 +382,8 @@ class ItemStudentOut(BaseModel):
     done: bool = False                # F5a: decided on the server (design 4); also on a locked row
     locked_reason: Optional[ItemLockedReason] = None  # F5a: why `locked` (a module rule wins over the Pro tier)
     video_file: Optional[VideoFileOut] = None  # LESSON_VIDEOS V3: `video` items only, never on a locked row
+    lesson_item_id: Optional[uuid.UUID] = None  # STUDENT_STEP1: an attached row carries its (visible) owner
+    lesson: Optional[LessonOut] = None        # STUDENT_STEP1: an unlocked owner page only
 
 
 class ModuleStudentOut(BaseModel):
@@ -324,9 +400,15 @@ class ModuleStudentOut(BaseModel):
     items: list[ItemStudentOut] = []
     access_tier: AccessTier = "free"  # F5a
     access_locked: bool = False       # F5a: the Pro tier locks this module for the caller
-    done: int = 0                     # F5a: done rows of `items` (headers excluded)
-    total: int = 0                    # F5a: non-header rows of `items`
+    done: int = 0                     # F5a: done own rows that are not lesson checks (STUDENT_STEP1 1.6)
+    total: int = 0                    # F5a: own (not attached) non-header rows that are not lesson checks
     duration_s: int = 0               # F5a: sum of the rows' `duration_s`
+    subject: Subject = "general"      # STUDENT_STEP1: stored, else the title fallback (never null here)
+    subject_source: Literal["stored", "title"] = "title"
+    stage_id: Optional[uuid.UUID] = None  # null = ungrouped
+    number: int = 0                   # = position; the UI prints it (no title prefix)
+    _checks_done: int = PrivateAttr(default=0)   # lesson checks (attached or not) for `ProgressOut`
+    _checks_total: int = PrivateAttr(default=0)
 
 
 class ProgressOut(BaseModel):
@@ -334,6 +416,8 @@ class ProgressOut(BaseModel):
     done: int = 0
     total: int = 0
     duration_s: int = 0
+    checks_done: int = 0   # STUDENT_STEP1 1.6: lesson checks (placement lesson), attached or not
+    checks_total: int = 0
 
 
 class ItemRefOut(BaseModel):
@@ -353,6 +437,7 @@ class ModulesStudentOut(BaseModel):
     modules: list[ModuleStudentOut] = []
     up_next: Optional[ItemRefOut] = None
     progress: ProgressOut = Field(default_factory=ProgressOut)  # F5a
+    stages: list[StageStudentOut] = []  # STUDENT_STEP1: by position; [] when the course has none
 
 
 # --- Phase 8c S1 begin --- (PHASE_8C_DESIGN 7: the "Unsorted" group of the teacher Course page)

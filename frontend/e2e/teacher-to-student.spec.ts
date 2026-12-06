@@ -361,12 +361,13 @@ test.describe("teacher builds a lesson course, the student sees each step (ru)",
       const pg1Id = m1.items[1].id;
       const fileId = m1.items[2].id;
       const v2Id = m2.items[0].id;
-      const start = sp.getByRole("link", { name: t("modules.syllabus.start"), exact: true });
+      // student step 1 S3: the «Далее» card (start, «Уроки 0 из 6»)
+      const start = sp.getByRole("link", { name: t("modules.plan.start"), exact: true });
       await expect(start).toHaveAttribute("href", `${base}/modules/${m1.id}/items/${v1Id}`);
-      const bar = sp.getByRole("progressbar", { name: t("modules.syllabus.progressLabel") });
+      const bar = sp.getByRole("progressbar", { name: t("modules.plan.lessonsFigure") });
       await expect(bar).toHaveAttribute("aria-valuenow", "0");
       await expect(bar).toHaveAttribute("aria-valuemax", "6");
-      await expect(sp.getByText(t("modules.syllabus.doneCount", { done: 0, total: 6 }))).toBeVisible();
+      await expect(sp.getByText(t("modules.plan.figureValue", { done: 0, total: 6 })).first()).toBeVisible();
       const sec1 = sp.locator(`#module-${m1.id}`);
       const sec2 = sp.locator(`#module-${m2.id}`);
       await expect(sec1.getByRole("button", { name: M1, exact: true })).toHaveAttribute("aria-expanded", "true");
@@ -375,13 +376,14 @@ test.describe("teacher builds a lesson course, the student sees each step (ru)",
       await expect(sec1.getByRole("link", { name: new RegExp(PG1) })).toHaveAttribute("href", `${base}/modules/${m1.id}/items/${pg1Id}`);
       await expect(sec1.getByRole("link", { name: new RegExp(FILE) })).toHaveAttribute("href", `${base}/modules/${m1.id}/items/${fileId}`);
       await expect(sec1.getByRole("link", { name: new RegExp(QUIZ) })).toHaveAttribute("href", `${base}/assessments/${aid}`);
-      // the Pro module: gold chip and unlock link; titles only, no address or video id anywhere in the page
+      // the Pro module: gold chip, one Pro bar on the page; titles only (rows open the lesson page), no address or video
+      // id anywhere in the page
       await expect(sec2.getByText(t("modules.overview.pro"), { exact: true })).toBeVisible();
-      await expect(sec2.getByRole("link", { name: t("modules.overview.unlock") })).toHaveAttribute("href", `/${L}/pro`);
+      await expect(sp.getByRole("region", { name: t("access.courseBar.title") })).toHaveCount(1);
       await sec2.getByRole("button", { name: M2, exact: true }).click();
       await expect(sec2.getByText(V2)).toBeVisible();
       await expect(sec2.getByText(PG2)).toBeVisible();
-      await expect(sec2.getByRole("link")).toHaveCount(1); // the unlock pill only
+      for (const a of await sec2.getByRole("link").all()) expect(await a.getAttribute("href")).toMatch(new RegExp(`^${base}/modules/${m2.id}/items/`));
       expect(await sp.content()).not.toContain(PRO_YT);
       await studentShot(sp, "06-module");
       await studentShot(sp, "11-module-test", () => sec1);
@@ -399,7 +401,7 @@ test.describe("teacher builds a lesson course, the student sees each step (ru)",
       await row.click();
       await sp.waitForURL(new RegExp(`/modules/${m1.id}/items/${v1Id}$`));
       await expect(sp.getByRole("heading", { level: 1, name: V1 })).toBeVisible();
-      const outline = sp.getByRole("navigation", { name: t("modules.overview.outlineTitle") });
+      const outline = sp.getByRole("navigation", { name: t("modules.lesson.moduleOutline") }); // STUDENT_STEP1 S4: the module outline
       await expect(outline.getByRole("link", { name: new RegExp(V1) })).toHaveAttribute("aria-current", "page");
       const play = sp.getByRole("button", { name: t("modules.lesson.play", { title: V1 }) });
       await expect(play).toBeVisible();
@@ -491,7 +493,7 @@ test.describe("teacher builds a lesson course, the student sees each step (ru)",
       expect(progress.total).toBe(5);
       expect(progress.done).toBeGreaterThanOrEqual(2); // the page and the file (the test row may count as seen)
       await expect(bar).toHaveAttribute("aria-valuenow", String(progress.done));
-      await expect(sp.getByText(t("modules.syllabus.doneCount", progress))).toBeVisible();
+      await expect(sp.getByText(t("modules.plan.figureValue", progress)).first()).toBeVisible();
       await expect(sp.locator(`#module-${m1.id}`).getByText(V1)).toHaveCount(0);
       await studentShot(sp, "12-unpublish-module");
     } finally {

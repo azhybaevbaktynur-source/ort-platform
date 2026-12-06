@@ -1,0 +1,86 @@
+"use client";
+
+// Student step 1 S3 (STUDENT_STEP1_DESIGN §6.2): a module in the plan: status, subject mark, the display title (the
+// server strips a legacy «NN.»), duration when closed, «k из n» when open, the Pro chip of a locked tier, why a module
+// waits; opening it lists its lessons (own rows) on a guide line. `#module-{id}` stays the anchor of the lesson page's
+// breadcrumb.
+import React, { useId } from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { useTranslation } from "@/lib/i18n/context";
+import { pickLocalized } from "@/lib/lms/localized";
+import type { ModuleStudentOut } from "@/lib/lms/modulesTypes";
+import { useCourse } from "@/components/lms/CourseContext";
+import { cn, focusRing } from "@/components/ui";
+import { ModuleStateBadge, useLockReasonText } from "../moduleUi";
+import { formatDuration, isDone } from "../lessons";
+import { ProChip } from "../ProLockCard";
+import { moduleCounts, moduleFinished, moduleSubject, type PlanRef } from "./plan";
+import { LessonRow, PlanStatus, type PlanCtx } from "./LessonRow";
+import { SubjectBadge } from "./SubjectChips";
+
+export function ModuleRow({ mod, rows, open, current, onToggle, ctx }: {
+  mod: ModuleStudentOut;
+  /** the module's own rows (lessons, unattached checks, tests) */
+  rows: PlanRef[];
+  open: boolean;
+  /** holds «Далее» */
+  current: boolean;
+  onToggle: () => void;
+  ctx: PlanCtx;
+}) {
+  const { lang, t } = useTranslation();
+  const { course } = useCourse();
+  const reasonText = useLockReasonText();
+  const listId = useId();
+  const titleId = `module-${mod.id}-title`;
+  const metaId = `module-${mod.id}-meta`;
+  const title = pickLocalized(mod.title, lang, course.default_language) || t("modules.untitledModule");
+  const subject = moduleSubject(mod);
+  const { done, total } = moduleCounts(mod, isDone);
+  const finished = moduleFinished(mod, isDone);
+  const locked = mod.state === "locked" || !!mod.access_locked;
+  const duration = formatDuration(mod.duration_s ?? rows.reduce((a, r) => a + (r.item.duration_s ?? 0), 0), t);
+  const status = finished ? "done" : locked ? "locked" : current ? "current" : "open";
+  const reasons = mod.state === "locked" ? mod.lock_reasons.map((r) => reasonText(r, course.default_language)).filter(Boolean) : [];
+  const Chevron = open ? ChevronDown : ChevronRight;
+  return (
+    <section id={`module-${mod.id}`} aria-labelledby={titleId} className="scroll-mt-20">
+      <h3>
+        <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={listId} aria-labelledby={titleId} aria-describedby={metaId}
+          className={cn(
+            "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left",
+            focusRing, "focus-visible:ring-offset-0",
+            open && current ? "bg-brand-50" : "hover:bg-slate-50",
+          )}>
+          <PlanStatus kind={status} />
+          <SubjectBadge subject={subject} muted={locked && !finished} />
+          <span id={titleId} className={cn("min-w-0 flex-1 break-words text-[15px] font-medium leading-5", locked && !finished ? "text-slate-600" : "text-slate-900")}>
+            {title}
+          </span>
+          <span id={metaId} className="flex shrink-0 items-center gap-2 text-sm leading-5 tabular-nums text-slate-500">
+            {mod.access_locked && <ProChip />}
+            {/* teacher courses: the module state where a rule decides it (as the old list) */}
+            {mod.state && !mod.access_locked && (mod.state === "locked" || mod.items.some((i) => i.requirement)) && <ModuleStateBadge state={mod.state} />}
+            {open && total > 0
+              ? <span>{t("modules.plan.figureValue", { done, total })}</span>
+              : duration ? <span className="hidden sm:inline">{duration}</span> : null}
+            {!open && duration && <span className="sr-only sm:hidden">{duration}</span>}
+          </span>
+          <Chevron aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-400" />
+        </button>
+      </h3>
+      {reasons.length > 0 && (
+        <p className="pb-1 pl-[4.75rem] pr-3 text-sm leading-5 text-slate-600">{reasons.join(" · ")}</p>
+      )}
+      <div id={listId} hidden={!open}>
+        {rows.length === 0 ? (
+          <p className="py-2 pl-[4.75rem] pr-3 text-sm leading-5 text-slate-600">{t("modules.noItemsStudent")}</p>
+        ) : (
+          <ul className="ml-[1.375rem] space-y-1 border-l border-slate-200 py-1 pl-1 sm:pl-4">
+            {rows.map((r) => <LessonRow key={r.item.id} row={r} subject={subject} ctx={ctx} />)}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}

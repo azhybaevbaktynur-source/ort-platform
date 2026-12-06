@@ -9,9 +9,11 @@ import { api, E2E_DIR, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from
  * Lesson videos (docs/phases/LESSON_VIDEOS.md), integration walk in ru. An approved teacher builds a course through the
  * API: module 1 = two `video` items of one uploaded MP4 (fixtures/lesson-video.mp4: 20 s, 320×180, H.264, no audio,
  * faststart, 65 KB) with WebVTT captions, module 2 = a page. The student: the lesson shows <video> with the dev stream
- * address, plays (muted), the speed menu sets playbackRate 1.5, the captions track is there; a pause at 8 s is
- * remembered and restored after a reload; a seek to 95 % sends the view fact (done on the lesson and in the syllabus);
- * «Просмотрено» on the second item marks it done. Access: an outsider gets 404 on /play; a Pro module of a platform
+ * address and our control bar (STUDENT_STEP1 S4: no native controls; play / pause, mute, the speed menu sets
+ * playbackRate 1.5, the captions toggle shows the track, the seek bar moves 5 s with → and to 0 with Home); a pause at
+ * 8 s is remembered and restored after a reload; a seek to 95 % sends the view fact (done on the lesson and in the
+ * syllabus); there is no «Просмотрено» button. A lesson unit (a page with the video attached): the attached video's
+ * address opens the page, the video plays there and «Просмотрено» appears as a state after the 90 % fact. Access: an outsider gets 404 on /play; a Pro module of a platform
  * course gives 403 `item_locked` to a student without Pro; the dev stream refuses a tampered and an expired token (403)
  * and answers a Range request with 206. Staff: the outline shows the video row with its duration; «Добавить» → «Видео»
  * uploads the same file with a progress bar (dedup: the same video, 200) and adds a row.
@@ -97,7 +99,7 @@ const videoEl = (page: Page) => page.locator("video");
 const currentTime = (page: Page) => videoEl(page).evaluate((v: HTMLVideoElement) => v.currentTime);
 
 test.describe("lesson videos (ru)", () => {
-  test("player: stream, speed, captions, position memory, done at 95 %, Просмотрено; access; staff upload", async ({ page, browser }) => {
+  test("player: stream, our control bar, captions, position memory, done at 95 %, lesson unit; access; staff upload", async ({ page, browser }) => {
     test.setTimeout(300_000);
     if (SHOTS) { fs.rmSync(PNG_DIR, { recursive: true, force: true }); fs.mkdirSync(PNG_DIR, { recursive: true }); }
     const s = seed();
@@ -194,23 +196,53 @@ test.describe("lesson videos (ru)", () => {
     await expect(v).toHaveCount(1);
     await expect(v).toHaveAttribute("src", new RegExp(`^http://127\\.0\\.0\\.1:\\d+/api/v1/courses/${cid}/videos/${video.id}/stream\\?token=`));
     await expect(v).toHaveAttribute("controlslist", "nodownload");
+    expect(await v.evaluate((el: HTMLVideoElement) => el.controls), "our bar, no native controls").toBe(false);
     await expect(v.locator("track[kind=subtitles]")).toHaveCount(1);
     await expect.poll(() => v.evaluate((el: HTMLVideoElement) => el.textTracks.length)).toBe(1);
-    const speed = page.getByLabel(t("modules.lesson.video.speed"));
+    // STUDENT_STEP1 S4: the control bar inside the frame (no «Скорость» select, no «Просмотрено» button)
+    const ctl = page.getByRole("group", { name: t("modules.lesson.video.controls") });
+    const fmt = (r: number) => `${new Intl.NumberFormat(L).format(r)}×`;
+    const speed = ctl.getByRole("button", { name: t("modules.lesson.video.speedValue", { rate: fmt(1) }) });
     await expect(speed).toBeVisible();
-    await expect(page.getByText(t("modules.lesson.video.captionsHint"))).toBeVisible();
+    await expect(page.getByLabel(t("modules.lesson.video.speed"), { exact: true }).locator("xpath=self::select")).toHaveCount(0);
+    const captionsBtn = ctl.getByRole("button", { name: t("modules.lesson.video.captionsOn") });
+    await expect(captionsBtn).toBeVisible();
+    await expect(ctl.getByRole("button", { name: t("modules.lesson.video.fullscreen") })).toBeVisible();
+    await expect(ctl.getByRole("slider", { name: t("modules.lesson.video.seek") })).toBeVisible();
+    await captionsBtn.click();
+    await expect.poll(() => v.evaluate((el: HTMLVideoElement) => el.textTracks[0].mode)).toBe("showing");
+    await ctl.getByRole("button", { name: t("modules.lesson.video.captionsOff") }).click();
+    await expect.poll(() => v.evaluate((el: HTMLVideoElement) => el.textTracks[0].mode)).toBe("hidden");
 
     const h264 = await page.evaluate(() => document.createElement("video").canPlayType('video/mp4; codecs="avc1.42E01E"'));
     test.info().annotations.push({ type: "h264", description: h264 || "not supported: playback steps skipped" });
     if (h264) {
       await expect.poll(() => v.evaluate((el: HTMLVideoElement) => el.readyState), { message: "metadata in" }).toBeGreaterThanOrEqual(1);
       expect(await v.evaluate((el: HTMLVideoElement) => Math.round(el.duration))).toBe(20);
-      // ---- plays (muted)
-      await v.evaluate((el: HTMLVideoElement) => { el.muted = true; return el.play(); });
+      // ---- plays (muted) from the bar's buttons
+      await ctl.getByRole("button", { name: t("modules.lesson.video.mute") }).click();
+      await expect.poll(() => v.evaluate((el: HTMLVideoElement) => el.muted)).toBe(true);
+      await ctl.getByRole("button", { name: t("modules.lesson.video.play") }).click();
       await expect.poll(() => currentTime(page), { message: "playback advances" }).toBeGreaterThan(0);
-      // ---- the speed menu
-      await speed.selectOption("1.5");
+      await expect(ctl.getByRole("button", { name: t("modules.lesson.video.pause") })).toBeVisible();
+      // ---- the speed menu (keyboard: Enter opens it, the items are menuitemradio)
+      await speed.click();
+      const menu = ctl.getByRole("menu", { name: t("modules.lesson.video.speed") });
+      await expect(menu.getByRole("menuitemradio", { name: fmt(1) })).toHaveAttribute("aria-checked", "true");
+      await menu.getByRole("menuitemradio", { name: fmt(1.5) }).click();
+      await expect(menu).toHaveCount(0);
       await expect.poll(() => v.evaluate((el: HTMLVideoElement) => el.playbackRate)).toBe(1.5);
+      await expect(ctl.getByRole("button", { name: t("modules.lesson.video.speedValue", { rate: fmt(1.5) }) })).toBeFocused();
+      // ---- the seek bar by keyboard: → is 5 s forward, Home the start
+      const seekBar = ctl.getByRole("slider", { name: t("modules.lesson.video.seek") });
+      await ctl.getByRole("button", { name: t("modules.lesson.video.pause") }).click();
+      const before = await currentTime(page);
+      await seekBar.focus();
+      await page.keyboard.press("ArrowRight");
+      await expect.poll(() => currentTime(page)).toBeGreaterThanOrEqual(before + 4.5);
+      await page.keyboard.press("Home");
+      await expect.poll(() => currentTime(page)).toBeLessThan(1);
+      await v.evaluate((el: HTMLVideoElement) => el.play());
       // ---- pause at ~8 s: remembered, restored after a reload (not 0)
       await v.evaluate((el: HTMLVideoElement) => { el.currentTime = 8; });
       await expect.poll(() => currentTime(page)).toBeGreaterThan(8.2);
@@ -242,12 +274,48 @@ test.describe("lesson videos (ru)", () => {
     await expect(sec1.getByRole("link", { name: new RegExp(V1) })).toContainText(t("modules.syllabus.status.done"));
     await expect(sec1.getByRole("link", { name: new RegExp(V2) })).not.toContainText(t("modules.syllabus.status.done"));
 
-    // ---- «Просмотрено» on the second video
+    // ---- the second video: no «Просмотрено» button (STUDENT_STEP1 S4: only the 90 % fact marks it)
     await page.goto(`${base}/modules/${m1}/items/${v2}`);
     await expect(page.getByRole("heading", { level: 1, name: V2 })).toBeVisible();
-    await page.getByRole("button", { name: t("modules.lesson.video.watched") }).click();
-    await expect(page.locator("p").filter({ hasText: t("modules.lesson.done") })).toBeVisible();
-    expect((await itemOut(v2)).done).toBe(true);
+    await expect(page.getByRole("button", { name: t("modules.lesson.video.watched") })).toHaveCount(0);
+    if (h264) {
+      const v2el = videoEl(page);
+      await expect.poll(() => v2el.evaluate((el: HTMLVideoElement) => el.readyState)).toBeGreaterThanOrEqual(1);
+      await v2el.evaluate((el: HTMLVideoElement) => { el.muted = true; return el.play(); });
+      await v2el.evaluate((el: HTMLVideoElement) => { el.currentTime = el.duration * 0.95; });
+      await expect(page.locator("p").filter({ hasText: t("modules.lesson.done") })).toBeVisible();
+    } else {
+      await api(student, "POST", `/courses/${cid}/modules/${m1}/items/${v2}/view`, {});
+    }
+    await expect.poll(async () => (await itemOut(v2)).done).toBe(true);
+
+    // ---- a lesson unit: a page with the same video attached; the video plays on the page, «Просмотрено» is a state
+    const m3 = (await api(teacher, "POST", `/courses/${cid}/modules`, { title: { ru: "Урок с видео" }, published: true })).id as string;
+    const upg = await api(teacher, "POST", `/courses/${cid}/pages`, { title: "Конспект с видео", language: "ru", body_md: "Текст урока под видео.", published: true });
+    const owner = (await api(teacher, "POST", `/courses/${cid}/modules/${m3}/items`, { kind: "page", page_id: upg.id, published: true })).id as string;
+    const av = (await api(teacher, "POST", `/courses/${cid}/modules/${m3}/items`, {
+      kind: "video", video_id: video.id, title_override: { ru: "Видео урока" }, published: true, lesson_item_id: owner,
+    })).id as string;
+    await page.goto(`${base}/modules/${m3}/items/${av}`);
+    await page.waitForURL(new RegExp(`/modules/${m3}/items/${owner}$`));
+    await expect(page.getByRole("heading", { level: 1, name: "Конспект с видео" })).toBeVisible();
+    await expect(page.getByText("Текст урока под видео.")).toBeVisible();
+    await expect(videoEl(page)).toHaveCount(1);
+    const watchedChip = page.getByText(t("modules.lesson.video.watched"), { exact: true });
+    await expect(watchedChip).toHaveCount(0);
+    if (h264) {
+      const uv = videoEl(page);
+      await expect.poll(() => uv.evaluate((el: HTMLVideoElement) => el.readyState)).toBeGreaterThanOrEqual(1);
+      await uv.evaluate((el: HTMLVideoElement) => { el.muted = true; return el.play(); });
+      await uv.evaluate((el: HTMLVideoElement) => { el.currentTime = el.duration * 0.95; });
+    } else {
+      await api(student, "POST", `/courses/${cid}/modules/${m3}/items/${av}/view`, {});
+      await page.reload();
+    }
+    await expect(watchedChip).toBeVisible();
+    await expect(page.getByRole("button", { name: t("modules.lesson.video.watched") })).toHaveCount(0);
+    expect((await itemOut(av)).done).toBe(true);
+    await widths(page, "student-lesson-unit", videoEl(page));
 
     // ---- staff: the outline row with its duration; «Добавить» → «Видео» uploads the same file (dedup) with progress
     const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, locale: "ru-RU", timezoneId: "UTC", colorScheme: "light" });
