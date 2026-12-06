@@ -147,7 +147,9 @@ modules, each named by what the student achieves, e.g. «Знакомство с
 
 1. Every lesson, video and quiz has an explicit title; no file names, keys or numbers of position.
    The module has `subject` and `stage_id`; every video and check is attached to its lesson page (`lesson_item_id`);
-   a lesson check has 5–8 questions (≤ 10); module reviews are `placement = tests`.
+   a lesson check has 5–8 questions (≤ 10), no time limit, free navigation, `allowed_attempts: -1` (unlimited; the
+   platform limits retries to 5 a day) and `show_correct_answers: true` (else students see only right/wrong); module
+   reviews are `placement = tests`.
 2. Lesson titles ≤ 50 characters (aim ≤ 40), module titles ≤ 45 without «NN.», quiz titles short.
 3. Videos: no corner lesson number, no progress bar, no countdowns that look like UI; text ≥ 32 px at 720p; bottom 15 %
    free; VTT attached.
