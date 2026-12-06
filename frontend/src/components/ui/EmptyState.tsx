@@ -28,7 +28,7 @@ export function EmptyState({ title, description, action, icon, mascot, variant =
             {icon ?? <Inbox />}
           </span>
         )}
-      <p className="max-w-md break-words text-base font-semibold leading-6 text-slate-900 hyphens-auto">{title}</p>
+      <p className="max-w-md break-words text-base font-semibold leading-6 text-slate-900">{title}</p>
       {description && <p className="mt-1 max-w-md text-sm leading-6 text-slate-600">{description}</p>}
       {action && <div className="mt-4 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">{action}</div>}
     </div>

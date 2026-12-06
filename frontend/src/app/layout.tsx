@@ -26,7 +26,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 const CAPTURE_INSTALL_PROMPT =
   "window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__pwaInstallPrompt=e;window.dispatchEvent(new Event('pwa-install-available'));});";
 
-// MOBILE_REVIEW §3.1: `<html lang>` before the first paint, so headings hyphenate (`hyphens: auto` needs the language)
+// MOBILE_REVIEW §3.1: `<html lang>` before the first paint, for the right language in assistive tech and the browser's line breaking
 // and screen readers pick the right voice. The root layout is outside `[lang]` and the pages are static, so the language
 // comes from the path here; `LanguageProvider` keeps it current after a language switch.
 const SET_LANG =

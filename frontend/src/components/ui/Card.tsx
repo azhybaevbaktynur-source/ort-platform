@@ -22,7 +22,7 @@ export function Card({ title, description, actions, headingLevel = 2, padding = 
       {hasHeader && (
         <div className={cn("flex flex-wrap items-start justify-between gap-x-4 gap-y-2", padding === "none" && "px-card pt-card", children ? "mb-4" : "")}>
           <div className="min-w-0 flex-1 basis-56">
-            {title && <H className="break-words text-heading font-semibold text-slate-900 hyphens-auto">{title}</H>}
+            {title && <H className="break-words text-heading font-semibold text-slate-900">{title}</H>}
             {description && <p className="mt-1 text-sm leading-6 text-slate-600">{description}</p>}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

@@ -82,7 +82,7 @@ export function LobbyView({ lobby }: { lobby: AssessmentLobbyOut }) {
     // SF-1 (STUDENT_UI_FIX_PLAN §2.2 item 8): the student tokens (cards, controls), one primary "Start"
     <div className="flex flex-col gap-4">
       <header>
-        <h1 className="break-words text-title font-bold text-slate-900 hyphens-auto">{title}</h1>
+        <h1 className="break-words text-title font-bold text-slate-900">{title}</h1>
         {description && <p className="mt-1 whitespace-pre-line text-base leading-6 text-slate-600">{description}</p>}
       </header>
       {/* S9: empty date rows are not shown; the total time reads in hours and minutes. */}

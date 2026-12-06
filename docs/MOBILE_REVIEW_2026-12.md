@@ -68,7 +68,7 @@ the same rules.
 
 - Lesson text (`.page-body`): 16 px / 1.6 on phones (18 px from 640 px); lesson h2 20 px, h3 17 px on phones.
 - Inputs, selects and textareas: never under 16 px on phones (iOS zoom).
-- Headings: `overflow-wrap: break-word` + `hyphens: auto` (the page has `lang`), no heading above 22 px on a phone
+- Headings: `overflow-wrap: break-word`, no automatic hyphenation (it splits short words in titles), no heading above 22 px on a phone
   except the landing hero.
 
 ### 3.2 Spacing and surfaces

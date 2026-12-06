@@ -74,7 +74,7 @@ export function PageHeader({
       <div className="flex flex-col gap-3 sm:gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1 sm:min-w-[16rem]">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="min-w-0 break-words text-title font-bold text-slate-900 hyphens-auto">{title}</h1>
+            <h1 className="min-w-0 break-words text-title font-bold text-slate-900">{title}</h1>
             {badge}
           </div>
           {description && <p className="mt-1 max-w-3xl text-[15px] leading-[22px] text-slate-600 sm:text-sm sm:leading-6">{description}</p>}

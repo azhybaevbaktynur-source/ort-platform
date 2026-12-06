@@ -129,7 +129,7 @@ export function Dialog({
         <>
           <div className="flex items-start gap-3 px-4 pt-4 sm:px-6 sm:pt-5">
             <div className="min-w-0 flex-1 pt-2">
-              <h2 id={titleId} className="break-words text-heading font-semibold text-slate-900 hyphens-auto">{title}</h2>
+              <h2 id={titleId} className="break-words text-heading font-semibold text-slate-900">{title}</h2>
               {description && <div id={descId} className="mt-1 text-sm leading-6 text-slate-600">{description}</div>}
             </div>
             {!hideCloseButton && (
