@@ -123,8 +123,10 @@ def bootstrap(db: Session, user: User, *, include_home: bool = False, course: Op
     # still have (the same rule as `hidesLearning` in frontend/src/lib/lms/shellKind.ts), so no student data for them
     learns_here = not _teaches(me)
     student, page = _student(db, user, test_student) if learns_here else (None, None)
+    from app.lms.exam_prep import space_flag  # Exam space E1 (owner answer Q8)
+
     return sch.BootstrapOut(
-        me=me,
+        me=me, features=sch.BootstrapFeaturesOut(exam_space=space_flag.enabled(db, user)),
         pending_invitations=0 if test_student else home_svc._pending_invitations(db, user, clock.now()),
         privacy=None if test_student else _privacy(db, user),
         student=student,

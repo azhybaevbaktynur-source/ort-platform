@@ -1,0 +1,478 @@
+"""«Сегодня»: `GET /courses/{exam}/space` (docs/phases/EXAM_SPACE_DESIGN.md B.2, B.4, B.5 with the owner's answers of
+2026-12-07: Q3 `free_next`, Q4 the forecast, Q5 `parts` without a blended mastery).
+
+The exam space reads several courses at once: the exam course and its lesson courses the caller is a student of
+(implicitly, `enrollments.exam_membership`, or by hand), in path order (`published_at`, then id; at most
+`LESSON_COURSES_MAX`). Only the caller's own rows, scoped by user and course in every statement, never by request
+input. Every statement is bounded (`MOCK_SCAN_MAX`, `FORECAST_SCAN_MAX`, `PARTS_MODULES_MAX`, the module scan of
+`home._modules_next`); no per-item loops. Release rules are today's (`exam_prep.service._released`,
+`progress.service.visible_assessments_in`).
+
+Reads that write: the first statement is `exam_membership.heal`, a logged fallback that creates a missing implicit row
+(the write paths normally created it). It writes nothing in the normal case; this is the one exception to "GET never
+writes" (EXAM_SPACE_DESIGN C.6, owner answer Q1 d)."""
+from __future__ import annotations
+
+import math
+from datetime import datetime
+from typing import Optional
+
+from sqlalchemy import and_, case, exists, func, or_, select
+from sqlalchemy.orm import Session
+
+from app.lms.access import service as access
+from app.lms.access.service import Gate
+from app.lms.analytics.scope import final_attempt
+from app.lms.assessments.models import Assessment, AssessmentVersion
+from app.lms.assignments.models import Assignment
+from app.lms.attempts.models import Attempt, AttemptItem, AttemptSection
+from app.lms.content.models import BankQuestion, QuestionVersion
+from app.lms.course_files.models import CourseFile
+from app.lms.courses.lesson_courses import LESSON_COURSES_MAX, _lessons_where, linked_where
+from app.lms.courses.models import Course
+from app.lms.enrollments import exam_membership
+from app.lms.enrollments.models import Enrollment
+from app.lms.exam_prep import forecast as fc
+from app.lms.exam_prep import space_schemas as sch
+from app.lms.exam_prep.layout import template_of
+from app.lms.exam_prep.service import (
+    _open_attempt, _released, _section_practice, _submission_join, _total_limit, _visible_test, _window_open,
+)
+from app.lms.grading.models import AttemptGrade, Submission
+from app.lms.modules import ids as module_ids
+from app.lms.modules.models import (
+    CourseModule, ItemCompletionRequirement, ItemProgress, ItemRequirementStatus, ModuleItem, ModuleProgress,
+)
+from app.lms.modules.plan import subject_of
+from app.lms.modules.schemas import ItemLinkOut
+from app.lms.organizations.models import Organization
+from app.lms.pages.models import Page
+from app.lms.progress import service as progress
+from app.lms.progress.service import SECTION_MIN_GRADED
+from app.models.user import User
+
+MOCK_PRESET = "ort_main"
+MOCK_SCAN_MAX = 20  # the exam's published ort_main tests read for the card (bounded; an exam has a few)
+FORECAST_SCAN_MAX = 10  # the newest graded mocks read to find the usable ones (B.4)
+PARTS_MODULES_MAX = 500  # modules counted for the lessons of the parts (bounded; ≤ 21 courses)
+ACCURACY_DAYS = 90  # B.5: answers of the last 90 days
+
+
+# ------------------------------------------------------------------ courses
+
+def _linked(db: Session, exam: Course, uid: str) -> list:
+    """The exam's live, published lesson courses the caller is an active student of, in path order (Q2: publish
+    date)."""
+    return list(db.execute(
+        select(Course.id)
+        .join(Enrollment, and_(Enrollment.course_id == Course.id, Enrollment.user_id == uid,
+                               Enrollment.role == "student", Enrollment.state == "active"))
+        .where(*linked_where(Course, exam.id))
+        .order_by(Course.published_at.asc(), Course.id).limit(LESSON_COURSES_MAX)
+    ).scalars())
+
+
+# ------------------------------------------------------------------ lessons of the path
+
+def _org_path():
+    return select(Organization.path).where(Organization.id == Course.organization_id).scalar_subquery()
+
+
+def _item_title(kind, title_override, page_title, page_lang, file_title, assignment_title, url, lang) -> dict:
+    """The item title as `home._modules_next` builds it."""
+    if title_override:
+        return title_override
+    if kind == "page":
+        return {page_lang: page_title}
+    if kind == "file":
+        return {lang: file_title}
+    if kind == "assignment":
+        return assignment_title
+    return {lang: url}
+
+
+def _minutes(duration_s: Optional[int]) -> Optional[int]:
+    return math.ceil(duration_s / 60) if duration_s else None
+
+
+def _step(*, course_id, module_id, item_id, kind, link, is_video, title, duration_s, tier, subject, module_title,
+          lang, org_path, lock_paid: bool) -> sch.SpaceStepOut:
+    locked = tier == "paid" and lock_paid and access.is_platform_path(org_path)
+    return sch.SpaceStepOut(kind="pro" if locked else "lesson", course_id=course_id, module_id=module_id,
+                            item_id=item_id, link=link, is_video=is_video, title=title,
+                            subject=subject_of(subject, module_title, lang)[0], minutes=_minutes(duration_s),
+                            locked=locked)
+
+
+def _item_meta(db: Session, item_ids: list) -> dict:
+    """item id -> (duration_s, module tier, module subject, module title, course language, organization path)."""
+    if not item_ids:
+        return {}
+    rows = db.execute(
+        select(ModuleItem.id, ModuleItem.duration_s, CourseModule.access_tier, CourseModule.subject,
+               CourseModule.title, Course.default_language, _org_path())
+        .join(CourseModule, CourseModule.id == ModuleItem.module_id).join(Course, Course.id == CourseModule.course_id)
+        .where(ModuleItem.id.in_(item_ids))
+    ).all()
+    return {r[0]: r[1:] for r in rows}
+
+
+def _first_items(db: Session, uid: str, course_ids: list, *, free_only: bool = False) -> dict:
+    """Courses the caller never opened (their enrolment has no `module_progress` row yet, e.g. a fresh implicit row):
+    course id -> the first visible item of the first published module (`free_only`: of the first free module). One
+    statement (row_number per course); caches only, never evaluates."""
+    from app.lms.home.service import _item_target_visible
+    from app.lms.modules.video import parse_video
+
+    if not course_ids:
+        return {}
+    rank = func.row_number().over(partition_by=Course.id, order_by=(CourseModule.position, CourseModule.id,
+                                                                    ModuleItem.position, ModuleItem.id)).label("rn")
+    cond = [Course.id.in_(course_ids), CourseModule.deleted_at.is_(None), CourseModule.published.is_(True),
+            ModuleItem.deleted_at.is_(None), ModuleItem.published.is_(True), ModuleItem.kind != "header",
+            _item_target_visible(), ~exists().where(ModuleProgress.enrollment_id == Enrollment.id)]
+    if free_only:
+        cond.append(CourseModule.access_tier != "paid")
+    ranked = (
+        select(Course.id.label("course_id"), CourseModule.id.label("module_id"), ModuleItem.id.label("item_id"),
+               ModuleItem.kind, ModuleItem.title_override, ModuleItem.page_id, ModuleItem.file_id,
+               ModuleItem.assignment_id, ModuleItem.url, ModuleItem.duration_s,
+               Page.title.label("page_title"), Page.language.label("page_lang"),
+               CourseFile.title.label("file_title"), Assignment.title.label("assignment_title"),
+               Assignment.kind.label("assignment_kind"), Assignment.assessment_id,
+               CourseModule.access_tier.label("tier"), CourseModule.subject.label("subject"),
+               CourseModule.title.label("module_title"), Course.default_language.label("lang"),
+               _org_path().label("org_path"), rank)
+        .select_from(ModuleItem)
+        .join(CourseModule, CourseModule.id == ModuleItem.module_id)
+        .join(Course, Course.id == CourseModule.course_id)
+        .join(Enrollment, and_(Enrollment.course_id == Course.id, Enrollment.user_id == uid,
+                               Enrollment.role == "student", Enrollment.state == "active"))
+        .outerjoin(Page, Page.id == ModuleItem.page_id)
+        .outerjoin(CourseFile, CourseFile.id == ModuleItem.file_id)
+        .outerjoin(Assignment, Assignment.id == ModuleItem.assignment_id)
+        .where(*cond)
+    ).subquery()
+    out = {}
+    for r in db.execute(select(ranked).where(ranked.c.rn == 1)).all():
+        link = ItemLinkOut(page_id=r.page_id, file_id=r.file_id, assignment_id=r.assignment_id,
+                           assessment_id=r.assessment_id if r.kind == "assignment" else None,
+                           assignment_kind=r.assignment_kind if r.kind == "assignment" else None, url=r.url)
+        out[r.course_id] = dict(
+            course_id=r.course_id, module_id=r.module_id, item_id=r.item_id, kind=r.kind, link=link,
+            is_video=r.kind == "url" and parse_video(r.url) is not None,
+            title=_item_title(r.kind, r.title_override, r.page_title, r.page_lang, r.file_title, r.assignment_title,
+                              r.url, r.lang),
+            duration_s=r.duration_s, tier=r.tier, subject=r.subject, module_title=r.module_title, lang=r.lang,
+            org_path=r.org_path)
+    return out
+
+
+def _path_step(db: Session, uid: str, linked: list, *, lock_paid: bool, free_only: bool = False
+               ) -> Optional[sch.SpaceStepOut]:
+    """The first not-done lesson of the path (course order, then the course's own "continue" rule of
+    `home._modules_next`); Pro modules are kept (`kind = pro` when locked) unless `free_only`."""
+    from app.lms.home.service import _modules_next
+
+    if not linked:
+        return None
+    nexts = _modules_next(db, uid, course_ids=linked, max_out=len(linked), keep_paid=not free_only)
+    picks = {n.course_id: n for n in nexts}
+    meta = _item_meta(db, [n.item_id for n in nexts])
+    if free_only:  # with a pass nothing is dropped above: keep only free modules
+        picks = {c: n for c, n in picks.items() if n.item_id in meta and meta[n.item_id][1] != "paid"}
+    rest = [c for c in linked if c not in picks]
+    first = _first_items(db, uid, rest, free_only=free_only) if rest else {}
+    for cid in linked:
+        n = picks.get(cid)
+        if n is not None:
+            duration_s, tier, subject, module_title, lang, org_path = meta.get(n.item_id, (None,) * 6)
+            return _step(course_id=cid, module_id=n.module_id, item_id=n.item_id, kind=n.kind, link=n.link,
+                         is_video=n.is_video, title=n.title, duration_s=duration_s, tier=tier, subject=subject,
+                         module_title=module_title, lang=lang, org_path=org_path, lock_paid=lock_paid)
+        f = first.get(cid)
+        if f is not None:
+            return _step(**f, lock_paid=lock_paid)
+    return None
+
+
+# ------------------------------------------------------------------ Пробный ОРТ
+
+def _mock_rows(db: Session, exam: Course, uid: str, now: datetime, gate: Gate) -> list:
+    """The exam's published, live `ort_main` tests (tests placement, not practice) with the caller's counts: one
+    statement."""
+    mine = and_(Attempt.assessment_id == Assessment.id, Attempt.user_id == uid, Attempt.course_id == exam.id,
+                Attempt.is_preview.is_(False), Attempt.is_practice.is_(False))
+    used = select(func.count()).where(mine, Attempt.status != "void").scalar_subquery()
+    last = select(func.max(Attempt.submitted_at)).where(mine, Attempt.status != "void").scalar_subquery()
+    open_id = (select(Attempt.id).where(mine, Attempt.status == "in_progress")
+               .order_by(Attempt.started_at.desc(), Attempt.id.desc()).limit(1).scalar_subquery())
+    return db.execute(
+        select(Assessment.id, Assessment.title, Assessment.allowed_attempts, Assessment.published_version_id,
+               used.label("used"), last.label("last"), open_id.label("open_id"),
+               case((_window_open(now), 1), else_=0).label("window"),
+               case((gate.locked_sql(Assessment), 1), else_=0).label("locked"))
+        .where(_visible_test(exam.id), Assessment.preset == MOCK_PRESET)
+        .order_by(Assessment.position, Assessment.id).limit(MOCK_SCAN_MAX)
+    ).all()
+
+
+def _startable(r) -> bool:
+    return bool(r.window) and r.allowed_attempts != 0 and (r.allowed_attempts == -1 or (r.used or 0) < r.allowed_attempts)
+
+
+def _pick_mock(rows: list, *, free_only: bool = False):
+    """(row, status): the open attempt, else the first not taken (free first), else the one taken longest ago."""
+    if free_only:
+        rows = [r for r in rows if not r.locked and not r.open_id and _startable(r)]
+    opened = [r for r in rows if r.open_id]
+    if opened:
+        return opened[0], "in_progress"
+    untaken = [r for r in rows if not r.used]
+    if untaken:
+        return sorted(untaken, key=lambda r: bool(r.locked))[0], "not_started"  # stable: position order kept
+    taken = sorted(rows, key=lambda r: (not _startable(r), r.last is None, r.last or datetime.min))
+    return (taken[0], "done") if taken else (None, "none")
+
+
+def _mock_card(db: Session, exam: Course, uid: str, now: datetime, rows: list) -> sch.MockCardOut:
+    row, status = _pick_mock(rows)
+    if row is None:
+        return sch.MockCardOut(status="none")
+    snap, items = db.execute(select(AssessmentVersion.snapshot, AssessmentVersion.item_count)
+                             .where(AssessmentVersion.id == row.published_version_id)).one()
+    limit = _total_limit(snap)
+    card = sch.MockCardOut(status=status, assessment_id=row.id, title=row.title,
+                           minutes=limit // 60 if limit else None, items=int(items or 0),
+                           attempt_id=row.open_id if status == "in_progress" else None,
+                           locked=bool(row.locked) and status != "in_progress",
+                           available=status == "in_progress" or _startable(row))
+    if status == "done":
+        last = db.execute(
+            select(AttemptGrade.display_value, Attempt.submitted_at)
+            .select_from(Attempt).join(Assessment, Assessment.id == Attempt.assessment_id)
+            .join(Submission, _submission_join())
+            .outerjoin(AttemptGrade, AttemptGrade.attempt_id == Attempt.id)
+            .where(Attempt.user_id == uid, Attempt.course_id == exam.id, Attempt.assessment_id == row.id,
+                   Attempt.is_preview.is_(False), Attempt.is_practice.is_(False), _released(now))
+            .order_by(Attempt.submitted_at.desc(), Attempt.id.desc()).limit(1)
+        ).first()
+        card.last = sch.MockLastOut(value=last[0], at=last[1]) if last else sch.MockLastOut(at=row.last)
+    return card
+
+
+def _mock_step(card: sch.MockCardOut, exam: Course, last_at=None) -> sch.SpaceStepOut:
+    return sch.SpaceStepOut(kind="mock", course_id=exam.id, assessment_id=card.assessment_id, title=card.title,
+                            subject="mock", minutes=card.minutes, locked=card.locked, last_at=last_at)
+
+
+# ------------------------------------------------------------------ parts (B.5, Q5)
+
+def _lessons_by_part(db: Session, uid: str, course_ids: list) -> dict:
+    """part -> [done, total]: the lessons of published modules by the module subject (`math` counts for both М1 and
+    М2, `general` nowhere; Pro modules count in the total). Done: a met requirement, or a viewed lesson without one.
+    One statement."""
+    met = exists().where(ItemRequirementStatus.item_id == ModuleItem.id,
+                         ItemRequirementStatus.enrollment_id == Enrollment.id, ItemRequirementStatus.met.is_(True))
+    req = exists().where(ItemCompletionRequirement.item_id == ModuleItem.id)
+    viewed = exists().where(ItemProgress.item_id == ModuleItem.id, ItemProgress.enrollment_id == Enrollment.id,
+                            ItemProgress.event == "viewed")
+    done = case((or_(and_(req, met), and_(~req, viewed)), 1), else_=0)
+    counts = (
+        select(CourseModule.id.label("mid"), func.count(ModuleItem.id).label("total"), func.sum(done).label("done"))
+        .select_from(ModuleItem)
+        .join(CourseModule, CourseModule.id == ModuleItem.module_id)
+        .join(Course, Course.id == CourseModule.course_id)
+        .join(Enrollment, and_(Enrollment.course_id == Course.id, Enrollment.user_id == uid,
+                               Enrollment.role == "student", Enrollment.state == "active"))
+        .outerjoin(Page, Page.id == ModuleItem.page_id)
+        .outerjoin(CourseFile, CourseFile.id == ModuleItem.file_id)
+        .where(Course.id.in_(course_ids), *_lessons_where())
+        .group_by(CourseModule.id).subquery())
+    rows = db.execute(
+        select(CourseModule.subject, CourseModule.title, Course.default_language, counts.c.total, counts.c.done)
+        .join(counts, counts.c.mid == CourseModule.id).join(Course, Course.id == CourseModule.course_id)
+        .order_by(CourseModule.id).limit(PARTS_MODULES_MAX)
+    ).all()
+    out = {k: [0, 0] for k in sch.PART_KEYS}
+    for subject, title, lang, total, n_done in rows:
+        subj = subject_of(subject, title, lang)[0]
+        keys = ("math_1", "math_2") if subj == "math" else ((subj,) if subj in out else ())
+        for k in keys:
+            out[k][0] += int(n_done or 0)
+            out[k][1] += int(total or 0)
+    return out
+
+
+def part_of(section: Optional[str], module_subject: Optional[str], qtype: Optional[str]) -> Optional[str]:
+    """B.5: the part of one answer: the question's section when it is a part key; else the subject of the module of
+    the check's lesson, `math` split by the question type (`comparison` -> М1, else М2); `general` / none -> None."""
+    if section in sch.PART_KEYS:
+        return section
+    if module_subject == "math":
+        return "math_1" if qtype == "comparison" else "math_2"
+    return module_subject if module_subject in sch.PART_KEYS else None
+
+
+def _accuracy_by_part(db: Session, uid: str, course_ids: list, visible: dict, now: datetime) -> dict:
+    """part -> [correct, graded] over the caller's answers of the last 90 days (the one answer definition of
+    `progress.service`: final, non-preview attempts on assessments whose results are visible; blank never counts).
+    Two statements: answers grouped by (assessment, section, question type); the module subject of the assessments
+    whose questions carry no part key."""
+    out = {k: [0.0, 0] for k in sch.PART_KEYS}
+    if not visible:
+        return out
+    progress._prefer_item_index(db)
+    start = progress.window(ACCURACY_DAYS, now)[2]
+    i, qv, bq, a = AttemptItem, QuestionVersion, BankQuestion, Attempt.__table__
+    graded = case((i.correctness != "pending", 1), else_=0)
+    rows = db.execute(
+        select(a.c.assessment_id, bq.section, qv.type, func.sum(progress._weight(i)), func.sum(graded))
+        .select_from(a).join(i, i.attempt_id == a.c.id).join(qv, qv.id == i.question_version_id)
+        .join(bq, bq.id == qv.question_id)
+        .where(a.c.user_id == uid, progress._in_courses(a.c.course_id, course_ids), final_attempt(a),
+               a.c.assessment_id.in_(list(visible)), progress._answer(i), i.answered_at >= start)
+        .group_by(a.c.assessment_id, bq.section, qv.type)
+    ).all()
+    unresolved = {r[0] for r in rows if r[1] not in sch.PART_KEYS}
+    subjects: dict = {}
+    if unresolved:
+        for aid, subject, title, lang in db.execute(
+                select(Assignment.assessment_id, CourseModule.subject, CourseModule.title, Course.default_language)
+                .select_from(ModuleItem).join(Assignment, Assignment.id == ModuleItem.assignment_id)
+                .join(CourseModule, CourseModule.id == ModuleItem.module_id)
+                .join(Course, Course.id == CourseModule.course_id)
+                .where(Assignment.assessment_id.in_(unresolved), ModuleItem.kind == "assignment",
+                       ModuleItem.deleted_at.is_(None), ModuleItem.published.is_(True),
+                       CourseModule.deleted_at.is_(None), CourseModule.published.is_(True))
+                .order_by(CourseModule.position, CourseModule.id, ModuleItem.position, ModuleItem.id)
+                .limit(len(unresolved) * 4)).all():
+            subjects.setdefault(aid, subject_of(subject, title, lang)[0])
+    for aid, section, qtype, correct, n_graded in rows:
+        key = part_of(section, subjects.get(aid), qtype)
+        if key is None:
+            continue
+        out[key][0] += float(correct or 0)
+        out[key][1] += int(n_graded or 0)
+    return out
+
+
+def _parts(lessons: dict, accuracy: dict) -> list[sch.PartOut]:
+    out = []
+    for key in sch.PART_KEYS:
+        correct, n = accuracy[key]
+        out.append(sch.PartOut(
+            key=key, lessons=sch.LessonsDoneOut(done=lessons[key][0], total=lessons[key][1]),
+            accuracy=sch.AccuracyOut(graded=n, correct=round(correct, 2), value=round(correct / n, 4) if n else None,
+                                     rated=n >= SECTION_MIN_GRADED)))
+    return out
+
+
+# ------------------------------------------------------------------ forecast (B.4, Q4)
+
+def _usable_mocks(db: Session, exam: Course, uid: str, now: datetime) -> list[tuple]:
+    """(scaled score, submitted_at) of the caller's usable full mocks, newest first: `ort_main`, tests placement, not
+    practice, in the exam course, `graded` (never void), not a preview, every section closed, each section with at
+    least `SECTION_MIN_GRADED` answers, released and visible. One statement (at most `FORECAST_SCAN_MAX` rows)."""
+    template = template_of(exam)
+    keys = tuple(template.exam_prep_sections) if template is not None else ()
+    if not keys:
+        return []
+    closed = (select(func.count()).where(AttemptSection.attempt_id == Attempt.id, AttemptSection.closed_at.isnot(None))
+              .scalar_subquery())
+    open_section = exists().where(AttemptSection.attempt_id == Attempt.id, AttemptSection.closed_at.is_(None))
+    rows = db.execute(
+        select(AttemptGrade.display_value, Attempt.submitted_at, Attempt.result)
+        .select_from(Attempt).join(Assessment, Assessment.id == Attempt.assessment_id)
+        .join(Submission, _submission_join())
+        .join(AttemptGrade, AttemptGrade.attempt_id == Attempt.id)
+        .where(Attempt.user_id == uid, Attempt.course_id == exam.id, Attempt.is_preview.is_(False),
+               Attempt.is_practice.is_(False), Attempt.status == "graded", Assessment.deleted_at.is_(None),
+               Assessment.preset == MOCK_PRESET, Assessment.is_practice.is_(False),
+               func.coalesce(Assessment.placement, "tests") != "lesson", AttemptGrade.display_value.isnot(None),
+               _released(now), closed >= len(keys), ~open_section)
+        .order_by(Attempt.submitted_at.desc(), Attempt.id.desc()).limit(FORECAST_SCAN_MAX)
+    ).all()
+    out = []
+    for value, at, result in rows:
+        stored = {s.get("key"): s for s in (result or {}).get("sections", []) if isinstance(s, dict)}
+        if all(int((stored.get(k) or {}).get("answered") or 0) >= SECTION_MIN_GRADED for k in keys):
+            out.append((value, at))
+    return out
+
+
+# ------------------------------------------------------------------ free next (Q3)
+
+def _open_mistakes(db: Session, uid: str, visible: dict) -> bool:
+    """Open mistakes in any of the exam's courses (`progress.count_open` per course that has a visible assessment;
+    bounded by the courses)."""
+    by_course: dict = {}
+    for a in visible.values():
+        by_course.setdefault(a.course_id, []).append(a.id)
+    return any(progress.count_open(db, uid, cid, ids) > 0 for cid, ids in by_course.items())
+
+
+def _free_next(db: Session, exam: Course, uid: str, *, rows: list, gate: Gate, parts: list, visible: dict,
+               linked: list, lock_paid: bool) -> Optional[sch.SpaceStepOut]:
+    """The first available of: a free mock not taken (or taken longest ago), a free section practice set (the weakest
+    rated part first, then ORT order), mistakes review, a free lesson not done."""
+    row, _status = _pick_mock(rows, free_only=True)
+    if row is not None:
+        return sch.SpaceStepOut(kind="mock", course_id=exam.id, assessment_id=row.id, title=row.title,
+                                subject="mock", last_at=row.last)
+    if not gate.locked(is_practice=True, access_tier=None):
+        rated = sorted((p for p in parts if p.accuracy.rated and p.accuracy.value is not None),
+                       key=lambda p: p.accuracy.value)
+        order = [p.key for p in rated] + [k for k in sch.PART_KEYS if k not in {p.key for p in rated}]
+        for section in order:
+            found = _section_practice(db, exam, section)
+            if found is not None:
+                return sch.SpaceStepOut(kind="practice", course_id=exam.id, assessment_id=found.assessment_id,
+                                        subject=section)
+    if _open_mistakes(db, uid, visible):
+        return sch.SpaceStepOut(kind="mistakes", course_id=exam.id)
+    return _path_step(db, uid, linked, lock_paid=lock_paid, free_only=True)
+
+
+# ------------------------------------------------------------------ the read
+
+def space(db: Session, exam: Course, user: User, *, now: datetime) -> sch.ExamSpaceOut:
+    uid = user.id
+    exam_membership.heal(db, user, exam)  # the logged fallback; writes nothing in the normal case
+    linked = _linked(db, exam, uid)
+    courses = [exam.id] + linked
+    gate = access.course_gate(db, exam, uid, now=now)
+    lock_paid = not gate.has_pass and not gate.test_student and not getattr(user, "is_test_student", False)
+    rows = _mock_rows(db, exam, uid, now, gate)
+    mock = _mock_card(db, exam, uid, now, rows)
+    visible = progress.visible_assessments_in(db, courses, uid, now)
+    parts = _parts(_lessons_by_part(db, uid, courses), _accuracy_by_part(db, uid, courses, visible, now))
+    usable = _usable_mocks(db, exam, uid, now)
+    band = fc.forecast(usable, now)
+
+    step: Optional[sch.SpaceStepOut] = None
+    if mock.status == "in_progress":
+        step = sch.SpaceStepOut(kind="resume", course_id=exam.id, attempt_id=mock.attempt_id,
+                                assessment_id=mock.assessment_id, title=mock.title, subject="mock",
+                                minutes=mock.minutes)
+    else:
+        resume = _open_attempt(db, exam, uid, gate)
+        if resume is not None:
+            step = sch.SpaceStepOut(kind="resume", course_id=exam.id, attempt_id=resume.attempt_id,
+                                    assessment_id=resume.assessment_id, title=resume.title)
+    step = step or _path_step(db, uid, linked, lock_paid=lock_paid)
+    if step is None and mock.status in ("not_started", "done") and mock.available:
+        step = _mock_step(mock, exam, last_at=mock.last.at if mock.last else None)
+    step = step or sch.SpaceStepOut(kind="open_path")
+    free = None
+    if step.locked or step.kind == "open_path":
+        free = _free_next(db, exam, uid, rows=rows, gate=gate, parts=parts, visible=visible, linked=linked,
+                          lock_paid=lock_paid)
+    return sch.ExamSpaceOut(
+        exam_course_id=exam.id, next=step, free_next=free, mock=mock, parts=parts,
+        forecast=sch.ForecastOut(low=band.low, high=band.high, based_on=band.based_on, newest_at=band.newest_at)
+        if band else None,
+        forecast_stale=band is None and fc.stale(usable, now))
+
+
+__all__ = ["space", "part_of", "MOCK_PRESET"]

@@ -118,6 +118,9 @@ for _r in (_practice_router, _progress_router, _statistics_router, _analytics_ro
 from app.lms.exam_prep.router import router as _exam_prep_router  # noqa: E402  (Exam prep S2)
 
 api_router.include_router(_exam_prep_router, tags=["Exam prep"])
+from app.lms.exam_prep.space_router import router as _exam_space_router  # noqa: E402  (Exam space E1)
+
+api_router.include_router(_exam_space_router, tags=["Exam prep"])
 # --- Phase 9 S4 begin --- (enrollment forms, applications, /me/applications; PHASE_9_DESIGN 5)
 from app.lms.enrollment_forms.router import router as _enrollment_forms_router  # noqa: E402
 

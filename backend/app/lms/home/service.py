@@ -541,7 +541,7 @@ MODULES_SCAN_MAX = 100
 
 
 def _modules_next(db: Session, uid: str, course_ids: Optional[list] = None,
-                  max_out: int = sch.MODULES_NEXT_MAX) -> list[sch.HomeModuleNextOut]:
+                  max_out: int = sch.MODULES_NEXT_MAX, *, keep_paid: bool = False) -> list[sch.HomeModuleNextOut]:
     """Caches only, never evaluates (design 6.7). 1) the published live modules of the caller's published student
     courses whose STORED state is open (`unlocked`, `started` or, F5a, `completed`: a module without requirements is
     completed once open and may still hold unviewed lessons), minus Pro modules the caller has no pass for (F5a,
@@ -549,7 +549,9 @@ def _modules_next(db: Session, uid: str, course_ids: Optional[list] = None,
     (F5a, the outline's `up_next` rule): a requirement without a `met` status row of the caller, a lesson without a
     requirement and without a `viewed` fact, a test without a requirement and without a submitted submission. Per
     course: the first such item of the first module that has one; courses with a started module first, then the most
-    recently evaluated. `course_ids` (TEACHER_TO_STUDENT_MAP 2.3, the lesson course list): only those courses."""
+    recently evaluated. `course_ids` (TEACHER_TO_STUDENT_MAP 2.3, the lesson course list): only those courses.
+    `keep_paid` (EXAM_SPACE_DESIGN B.2, owner answer Q3): Pro modules stay in the scan whatever the pass (the exam
+    space shows the next lesson with its Pro mark; the caller decides the lock)."""
     from app.lms.access.service import has_active_pass, is_platform_path
     from app.lms.course_files.models import CourseFile
     from app.lms.modules import ids as mids
@@ -591,7 +593,7 @@ def _modules_next(db: Session, uid: str, course_ids: Optional[list] = None,
     # F5a: Pro modules of platform courses need a pass (S3 Gate; test students never locked); one statement, only
     # when such a module is among the rows
     tiered = [m for m in mods if m.tier == "paid" and not m.is_test and is_platform_path(m.org_path)]
-    if tiered and not has_active_pass(db, uid):
+    if tiered and not keep_paid and not has_active_pass(db, uid):
         drop = {m.module_id for m in tiered}
         mods = [m for m in mods if m.module_id not in drop]
     if not mods:

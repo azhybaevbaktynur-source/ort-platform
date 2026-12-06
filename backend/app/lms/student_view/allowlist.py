@@ -37,6 +37,7 @@ TEST_STUDENT_ROUTES: frozenset[tuple[str, str]] = frozenset({
     # --- Exam prep S2: the exam-prep page and the student's own target ---
     ("GET", f"{_C}/exam-prep"),
     ("GET", f"{_C}/exam-prep/library"),
+    ("GET", f"{_C}/space"),  # Exam space E1: «Сегодня» (the test student never gets implicit rows)
     ("PUT", f"{_C}/exam-prep/goal"),
     ("DELETE", f"{_C}/exam-prep/goal"),
     ("GET", f"{_C}/lesson-courses"),  # TEACHER_TO_STUDENT_MAP 2.3: the exam's lesson courses (sidebar)

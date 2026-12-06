@@ -218,6 +218,12 @@ class Settings(BaseSettings):
     LMS_VIDEO_COURSE_MAX_BYTES: int = 3_000_000_000  # live videos of one course (413 course_videos_quota; security review)
     LMS_VIDEO_URL_TTL_S: int = 1200        # playback URL lifetime: R2 presign / dev stream token `exp`
     # --- Lesson videos end ---
+    # --- Exam space E1 begin --- (docs/phases/EXAM_SPACE_DESIGN.md C.5, owner answer Q8 of 2026-12-07)
+    # `off` (default): `GET /courses/{exam}/space` answers 404 and `features.exam_space` is false for everyone;
+    # `allowlist`: only the user ids of the `platform_settings` row `features.exam_space.allowlist`
+    # (`GET/PUT /admin/features/exam-space`); `on`: everyone. The implicit exam membership runs regardless.
+    LMS_EXAM_SPACE: str = "off"
+    # --- Exam space E1 end ---
     # --- Phase 8b S1 begin --- (exam template preview, docs/phases/PHASE_8B_DESIGN.md 5.1, P8B-2)
     SANDBOX_PREVIEW_KEEP: int = 20  # finished preview attempts kept per author on a template's sample quiz
     # --- Phase 8b S1 end ---

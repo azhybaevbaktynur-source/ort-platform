@@ -63,8 +63,8 @@ async def parts(api, user, *, student: bool, exams=()):
             rs[f"lessons:{e}"] = await get(api, user, f"/courses/{e}/lesson-courses")
     privacy = rs["privacy"].json()
     privacy.pop("requests")
-    out = {"me": rs["me"].json(), "pending_invitations": len(rs["inv"].json()["items"]), "privacy": privacy,
-           "student": None}
+    out = {"me": rs["me"].json(), "features": {"exam_space": False},  # Exam space E1: the flag is off by default
+           "pending_invitations": len(rs["inv"].json()["items"]), "privacy": privacy, "student": None}
     if student:
         out["student"] = {"courses": rs["courses"].json()["items"],
                           "access": rs["access"].json() if exams else None,
@@ -151,7 +151,8 @@ async def test_admin_without_two_step_login_gets_only_me_under_the_requirement(d
         r = await api.call(admin, "GET", path)
         assert r.status_code == 403 and r.json()["error"]["code"] == "mfa_enrollment_required", path
     body = (await get(api, admin, "/me/bootstrap")).json()
-    assert body == {"me": me, "pending_invitations": 0, "privacy": None, "student": None}
+    assert body == {"me": me, "features": {"exam_space": False}, "pending_invitations": 0, "privacy": None,
+                    "student": None}
     admin.mfa_enabled_at = clock.now()  # set up: the full answer, as without the requirement
     db.commit()
     body = (await get(api, admin, "/me/bootstrap")).json()
@@ -279,5 +280,6 @@ async def test_include_home_under_the_two_step_gate_answers_only_me(db, api, mon
     enroll(db, w.exam, admin)
     me = (await get(api, admin, "/me/lms")).json()
     body = (await get(api, admin, "/me/bootstrap", params={**HOME, "course": str(w.exam.id)})).json()
-    assert body == {"me": me, "pending_invitations": 0, "privacy": None, "student": None}
+    assert body == {"me": me, "features": {"exam_space": False}, "pending_invitations": 0, "privacy": None,
+                    "student": None}
 # --- PERFORMANCE_AUDIT P2 end ---

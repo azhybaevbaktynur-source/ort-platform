@@ -277,8 +277,15 @@ class BootstrapStudentOut(BaseModel):
     lesson_courses: dict[str, list[LessonCourseOut]] = {}
 
 
+class BootstrapFeaturesOut(BaseModel):
+    """Rollout flags for the caller (EXAM_SPACE_DESIGN C.5, owner answer Q8): `exam_space` = `LMS_EXAM_SPACE` is `on`,
+    or `allowlist` and the caller is on the platform admin's list."""
+    exam_space: bool = False
+
+
 class BootstrapOut(BaseModel):
     me: MeOut  # `GET /me/lms`
+    features: BootstrapFeaturesOut = BootstrapFeaturesOut()  # Exam space E1
     pending_invitations: int  # the count of `GET /me/invitations` (0 in Student view)
     privacy: Optional[PrivacyBannerOut] = None  # null in Student view
     student: Optional[BootstrapStudentOut] = None  # null for a person who teaches and learns nowhere

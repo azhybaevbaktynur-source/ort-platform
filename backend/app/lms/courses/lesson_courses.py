@@ -4,8 +4,9 @@ A lesson course is an ordinary platform course whose `exam_course_id` names a pl
 platform admin, `courses.service._check_exam_link`). `GET /courses/{exam}/lesson-courses` lists them for the exam's
 students and staff: the published, live ones, at most `LESSON_COURSES_MAX`, oldest published first. A student (any
 caller that is not staff of the exam course) sees a lesson course only when enrolled in it or able to join it from its
-landing (`enrollments.service.open_joinable`: catalog visibility, not blocked, open enrollment, active organization), so
-the card never offers a join that fails; staff see every linked course.
+landing (`enrollments.service.open_joinable_sql`: catalog visibility, not blocked, open enrollment, active organization),
+so the card never offers a join that fails; staff see every linked course. The same rule decides which lesson courses
+get implicit exam rows (`eligible_course_ids`, `enrollments.exam_membership`; EXAM_SPACE_DESIGN B.1).
 
 Statements: one for the rows (cover, lesson count and length, Pro modules, the caller's enrollment as correlated
 columns), one for the progress of the enrolled ones (`home._progress`, the stored facts), and the "continue" lookup of
@@ -18,7 +19,7 @@ from typing import Optional
 
 from pydantic import BaseModel
 from sqlalchemy import and_, func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app.core.authz import A, AuthzContext, can
 from app.lms.core.errors import Forbidden
@@ -85,10 +86,27 @@ def _lessons_agg(agg):
             .correlate(Course).scalar_subquery())
 
 
+def linked_where(course, exam_id) -> tuple:
+    """A live, published lesson course of the exam (`course`: a Course entity or alias)."""
+    return (course.exam_course_id == exam_id, course.status == "published", course.deleted_at.is_(None))
+
+
+def eligible_course_ids(exam_id):
+    """EXAM_SPACE_DESIGN B.1 (owner answer Q1): the ids of the lesson courses an exam student is enrolled in
+    implicitly: linked, published, live and open-joinable (`open_joinable_sql`), exactly the courses the student list
+    shows to a student who is in none of them. Uncorrelated (usable inside any statement over courses)."""
+    from app.lms.enrollments.service import open_joinable_sql
+    from app.lms.organizations.models import Organization
+
+    lc, org = aliased(Course), aliased(Organization)
+    return (select(lc.id).join(org, org.id == lc.organization_id)
+            .where(*linked_where(lc, exam_id), open_joinable_sql(lc, org.status)).correlate(None))
+
+
 def lesson_courses(db: Session, exam: Course, user_id: str, *, joinable_only: bool = True) -> list[LessonCourseOut]:
     """`joinable_only` (the student list): drop the courses the caller is not in and cannot join (see the module doc)."""
     from app.lms.access.service import is_platform_path
-    from app.lms.enrollments.service import open_joinable
+    from app.lms.enrollments.service import open_joinable_sql
     from app.lms.home.service import _modules_next, _progress
     from app.lms.modules.models import CourseModule, ModuleItem
     from app.lms.organizations.models import Organization
@@ -108,14 +126,15 @@ def lesson_courses(db: Session, exam: Course, user_id: str, *, joinable_only: bo
     rows = db.execute(
         select(Course.id, Course.title, Asset.sha256, _lessons_agg(func.count(ModuleItem.id)),
                _lessons_agg(func.coalesce(func.sum(ModuleItem.duration_s), 0)), Organization.path,
-               paid, enrolled, staff, Course.exam_family, Course.subject, Organization.status, Course)
+               paid, enrolled, staff, Course.exam_family, Course.subject,
+               func.coalesce(open_joinable_sql(Course, Organization.status), False))
         .outerjoin(Asset, and_(Asset.id == Course.cover_asset_id, Asset.erased_at.is_(None)))
         .outerjoin(Organization, Organization.id == Course.organization_id)
-        .where(Course.exam_course_id == exam.id, Course.status == "published", Course.deleted_at.is_(None))
+        .where(*linked_where(Course, exam.id))
         .order_by(Course.published_at.asc(), Course.id).limit(LESSON_COURSES_MAX)
     ).all()
     if joinable_only:
-        rows = [r for r in rows if r[7] or r[8] or open_joinable(r[12], r[11])]
+        rows = [r for r in rows if r[7] or r[8] or r[11]]
     rows = [r[:11] for r in rows]
     mine = [r[0] for r in rows if r[7]]
     progress = _progress(db, user_id, mine) if mine else {}
