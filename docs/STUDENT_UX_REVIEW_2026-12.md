@@ -286,8 +286,8 @@ you before building.
 
 ## Part 1 results
 
-Commits on `lms`: `12a8967` (fixes), `36aef9b` (Kyrgyz dates), `4ba2853` (one ORT baseline), merged and deployed (see
-the deploy line below). No migration, no data change.
+Commits on `lms`: `12a8967` (fixes), `36aef9b` (Kyrgyz dates), `4ba2853` (one ORT baseline), merged and **deployed 2026-12-06
+(`main` 6d53a93; Render `/health` and the Worker `SW_VERSION` show it; `/ru/login` 200)**. No migration, no data change.
 
 | # | Problem | Fix | Check |
 |---|---|---|---|
