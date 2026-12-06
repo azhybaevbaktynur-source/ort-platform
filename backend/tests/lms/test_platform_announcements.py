@@ -26,7 +26,8 @@ BASE = "/api/v1/platform/announcements"
 ME = "/api/v1/me/platform-announcements"
 RUN = "/api/v1/internal/announcements/email"
 TOKEN = "announcements-test-token"
-T0 = datetime(2026, 12, 6, 6, 0, tzinfo=timezone.utc)
+# Always ahead of the real clock (the API stamps jobs with the real now; a fixed date broke once it passed)
+T0 = (datetime.now(timezone.utc) + timedelta(days=1)).replace(hour=6, minute=0, second=0, microsecond=0)
 
 
 @pytest.fixture
