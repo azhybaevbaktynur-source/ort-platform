@@ -79,9 +79,10 @@ export function DeadlineTimer({
           role="timer"
           aria-label={t("player.timer.label")}
           title={label}
-          className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 font-mono text-sm tabular-nums sm:px-3 ${warn ? "font-extrabold" : "font-semibold"} ${tone}`}
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-2 py-1.5 font-mono text-sm tabular-nums sm:px-3 ${warn ? "font-extrabold" : "font-semibold"} ${tone}`}
         >
-          <Icon className="h-4 w-4" aria-hidden="true" />
+          {/* Mobile (P6): on phones the calm clock icon gives its width to the section title; the alarm icon stays. */}
+          <Icon className={`h-4 w-4 ${warn ? "" : "max-sm:hidden"}`} aria-hidden="true" />
           {formatClock(secs)}
         </span>
       )}
@@ -90,7 +91,7 @@ export function DeadlineTimer({
           type="button"
           onClick={onToggleHidden}
           aria-label={hidden ? t("player.timer.showLabel") : t("player.timer.hideLabel")}
-          className={cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 sm:min-h-9 sm:min-w-0", focusRing)}
+          className={cn("inline-flex min-h-11 min-w-10 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 sm:min-h-9 sm:min-w-0", focusRing)}
         >
           {hidden ? <Eye className="h-4 w-4" aria-hidden="true" /> : <EyeOff className="h-4 w-4" aria-hidden="true" />}
           <span className={hidden ? undefined : "hidden sm:inline"}>{hidden ? t("player.timer.show") : t("player.timer.hide")}</span>

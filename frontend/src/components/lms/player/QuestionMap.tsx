@@ -27,7 +27,8 @@ export function QuestionMap({ open, onClose, groups, currentPosition, descriptio
       title={t("player.palette.title")}
       description={description}
       initialFocusRef={currentRef}
-      className="mb-[calc(4.5rem+env(safe-area-inset-bottom))] mt-auto max-h-[calc(100dvh-6rem)]"
+      // Mobile: a full-width sheet that rises from the bottom bar; from `sm` a card floating above it.
+      className="mb-[calc(3.5rem+env(safe-area-inset-bottom))] mt-auto max-h-[calc(100dvh-6rem)] max-sm:w-full max-sm:max-w-full max-sm:rounded-b-none sm:mb-[calc(4.5rem+env(safe-area-inset-bottom))]"
       footer={(
         <Button variant="secondary" fullWidth onClick={onReview} className="border-brand-600 text-brand-700 hover:bg-brand-50 sm:flex-1">
           {t("player.review.open")}

@@ -11,7 +11,8 @@ import { optionLabel } from "@/lib/lms/optionLabel"; // R5: А Б В Г Д for r
 import { FillBlankAnswer, MatchingAnswer, OrderingAnswer } from "./StructuredAnswers"; // Phase 10 S1
 
 // S7b: one type family (sans) for stem, choices and comparison labels (P7); every option is at least 44 px tall.
-const OPTION_BASE = `flex min-h-11 w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-base transition-all ${focusRing}`;
+// Mobile (P6): on phones a full-width row of at least 48 px with 12 px padding, so most answers keep to one line.
+const OPTION_BASE = `flex min-h-12 w-full items-center gap-3 rounded-xl border p-3 text-left text-base transition-all sm:min-h-11 sm:px-4 sm:py-3 ${focusRing}`;
 const OPTION_ON = "border-brand-600 bg-brand-50/40 ring-1 ring-brand-600 font-medium text-slate-900";
 const OPTION_OFF = "border-slate-200 bg-white text-slate-800 hover:border-brand-300 hover:bg-slate-50/50";
 
@@ -28,7 +29,21 @@ export function OptionBadge({ on, children, square }: { on: boolean; children: R
   );
 }
 
-/** One question with its answer input. Dispatches on the question type (all 10 types). */
+/** Visible length of a comparison column: LaTeX commands, braces and `$` do not count (P6 heuristic). */
+function visibleLength(s: string | null | undefined): number {
+  return (s ?? "").replace(/\\[a-zA-Z]+/g, "").replace(/[{}$\\^_]/g, "").replace(/\s+/g, " ").trim().length;
+}
+
+/** Both comparison columns are short text without images: they sit side by side even on a phone. */
+function compactColumns(a: string | null | undefined, b: string | null | undefined): boolean {
+  const img = /!\[|<img/i;
+  return !img.test(a ?? "") && !img.test(b ?? "") && visibleLength(a) <= 40 && visibleLength(b) <= 40;
+}
+
+/**
+ * One question with its answer input. Dispatches on the question type (all 10 types).
+ * Mobile (P1, P6): below `sm` the question is not a card; it sits on the page (the player's phone background is white).
+ */
 export function ItemView({
   question,
   choiceOrder,
@@ -61,8 +76,8 @@ export function ItemView({
   const hId = headingId ?? `q-${question.id}-h`;
 
   return (
-    <article className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5 md:p-7" aria-labelledby={hId}>
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+    <article className="space-y-4 sm:space-y-5 sm:rounded-2xl sm:border sm:border-slate-200 sm:bg-white sm:p-5 sm:shadow-xs md:p-7" aria-labelledby={hId}>
+      <header className="flex flex-wrap items-center justify-between gap-2 sm:border-b sm:border-slate-100 sm:pb-4">
         <h2 id={hId} className="rounded-lg bg-brand-50 px-2 py-1 text-xs font-bold uppercase tracking-normal text-brand-700 sm:px-3 sm:tracking-wide">
           {t("player.questionOf", { n: number, total })}
         </h2>
@@ -71,7 +86,7 @@ export function ItemView({
           onClick={onToggleFlag}
           aria-pressed={flagged}
           className={cn(
-            "inline-flex min-h-11 items-center gap-1 rounded-xl border px-2 text-xs font-semibold transition-all sm:min-h-9 sm:gap-1.5 sm:px-3",
+            "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-2.5 text-meta font-semibold transition-all sm:min-h-9 sm:px-3 sm:text-xs",
             focusRing,
             flagged ? "border-amber-400 bg-amber-100 text-amber-900" : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100",
           )}
@@ -162,13 +177,14 @@ export function ItemView({
 
       {question.type === "comparison" ? (
         <>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {/* P6: short columns side by side at every width (compact on phones); long text or images stack below `md`. */}
+          <div className={cn("grid gap-2 sm:gap-4 md:grid-cols-2", compactColumns(question.data.column_a, question.data.column_b) ? "grid-cols-2" : "grid-cols-1")}>
             {(["a", "b"] as const).map((k) => (
-              <div key={k} className="flex flex-col items-center rounded-2xl border-2 border-slate-200 bg-slate-50/60 p-4 text-center md:p-6">
-                <span className="mb-3 inline-block rounded-md bg-slate-100 px-3 py-1 text-xs font-bold uppercase tracking-widest text-slate-600">
+              <div key={k} className="flex min-w-0 flex-col items-center rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-center sm:rounded-2xl sm:border-2 sm:p-4 md:p-6">
+                <span className="mb-1.5 inline-block rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold uppercase leading-4 tracking-wide text-slate-600 sm:mb-3 sm:px-3 sm:py-1 sm:text-xs sm:tracking-widest">
                   {k === "a" ? t("player.comparison.columnA") : t("player.comparison.columnB")}
                 </span>
-                <div className="flex min-h-[60px] items-center justify-center text-xl font-semibold text-slate-900">
+                <div className="flex min-h-11 max-w-full items-center justify-center text-lg font-semibold text-slate-900 sm:min-h-[60px] sm:text-xl">
                   <MathRenderer content={(k === "a" ? question.data.column_a : question.data.column_b) || "—"} />
                 </div>
               </div>
@@ -188,7 +204,7 @@ export function ItemView({
                   className={`${OPTION_BASE} ${on ? OPTION_ON : OPTION_OFF}`}
                 >
                   <OptionBadge on={on}>{optionLabel(id, question.language)}</OptionBadge>
-                  <span className="flex-1 leading-relaxed text-slate-900">{t(`bank.types.comparison.labels.${id}`)}</span>
+                  <span className="flex-1 leading-6 text-slate-900 sm:leading-relaxed">{t(`bank.types.comparison.labels.${id}`)}</span>
                 </button>
               );
             })}
@@ -239,7 +255,7 @@ export function ItemView({
 function ChoiceBody({ text, imageUrl }: { text: string; imageUrl?: string | null }) {
   return (
     <span className="flex flex-1 flex-col gap-2">
-      {text ? <MathRenderer content={text} className="text-base leading-relaxed text-slate-900" /> : null}
+      {text ? <MathRenderer content={text} className="text-base leading-6 text-slate-900 sm:leading-relaxed" /> : null}
       {imageUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={imageUrl} alt="" className="max-h-40 w-auto rounded-md" />

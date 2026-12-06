@@ -15,8 +15,8 @@ const LINE_MARKER = /^\[(\d+)\]\s?/;
  * Renders an official ORT reading passage with line numbers every 5 lines (5, 10, 15...).
  * Splits the passage by newlines (\n) and provides a dedicated left gutter with monospace numbers.
  * If the passage carries its own "[N] " markers, those numbers are shown instead of counting lines.
- * Phones (S11a, F8, look only): 15 px text and a narrower gutter below `sm`, so a ~50-character ORT line fits
- * 375 px; numbering and line breaks are unchanged, `sm` and up as before.
+ * Phones (S11a, F8, look only): a narrower gutter below `sm`; numbering and line breaks are unchanged, `sm` and up as
+ * before. Mobile 2026-12: 16 px on phones too (the player's passage lost its card padding, so the line keeps its width).
  */
 export const NumberedPassage: React.FC<NumberedPassageProps> = ({ text, className = "" }) => {
   if (!text) return null;
@@ -25,7 +25,7 @@ export const NumberedPassage: React.FC<NumberedPassageProps> = ({ text, classNam
   const hasMarkers = lines.some((line) => LINE_MARKER.test(line));
 
   return (
-    <div className={`font-serif text-gray-900 leading-relaxed text-[15px] sm:text-base select-text space-y-1 ${className}`}>
+    <div className={`font-serif text-gray-900 leading-relaxed text-base select-text space-y-1 ${className}`}>
       {lines.map((line, idx) => {
         const marker = hasMarkers ? line.match(LINE_MARKER) : null;
         const lineNumber = marker ? Number(marker[1]) : idx + 1;
