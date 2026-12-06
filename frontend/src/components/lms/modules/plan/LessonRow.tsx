@@ -142,7 +142,7 @@ export function LessonRow({ row, subject, ctx }: { row: PlanRef; subject: Subjec
     </>
   );
   const cls = cn(
-    "flex min-h-11 w-full items-center gap-3 rounded-xl border px-3 py-2 text-left",
+    "flex min-h-11 w-full items-center gap-2.5 rounded-xl border px-2 py-2 text-left sm:gap-3 sm:px-3",
     focusRing, "focus-visible:ring-offset-0",
     current ? "border-brand-300 bg-white" : "border-transparent",
   );

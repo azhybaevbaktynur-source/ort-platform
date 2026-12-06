@@ -76,7 +76,7 @@ export function ModuleRow({ mod, rows, open, current, onToggle, ctx }: {
         {rows.length === 0 ? (
           <p className="py-2 pl-[4.75rem] pr-3 text-sm leading-5 text-slate-600">{t("modules.noItemsStudent")}</p>
         ) : (
-          <ul className="ml-[1.375rem] space-y-1 border-l border-slate-200 py-1 pl-2.5 sm:pl-4">
+          <ul className="ml-[1.375rem] space-y-1 border-l border-slate-200 py-1 pl-1 sm:pl-4">
             {rows.map((r) => <LessonRow key={r.item.id} row={r} subject={subject} ctx={ctx} />)}
           </ul>
         )}
