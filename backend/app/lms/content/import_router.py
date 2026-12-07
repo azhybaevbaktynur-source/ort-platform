@@ -11,7 +11,7 @@ from starlette.datastructures import UploadFile
 from app.core.authz import A, AuthzContext, get_authz
 from app.core.config import settings
 from app.lms.content.importers import ImportOptions, ImportReport
-from app.lms.content.importers.schemas import ImportResult  # Phase 7b S3 (report + attach summary)
+from app.lms.content.importers.schemas import DiagnosticImportReport, ImportResult  # 7b S3 attach; D2 diagnostic
 from fastapi.encoders import jsonable_encoder  # Phase 7b S3
 from fastapi.responses import JSONResponse  # Phase 7b S3
 from app.lms.content.importers import service as isvc
@@ -132,7 +132,7 @@ async def _handle(course_id: uuid.UUID, request: Request, ctx: AuthzContext, com
     fn = isvc.commit if commit else isvc.preview
     # --- Phase 7b S3 begin --- (an attach step adds `attached`; every other report keeps the ImportReport shape)
     rep = await run_in_threadpool(fn, ctx.db, ctx, course, holder, filename, opts)
-    if isinstance(rep, ImportResult):
+    if isinstance(rep, (ImportResult, DiagnosticImportReport)):
         return JSONResponse(jsonable_encoder(rep))
     return rep
     # --- Phase 7b S3 end ---

@@ -70,15 +70,19 @@ def visible_assessments(db: Session, course_id: uuid.UUID, user_id: str, now: da
     return visible_assessments_in(db, [course_id], user_id, now)
 
 
-def visible_assessments_in(db: Session, course_ids: list, user_id: str, now: datetime) -> dict[uuid.UUID, Assessment]:
-    """`visible_assessments` over several courses (STUDENT_IA_DESIGN 6.2.3: the home's cross-course activity)."""
+def visible_assessments_in(db: Session, course_ids: list, user_id: str, now: datetime, *,
+                           include_diagnostic: bool = False) -> dict[uuid.UUID, Assessment]:
+    """`visible_assessments` over several courses (STUDENT_IA_DESIGN 6.2.3: the home's cross-course activity).
+    D2 (DIAGNOSTIC_ONBOARDING_DESIGN C.4): diagnostic blocks feed the plan only, never the mistakes, the saved list,
+    progress, activity or accuracy (their review is the block's own `/review`); only the plan's estimates pass
+    `include_diagnostic=True`."""
     ids = select(Attempt.assessment_id).where(
         Attempt.user_id == user_id, _in_courses(Attempt.course_id, course_ids),
         Attempt.status.in_(("graded", "needs_review")), Attempt.is_preview.is_(False)).distinct()
-    # D2 (DIAGNOSTIC_ONBOARDING_DESIGN C.4): diagnostic blocks feed the plan only, never the mistakes, the saved list,
-    # progress, activity or accuracy (their review is the block's own `/review`)
-    rows = db.execute(select(Assessment).where(Assessment.id.in_(ids),
-                                               Assessment.placement != "diagnostic")).scalars().all()
+    stmt = select(Assessment).where(Assessment.id.in_(ids))
+    if not include_diagnostic:
+        stmt = stmt.where(Assessment.placement != "diagnostic")
+    rows = db.execute(stmt).scalars().all()
     return {a.id: a for a in rows if results.assessment_results_visible(db, a, now)}
 
 

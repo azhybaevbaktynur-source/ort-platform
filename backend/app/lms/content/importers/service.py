@@ -591,8 +591,10 @@ def _run(db: Session, actor_id: str, course: Any, raw: Any, filename: str, opts:
         rep.banks = summaries
         new = sum(1 for i in images.values() if i.existing is None)
         rep.images_total, rep.images_new, rep.images_existing = len(images), new, len(images) - new
-        if diag is not None:  # D2
-            rep.diagnostic = diag.out
+        if diag is not None:  # D2: the diagnostic report (its own shape; the router sends it as is)
+            from .schemas import DiagnosticImportReport
+
+            return DiagnosticImportReport(**rep.model_dump(), diagnostic=diag.out)
         # --- Phase 7b S3 begin ---
         if attached is not None:
             from .schemas import ImportResult

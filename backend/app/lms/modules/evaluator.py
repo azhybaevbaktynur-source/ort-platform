@@ -528,6 +528,7 @@ def persist(db: Session, ev: Evaluation, mem: Memory, now: datetime) -> int:
                     key, or_(st.best_score_percent.is_(None), st.best_score_percent < ie.best))
                     .values(best_score_percent=ie.best, updated_at=now)).rowcount
     pt = ModuleProgress.__table__.c
+    done_course = None
     for me in ev.modules.values():
         if not me.persistable:
             continue
@@ -538,6 +539,8 @@ def persist(db: Session, ev: Evaluation, mem: Memory, now: datetime) -> int:
         old = mem.progress.get(m.id)
         if old is not None and all(_same(old[k], v) for k, v in new.items()):
             continue
+        if me.state == "completed" and (old is None or old["state"] != "completed"):
+            done_course = m.course_id
         if old is None:
             res = db.execute(_insert(db, ModuleProgress).values(
                 enrollment_id=eid, module_id=m.id, evaluated_at=now, version=1, **new).on_conflict_do_nothing())
@@ -546,6 +549,10 @@ def persist(db: Session, ev: Evaluation, mem: Memory, now: datetime) -> int:
                 pt.enrollment_id == eid, pt.module_id == m.id, pt.version == old["version"])
                 .values(evaluated_at=now, version=pt.version + 1, **new))
         writes += res.rowcount or 0
+    if done_course is not None:  # D3 (DIAGNOSTIC_ONBOARDING_DESIGN C.5): a module done refreshes the study plan
+        from app.lms.plans.service import on_module_done
+
+        on_module_done(db, eid, done_course)
     return writes
 
 

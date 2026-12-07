@@ -68,8 +68,6 @@ class ImportReport(BaseModel):
     images_total: int = 0
     images_new: int = 0
     images_existing: int = 0
-    # D2 (DIAGNOSTIC_ONBOARDING_DESIGN C.3): a `kind: diagnostic` bundle's blocks and topic coverage (null otherwise)
-    diagnostic: Optional["DiagnosticImportOut"] = None
 
 
 # --- D2 begin --- (DIAGNOSTIC_ONBOARDING_DESIGN C.3: the diagnostic bundle's report)
@@ -97,7 +95,10 @@ class DiagnosticImportOut(BaseModel):
     items_without_topic: int = 0
 
 
-ImportReport.model_rebuild()
+class DiagnosticImportReport(ImportReport):
+    """ImportReport plus the diagnostic blocks and topic coverage of a `kind: diagnostic` bundle (only that report
+    carries the key; every other import keeps the ImportReport shape)."""
+    diagnostic: DiagnosticImportOut
 # --- D2 end ---
 
 

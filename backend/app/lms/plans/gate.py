@@ -41,6 +41,24 @@ GATE_FORM = 1
 AUDIT_UPDATE = "diagnostic.gate_update"
 
 
+def mode() -> str:
+    value = (getattr(settings, "LMS_DIAGNOSTIC", "off") or "off").strip().lower()
+    return value if value in MODES else "off"
+
+
+def enabled(db: Session, user_id: Optional[str]) -> bool:
+    """D3: the diagnostic and the study plan are on for this user (`on`; `allowlist`: the user id is on the list).
+    No statement unless the mode is `allowlist` (then one primary-key read)."""
+    m = mode()
+    if m == "on":
+        return True
+    if m == "off" or not user_id:
+        return False
+    value = db.execute(select(PlatformSetting.value).where(PlatformSetting.key == ALLOWLIST_KEY)).scalar()
+    ids = (value or {}).get("user_ids") if isinstance(value, dict) else None
+    return isinstance(ids, list) and str(user_id) in {str(i) for i in ids}
+
+
 def owner_key(course_id) -> str:
     return f"diag_gate.{course_id}.owner_phone_ok"
 
@@ -131,4 +149,4 @@ def write(db: Session, admin: User, course_id: uuid.UUID, data: sch.DiagnosticGa
     return course_row(db, course, _owner_dates(db, [course.id]).get(course.id))
 
 
-__all__ = ["read", "write", "flag", "exam_courses", "owner_key", "ALLOWLIST_KEY"]
+__all__ = ["read", "write", "flag", "exam_courses", "owner_key", "ALLOWLIST_KEY", "mode", "enabled"]

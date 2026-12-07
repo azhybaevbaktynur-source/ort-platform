@@ -28,6 +28,7 @@ from app.lms.diagnostic import service as diag_svc
 from app.lms.grading.models import Submission
 from app.lms.organizations.defaults import ensure_platform_org
 from app.lms.organizations.ids import platform_org_id
+from app.lms.plans import ids as plan_ids
 from app.lms.plans.models import StudyPlan
 from app.lms.statistics import compute as stats_compute
 from app.lms.taxonomy.profiles.ort import ORT_PROFILE
@@ -305,7 +306,14 @@ async def test_continuous_start_resume_next_block_and_done(api, db):
                        .order_by(AttemptItem.position)).scalars().all()
     assert items[0].correctness == "correct"
     assert [i.correctness for i in items[1:]] == ["unanswered"] * 3  # never `incorrect`
-    assert db.get(StudyPlan, (st.id, w.exam.id)).diagnostic_state == "partial"
+    plan_out = (await api.call(st, "GET", f"/courses/{w.exam.id}/plan")).json()  # D3 rebuilt it on finalize
+    assert plan_out["diagnostic"]["state"] == "partial" and plan_out["diagnostic"]["form"] == 1
+    from app.lms.plans.models import TopicEstimate
+
+    db.expire_all()
+    t1 = next(t for t in w.topics if t.key == "math_1.t1")
+    est = db.get(TopicEstimate, (st.id, w.exam.id, t1.id))  # the plan reads the diagnostic answers (D3)
+    assert est is not None and est.n_diag == 1 and est.n_answers == 1  # the 3 blank items are no evidence
 
     # continuous: the same call opens the next block
     r = await api.call(st, "POST", DIAG.format(w.exam.id) + "/start")
@@ -333,9 +341,9 @@ async def test_continuous_start_resume_next_block_and_done(api, db):
     assert r.status_code == 409 and r.json()["error"]["code"] == "diagnostic_done"
     s = (await api.call(st, "GET", DIAG.format(w.exam.id))).json()
     assert s["state"] == "done" and s["remaining_blocks"] == 0 and s["next_part"] is None
-    db.expire_all()
-    plan = db.get(StudyPlan, (st.id, w.exam.id))
-    assert (plan.diagnostic_state, plan.diagnostic_form) == ("done", 1)
+    plan_out = (await api.call(st, "GET", f"/courses/{w.exam.id}/plan")).json()
+    assert plan_out["diagnostic"]["state"] == "done" and not plan_out["diagnostic"]["retake_allowed"]
+    assert [b["assessment_id"] for b in plan_out["diagnostic"]["blocks"]] == [b["assessment_id"] for b in s["blocks"]]
     wrong = db.scalar(select(func.count()).select_from(AttemptItem).join(Attempt, Attempt.id == AttemptItem.attempt_id)
                       .where(Attempt.user_id == st.id, AttemptItem.correctness == "incorrect"))
     assert wrong == 1  # only the one wrong answer; every blank item is `unanswered`
@@ -395,7 +403,7 @@ async def test_skip_then_start_and_the_rules_of_the_routes(api, db, monkeypatch)
     assert plan.diagnostic_skipped_at is not None and plan.diagnostic_offered_at is not None
     r = await api.call(st, "POST", DIAG.format(w.exam.id) + "/start")
     assert r.status_code == 201
-    assert (await api.call(st, "GET", DIAG.format(w.exam.id))).json()["state"] == "partial"
+    assert (await api.call(st, "GET", DIAG.format(w.exam.id))).json()["state"] == "skipped"  # nothing finished yet
 
     # staff read (no write) but never take it; a lesson course or a stranger: 404 / 403
     r = await api.call(w.admin, "GET", DIAG.format(w.exam.id))
@@ -537,7 +545,7 @@ async def test_measured_minutes_replace_the_estimate_and_the_funnel_is_real(api,
     db.expire_all()
     row = db.get(AssessmentVersionStats, blocks["math_1"].published_version_id)
     assert row is not None and row.attempts_counted == 2 and row.median_seconds is not None
-    monkeypatch.setattr(diag_svc, "MEASURED_MIN_ATTEMPTS", 2)
+    monkeypatch.setattr(plan_ids, "DIAG_MEASURED_MIN_ATTEMPTS", 2)
     s = (await api.call(s3, "GET", DIAG.format(w.exam.id))).json()
     assert s["blocks"][0]["minutes_source"] == "measured" and s["blocks"][0]["minutes"] >= 2
     assert s["blocks"][1]["minutes_source"] == "estimate"
@@ -556,22 +564,35 @@ async def test_measured_minutes_replace_the_estimate_and_the_funnel_is_real(api,
     assert form["items_without_topic"] == 0 and form["topics_under_covered"] == 0
 
 
-async def test_block_scored_hook_point_for_d3(api, db):
-    calls = []
-
-    def listener(session, attempt, block):
-        calls.append((attempt.id, block.diagnostic_part, block.diagnostic_form))
-
-    diag_hooks.register_block_scored(listener)
-    try:
-        w = world(db)
-        await imported(w)
-        st = await join(api, db, w)
+async def test_retake_only_with_a_second_form_after_d3_allows_it(api, db):
+    """Q9: no retake on the same form; with a second complete form, D3's `retake_allowed` (30 days) makes `start`
+    open form 2's first block. The log hook recognises a block without a statement."""
+    w = world(db)
+    await imported(w)
+    st = await join(api, db, w)
+    for _ in PARTS:
         att = (await api.call(st, "POST", DIAG.format(w.exam.id) + "/start")).json()["attempt"]
         await submit(api, st, att["id"])
-        assert calls == [(uuid.UUID(att["id"]), "math_1", 1)]
-        # an ordinary test never reaches it
-        from tests.lms.factories import make_assessment
-        assert diag_hooks.is_block(db, Attempt(assessment_id=make_assessment(db, w.exam, w.admin).id)) is None
-    finally:
-        diag_hooks.BLOCK_SCORED_HOOKS.remove(listener)
+    r = await api.call(st, "POST", DIAG.format(w.exam.id) + "/start")
+    assert r.status_code == 409 and r.json()["error"]["code"] == "diagnostic_done"  # one form: never a retake
+
+    r = await upload(w.admin, w.exam.id, make_diagnostic_zip(diagnostic_rows(w.topics, stem_tag=" B"), form=2,
+                                                             source_id="diag_test_f2"))
+    assert r.status_code == 200 and r.json()["committed"], r.text
+    r = await api.call(st, "POST", DIAG.format(w.exam.id) + "/start")
+    assert r.status_code == 409  # a second form, but the last block is fresh (< 30 days) and the plan barely started
+
+    db.execute(Attempt.__table__.update().where(Attempt.user_id == st.id).values(
+        submitted_at=clock.now() - timedelta(days=31), started_at=clock.now() - timedelta(days=31)))
+    db.commit()
+    r = await api.call(st, "POST", DIAG.format(w.exam.id) + "/start")
+    assert r.status_code == 201, r.text
+    assert (r.json()["form"], r.json()["part"], r.json()["block_no"]) == (2, "math_1", 1)
+    s = (await api.call(st, "GET", DIAG.format(w.exam.id))).json()
+    assert s["form"] == 2 and s["blocks"][0]["status"] == "in_progress" and s["forms"] == 2
+
+    from tests.lms.factories import make_assessment
+    plain = make_assessment(db, w.exam, w.admin)
+    assert diag_hooks.loaded_block(db, Attempt(assessment_id=plain.id)) is None
+    block = blocks_of(db, w)["math_1"]
+    assert diag_hooks.loaded_block(db, Attempt(assessment_id=block.id)) is block

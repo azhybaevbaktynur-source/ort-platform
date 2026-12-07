@@ -13,6 +13,9 @@ from app.core.security_headers import SecurityHeadersMiddleware
 from app.lms.core import admission
 from app.lms.core.errors import register_error_handlers
 import app.lms.grading  # noqa: F401,E402  (registers the Phase 4 attempt-scored hook, P4-1)
+from app.lms.plans.service import register_hooks as _register_plan_hooks  # noqa: E402
+
+_register_plan_hooks()  # D3: the study plan's refresh on every final attempt (attempts.hooks.ATTEMPT_FINAL_HOOKS)
 
 logger = logging.getLogger(__name__)
 

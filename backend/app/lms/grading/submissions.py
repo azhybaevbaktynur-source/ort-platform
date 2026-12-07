@@ -97,7 +97,8 @@ def load_context(db: Session, assessment_id, enrollment_id=None) -> Any:
     stmt = (
         select(Assessment.id.label("assessment_id"), Assessment.course_id, Assessment.score_policy,
                Assessment.grading_scheme_version_id, due.label("due_at"), Assessment.grade_release,
-               Assessment.grading_changed_at, Course.late_policy, Course.late_policy_changed_at)
+               Assessment.grading_changed_at, Course.late_policy, Course.late_policy_changed_at,
+               Assessment.placement)  # D2: a diagnostic block writes no grade
         .join(Course, Course.id == Assessment.course_id)
     )
     if enrollment_id is not None:
@@ -429,12 +430,10 @@ def on_attempt_scored(db: Session, attempt: Attempt) -> None:
     finalize / manual-score transaction, after the attempt row is written. Never raises LMSError."""
     if attempt.is_preview or attempt.is_practice or attempt.status not in COUNTED:  # Phase 10 S2: practice
         return
-    from app.lms.diagnostic.hooks import is_block
-
-    if is_block(db, attempt) is not None:  # D2 (DIAGNOSTIC_ONBOARDING_DESIGN C.4): a diagnostic block is never graded
-        return
     now = clock.now()
     ctx = load_context(db, attempt.assessment_id, attempt.enrollment_id)  # 1 (Phase 7a S3: override-aware due)
+    if ctx.placement == "diagnostic":  # D2 (DIAGNOSTIC_ONBOARDING_DESIGN C.4): a diagnostic block is never graded
+        return
     sub = lock_or_create_submission(db, course_id=attempt.course_id, assessment_id=attempt.assessment_id,
                                     enrollment_id=attempt.enrollment_id, user_id=attempt.user_id,
                                     kept_policy=ctx.score_policy, now=now)                            # 2

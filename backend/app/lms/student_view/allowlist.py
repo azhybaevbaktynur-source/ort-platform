@@ -44,6 +44,8 @@ TEST_STUDENT_ROUTES: frozenset[tuple[str, str]] = frozenset({
     ("GET", f"{_C}/plan/diagnostic"),
     ("POST", f"{_C}/plan/diagnostic/start"),
     ("POST", f"{_C}/plan/diagnostic/skip"),
+    ("GET", f"{_C}/plan"),  # D3: the study plan from the test student's own attempts (C.9)
+    ("PUT", f"{_C}/plan"),  # D3: its own exam date / weekly minutes / overrides (gone with the reset)
     ("PUT", f"{_C}/exam-prep/goal"),
     ("DELETE", f"{_C}/exam-prep/goal"),
     ("GET", f"{_C}/lesson-courses"),  # TEACHER_TO_STUDENT_MAP 2.3: the exam's lesson courses (sidebar)

@@ -222,6 +222,9 @@ def _phase4_setup() -> None:
     register_hooks()
     register_diagnostic_hooks()  # D2: the diagnostic's scored hook (some tests clear ATTEMPT_SCORED_HOOKS)
     reset_refresh_state()
+    from app.lms.plans.service import register_hooks as register_plan_hooks
+
+    register_plan_hooks()  # D3: the study plan's final-attempt hook
     reset_version_cache()
     db = db_session.SessionLocal()
     try:
