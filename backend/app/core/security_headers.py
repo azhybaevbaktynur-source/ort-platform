@@ -22,8 +22,10 @@ class SecurityHeadersMiddleware:
             if message["type"] == "http.response.start":
                 headers = MutableHeaders(scope=message)
                 headers.setdefault("X-Content-Type-Options", "nosniff")
-                # A route that chose its own policy keeps it: the exam payload revalidates with ETag ("private, no-cache").
-                if authenticated and headers.get("content-type", "").startswith("application/json"):
+                # A route that chose its own policy keeps it: the exam payload revalidates with ETag ("private, no-cache"),
+                # media set their own caching. CP-1 (audit L5): every other authenticated answer, whatever its content
+                # type (JSON, PDF, VTT, CSV, a 304), is never stored by a browser or a proxy.
+                if authenticated:
                     headers.setdefault("Cache-Control", "no-store")
                 # A download is never a document with rights on the API origin. Inline answers are images for <img> and
                 # keep their own CSP, so the public media route stays exactly as it was.

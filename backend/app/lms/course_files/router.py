@@ -13,6 +13,7 @@ from starlette.datastructures import UploadFile
 
 from app.core.authz import AuthzContext, get_authz
 from app.core.config import settings
+from app.lms.core import read_limit
 from app.lms.core.errors import LMSError, ValidationFailed
 from app.lms.course_files import schemas as sch
 from app.lms.course_files import service as svc
@@ -120,6 +121,7 @@ def delete_course_file(course_id: uuid.UUID, file_id: uuid.UUID, ctx: AuthzConte
 
 @router.get(_F + "/download", response_model=sch.DownloadOut)
 def download_course_file(course_id: uuid.UUID, file_id: uuid.UUID, ctx: AuthzContext = Depends(get_authz)):
+    read_limit.check(ctx.user.id)  # CP-1 M2
     course = _course(ctx, course_id)
     return svc.download(ctx.db, ctx, course, file_id)
 
@@ -127,5 +129,6 @@ def download_course_file(course_id: uuid.UUID, file_id: uuid.UUID, ctx: AuthzCon
 @router.get(_F + "/content", response_class=Response)
 def course_file_content(course_id: uuid.UUID, file_id: uuid.UUID, ctx: AuthzContext = Depends(get_authz)):
     """`db`/`local` drivers: the PDF behind `download`'s `{url}` (fetched with the bearer token)."""
+    read_limit.check(ctx.user.id)  # CP-1 M2
     course = _course(ctx, course_id)
     return svc.content(ctx.db, ctx, course, file_id)

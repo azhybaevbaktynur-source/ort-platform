@@ -7,6 +7,7 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, Response
 
 from app.core.authz import AuthzContext, get_authz
+from app.lms.core import read_limit
 from app.lms.core.pagination import PageOut
 from app.lms.courses import service as course_svc
 from app.lms.pages import schemas as sch
@@ -47,6 +48,7 @@ def preview_page(course_id: uuid.UUID, data: sch.PagePreviewIn, ctx: AuthzContex
 @router.get(_P, response_model=None)
 def get_page(course_id: uuid.UUID, page_id: uuid.UUID, lang: Optional[Literal["en", "ru", "ky"]] = None,
              ctx: AuthzContext = Depends(get_authz)):
+    read_limit.check(ctx.user.id)  # CP-1 M2
     course = _course(ctx, course_id)
     return svc.get_page(ctx.db, ctx, course, page_id, lang=lang)
 

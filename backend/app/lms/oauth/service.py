@@ -38,7 +38,7 @@ from app.lms.oauth.models import UserIdentity
 from app.lms.oauth.transport import OAuthFailure
 from app.lms.privacy import service as privacy
 from app.lms.privacy.anonymize import UNUSABLE_PASSWORD_HASH
-from app.models.user import User
+from app.models.user import User, canonical_taken
 from app.schemas.user import TokenResponse
 
 logger = logging.getLogger(__name__)
@@ -301,6 +301,9 @@ def _link(db: Session, user_id: str, claims: dict, body, request: Optional[Reque
         # link nothing.
         db.commit()
         return auth_ep._sign_in(user)
+    if not user.email_verified and canonical_taken(db, user.email, exclude_id=user.id):
+        db.rollback()  # CP-1 (H2): another alias of this mailbox is a live account already; releases the row lock
+        raise email_taken()
     if not user.email_verified:
         # An unconfirmed self-registration: everything in it was chosen by someone who never proved the mailbox (design
         # 1.6, 11). Treated as a sign-up: the provider's person gives the age step, and the name, phone, age band and
@@ -369,4 +372,13 @@ def complete(db: Session, claims: dict, body, request: Optional[Request]) -> Tok
     user = _user_by_email(db, claims["email"])
     if user is not None:
         return _link(db, user.id, claims, body, request)
+    if canonical_taken(db, claims["email"]):
+        # CP-1 (H2): an alias of a live account's mailbox (Gmail dots, `+tag`) never becomes a second account; the
+        # person signs in to the existing one with its password
+        db.rollback()
+        raise email_taken()
     return _signup(db, claims, body, request)
+
+
+def email_taken() -> HTTPException:
+    return auth_ep._error(409, "email_taken", "An account with this email address already exists.")

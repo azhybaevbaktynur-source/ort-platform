@@ -16,6 +16,7 @@ from starlette.datastructures import UploadFile
 from app.core.authz import AuthzContext, get_authz
 from app.core.config import settings
 from app.db.session import get_db
+from app.lms.core import read_limit
 from app.lms.core.errors import LMSError, ValidationFailed
 from app.lms.course_videos import ids
 from app.lms.course_videos import schemas as sch
@@ -152,6 +153,7 @@ def stream_video(course_id: uuid.UUID, video_id: uuid.UUID, request: Request,
 
 @router.get(_I + "/play", response_model=sch.PlayOut)
 def play(course_id: uuid.UUID, module_id: uuid.UUID, item_id: uuid.UUID, ctx: AuthzContext = Depends(get_authz)):
+    read_limit.check(ctx.user.id)  # CP-1 M2
     return svc.play(ctx.db, ctx, _course(ctx, course_id), module_id, item_id)
 
 

@@ -240,6 +240,7 @@ def _reset_phase3_caches() -> None:
         ("app.lms.attempts.grading", ("reset_grading_caches",)),
         ("app.lms.attempts.autosave", ("reset_bucket", "reset_autosave_bucket")),
         ("app.lms.attempts.sweep", ("reset_sweep_state",)),
+        ("app.lms.core.read_limit", ("reset",)),  # CP-1 M2
     ):
         try:
             mod = __import__(module, fromlist=["_"])

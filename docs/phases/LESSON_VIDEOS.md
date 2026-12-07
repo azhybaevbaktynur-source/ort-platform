@@ -41,7 +41,7 @@ Additive DDL only.
   Same visibility as the item for the caller: enrolled (or staff / Student view), module and item published, not
   locked by a module rule and not Pro-locked (`locked_reason`) → else 403 `item_locked`; outsiders 404. R2 driver:
   `presigned_get(key, ttl, …, content_type="video/mp4", attachment=False)` (inline), TTL setting
-  `LMS_VIDEO_URL_TTL_S` = 1200. `db`/`local` drivers: a backend stream URL with an HMAC token (`exp`, video id) that
+  `LMS_VIDEO_URL_TTL_S` = 300 (CP-1; was 1200). `db`/`local` drivers: a backend stream URL with an HMAC token (`exp`, video id) that
   supports HTTP `Range` (206), so seeking works in dev and tests; the token is checked, never the session.
 - `captions_url`: `GET /courses/{c}/modules/{m}/items/{i}/captions.vtt` through the API (`text/vtt`, same checks),
   so `<track>` needs no CORS on R2. Null without captions.

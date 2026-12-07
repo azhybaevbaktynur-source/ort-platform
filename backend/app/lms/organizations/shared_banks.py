@@ -26,7 +26,7 @@ from app.lms.content.models import (
     BankQuestion, Passage, PassageVersion, QuestionBank, QuestionVersion, TranslationGroup,
 )
 from app.lms.core import ratelimit
-from app.lms.core.errors import Conflict, NotFound, ValidationFailed
+from app.lms.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.lms.core.models import utcnow
 from app.lms.organizations import ids
 from app.lms.organizations import service as org_svc
@@ -130,6 +130,27 @@ def visible_banks_stmt(db: Session, user: User, root: Organization, q: Optional[
     if needle:
         stmt = stmt.where(func.lower(QuestionBank.title).like(f"%{repo.like_escape(needle)}%", escape="\\"))
     return stmt
+
+
+def require_content_reader(db: Session, user: User, root: Organization, bank: QuestionBank) -> None:
+    """CP-1 (docs/CONTENT_PROTECTION_AUDIT.md M4): a shared bank's questions and passages (stems and keys) are read by
+    the staff (teacher, assistant) of the bank's own course and by the teachers of the tree (an active `teacher`
+    membership in any organization of it). An org admin who is neither sees the list and counts only: 403
+    `shared_bank_content_forbidden`. Copying is unchanged (it needs `content.manage` on a target course)."""
+    from app.lms.enrollments.models import Enrollment
+    from app.lms.organizations.models import OrganizationMember
+
+    staff = select(Enrollment.id).where(Enrollment.course_id == bank.course_id, Enrollment.user_id == user.id,
+                                        Enrollment.role.in_(("teacher", "assistant")), Enrollment.state == "active",
+                                        Enrollment.is_test_student.is_(False))
+    teacher = (select(OrganizationMember.id)
+               .where(OrganizationMember.user_id == user.id, OrganizationMember.role == "teacher",
+                      OrganizationMember.state == "active",
+                      OrganizationMember.organization_id.in_(tree.trees_scope([root.id]))))
+    if db.execute(select(staff.exists() | teacher.exists())).scalar():
+        return
+    raise Forbidden("Only teachers of this organization read the questions of a shared bank",
+                    code="shared_bank_content_forbidden")
 
 
 def load_visible_bank(db: Session, user: User, root: Organization, bank_id: uuid.UUID):

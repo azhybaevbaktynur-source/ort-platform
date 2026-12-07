@@ -203,6 +203,7 @@ async def test_hub_card_pro_lesson_and_open_path(db, api, flag_on):
     s2 = await join(api, db, w2)
     card = (await get(api, s2, "/me/home"))["exams"][0]
     assert card["next"] == {**card["next"], "kind": "pro", "item_id": str(item.id), "locked": True}
+    assert card["next"]["link"] is None and str(item.page_id) not in str(card)  # CP-1 (M1)
 
 
 async def test_hub_card_follows_the_study_plan(db, api, flag_on, monkeypatch):

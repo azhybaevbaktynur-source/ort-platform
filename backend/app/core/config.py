@@ -104,6 +104,14 @@ class Settings(BaseSettings):
     LMS_ADMISSION_WAIT_SECONDS: float = 20.0
     # Rate limits (P3-28): DB-backed start/manual scoring; in-process autosave token bucket per (worker, user)
     ATTEMPT_START_RATE_PER_10M: int = 20
+    # CP-1 (docs/CONTENT_PROTECTION_AUDIT.md H1, M2): a day's new student attempts across assessments (staff previews
+    # are not counted), item checks (each reveals a key) per minute and per day, and an in-process per-user limit on
+    # content reads (attempt content/review/feedback, pages, modules, file downloads, video play) a minute
+    ATTEMPT_START_RATE_PER_DAY: int = 150
+    PRACTICE_CHECK_RATE_PER_MIN: int = 30
+    PRACTICE_CHECK_RATE_PER_DAY: int = 600
+    CONTENT_READ_RATE_PER_MIN: int = 300
+    CONTENT_READ_BUCKET_MAX_USERS: int = 50_000
     # STUDENT_STEP1 S2 (inline lesson checks): new inline attempts per user and quiz a day; answers per user a minute
     INLINE_START_RATE_PER_DAY: int = 5
     INLINE_ANSWER_RATE_PER_MIN: int = 30
@@ -216,7 +224,8 @@ class Settings(BaseSettings):
     # --- Lesson videos begin --- (docs/phases/LESSON_VIDEOS.md V2, V3)
     LMS_VIDEO_MAX_BYTES: int = 52_428_800  # one MP4 upload (50 MiB; 413 payload_too_large)
     LMS_VIDEO_COURSE_MAX_BYTES: int = 3_000_000_000  # live videos of one course (413 course_videos_quota; security review)
-    LMS_VIDEO_URL_TTL_S: int = 1200        # playback URL lifetime: R2 presign / dev stream token `exp`
+    LMS_VIDEO_URL_TTL_S: int = 300         # playback URL lifetime: R2 presign / dev stream token `exp` (CP-1 M3; the
+    # player refreshes the URL 60 s before `expires_at` and on a playback error)
     # --- Lesson videos end ---
     # --- Exam space E1 begin --- (docs/phases/EXAM_SPACE_DESIGN.md C.5, owner answer Q8 of 2026-12-07)
     # `off`: `GET /courses/{exam}/space` answers 404 and `features.exam_space` is false for everyone;

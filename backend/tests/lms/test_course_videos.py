@@ -407,7 +407,7 @@ async def test_play_r2_presigned(api, db, monkeypatch):
     r = await api.call(w.S, "GET", f"{I(w, m, it['id'])}/play")
     assert r.status_code == 200, r.text
     assert r.json()["url"].startswith("https://acc.r2.cloudflarestorage.com/priv/")
-    assert seen == {"key": f"priv/{v['sha256']}.mp4", "ttl": 1200, "content_type": "video/mp4", "attachment": False}
+    assert seen == {"key": f"priv/{v['sha256']}.mp4", "ttl": 300, "content_type": "video/mp4", "attachment": False}
     assert r.json()["captions_url"] is None
 
 

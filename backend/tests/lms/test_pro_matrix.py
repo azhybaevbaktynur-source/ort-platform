@@ -273,8 +273,13 @@ async def test_reference_from_a_free_module_opens_every_variant(db, api):
 
 
 async def test_unpublished_pro_module_locks_nothing(db, api):
+    """An unpublished Pro module locks nothing; CP-1 (M5): in this platform course its pages and files are not for
+    students at all (404) while no published module places them; assignments keep their own rules."""
     w = matrix_world(db, paid_published=False)
-    for name in ("page", "page_variant", "file_download", "assignment_text", "quiz_lobby", "attempt_start"):
+    for name in ("page", "page_variant", "file_download"):
+        r = await call_endpoint(api, w, w.S, name)
+        assert r.status_code == 404 and code(r) in ("page_not_found", "course_file_not_found"), (name, r.text)
+    for name in ("assignment_text", "quiz_lobby", "attempt_start"):
         r = await call_endpoint(api, w, w.S, name)
         assert r.status_code == OPEN.get(name, 200), (name, r.text)
         if name == "quiz_lobby":
@@ -290,11 +295,13 @@ async def test_non_platform_course_ignores_the_stored_tier(db, api):
 
 
 async def test_content_outside_modules_stays_free(db, api):
+    """CP-1 (M5): outside modules, a platform course's pages and files are not for students (404); a teacher course's
+    stay free (test_non_platform_course_ignores_the_stored_tier, test_content_protection_cp1)."""
     w = matrix_world(db)
     loose_page = make_page(db, w.course, w.O, title="Loose", body_md="Loose body")
     loose_file = make_course_file(db, w.course, w.O, title="Loose.pdf")
-    assert (await api.call(w.S, "GET", f"/courses/{w.cid}/pages/{loose_page.id}")).status_code == 200
-    assert (await api.call(w.S, "GET", f"/courses/{w.cid}/course-files/{loose_file.id}/download")).status_code == 200
+    assert (await api.call(w.S, "GET", f"/courses/{w.cid}/pages/{loose_page.id}")).status_code == 404
+    assert (await api.call(w.S, "GET", f"/courses/{w.cid}/course-files/{loose_file.id}/download")).status_code == 404
 
 
 async def test_open_attempt_survives_the_end_of_pro(db, api):

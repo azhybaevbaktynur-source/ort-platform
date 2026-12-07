@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 
 from app.core.authz import AuthzContext, get_authz
 from app.lms.assignments.schemas import AssignmentCreateIn
+from app.lms.core import read_limit
 from app.lms.courses import service as course_svc
 from app.lms.modules import facts
 from app.lms.modules import schemas as sch
@@ -31,6 +32,7 @@ def _module(ctx: AuthzContext, course, module_id: uuid.UUID) -> sch.ModuleStaffO
 def get_modules(course_id: uuid.UUID, deleted: bool = False, ctx: AuthzContext = Depends(get_authz)):
     """Staff: `ModulesStaffOut` (`?deleted=true` adds deleted modules). Student: `ModulesStudentOut` (evaluated).
     Org admin: the student shape with `state = null`."""
+    read_limit.check(ctx.user.id)  # CP-1 M2
     course = _course(ctx, course_id)
     return svc.outline_for(ctx.db, ctx, course, include_deleted=deleted)
 

@@ -115,6 +115,13 @@ def _minutes(duration_s: Optional[int]) -> Optional[int]:
 def _step(*, course_id, module_id, item_id, kind, link, is_video, title, duration_s, tier, subject, module_title,
           lang, org_path, lock_paid: bool, profile: ExamProfile) -> sch.SpaceStepOut:
     locked = tier == "paid" and lock_paid and access.is_platform_path(org_path)
+    if locked:
+        # CP-1 (M1), as the outline's locked rows: no destination (a url item's link is the lesson itself, a page /
+        # file id opens a Pro page), an assignment keeps only its kind, and a url item's fallback title (the url) goes
+        url = getattr(link, "url", None)
+        link = ItemLinkOut(assignment_kind=link.assignment_kind) if kind == "assignment" and link is not None else None
+        if kind == "url" and url and isinstance(title, dict) and url in title.values():
+            title = {}
     return sch.SpaceStepOut(kind="pro" if locked else "lesson", course_id=course_id, module_id=module_id,
                             item_id=item_id, link=link, is_video=is_video, title=title,
                             subject=subject_of(subject, module_title, lang, profile=profile)[0],

@@ -116,6 +116,21 @@ def _page_group_ids(db: Session, page: Any) -> list:
     return list(db.execute(select(Page.id).where(Page.translation_group_id == group)).scalars()) or [pid]
 
 
+def _platform_unplaced(db: Session, course: Any, *, page_targets: Optional[list]) -> bool:
+    """CP-1 (docs/CONTENT_PROTECTION_AUDIT.md M5, agent decision 2026-12-08): in a course of the platform organization
+    a page or file that no published item of a published module references is not for students (404): an unpublished
+    Pro module, or a paid PDF uploaded but not placed, must not be readable by every student. The course home page
+    (`home_kind = page`, any language variant) stays readable. Teacher and organization courses are unchanged."""
+    if page_targets is not None and getattr(course, "home_kind", None) == "page" \
+            and getattr(course, "home_page_id", None) in set(page_targets):
+        return False
+    from app.lms.access.service import is_platform_path
+    from app.lms.organizations.models import Organization
+
+    path = db.execute(select(Organization.path).where(Organization.id == course.organization_id)).scalar()
+    return is_platform_path(path)
+
+
 def require_access(db: Session, ctx: Any, course: Any, *, page: Optional[Any] = None, file: Optional[Any] = None,
                    assignment: Optional[Any] = None, preset: Optional[str] = None) -> None:
     """Raise 423 `module_locked` when a student may not open the target yet. `page`/`file`/`assignment`: a row or its
@@ -134,7 +149,13 @@ def require_access(db: Session, ctx: Any, course: Any, *, page: Optional[Any] = 
         return
     tiers = _referencing_tiers(db, course, column, targets)
     if not tiers:
-        return  # content outside modules is ungated, as today
+        if assignment is None and _platform_unplaced(db, course, page_targets=targets if page is not None else None):
+            from app.lms.core.errors import NotFound
+
+            if page is not None:
+                raise NotFound("Page not found", code="page_not_found")
+            raise NotFound("File not found", code="course_file_not_found")
+        return  # content outside modules is ungated, as today (teacher and organization courses)
     if assignment is not None and preset is None and _ort_exempt(course, _preset_of(db, assignment, targets[0])):
         return
     # F5a (COURSE_LESSONS_DESIGN 5): a Pro (`paid`) reference is locked for a caller gated by the S3 access `Gate`

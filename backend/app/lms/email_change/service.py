@@ -28,7 +28,7 @@ from app.lms.core import clock, ratelimit
 from app.lms.core.deps import client_ip_hash
 from app.lms.core.errors import Conflict, Forbidden, RateLimited, ServerBusy, ValidationFailed
 from app.lms.email_change.models import EmailChangeRequest
-from app.models.user import User
+from app.models.user import User, canonical_taken
 from app.services import email_queue, email_service
 
 TTL_HOURS = 24
@@ -67,7 +67,7 @@ def _check_free(db: Session, user: User, new_email: str) -> None:
     if new_email == normalize(user.email):
         raise ValidationFailed("This is already the account's address", code="email_same")
     taken = db.execute(select(User.id).where(User.email == new_email, User.id != user.id).limit(1)).first()
-    if taken is not None:
+    if taken is not None or canonical_taken(db, new_email, exclude_id=user.id):  # CP-1 (H2): aliases of a mailbox too
         raise Conflict("This email address is already used by another account", code="email_taken")
 
 
@@ -223,7 +223,7 @@ def confirm(db: Session, token: str, request: Optional[Request],
         raise ValidationFailed("This link is no longer valid", code="email_change_invalid")
     new_email = row.new_email
     taken = db.execute(select(User.id).where(User.email == new_email, User.id != user.id).limit(1)).first()
-    if taken is not None:
+    if taken is not None or canonical_taken(db, new_email, exclude_id=user.id):  # CP-1 (H2)
         _drop(db, row)
         raise Conflict("This email address is already used by another account", code="email_taken")
     old_email, by_self, locale = user.email, row.requested_by_id == user.id, user.locale

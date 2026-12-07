@@ -2,7 +2,8 @@
 
 `org_router` (prefix /org): reads for members of a tree (teachers and org admins of any organization of it; 404
 otherwise, the platform admin included). Answer keys are included: the reader is a teacher of the tree (design 4.2,
-`content.read_admin` equivalent for these banks only).
+`content.read_admin` equivalent for these banks only). CP-1 (M4): the questions and passages only for the staff of the
+bank's course and the teachers of the tree (`svc.require_content_reader`); an org admin gets the list and counts.
 `course_router` (prefix /courses): share / unshare (`can_edit_bank`), copy into a course (`content.manage`), and
 the sharing state of a course (drives the share toggle and the "From my organization" section)."""
 from __future__ import annotations
@@ -72,6 +73,7 @@ def list_shared_bank_questions(organization_id: uuid.UUID, bank_id: uuid.UUID,
 
     root = svc.reader_root(db, user, organization_id)
     bank = svc.load_visible_bank(db, user, root, bank_id)[0]
+    svc.require_content_reader(db, user, root, bank)
     course = course_svc.load_course(db, bank.course_id)
     rows, nxt = course_svc.paginate_rows(
         db, repo.question_list_stmt(bank.id, repo.QuestionFilter(q=q, language=language)),
@@ -87,6 +89,7 @@ def list_shared_bank_passages(organization_id: uuid.UUID, bank_id: uuid.UUID, cu
 
     root = svc.reader_root(db, user, organization_id)
     bank = svc.load_visible_bank(db, user, root, bank_id)[0]
+    svc.require_content_reader(db, user, root, bank)
     rows, nxt = course_svc.paginate_rows(
         db, repo.passage_rows_stmt(bank.id), sort_col=Passage.created_at, id_col=Passage.id,
         entity_of=lambda r: r[0], cursor=cursor, limit=min(limit, READ_LIMIT_MAX))

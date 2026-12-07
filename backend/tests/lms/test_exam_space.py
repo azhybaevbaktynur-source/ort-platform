@@ -232,6 +232,33 @@ async def test_pro_lesson_is_marked_and_a_free_step_is_offered(db, api, flag_on)
     assert body["free_next"] is None
 
 
+async def test_cp1_locked_pro_step_carries_no_destination(db, api, flag_on):
+    """CP-1 (M1): a locked Pro step names the lesson but never carries its url, page id or the url fallback title
+    (the outline's rule); with a pass the same step has its link."""
+    w = world(db)
+    paid = make_module(db, w.lc, w.admin, title={"ru": "Видео"}, subject="math", access_tier="paid")
+    url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    video = module_item(db, paid, url)
+    s = await join(api, db, w)
+    for _ in range(2):  # the never-opened path, then the stored states (`_modules_next`)
+        nxt = (await space(api, s, w))["next"]
+        assert nxt["kind"] == "pro" and nxt["item_id"] == str(video.id) and nxt["locked"] is True
+        assert nxt["link"] is None and nxt["title"] == {} and url not in str(nxt)
+        assert (await api.call(s, "GET", f"/courses/{w.lc.id}/modules")).status_code == 200
+    # a page item: no page id either
+    w2 = world(db)
+    paid2 = make_module(db, w2.lc, w2.admin, title={"ru": "Математика"}, subject="math", access_tier="paid")
+    page = make_page(db, w2.lc, w2.admin, language="ru", title="Pro")
+    module_item(db, paid2, page)
+    s2 = await join(api, db, w2)
+    nxt = (await space(api, s2, w2))["next"]
+    assert nxt["kind"] == "pro" and nxt["link"] is None and str(page.id) not in str(nxt)
+    assert nxt["title"] == {"ru": "Pro"}
+    give_pass(db, s)
+    nxt = (await space(api, s, w))["next"]
+    assert nxt["kind"] == "lesson" and nxt["link"]["url"] == url
+
+
 async def test_free_next_practice_then_mistakes_then_none(db, api, flag_on):
     w = world(db)
     paid = make_module(db, w.lc, w.admin, title={"ru": "Математика"}, subject="math", access_tier="paid")

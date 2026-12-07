@@ -11,6 +11,13 @@ export function lmsErrorKey(code: string | undefined): string {
   return `lms.errors.${code && KNOWN.has(code) ? code : "unknown"}`;
 }
 
+/** CP-1: a day's limit answers with hours to wait; seconds only for short waits. */
+function retryText(t: (key: string, params?: Record<string, string | number>) => string, seconds: number): string {
+  if (seconds >= 3600) return t("lms.common.retryAfterHours", { hours: Math.ceil(seconds / 3600) });
+  if (seconds >= 120) return t("lms.common.retryAfterMinutes", { minutes: Math.ceil(seconds / 60) });
+  return t("lms.common.retryAfter", { seconds });
+}
+
 export function ErrorMessage({
   error,
   onRetry,
@@ -34,7 +41,7 @@ export function ErrorMessage({
       <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
       <div className="flex-1">
         <p>{text}</p>
-        {retry !== null && <p className="mt-0.5 text-xs">{t("lms.common.retryAfter", { seconds: retry })}</p>}
+        {retry !== null && <p className="mt-0.5 text-xs">{retryText(t, retry)}</p>}
       </div>
       {onRetry && (
         <button type="button" onClick={onRetry} className="font-semibold underline">

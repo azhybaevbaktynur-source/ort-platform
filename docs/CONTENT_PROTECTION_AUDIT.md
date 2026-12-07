@@ -215,3 +215,36 @@ per-user read limit (e.g. 1,200/10 min) in `get_lms_user`, or a Cloudflare rate-
 5. M4 shared-bank reads: keys for home-course staff and approved teachers only.
 6. L1 (owner decision) diagnostic `show_correct_answers=False`; L5 default `no-store` for authenticated non-media.
 Later / owner: M5 ungated out-of-module content, L3 join-as-teacher confirmation, L4 `no-store` for the exam payload.
+
+## CP-1 status (branch `content-cp1`, 2026-12-08)
+
+| # | Status | What was done |
+|---|---|---|
+| H1 | done | `/check` 30/min + 600/day per user (`ratelimit.practice_check_limits`); new student attempts 150/day across assessments (`attempt_start_24h`) |
+| H2 | done | `users.email_canonical` (migration `0044_email_canonical`, non-unique index); register / verify / social sign-up / e-mail change refuse an alias of a live account; `register_ip_24h` 300 |
+| M1 | done | locked space and hub steps carry no link, URL, page id or URL title (`exam_prep/space._step`) |
+| M2 | done | daily start cap (above); in-process 300/min per-user content read limit (`core/read_limit.py`) |
+| M3 | done | `LMS_VIDEO_URL_TTL_S` 300; the player already refreshes before expiry and on error |
+| M4 | partial | `/org/.../shared-banks/{bank}/questions\|passages`: course staff + tree teachers only; org admins keep the Phase 9 editing path through course routes (decision needed, see PRODUCT_DECISIONS CP-1) |
+| M5 | done | platform courses: pages/files outside a published item of a published module → 404 for students (home page excepted) |
+| L1 | kept | diagnostic keys after submit stay (owner Q9) |
+| L3 | kept | org-admin join-as-teacher stays (A13, audited) |
+| L5 | done | `no-store` for every authenticated answer without its own policy |
+| L2, L4, L6 | open | not in CP-1 |
+
+Production collision count before the migration (read-only):
+
+```sql
+WITH p AS (
+  SELECT id, split_part(lower(trim(email)), '@', 2) AS dom, split_part(lower(trim(email)), '@', 1) AS loc
+  FROM users WHERE deleted_at IS NULL AND NOT is_test_student AND position('@' IN email) > 0
+), c AS (
+  SELECT id, CASE WHEN dom IN ('gmail.com', 'googlemail.com')
+    THEN coalesce(nullif(replace(coalesce(nullif(split_part(loc, '+', 1), ''), loc), '.', ''), ''), loc) || '@gmail.com'
+    ELSE coalesce(nullif(split_part(loc, '+', 1), ''), loc) || '@' || dom END AS canon
+  FROM p)
+SELECT count(*) AS mailboxes_with_several_accounts, coalesce(sum(n), 0) AS accounts_in_them
+FROM (SELECT canon, count(*) AS n FROM c GROUP BY canon HAVING count(*) > 1) g;
+```
+After the migration: `SELECT email_canonical, count(*) FROM users WHERE deleted_at IS NULL GROUP BY 1 HAVING count(*) > 1;`
+Existing collisions are left as they are.

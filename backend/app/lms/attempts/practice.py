@@ -95,7 +95,13 @@ def _feedback_or_closed(db: Session, attempt: Attempt, plan, row, *, with_keys: 
 def check_item(db: Session, user, attempt_id, position: int, *, now: datetime,
                count_answer: bool = True) -> PracticeFeedbackOut:
     """`count_answer` (STUDENT_STEP1 S2): a lesson check's item check counts against the inline answer limit, the same
-    counter as `/inline/answer` (which counts itself and passes False)."""
+    counter as `/inline/answer` (which counts itself and passes False).
+    CP-1 (H1): every check of the `/check` route reveals a key, so it counts against the per-user check limits (a
+    minute and a day), before any read. `/inline/answer` (`count_answer=False`) is bounded by its own answer limit and
+    the inline start limit, and calls this with the saved answer still uncommitted, when the limiter must not write."""
+    if count_answer:
+        for rule in ratelimit.practice_check_limits():
+            ratelimit.enforce(str(user.id), rule)
     attempt, keys = _practice_attempt(db, user, attempt_id)
     if count_answer and not attempt.is_practice:
         ratelimit.enforce(str(user.id), ratelimit.inline_answer_limit())

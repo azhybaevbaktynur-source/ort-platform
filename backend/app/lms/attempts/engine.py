@@ -649,6 +649,14 @@ def _resume(db: Session, user, attempt_id, now: datetime) -> Optional[AttemptSta
     return state_for(db, attempt, env, lz.sections, plan, now)
 
 
+def _count_start(user_id, staff: bool) -> None:
+    """One new attempt: the 10-minute start limit for everyone; CP-1 (H1, M2): the day's cap across every assessment
+    for students only (staff previews are the author's own content)."""
+    ratelimit.enforce(user_id, ratelimit.attempt_start_limit())
+    if not staff:
+        ratelimit.enforce(user_id, ratelimit.attempt_start_day_limit())
+
+
 def start_attempt(db: Session, ctx: AuthzContext, course: Course, aid, data: StartIn, *, now: datetime,
                   version: Any = None, fresh: bool = False, ip_hash: Optional[str] = None,
                   before_create: Optional[Callable[[Any], None]] = None,
@@ -680,16 +688,16 @@ def start_attempt(db: Session, ctx: AuthzContext, course: Course, aid, data: Sta
     rows = _attempt_rows(db, assessment.id, user.id)
     open_ = _existing_open(db, rows, staff)
     if open_ is None:  # only creating an attempt counts against the start limit; resumes are free
-        ratelimit.enforce(user.id, ratelimit.attempt_start_limit())
+        _count_start(user.id, staff)
     if open_ is not None:
         if not staff or (open_.assessment_version_id == version_id and not fresh):
             state = _resume(db, user, open_.id, now)
             if state is not None:
                 return state, False
             rows = _attempt_rows(db, assessment.id, user.id)  # lazily finalized: fall through to a fresh start
-            ratelimit.enforce(user.id, ratelimit.attempt_start_limit())
+            _count_start(user.id, staff)
         else:
-            ratelimit.enforce(user.id, ratelimit.attempt_start_limit())
+            _count_start(user.id, staff)
             db.execute(update(Attempt.__table__).where(Attempt.__table__.c.id == open_.id,
                                                        Attempt.__table__.c.status == "in_progress")
                        .values(status="void"))

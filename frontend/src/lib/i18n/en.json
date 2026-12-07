@@ -106,7 +106,8 @@
       "oauth_ticket_invalid": "This sign-in link has expired. Please start again.",
       "age_band_required": "Choose your age.",
       "policy_not_accepted": "Please accept the privacy policy and terms of use.",
-      "account_disabled": "This account is disabled."
+      "account_disabled": "This account is disabled.",
+      "email_taken": "An account with this email already exists. Sign in with your password."
     },
     "wakingServer": "The server is waking up after being idle, so the first login may take up to a minute...",
     "resetInvalidToken": "Invalid link or token not found",
@@ -178,7 +179,9 @@
       "copy": "Copy",
       "copied": "Copied",
       "loadMore": "Load more",
-      "search": "Search"
+      "search": "Search",
+      "retryAfterMinutes": "Try again in {minutes} min.",
+      "retryAfterHours": "Try again in {hours} h."
     },
     "errors": {
       "not_found": "Not found.",

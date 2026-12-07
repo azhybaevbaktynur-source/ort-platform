@@ -27,7 +27,7 @@ from app.lms.audit import service as audit
 from app.lms.guardian.links import has_active_link
 from app.lms.mfa import service as mfa
 from app.lms.privacy import service as privacy
-from app.models.user import User
+from app.models.user import User, canonical_taken
 from app.schemas.user import (
     UserProfile,
     UserRegisterRequest,
@@ -85,6 +85,14 @@ def _error(status_code: int, code: str, message: str, **extra) -> HTTPException:
 def _ip_rule(request: Request, rule: ratelimit.Limit) -> list[tuple[str, ratelimit.Limit]]:
     ip = client_ip_hash(request) if request is not None else None  # called directly (not by FastAPI): no address
     return [(f"ip:{ip}", rule)] if ip else []
+
+
+def _email_taken() -> HTTPException:
+    """The registration answer for an address (or, CP-1, an alias of a mailbox) that already has an account."""
+    return HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail="Бул email менен колдонуучу мурун катталган / Пользователь с таким email уже существует",
+    )
 
 
 def _rate_limited(retry_after: int) -> HTTPException:
@@ -197,7 +205,7 @@ def register_user(
     creates (or refreshes) an unverified student account and emails a one-time code.
     The account cannot sign in until the code is confirmed via /auth/verify-email.
     """
-    _count_all(_ip_rule(request, ratelimit.REGISTER_IP_1H))
+    _count_all([*_ip_rule(request, ratelimit.REGISTER_IP_1H), *_ip_rule(request, ratelimit.REGISTER_IP_24H)])
     clean_email = req.email.strip().lower()
     lang = req.lang or "ky"
     display_name = req.displayName.strip() if req.displayName and req.displayName.strip() else clean_email.split("@")[0]
@@ -212,11 +220,9 @@ def register_user(
         raise _error(422, e.code, e.message) from None
 
     user = db.query(User).filter(User.email == clean_email).first()
-    if user and user.email_verified:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Бул email менен колдонуучу мурун катталган / Пользователь с таким email уже существует",
-        )
+    # CP-1 (H2): one account per mailbox; an alias of a live account (Gmail dots, `+tag`) is "already registered" too
+    if (user and user.email_verified) or canonical_taken(db, clean_email, exclude_id=user.id if user else None):
+        raise _email_taken()
 
     if user is None:
         user = User(
@@ -291,6 +297,10 @@ def verify_email(
             raise _error(429, "too_many_attempts", "Too many wrong codes. Request a new one.")
         raise _error(400, "invalid_code", "Wrong code.", attemptsLeft=left)
 
+    if canonical_taken(db, user.email, exclude_id=user.id):
+        # CP-1 (H2): another alias of this mailbox was confirmed meanwhile (two pending registrations, one inbox)
+        db.rollback()
+        raise _email_taken()
     user.email_verified = True
     user.email_code_hash = None
     user.email_code_expires = None

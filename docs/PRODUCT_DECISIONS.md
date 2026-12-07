@@ -1106,3 +1106,40 @@ course's lesson videos uploaded; ≥ 1 full `ort_main` mock in production; owner
   one, with re-consent. See `docs/legal/README.md`.
 - **Accommodation note hint:** «Не записывайте здесь сведения о здоровье» (Art. 80). It is a hint only; the
   server has no rule for it.
+
+## Agent 2026-12-08: content protection CP-1 (`docs/CONTENT_PROTECTION_AUDIT.md`)
+
+- **Limits (per user unless noted; sized for a real student, they only stop scripts):**
+  item checks `POST /attempts/{id}/items/{pos}/check` 30 a minute and 600 a day (every check reveals a key; 30/min =
+  one answer per 2 s, 600/day ≈ 10 h of one question a minute; a lesson check through `/check` counts too, while
+  `/inline/answer` keeps its own 30/min answer and 5/day start limits);
+  new student attempts 150 a day across every assessment, on top of 20 per 10 minutes (a set every 5 min for 12 h;
+  staff previews are not counted); content reads (attempt content, review, practice feedback, page, modules outline,
+  course file download/content, video play) 300 a minute, in-process (no database write per read on the 2 + 3
+  connection rate-limit pool; production runs one worker, so it is effectively global); registrations per address
+  120 an hour (unchanged: schools and mobile carriers share an address) and 300 a day (new). Every refusal is 429
+  `rate_limited` with `retry_after_seconds`; the UI shows the existing message and now words long waits in minutes or
+  hours. A full 1,000-question bank with keys now costs about two account-days instead of two hours.
+- **One account per mailbox:** `users.email_canonical` (migration 0044, backfilled, non-unique index): lowercase,
+  `+tag` dropped for every provider, Gmail/Googlemail dots ignored and one domain. The stored address is unchanged and
+  is what sign-in and mail use. Registration, e-mail verification, social sign-up (and linking an unverified
+  pre-registration) and e-mail change refuse an address whose canonical form belongs to another live verified account,
+  with the existing «email taken» answers (register 400, social sign-in 409 `email_taken`, e-mail change 409
+  `email_taken`). Accounts that already share a mailbox are left as they are (nothing merged or disabled).
+- **Locked Pro steps** of the exam space and the hub carry no link, URL, page/file id or URL fallback title (the
+  outline's rule). **Video URLs** live 300 s (was 1200); the player already refreshes 60 s before expiry and on an error.
+- **Shared-bank content (M4):** `GET /org/{org}/shared-banks/{bank}/questions|passages` only for the staff of the
+  bank's course and the teachers of the tree (an active `teacher` membership); a pure org admin gets the list, the
+  counts and the bank row (403 `shared_bank_content_forbidden`). **Not changed, for a decision:** Phase 9 (P9-2)
+  lets an org admin of the tree edit an organization-shared bank through the course routes
+  (`content/permissions.can_edit_bank`), which includes reading its questions and keys there; removing that removes
+  the org-admin editing of shared banks, a product change left to the owner/orchestrator.
+- **Unplaced content of platform courses (M5):** in a course of the platform organization a page or course file that
+  no published item of a published module references answers 404 to students (an unpublished Pro module or a paid
+  PDF not yet placed is not readable). The course home page (`home_kind = page`, any language variant) stays readable.
+  Teacher and organization courses are unchanged (their teachers use loose pages and files on purpose).
+- **`Cache-Control: no-store`** is now the default for every authenticated API answer of any content type; routes that
+  set their own policy keep it (the exam payload's `private, no-cache` + ETag, media).
+- **Kept as they are:** diagnostic review keys stay shown after submit (owner Q9: one form per account, a retake only
+  on another form; L1); the org admin's join-as-teacher stays (design A13, audited: an org admin answers for the
+  organization's courses and must be able to step in as a teacher, and every join is in the audit log; L3).

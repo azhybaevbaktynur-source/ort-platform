@@ -68,6 +68,19 @@ def attempt_start_limit() -> Limit:
     return Limit("attempt_start_10m", settings.ATTEMPT_START_RATE_PER_10M, 600)
 
 
+# --- CP-1 begin --- (docs/CONTENT_PROTECTION_AUDIT.md H1, M2; built per call so settings overrides apply)
+def attempt_start_day_limit() -> Limit:
+    """New student attempts a day across every assessment, per user (staff previews are not counted)."""
+    return Limit("attempt_start_24h", settings.ATTEMPT_START_RATE_PER_DAY, 86400)
+
+
+def practice_check_limits() -> list[Limit]:
+    """Item checks (`POST /attempts/{id}/items/{pos}/check`; each reveals a key), per user: a minute and a day."""
+    return [Limit("practice_check_1m", settings.PRACTICE_CHECK_RATE_PER_MIN, 60),
+            Limit("practice_check_24h", settings.PRACTICE_CHECK_RATE_PER_DAY, 86400)]
+# --- CP-1 end ---
+
+
 # --- STUDENT_STEP1 S2 begin --- (inline lesson checks, design 5.3; built per call so settings overrides apply)
 def inline_start_limit() -> Limit:
     """New inline attempts, keyed `user:assessment` (resumes are free)."""
@@ -152,6 +165,9 @@ LOGIN_EMAIL_FAIL_10M = Limit("login_email_fail_10m", 100, 600)
 LOGIN_EMAIL_FAIL_24H = Limit("login_email_fail_24h", 500, 86400)
 LOGIN_IP_FAIL_10M = Limit("login_ip_fail_10m", 300, 600, is_ip_rule=True)
 REGISTER_IP_1H = Limit("register_ip_1h", 120, 3600, is_ip_rule=True)
+# CP-1 (H2): a day's registrations from one address; a school or a mobile carrier (CGNAT) shares an address, so the
+# hour rule stays at 120 and the day caps the sustained rate at 300 (was 2,880)
+REGISTER_IP_24H = Limit("register_ip_24h", 300, 86400, is_ip_rule=True)
 VERIFY_IP_FAIL_10M = Limit("verify_ip_fail_10m", 60, 600, is_ip_rule=True)
 FORGOT_EMAIL_1H = Limit("forgot_email_1h", 5, 3600)
 FORGOT_IP_1H = Limit("forgot_ip_1h", 60, 3600, is_ip_rule=True)

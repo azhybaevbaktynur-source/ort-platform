@@ -112,6 +112,7 @@ BODIES = {
 IP_RULES = [
     ("/auth/login", ratelimit.LOGIN_IP_FAIL_10M, 401),
     ("/auth/register", ratelimit.REGISTER_IP_1H, 422),
+    ("/auth/register", ratelimit.REGISTER_IP_24H, 422),  # CP-1 (H2)
     ("/auth/verify-email", ratelimit.VERIFY_IP_FAIL_10M, 401),
     ("/auth/forgot-password", ratelimit.FORGOT_IP_1H, 200),
     ("/auth/resend-code", ratelimit.FORGOT_IP_1H, 200),
@@ -171,8 +172,9 @@ def test_design_values():
     # F3: these two count successes, so one school behind NAT must fit
     assert ratelimit.access_code_ip_limit().limit == 2000
     assert INVITE_LOOKUP_IP_10M.limit == 600
-    for rule in (ratelimit.LOGIN_IP_FAIL_10M, ratelimit.REGISTER_IP_1H, ratelimit.VERIFY_IP_FAIL_10M, ratelimit.FORGOT_IP_1H,
-                 ratelimit.RESET_IP_FAIL_10M):
+    assert (ratelimit.REGISTER_IP_1H.limit, ratelimit.REGISTER_IP_24H.limit) == (120, 300)  # CP-1 (H2)
+    for rule in (ratelimit.LOGIN_IP_FAIL_10M, ratelimit.REGISTER_IP_1H, ratelimit.REGISTER_IP_24H,
+                 ratelimit.VERIFY_IP_FAIL_10M, ratelimit.FORGOT_IP_1H, ratelimit.RESET_IP_FAIL_10M):
         assert rule.is_ip_rule  # all covered by the RATE_LIMIT_IP_ENFORCE kill switch
 
 
@@ -579,7 +581,11 @@ async def test_security_headers_shape():
         assert res.headers["x-content-type-options"] == "nosniff" and res.headers["cache-control"] == "no-store"
         assert "content-security-policy" not in res.headers
         assert "cache-control" not in (await c.get("/plain")).headers  # anonymous JSON may be cached
-        assert "cache-control" not in (await c.get("/text", headers=bearer)).headers  # JSON only
+        # CP-1 (L5): every authenticated answer, whatever its type; anonymous text stays cacheable
+        assert (await c.get("/text", headers=bearer)).headers["cache-control"] == "no-store"
+        assert "cache-control" not in (await c.get("/text")).headers
+        res = await c.get("/image", headers=bearer)  # a route without its own policy: no-store when authenticated
+        assert res.headers["cache-control"] == "no-store"
         # the exam payload keeps its ETag revalidation
         res = await c.get("/own", headers=bearer)
         assert res.headers["cache-control"] == "private, no-cache" and res.headers["etag"] == '"x"'

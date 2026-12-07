@@ -15,7 +15,7 @@ from app.lms.attempts.schemas import (
     AnswersIn, AttemptStateOut, MyAttemptOut, PracticeFeedbackListOut, PracticeFeedbackOut, SaveOut, StartIn, SubmitIn,
     SubmitOut,
 )
-from app.lms.core import clock
+from app.lms.core import clock, read_limit
 from app.lms.core.deps import client_ip_hash, get_lms_user
 from app.lms.core.errors import Conflict, Forbidden, RateLimited, error_body
 from app.lms.courses.service import load_course, require_course
@@ -67,6 +67,7 @@ def get_content(attempt_id: str, request: Request, section: Optional[int] = None
     """Free navigation and previews: the whole-exam payload (`section` is ignored). Forward-only: one section's
     payload, `?section=<pos>` (default: the current section); only sections up to the current one (after lazy
     advance) are served, later ones are 409 `section_not_current` (review finding 7)."""
+    read_limit.check(user.id)  # CP-1 M2
     attempt, env = engine.load_attempt_bundle(db, user, attempt_id)
     engine.hide_void(attempt)
     if not engine.can_access(attempt, env):
@@ -163,6 +164,7 @@ def get_result(attempt_id: str, user: User = Depends(get_lms_user), db: Session 
 
 @router.get("/attempts/{attempt_id}/review", response_model=ser.ReviewOut)
 def get_review(attempt_id: str, user: User = Depends(get_lms_user), db: Session = Depends(get_db)):
+    read_limit.check(user.id)  # CP-1 M2
     attempt, env, plan = _open_for_results(db, user, attempt_id)
     items = results.load_items(db, attempt.id)
     with_keys = results.keys_allowed(env.assessment) or bool(attempt.is_preview)
@@ -182,4 +184,5 @@ def check_item(attempt_id: str, position: int, user: User = Depends(get_lms_user
 
 @router.get("/attempts/{attempt_id}/practice-feedback", response_model=PracticeFeedbackListOut)
 def practice_feedback(attempt_id: str, user: User = Depends(get_lms_user), db: Session = Depends(get_db)):
+    read_limit.check(user.id)  # CP-1 M2
     return practice.list_feedback(db, user, attempt_id)
