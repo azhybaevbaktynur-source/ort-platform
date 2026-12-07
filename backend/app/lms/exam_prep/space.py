@@ -311,10 +311,10 @@ def _lessons_by_part(db: Session, uid: str, course_ids: list, profile: ExamProfi
     return out
 
 
-def topic_col():
-    """The topic an answer is grouped under on «Прогресс» (B.5 weak topics): today the bank question's free-text
-    topic. The one place G2 switches to `bank_questions.topic_id`."""
-    return BankQuestion.topic
+def topic_cols():
+    """The topic an answer is grouped under on «Прогресс» (B.5 weak topics): G2's one grouping of the analytics
+    (`progress.topic_group_cols`: the linked profile topic id, else the question's free text)."""
+    return progress.topic_group_cols(BankQuestion)
 
 
 def _accuracy_by_part(db: Session, uid: str, course_ids: list, visible: dict, now: datetime,
@@ -329,7 +329,8 @@ def answers_by_part(db: Session, uid: str, course_ids: list, visible: dict, now:
     (the one answer definition of `progress.service`: final, non-preview attempts on assessments whose results are
     visible; blank never counts). Two statements: answers grouped by (assessment, section, question type[, topic]);
     the module subject of the assessments whose questions carry no part key. The part of an answer:
-    `profile.part_of_answer` (B.5). Topics (`with_topics`): named ones only (`topic_col`)."""
+    `profile.part_of_answer` (B.5). Topics (`with_topics`): (part, (topic id, text)) for linked or named ones only
+    (`topic_cols`)."""
     out = {k: [0.0, 0] for k in profile.part_keys}
     topics: dict = {}
     if not visible:
@@ -338,7 +339,7 @@ def answers_by_part(db: Session, uid: str, course_ids: list, visible: dict, now:
     start = progress.window(ACCURACY_DAYS, now)[2]
     i, qv, bq, a = AttemptItem, QuestionVersion, BankQuestion, Attempt.__table__
     graded = case((i.correctness != "pending", 1), else_=0)
-    keys = [a.c.assessment_id, bq.section, qv.type] + ([topic_col()] if with_topics else [])
+    keys = [a.c.assessment_id, bq.section, qv.type] + (list(topic_cols()) if with_topics else [])
     rows = db.execute(
         select(*keys, func.sum(progress._weight(i)), func.sum(graded))
         .select_from(a).join(i, i.attempt_id == a.c.id).join(qv, qv.id == i.question_version_id)
@@ -369,8 +370,8 @@ def answers_by_part(db: Session, uid: str, course_ids: list, visible: dict, now:
             continue
         out[key][0] += correct
         out[key][1] += n_graded
-        topic = row[3] if with_topics else None
-        if topic:
+        topic = (row[3], row[4]) if with_topics else None
+        if topic and (topic[0] is not None or topic[1]):
             t = topics.setdefault((key, topic), [0.0, 0])
             t[0] += correct
             t[1] += n_graded

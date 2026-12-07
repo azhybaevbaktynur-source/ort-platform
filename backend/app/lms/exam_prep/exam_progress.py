@@ -9,7 +9,7 @@ courses.
 
 Only the caller's own rows, scoped by user and course in every statement. A fixed number of statements whatever the
 number of answers, attempts, modules or topics: the membership fallback, the course list, the visible assessments,
-answers (2), lessons (1), usable mocks (1), history (1), goal (1), practice sets (1), open mistakes (1); the scale is a
+answers (2), topic titles (≤ 1), lessons (1), usable mocks (1), history (1), goal (1), practice sets (1), open mistakes (1); the scale is a
 cached immutable read. The read writes only through `exam_membership.heal` (the logged fallback of `GET /space`).
 
 G1 (COURSE_GENERALITY_AUDIT 7): parts, the mock preset and the scale come from the profile; no exam's keys here."""
@@ -40,17 +40,18 @@ MOCK_SECTIONS_MAX = 3  # B.5: the part's values in the last three usable mocks
 PART_TOPICS_MAX = 5  # topics listed under a part (rated first, weakest first)
 
 
-def part_topics(topics: dict, part: str) -> list[sch.PartTopicOut]:
-    """The topics of one part from `space.answers_by_part(..., with_topics=True)`: rated first (weakest first), then
-    the rest (most answers first), at most `PART_TOPICS_MAX`. G2 changes what a topic is (`space.topic_col`), not
-    this order."""
+def part_topics(topics: dict, part: str, names: dict) -> list[sch.PartTopicOut]:
+    """The topics of one part from `space.answers_by_part(..., with_topics=True)` (G2: a linked topic by its id, titled
+    from `taxonomy_topics` in `names`; else the question's text): rated first (weakest first), then the rest (most
+    answers first), at most `PART_TOPICS_MAX`."""
     rows = []
-    for (key, topic), (correct, graded) in topics.items():
+    for (key, (tid, text)), (correct, graded) in topics.items():
         if key != part:
             continue
         acc = round(correct / graded, 4) if graded else None
-        rows.append(sch.PartTopicOut(topic=str(topic), correct=round(correct, 2), graded=graded, accuracy=acc,
-                                     rated=graded >= TOPIC_MIN_GRADED))
+        title = names.get(tid, text) if tid is not None else text
+        rows.append(sch.PartTopicOut(topic=str(title or ""), topic_id=tid, correct=round(correct, 2), graded=graded,
+                                     accuracy=acc, rated=graded >= TOPIC_MIN_GRADED))
     rows.sort(key=lambda t: (not t.rated, (t.accuracy or 0.0) if t.rated else 0.0, -t.graded, t.topic))
     return rows[:PART_TOPICS_MAX]
 
@@ -88,7 +89,9 @@ def forecast_rules() -> sch.ForecastRulesOut:
                                 single_half_width=int(fc.SINGLE_HALF_WIDTH), min_half_width=int(fc.MIN_HALF_WIDTH))
 
 
-def exam_progress(db: Session, exam: Course, user: User, *, now: datetime) -> sch.ExamProgressOut:
+def exam_progress(db: Session, exam: Course, user: User, *, now: datetime,
+                  language: Optional[str] = None) -> sch.ExamProgressOut:
+    """`language`: the reader's UI language for the topic titles (else the exam's default language)."""
     profile: Optional[ExamProfile] = template_profile(exam)
     if profile is None:  # an exam-prep template without a profile: no space (as `space.space`)
         raise NotFound("Not available for this course", code="exam_prep_not_available")
@@ -102,7 +105,8 @@ def exam_progress(db: Session, exam: Course, user: User, *, now: datetime) -> sc
     mocks = _mock_history(usable, profile.part_keys)
     practices = section_practices(db, exam, profile.part_keys)
     open_by_section = progress.count_open_by_section(db, uid, courses, list(visible)) if visible else {}
-    parts = [sch.ProgressPartOut(**p.model_dump(), mocks=mocks.get(p.key, []), topics=part_topics(topics, p.key),
+    names = progress.topic_names(db, [tid for (_k, (tid, _t)) in topics], language or exam.default_language)
+    parts = [sch.ProgressPartOut(**p.model_dump(), mocks=mocks.get(p.key, []), topics=part_topics(topics, p.key, names),
                                  practice_assessment_id=practices.get(p.key),
                                  open_mistakes=open_by_section.get(p.key, 0)) for p in base]
 

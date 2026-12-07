@@ -291,6 +291,30 @@ async def test_weak_topics_rated_first_and_practice_target(db, api, flag_on):
     assert parts["reading"]["practice_assessment_id"] is None and parts["reading"]["topics"] == []
 
 
+async def test_g2_linked_topics_group_by_id_with_titles_in_the_reader_language(db, api, flag_on):
+    from app.lms.taxonomy.models import TaxonomyTopic
+
+    w = world(db, lesson=False)
+    s = await join(api, db, w)
+    topic = TaxonomyTopic(profile_key="ort", part_key="analogies", key="ort.analogies.e3",
+                          title={"ru": "Синонимы", "ky": "Синонимдер", "en": "Synonyms"}, aliases=[], position=1)
+    db.add(topic)
+    db.commit()
+    bank = make_bank(db, w.exam, w.admin)
+    t, tv = graded_assessment(db, w.exam, w.admin, points=1, title={"ru": "Тест"})
+    ru_text = make_question(db, bank, w.admin, section="analogies", topic="синонимы", topic_id=topic.id)
+    ky_text = make_question(db, bank, w.admin, section="analogies", topic="синонимдер", topic_id=topic.id)
+    free = make_question(db, bank, w.admin, section="analogies", topic="Без связи")
+    answers(db, t, tv, s, w.exam, ru_text, 3, "correct", attempt_no=1)
+    answers(db, t, tv, s, w.exam, ky_text, 3, "incorrect", attempt_no=2)
+    answers(db, t, tv, s, w.exam, free, 2, "correct", attempt_no=3)
+    for lang, title in (("ky", "Синонимдер"), ("en", "Synonyms"), (None, "Синонимы")):
+        r = await api.call(s, "GET", P.format(w.exam.id), params={"lang": lang} if lang else None)
+        topics = parts_of(r.json())["analogies"]["topics"]
+        assert [(x["topic"], x["topic_id"], x["graded"]) for x in topics] == [
+            (title, str(topic.id), 6), ("Без связи", None, 2)], lang  # one topic for both texts; rated first
+
+
 # ------------------------------------------------------------------ mistakes / saved: scope and section
 
 async def test_mistakes_and_saved_scope_exam_and_any_section(db, api, flag_on):

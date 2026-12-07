@@ -10,6 +10,7 @@ written by the join and course write paths; owner answer Q1 d). `GET /courses/{e
 from __future__ import annotations
 
 import uuid
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
@@ -63,13 +64,15 @@ def exam_path(course_id: uuid.UUID, ctx: AuthzContext = Depends(get_authz)):
 
 
 @router.get("/courses/{course_id}/progress", response_model=ExamProgressOut)
-def exam_progress_read(course_id: uuid.UUID, ctx: AuthzContext = Depends(get_authz)):
-    """Exam space E3: «Прогресс» (the flag, then course.read, then exam-prep only, as the space read)."""
+def exam_progress_read(course_id: uuid.UUID, lang: Optional[Literal["en", "ky", "ru"]] = None,
+                       ctx: AuthzContext = Depends(get_authz)):
+    """Exam space E3: «Прогресс» (the flag, then course.read, then exam-prep only, as the space read). `lang`: the
+    reader's language for the G2 topic titles."""
     space_flag.require_enabled(ctx.db, ctx.user)
     course = load_course(ctx.db, course_id)
     lessons.require_member(ctx, course)
     require_exam_prep(course)
-    return exam_progress.exam_progress(ctx.db, course, ctx.user, now=clock.now())
+    return exam_progress.exam_progress(ctx.db, course, ctx.user, now=clock.now(), language=lang)
 
 
 @router.get("/admin/features/exam-space", response_model=space_flag.ExamSpaceFlagOut)

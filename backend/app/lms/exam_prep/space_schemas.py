@@ -129,8 +129,10 @@ class MockSectionOut(BaseModel):
 
 class PartTopicOut(BaseModel):
     """A topic of the part (B.5 weak topics; `progress.service.TopicStat` over the 90-day window): `rated` from
-    `TOPIC_MIN_GRADED` graded answers. `topic` is today's free-text bank topic (G2 switches it to a topic id)."""
+    `TOPIC_MIN_GRADED` graded answers. G2: `topic_id` set for questions linked to a profile topic (`topic` is then its
+    title in the reader's language); else `topic` is the questions' free text."""
     topic: str
+    topic_id: Optional[uuid.UUID] = None
     correct: float = 0.0
     graded: int = 0
     accuracy: Optional[float] = None

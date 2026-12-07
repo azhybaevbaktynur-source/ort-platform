@@ -303,7 +303,8 @@ for (const vp of [VIEWPORTS.desktop, VIEWPORTS.phone]) {
     await noSideScroll(page);
     // the forecast state (Q4 label and its basis): the read answered with a band and two released mocks (screens only
     // need a full mock, which this spec does not take)
-    await page.route(`**/api/v1/courses/${examId}/progress`, async (route) => {
+    const progressRead = new RegExp(`/api/v1/courses/${examId}/progress(\\?|$)`); // `?lang=` (G2 topic titles)
+    await page.route(progressRead, async (route) => {
       const res = await route.fetch();
       const body = await res.json();
       const at = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
@@ -318,7 +319,7 @@ for (const vp of [VIEWPORTS.desktop, VIEWPORTS.phone]) {
     await noSideScroll(page);
     await shot(page, "progress-forecast", vp.width >= 1024 ? [1440] : [375]);
     if (vp.width < 1024) await page.setViewportSize(vp);
-    await page.unroute(`**/api/v1/courses/${examId}/progress`);
+    await page.unroute(progressRead);
 
     // old addresses of Прогресс (query kept)
     await page.goto(`/${L}/courses/${examId}/analytics`);

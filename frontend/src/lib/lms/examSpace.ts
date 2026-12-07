@@ -89,7 +89,7 @@ export interface PathOut {
 // --- Exam space E3 begin --- (B.5, Q4, Q5, Q9: «Прогресс», `GET /courses/{exam}/progress`)
 export interface MockSectionOut { attempt_id: string; at: string | null; value: string | number | null }
 /** A topic of the part (rated from 5 graded answers; `accuracy` 0..1). */
-export interface PartTopicOut { topic: string; correct: number; graded: number; accuracy: number | null; rated: boolean }
+export interface PartTopicOut { topic: string; topic_id: string | null; correct: number; graded: number; accuracy: number | null; rated: boolean }
 export interface ProgressPartOut extends SpacePartOut {
   /** the part's value in the newest usable full mocks, oldest first */
   mocks: MockSectionOut[];
@@ -120,12 +120,14 @@ export const PART_RATED_MIN = 10;
 const enc = encodeURIComponent;
 export const getExamSpace = (examId: string) => lmsFetch<ExamSpaceOut>(`/courses/${enc(examId)}/space`);
 export const getExamPath = (examId: string) => lmsFetch<PathOut>(`/courses/${enc(examId)}/path`);
-export const getExamProgress = (examId: string) => lmsFetch<ExamProgressOut>(`/courses/${enc(examId)}/progress`);
+/** `lang`: the reader's language for the topic titles (G2). */
+export const getExamProgress = (examId: string, lang?: string) =>
+  lmsFetch<ExamProgressOut>(`/courses/${enc(examId)}/progress`, { params: { lang } });
 
 const SPACE_CACHE: SwrOptions = { ttl: 15_000, storage: "session" };
 const spaceKey = (id: string) => `exam-space:${id}`;
 const pathKey = (id: string) => `exam-path:${id}`;
-const progressKey = (id: string) => `exam-progress:${id}`;
+const progressKey = (id: string, lang: string) => `exam-progress:${id}:${lang}`;
 
 /** A page that draws it: the cached answer at once, asked again on every mount (a finished lesson changes it). */
 function usePageRead<V>(key: string | null, fetcher: () => Promise<V>) {
@@ -146,8 +148,8 @@ export function useExamPath(examId: string | null) {
   return usePageRead<PathOut>(examId ? pathKey(examId) : null, () => getExamPath(examId ?? ""));
 }
 
-export function useExamProgress(examId: string | null) {
-  return usePageRead<ExamProgressOut>(examId ? progressKey(examId) : null, () => getExamProgress(examId ?? ""));
+export function useExamProgress(examId: string | null, lang: string) {
+  return usePageRead<ExamProgressOut>(examId ? progressKey(examId, lang) : null, () => getExamProgress(examId ?? "", lang));
 }
 
 /** A local change of «Путь» (a lesson fact recorded from the list): every reader sees it, no request. */

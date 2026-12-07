@@ -114,7 +114,7 @@ function PartRow({ part, examId, t, profile, lang }: {
           <div>
             <p className="text-meta font-semibold uppercase tracking-wide text-slate-500">{t("exam.progress.topicsTitle")}</p>
             <ul aria-label={t("exam.progress.topicsOf", { part: label })} className="mt-1 divide-y divide-slate-100">
-              {part.topics.map((tp) => <TopicRow key={tp.topic} topic={tp} t={t} />)}
+              {part.topics.map((tp) => <TopicRow key={tp.topic_id ?? `text:${tp.topic}`} topic={tp} t={t} />)}
             </ul>
           </div>
         )}
@@ -177,10 +177,10 @@ function ReviewSection({ examId }: { examId: string }) {
 }
 
 export function ExamProgress() {
-  const { t } = useTranslation();
+  const { lang, t } = useTranslation();
   const { course } = useCourse();
   const errorText = useErrorText();
-  const { data, error, refresh } = useExamProgress(course.id);
+  const { data, error, refresh } = useExamProgress(course.id, lang);
   const [goal, setGoal] = useState<ExamGoalOut | null>(null);
   const shown = data && goal ? { ...data, goal } : data;
   return (
