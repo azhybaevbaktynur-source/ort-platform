@@ -82,9 +82,11 @@ def _as_date(v) -> date:
 
 
 def _day(db: Session, col):
+    """The answer's calendar day in Bishkek, the same calendar as `_today` (UTC+6, no DST): a UTC day made the age
+    weight count a same-day answer as one day old between 00:00 and 06:00 Bishkek time."""
     if db.get_bind().dialect.name == "postgresql":
-        return cast(func.timezone("UTC", col), Date)
-    return func.date(col)
+        return cast(func.timezone("Asia/Bishkek", col), Date)
+    return func.date(col, "+6 hours")
 
 
 def _dec(x: float, places: int, cap: float):
