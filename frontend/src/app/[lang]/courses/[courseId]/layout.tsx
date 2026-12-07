@@ -30,6 +30,13 @@ import { AreaUnavailable } from "@/components/lms/course/AreaUnavailable";
 // --- Phase 6 S6b begin --- (student course frame, skeleton)
 import { CourseLoadingSkeleton, StudentCourseHeader } from "@/components/lms/home/StudentCourseFrame";
 // --- Phase 6 S6b end ---
+// --- Exam space E2 begin --- (EXAM_SPACE_DESIGN B.1, C.3: the exam frame and the old addresses of a lesson course)
+import { ExamFrame } from "@/components/lms/exam/ExamFrame";
+import { ExamSpaceContext, examSpaceFor, type ExamSpaceValue } from "@/components/lms/exam/ExamSpaceContext";
+import { examTabs } from "@/lib/lms/examTabs";
+import { useStudentShellDataContext } from "@/components/lms/student/StudentShellDataContext";
+import { ToCourseTab } from "@/components/lms/course/ToCourseTab";
+// --- Exam space E2 end ---
 
 const COURSE_CACHE: SwrOptions = { ttl: 60_000, storage: "session" };
 
@@ -176,6 +183,42 @@ export default function CourseLayout({ children }: { children: React.ReactNode }
  * lobby, the result and the review keep their 880 px reading column; every navigation writes the last place (§2.5).
  */
 function StudentCourseSpace({ course, pathname, hiddenArea, children }: {
+  course: CourseOut; pathname: string; hiddenArea: boolean; children: React.ReactNode;
+}) {
+  // Exam space E2: an exam (and a lesson course of an exam the student is in) is one exam space when the flag is on
+  const space = examSpaceFor(course, useStudentShellDataContext());
+  if (space === "pending") return <CourseLoadingSkeleton />;
+  if (space) return <ExamSpace pathname={pathname} space={space}>{children}</ExamSpace>;
+  return <CourseSpace course={course} pathname={pathname} hiddenArea={hiddenArea}>{children}</CourseSpace>;
+}
+
+/**
+ * Exam space E2 (EXAM_SPACE_DESIGN B.1 URLs, C.3): `ExamFrame` (Сегодня · Путь · Тесты · Прогресс) above the exam's
+ * pages and a linked lesson course's object pages; the old Уроки addresses lead to Путь (query kept): the exam's
+ * `/lessons` → `/path`, a lesson course's Обзор and `/lessons` → `/courses/{exam}/path#c-{lc}`. The lobby, the result
+ * and the review keep their 880 px reading column; every navigation writes the last place.
+ */
+function ExamSpace({ pathname, space, children }: {
+  pathname: string; space: ExamSpaceValue; children: React.ReactNode;
+}) {
+  const { t } = useTranslation();
+  const base = pathname.replace(/^(\/[^/]+\/courses\/[^/]+).*$/, "$1");
+  const redirect = space.lessonCourseId
+    ? (pathname === base || pathname === `${base}/lessons` ? { id: space.exam.id, path: `/path#c-${space.lessonCourseId}` } : null)
+    : (pathname === `${base}/lessons` ? { id: space.exam.id, path: "/path" } : null);
+  const tabs = examTabs(space.exam.id, pathname, t, space.lessonCourseId);
+  useRememberPlace(pathname, !redirect);
+  if (redirect) return <ToCourseTab courseId={redirect.id} path={redirect.path} />;
+  const reading = /^\/[^/]+\/courses\/[^/]+\/(assessments\/[^/]+|attempts\/[^/]+\/result)$/.test(pathname);
+  return (
+    <ExamSpaceContext.Provider value={space}>
+      <ExamFrame exam={space.exam} tabs={tabs} />
+      {reading ? <div className="mx-auto w-full max-w-[880px]">{children}</div> : children}
+    </ExamSpaceContext.Provider>
+  );
+}
+
+function CourseSpace({ course, pathname, hiddenArea, children }: {
   course: CourseOut; pathname: string; hiddenArea: boolean; children: React.ReactNode;
 }) {
   const { t } = useTranslation();

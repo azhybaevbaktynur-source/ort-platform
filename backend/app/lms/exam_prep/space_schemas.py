@@ -9,7 +9,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel
 
-from app.lms.modules.schemas import ItemLinkOut
+from app.lms.modules.schemas import ItemLinkOut, ModulesStudentOut
 
 PART_KEYS = ("math_1", "math_2", "analogies", "reading", "grammar")  # ORT order
 
@@ -95,3 +95,25 @@ class ExamSpaceOut(BaseModel):
 
 
 EXAM_SPACE_KEYS = frozenset(ExamSpaceOut.model_fields)
+
+
+# --- Exam space E2 begin --- (EXAM_SPACE_DESIGN B.3: «Путь»)
+class PathCourseOut(ModulesStudentOut):
+    """One lesson course of the exam in path order: step 1's student plan (`modules`, `stages`, `up_next`,
+    `progress`, exactly what `GET /courses/{lc}/modules` answers for the caller's own enrolment) plus the block header.
+    `pro`: a Pro module is locked for the caller here (the tab draws the Pro callout once). `listing`: Student view
+    (Q7): the test student has no implicit rows, so the course is listed by title only (no plan, no progress)."""
+    id: uuid.UUID
+    title: dict
+    default_language: str
+    pro: bool = False
+    listing: bool = False
+
+
+class PathOut(BaseModel):
+    courses: list[PathCourseOut] = []
+
+
+PATH_KEYS = frozenset(PathOut.model_fields)
+PATH_COURSE_KEYS = frozenset(PathCourseOut.model_fields)
+# --- Exam space E2 end ---

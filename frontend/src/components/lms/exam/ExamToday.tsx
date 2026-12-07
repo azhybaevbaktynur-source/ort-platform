@@ -1,0 +1,268 @@
+"use client";
+
+// Exam space E2 (docs/phases/EXAM_SPACE_DESIGN.md B.2; owner answers Q3, Q5; mock_exam_space_{1440,375}): «Сегодня»,
+// the exam's first tab, from one read (`GET /courses/{exam}/space`).
+//
+// - «Далее»: one card with one primary button for `next` (resume an open attempt, the next lesson, the mock, or «Откройте
+//   Путь»); a Pro-locked lesson shows the Pro mark and «Открыть Pro», and `free_next` as a secondary action under it (Q3).
+// - «Пробный тест»: the mock that applies (continue, start, retake with the last result); none published: «Пробные тесты
+//   появятся здесь», no button.
+// - Parts strip (Q5): one row per `parts[]` entry in the server's order, named by `partLabel`; the bar and the number
+//   are accuracy only (bands < 60 / 60-84 / ≥ 85 plus the number); fewer than 10 graded answers: a grey dotted bar and
+//   «Мало данных: N ответов из 10» (none: «Ещё нет ответов»); lessons are a separate plain line, hidden without lessons.
+//   Above the rows the forecast (E3 owns its final wording) or the hint to take a full mock.
+// Phones: Далее, parts, mock in one column; from 1024 px Далее full width, then mock and parts side by side.
+import React from "react";
+import Link from "next/link";
+import { ArrowRight, Clock3, FileText, Lock, PlayCircle, RotateCcw, Star } from "lucide-react";
+import { useTranslation } from "@/lib/i18n/context";
+import { formatDateIntl, parseApiDate } from "@/lib/format";
+import { PART_RATED_MIN, partLabel, useExamSpace, type ExamSpaceOut, type MockCardOut, type SpacePartOut, type SpaceStepOut } from "@/lib/lms/examSpace";
+import { pickLocalized } from "@/lib/lms/localized";
+import type { Subject } from "@/lib/lms/modulesTypes";
+import type { Lang } from "@/lib/lms/types";
+import { useCourse } from "@/components/lms/CourseContext";
+import { fmtDuration } from "@/components/lms/home/format";
+import { useErrorText } from "@/components/lms/home/useErrorText";
+import { LeaveCourseLink } from "@/components/lms/home/LeaveCourseLink";
+import { SubjectIcon } from "@/components/lms/modules/plan/SubjectChips";
+import { ProChip } from "@/components/lms/modules/ProLockCard";
+import { ErrorState, GoldPill, LinkButton, LoadingState, accuracyBand, cn, focusRing } from "@/components/ui";
+
+type T = (key: string, params?: Record<string, string | number>) => string;
+
+const CARD = "rounded-card border border-slate-200 bg-white p-card";
+
+function dayMonth(value: string | null | undefined, lang: string): string {
+  const d = parseApiDate(value);
+  return d ? formatDateIntl(d, lang, { day: "numeric", month: "short" }) : "";
+}
+
+/** The link of a step, built from its ids (`SpaceStepOut` doc). */
+function stepHref(step: SpaceStepOut, lang: string, examId: string): string | null {
+  const c = step.course_id ? `/${lang}/courses/${step.course_id}` : null;
+  switch (step.kind) {
+    case "resume":
+      return c && step.attempt_id ? `${c}/attempts/${step.attempt_id}` : null;
+    case "lesson":
+    case "pro":
+      return c && step.module_id && step.item_id ? `${c}/modules/${step.module_id}/items/${step.item_id}` : null;
+    case "mock":
+    case "practice":
+      return c && step.assessment_id ? `${c}/assessments/${step.assessment_id}` : null;
+    case "mistakes":
+      return `/${lang}/courses/${examId}/saved?tab=mistakes`;
+    case "open_path":
+      return `/${lang}/courses/${examId}/path`;
+  }
+}
+
+/** «Аналогии · Урок · 10 мин», with the subject's mark (lessons) or the part's name (practice). */
+function StepMeta({ step, t }: { step: SpaceStepOut; t: T }) {
+  const parts: string[] = [];
+  let icon: React.ReactNode = null;
+  if ((step.kind === "lesson" || step.kind === "pro") && step.subject) {
+    const k = `modules.plan.subject.${step.subject}`;
+    const name = step.subject !== "general" ? t(k) : "";
+    if (name && name !== k) parts.push(name);
+    icon = (
+      <span aria-hidden="true" className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+        <SubjectIcon subject={step.subject as Subject} className="h-3.5 w-3.5" />
+      </span>
+    );
+  }
+  if (step.kind === "practice" && step.subject) parts.push(partLabel(step.subject, t));
+  parts.push(t(`exam.next.kindLabel.${step.kind}`));
+  if (step.minutes) parts.push(fmtDuration(step.minutes * 60, t));
+  return (
+    <p className="mt-1.5 flex min-w-0 items-center gap-2 text-meta text-slate-600">
+      {icon}<span className="min-w-0 break-words">{parts.filter(Boolean).join(" · ")}</span>
+    </p>
+  );
+}
+
+function stepTitle(step: SpaceStepOut, lang: Lang, fallbackLang: Lang, t: T): string {
+  const own = step.title ? pickLocalized(step.title, lang, fallbackLang) : "";
+  if (own) return own;
+  return t(`exam.next.title.${step.kind}`);
+}
+
+/** «Далее»: one card, one primary button; a Pro lesson adds the free step as a secondary action (Q3). */
+function NextCard({ data, examId }: { data: ExamSpaceOut; examId: string }) {
+  const { lang, t } = useTranslation();
+  const { course } = useCourse();
+  const step = data.next;
+  const href = stepHref(step, lang, examId);
+  const title = stepTitle(step, lang, course.default_language, t);
+  const locked = step.kind === "pro" || step.locked;
+  const free = locked || step.kind === "open_path" ? data.free_next : null;
+  const freeHref = free ? stepHref(free, lang, examId) : null;
+  const primaryLabel = t(`exam.next.action.${step.kind}`);
+  let action: React.ReactNode = null;
+  if (locked) {
+    action = <GoldPill href={`/${lang}/pro`} icon={<Lock />} className="w-full justify-center sm:w-auto sm:shrink-0">{t("access.unlockPro")}</GoldPill>;
+  } else if (href) {
+    action = (
+      <LinkButton href={href} rightIcon={<ArrowRight aria-hidden="true" className="h-4 w-4" />} className="w-full shrink-0 sm:w-auto">
+        {primaryLabel}
+      </LinkButton>
+    );
+  }
+  return (
+    <section aria-labelledby="exam-next-title" className={cn(CARD, "bg-gradient-to-br from-white to-brand-50/60")}>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("exam.next.eyebrow")}</p>
+          <h2 id="exam-next-title" className="mt-1 break-words text-heading font-semibold text-slate-900">
+            {title}
+            {locked && <span className="ml-2 inline-flex align-middle"><ProChip /></span>}
+          </h2>
+          {step.kind === "open_path" ? <p className="mt-1 text-sm leading-5 text-slate-600">{t("exam.next.openPathLine")}</p> : <StepMeta step={step} t={t} />}
+        </div>
+        {action}
+      </div>
+      {free && freeHref && (
+        <div className="mt-4 flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="min-w-0 text-sm leading-5 text-slate-700">
+            <span className="font-medium text-slate-900">{t("exam.next.freeLabel")}</span>{" "}
+            <span className="break-words">{stepTitle(free, lang, course.default_language, t)}</span>
+          </p>
+          <LinkButton href={freeHref} variant="secondary" className="w-full shrink-0 sm:w-auto">{t(`exam.next.action.${free.kind}`)}</LinkButton>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** «Пробный тест»: the mock that applies, or the empty state. */
+function MockCard({ mock, examId, className }: { mock: MockCardOut; examId: string; className?: string }) {
+  const { lang, t } = useTranslation();
+  const { course } = useCourse();
+  const lobby = mock.assessment_id ? `/${lang}/courses/${examId}/assessments/${mock.assessment_id}` : null;
+  const name = mock.title ? pickLocalized(mock.title, lang, course.default_language) : "";
+  let action: React.ReactNode = null;
+  let note: string | null = null;
+  if (mock.status === "none") {
+    note = t("exam.mock.empty");
+  } else if (mock.status === "in_progress" && mock.attempt_id) {
+    action = <LinkButton href={`/${lang}/courses/${examId}/attempts/${mock.attempt_id}`} leftIcon={<PlayCircle aria-hidden="true" className="h-4 w-4" />} className="w-full sm:w-auto">{t("exam.mock.continue")}</LinkButton>;
+  } else if (mock.locked) {
+    action = <GoldPill href={`/${lang}/pro`} icon={<Lock />} className="w-full justify-center sm:w-auto">{t("access.unlockPro")}</GoldPill>;
+  } else if (lobby && mock.available) {
+    action = mock.status === "done"
+      ? <LinkButton href={lobby} variant="secondary" leftIcon={<RotateCcw aria-hidden="true" className="h-4 w-4" />} className="w-full sm:w-auto">{t("exam.mock.retake")}</LinkButton>
+      : <LinkButton href={lobby} variant="secondary" className="w-full sm:w-auto">{t("exam.mock.start")}</LinkButton>;
+  } else if (lobby) {
+    note = t("exam.mock.unavailable");
+  }
+  const last = mock.status === "done" && mock.last && mock.last.value !== null
+    ? t("exam.mock.last", { value: Math.round(Number(mock.last.value)), date: dayMonth(mock.last.at, lang) })
+    : null;
+  return (
+    <section aria-labelledby="exam-mock-title" className={cn(CARD, "flex flex-col", className)}>
+      <h2 id="exam-mock-title" className="break-words text-heading font-semibold text-slate-900">{t("exam.mock.title")}</h2>
+      {name && <p className="mt-1 break-words text-sm font-medium leading-5 text-slate-800">{name}</p>}
+      {mock.status !== "none" && <p className="mt-1 text-sm leading-6 text-slate-600">{t("exam.mock.body")}</p>}
+      {(mock.minutes || mock.items) && (
+        <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-5 text-slate-700">
+          {mock.minutes ? <span className="inline-flex items-center gap-1.5"><Clock3 aria-hidden="true" className="h-4 w-4 text-brand-600" />{fmtDuration(mock.minutes * 60, t)}</span> : null}
+          {mock.items ? <span className="inline-flex items-center gap-1.5"><FileText aria-hidden="true" className="h-4 w-4 text-brand-600" />{t("exam.mock.items", { count: mock.items })}</span> : null}
+        </p>
+      )}
+      {last && <p className="mt-2 text-sm leading-5 text-slate-700">{last}</p>}
+      {note && <p className="mt-2 text-sm leading-6 text-slate-600">{note}</p>}
+      {action && <div className="mt-auto pt-4">{action}</div>}
+    </section>
+  );
+}
+
+const FILL = { low: "bg-acc-low", mid: "bg-acc-mid", high: "bg-acc-high" } as const;
+const TEXT = { low: "text-acc-low-text", mid: "text-acc-mid-text", high: "text-acc-high-text" } as const;
+
+/** One part (Q5): label and number (or «Ещё нет ответов»), the bar, then the answers line and the lessons line. */
+function PartRow({ part, t }: { part: SpacePartOut; t: T }) {
+  const label = partLabel(part.key, t);
+  const a = part.accuracy;
+  const rated = a.rated && a.value !== null;
+  const pct = rated ? Math.max(0, Math.min(100, Math.round((a.value ?? 0) * 100))) : null;
+  const band = pct !== null ? accuracyBand(pct) : null;
+  const answers = a.graded;
+  const meta = rated
+    ? t("exam.strip.accuracyLine", { count: answers })
+    : answers > 0 ? t("exam.strip.fewData", { n: answers, min: PART_RATED_MIN }) : null;
+  return (
+    <li className="py-2.5 first:pt-0 last:pb-0">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="min-w-0 break-words text-ui font-medium text-slate-900">{label}</span>
+        {pct !== null && band
+          ? <span className={cn("shrink-0 text-ui font-semibold tabular-nums", TEXT[band])}>{pct} %</span>
+          : answers === 0 ? <span className="shrink-0 text-meta text-slate-500">{t("exam.strip.noAnswers")}</span> : null}
+      </div>
+      {pct !== null && band ? (
+        <div role="meter" aria-label={t("exam.strip.meterLabel", { part: label })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}
+          aria-valuetext={`${pct} %`} className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100">
+          <div className={cn("h-full rounded-full", FILL[band])} style={{ width: `${pct}%` }} />
+        </div>
+      ) : (
+        <div aria-hidden="true" className="mt-1.5 h-2 rounded-full border border-dashed border-slate-300 bg-slate-50" />
+      )}
+      {meta && <p className="mt-1 text-meta text-slate-600">{meta}</p>}
+      {part.lessons.total > 0 && (
+        <p className={cn("text-meta text-slate-600", !meta && "mt-1")}>{t("exam.strip.lessonsLine", { done: part.lessons.done, total: part.lessons.total })}</p>
+      )}
+    </li>
+  );
+}
+
+function PartsCard({ data, examId, className }: { data: ExamSpaceOut; examId: string; className?: string }) {
+  const { lang, t } = useTranslation();
+  const f = data.forecast;
+  const forecast = f
+    ? (
+      <p className="inline-flex items-center gap-1.5 rounded-full border border-gold-300 bg-gold-50 px-3 py-1 text-sm font-medium text-gold-900"
+        aria-label={t("exam.forecast.rangeFull", { low: f.low, high: f.high, n: f.based_on })}>
+        <Star aria-hidden="true" className="h-4 w-4 shrink-0" />{t("exam.forecast.range", { low: f.low, high: f.high })}
+      </p>
+    )
+    : <p className="text-sm leading-5 text-slate-600">{data.forecast_stale ? t("exam.forecast.stale") : t("exam.forecast.none")}</p>;
+  return (
+    <section aria-labelledby="exam-parts-title" className={cn(CARD, className)}>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 id="exam-parts-title" className="break-words text-heading font-semibold text-slate-900">{t("exam.strip.title")}</h2>
+        {f ? forecast : null}
+      </div>
+      {!f && <div className="mt-2">{forecast}</div>}
+      {data.parts.length > 0 && <ul className="mt-4 divide-y divide-slate-100">{data.parts.map((p) => <PartRow key={p.key} part={p} t={t} />)}</ul>}
+      <p className="mt-4 text-sm leading-5 text-slate-600">
+        {t("exam.strip.moreIn")}{" "}
+        <Link href={`/${lang}/courses/${examId}/progress`} className={cn("rounded font-medium text-brand-700 hover:underline", focusRing)}>{t("exam.tabs.progress")}</Link>
+      </p>
+    </section>
+  );
+}
+
+export function ExamToday() {
+  const { t } = useTranslation();
+  const { course } = useCourse();
+  const errorText = useErrorText();
+  const { data, error, refresh } = useExamSpace(course.id);
+  return (
+    <div className="flex w-full flex-col gap-section">
+      <h1 className="sr-only">{t("exam.tabs.today")}</h1>
+      {error && !data ? (
+        <ErrorState message={errorText(error)} onRetry={() => void refresh()} />
+      ) : !data ? (
+        <LoadingState rows={4} />
+      ) : (
+        <>
+          <NextCard data={data} examId={course.id} />
+          <div className="grid gap-section lg:grid-cols-2 lg:items-start">
+            <MockCard mock={data.mock} examId={course.id} className="order-2 lg:order-1" />
+            <PartsCard data={data} examId={course.id} className="order-1 lg:order-2" />
+          </div>
+        </>
+      )}
+      <LeaveCourseLink />
+    </div>
+  );
+}

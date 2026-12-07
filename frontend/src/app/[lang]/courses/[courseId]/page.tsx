@@ -15,11 +15,14 @@ import { StudentSyllabus } from "@/components/lms/modules/StudentSyllabus"; // F
 import { PageView } from "@/components/lms/pages/PageView"; // Phase 8a S4a (home_kind = page)
 import { inCourseSpace } from "@/lib/lms/templates";
 import { CourseOverview } from "@/components/lms/course/CourseOverview"; // step 3a S2
+import { useExamSpaceContext } from "@/components/lms/exam/ExamSpaceContext"; // Exam space E2
+import { ExamToday } from "@/components/lms/exam/ExamToday"; // Exam space E2
 
 export default function CourseHomePage() {
   const { lang, t } = useTranslation();
   const router = useRouter();
   const { course } = useCourse();
+  const examSpace = useExamSpaceContext(); // Exam space E2: the exam's Обзор is «Сегодня»
   const [leaving, setLeaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -51,6 +54,7 @@ export default function CourseHomePage() {
   // Step 3a S2 (STUDENT_IA_DESIGN §3.3): every student course opens on its Обзор, ORT included (no redirect to Тесты
   // any more); Student view opens here too. Read-only viewers (org or platform admins reading a course) keep the page
   // they had: the course page, the modules, or the assignments home.
+  if (examSpace && !examSpace.lessonCourseId) return <ExamToday />;
   if (inCourseSpace(course)) return <CourseOverview />;
   if (course.my_enrollment.role === "student") {
     if (course.home_kind === "page" && course.home_page_id) {

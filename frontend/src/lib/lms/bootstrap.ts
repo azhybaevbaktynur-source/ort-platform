@@ -34,6 +34,8 @@ export interface BootstrapStudentOut {
 
 export interface BootstrapOut {
   me: MeOut;
+  /** Exam space E1/E2: rollout flags for the caller (absent: older backend, every flag off). */
+  features?: { exam_space?: boolean } | null;
   pending_invitations: number;
   /** Null in Student view. */
   privacy: Omit<PrivacyState, "requests"> | null;

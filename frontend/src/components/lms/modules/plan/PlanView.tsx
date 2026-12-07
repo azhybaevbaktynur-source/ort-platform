@@ -25,13 +25,16 @@ function toggle(set: Set<string>, id: string): Set<string> {
   return n;
 }
 
-export function PlanView({ data, rows, next, ctx }: {
+export function PlanView({ data, rows, next, ctx, subject: controlled }: {
   data: ModulesStudentOut;
   /** own rows of the course (planRows) */
   rows: PlanRef[];
   /** the row «Далее» opens */
   next: PlanRef | null;
   ctx: PlanCtx;
+  /** Exam space E2 (Путь): the subject chosen by the page's own chips across several courses; given (null = «Мой
+   * план»), this plan draws no chips of its own and never touches the URL. */
+  subject?: ChipSubject | null;
 }) {
   const { t } = useTranslation();
   const modules = data.modules;
@@ -45,7 +48,8 @@ export function PlanView({ data, rows, next, ctx }: {
     return map;
   }, [rows]);
 
-  const [subject, setSubject] = useState<ChipSubject | null>(null);
+  const [ownSubject, setSubject] = useState<ChipSubject | null>(null);
+  const subject = controlled !== undefined ? controlled : ownSubject;
   const [openStages, setOpenStages] = useState<Set<string> | null>(null);
   const [openModules, setOpenModules] = useState<Set<string>>(new Set());
 
@@ -58,7 +62,7 @@ export function PlanView({ data, rows, next, ctx }: {
     const target = fromHash && modules.some((m) => m.id === fromHash) ? fromHash : null;
     const mod = target ?? (fromUrl ? firstOfSubject(fromUrl) : currentModule);
     const stageOfTarget = target ? groups.find((g) => g.modules.some((m) => m.id === target))?.stage.id ?? null : null;
-    if (fromUrl && subjects.includes(fromUrl) && !target) setSubject(fromUrl);
+    if (controlled === undefined && fromUrl && subjects.includes(fromUrl) && !target) setSubject(fromUrl);
     setOpenStages(new Set([stageOfTarget ?? stageNow].filter((x): x is string => !!x)));
     setOpenModules(new Set(mod ? [mod] : []));
     if (target) requestAnimationFrame(() => document.getElementById(`module-${target}`)?.scrollIntoView());
@@ -71,6 +75,14 @@ export function PlanView({ data, rows, next, ctx }: {
     if (currentModule && list.some((m) => m.id === currentModule)) return currentModule;
     return list.find((m) => !moduleFinished(m, isDone))?.id ?? list[0]?.id ?? null;
   }
+
+  // Exam space E2: a subject chosen above the plan opens its first module here too
+  useEffect(() => {
+    if (!controlled) return;
+    const first = firstOfSubject(controlled);
+    if (first) setOpenModules((cur) => new Set(cur).add(first));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [controlled]);
 
   const choose = (s: ChipSubject | null) => {
     setSubject(s);
@@ -121,7 +133,7 @@ export function PlanView({ data, rows, next, ctx }: {
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      {subjects.length > 0 && <SubjectChips subjects={subjects} value={subject} onChange={choose} />}
+      {controlled === undefined && subjects.length > 0 && <SubjectChips subjects={subjects} value={subject} onChange={choose} />}
       <div className="flex flex-col gap-3">{body}</div>
     </div>
   );
