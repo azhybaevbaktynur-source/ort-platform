@@ -4,7 +4,28 @@
 
 ## 0. NEXT SESSION PLAN (owner 2026-12-04, items 9 and 10; read this first)
 
-**>>> RESUME HERE (2026-12-08, session 3: diagnostic onboarding + course generality) <<<**
+**>>> RESUME HERE (2026-12-08, session 4: D4, D5, E4, E5, legal) <<<**
+- **Deployed** (`main` a667fc3, Neon head `0043_separate_consent`, backup `backup-2026-12-08-before-consent-0043`
+  br-orange-mountain-b2ppgge3, Neon 9/10): D4 (plan drives «Далее»/`free_next`, `space.plan` nudge, `path.modules[].plan`,
+  reason line), D5 (onboarding `/start`, continuous runner `/start/run`, `/plan`, Путь marks/folds, Прогресс «Темы»,
+  teacher plan summary; ru «вы» / ky «сиз»), E4 (hub exam cards `HomeOut.exams`, catalog folds linked lesson courses for
+  flag-on viewers, bootstrap `student.exams`), E5 (Admin → Services «Включение функций»: stored mode per feature +
+  allowlist by email, env `off` = kill switch, diagnostic «Для всех» 409 unless gate green or force;
+  `docs/phases/E5_ROLLOUT.md`), legal (`docs/legal/REVIEW_2026-12.md`; privacy v3, terms v2 with paid access/refunds,
+  separate `consent` v1, guardian v2; two sign-up checkboxes; one-time re-consent screen (client-side); 14+ withdrawal
+  in settings → restricted + deletion request in 7 days; `DATA_REQUEST_DUE_DAYS` 7; operator details in
+  `backend/app/lms/privacy/policies/operator.json`, empty → «[будет указано]»). Also: generic start/lobby 404 for
+  diagnostic blocks; subject title guessing removed; coverage `*_draft` counts; gate check `no_leak`; plans answer day
+  bucketed in Bishkek time. UX research: `docs/research/DIAGNOSTIC_UX_RESEARCH.md`.
+- **Owner to do:** E5 switch-on (add own + test accounts, phone journey, then «Для всех»; diagnostic «Для всех» only
+  with the gate green per language AND the studio unpublishing ru m00 l04/l05 lesson quizzes in the same step); fill
+  `operator.json`; check Render does not set `DATA_REQUEST_DUE_DAYS`; Finik needs entity + contract + API keys; consider
+  moving B2 backups to EU Central. Open legal follow-ups: server-side re-consent gate, guardian re-consent for v2,
+  inactive-account deletion (Art. 118(2)).
+- **Next:** content protection audit, then landing; Finik when the owner has the contract. Flag code removal one
+  release after «Для всех» (E5_ROLLOUT.md).
+
+**Previous resume note (session 3, done):** **>>> RESUME HERE (2026-12-08, session 3: diagnostic onboarding + course generality) <<<**
 Owner brief 2026-12-07: (a) orchestrate ~/ort-content-studio (session `ort-content-studio-22` leads the studio; message it
 with SendMessage; production writes it makes need the owner's OK typed in ITS window); (b) smart diagnostic onboarding →
 automatic study plan; (c) ORT-specific vs general features systematized. Designs (approved, owner answers recorded):
