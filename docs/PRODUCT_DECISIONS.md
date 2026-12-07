@@ -1120,20 +1120,23 @@ course's lesson videos uploaded; ≥ 1 full `ort_main` mock in production; owner
   120 an hour (unchanged: schools and mobile carriers share an address) and 300 a day (new). Every refusal is 429
   `rate_limited` with `retry_after_seconds`; the UI shows the existing message and now words long waits in minutes or
   hours. A full 1,000-question bank with keys now costs about two account-days instead of two hours.
-- **One account per mailbox:** `users.email_canonical` (migration 0044, backfilled, non-unique index): lowercase,
-  `+tag` dropped for every provider, Gmail/Googlemail dots ignored and one domain. The stored address is unchanged and
-  is what sign-in and mail use. Registration, e-mail verification, social sign-up (and linking an unverified
-  pre-registration) and e-mail change refuse an address whose canonical form belongs to another live verified account,
-  with the existing «email taken» answers (register 400, social sign-in 409 `email_taken`, e-mail change 409
-  `email_taken`). Accounts that already share a mailbox are left as they are (nothing merged or disabled).
+- **At most 3 accounts per mailbox (orchestrator 2026-12-08):** `users.email_canonical` (migration 0044, backfilled,
+  non-unique index): lowercase, `+tag` dropped for every provider, Gmail/Googlemail dots ignored and one domain. The
+  stored address is unchanged and is what sign-in and mail use. People keep separate accounts on one mailbox on
+  purpose (teacher and student are separate accounts; production already has one mailbox with 3 live accounts), so
+  an alias is allowed until the mailbox holds `MAX_ACCOUNTS_PER_MAILBOX` (3, config) live verified accounts; the next
+  registration, e-mail verification, social sign-up (or link of an unverified pre-registration) or e-mail change into
+  it is refused with its own code `email_mailbox_limit` («С этого адреса уже создано максимальное число аккаунтов…»;
+  register/verify 400, social sign-in 409, e-mail change 409). The exact same address keeps today's «email taken».
+  Mailboxes already over the cap are left as they are (nothing merged or disabled).
 - **Locked Pro steps** of the exam space and the hub carry no link, URL, page/file id or URL fallback title (the
   outline's rule). **Video URLs** live 300 s (was 1200); the player already refreshes 60 s before expiry and on an error.
 - **Shared-bank content (M4):** `GET /org/{org}/shared-banks/{bank}/questions|passages` only for the staff of the
   bank's course and the teachers of the tree (an active `teacher` membership); a pure org admin gets the list, the
-  counts and the bank row (403 `shared_bank_content_forbidden`). **Not changed, for a decision:** Phase 9 (P9-2)
-  lets an org admin of the tree edit an organization-shared bank through the course routes
-  (`content/permissions.can_edit_bank`), which includes reading its questions and keys there; removing that removes
-  the org-admin editing of shared banks, a product change left to the owner/orchestrator.
+  counts and the bank row (403 `shared_bank_content_forbidden`). **Decided (orchestrator 2026-12-08):** org admins
+  keep editing, and so reading, the shared banks of their own organization through the course routes (Phase 9 P9-2,
+  `content/permissions.can_edit_bank`): they are trusted organization staff; only the `/org` reading routes are
+  restricted.
 - **Unplaced content of platform courses (M5):** in a course of the platform organization a page or course file that
   no published item of a published module references answers 404 to students (an unpublished Pro module or a paid
   PDF not yet placed is not readable). The course home page (`home_kind = page`, any language variant) stays readable.

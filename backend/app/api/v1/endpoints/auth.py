@@ -27,7 +27,7 @@ from app.lms.audit import service as audit
 from app.lms.guardian.links import has_active_link
 from app.lms.mfa import service as mfa
 from app.lms.privacy import service as privacy
-from app.models.user import User, canonical_taken
+from app.models.user import User, mailbox_full
 from app.schemas.user import (
     UserProfile,
     UserRegisterRequest,
@@ -88,11 +88,16 @@ def _ip_rule(request: Request, rule: ratelimit.Limit) -> list[tuple[str, ratelim
 
 
 def _email_taken() -> HTTPException:
-    """The registration answer for an address (or, CP-1, an alias of a mailbox) that already has an account."""
+    """The registration answer for an address that already has an account."""
     return HTTPException(
         status_code=status.HTTP_400_BAD_REQUEST,
         detail="Бул email менен колдонуучу мурун катталган / Пользователь с таким email уже существует",
     )
+
+
+def _mailbox_limit() -> HTTPException:
+    """CP-1 (H2): the mailbox already holds MAX_ACCOUNTS_PER_MAILBOX live accounts."""
+    return _error(400, "email_mailbox_limit", "This email address already has the maximum number of accounts.")
 
 
 def _rate_limited(retry_after: int) -> HTTPException:
@@ -220,9 +225,11 @@ def register_user(
         raise _error(422, e.code, e.message) from None
 
     user = db.query(User).filter(User.email == clean_email).first()
-    # CP-1 (H2): one account per mailbox; an alias of a live account (Gmail dots, `+tag`) is "already registered" too
-    if (user and user.email_verified) or canonical_taken(db, clean_email, exclude_id=user.id if user else None):
+    if user and user.email_verified:
         raise _email_taken()
+    # CP-1 (H2): a mailbox (Gmail dots, `+tag`) holds at most MAX_ACCOUNTS_PER_MAILBOX live accounts
+    if mailbox_full(db, clean_email, exclude_id=user.id if user else None):
+        raise _mailbox_limit()
 
     if user is None:
         user = User(
@@ -297,10 +304,10 @@ def verify_email(
             raise _error(429, "too_many_attempts", "Too many wrong codes. Request a new one.")
         raise _error(400, "invalid_code", "Wrong code.", attemptsLeft=left)
 
-    if canonical_taken(db, user.email, exclude_id=user.id):
-        # CP-1 (H2): another alias of this mailbox was confirmed meanwhile (two pending registrations, one inbox)
+    if mailbox_full(db, user.email, exclude_id=user.id):
+        # CP-1 (H2): other aliases of this mailbox were confirmed meanwhile and it is full
         db.rollback()
-        raise _email_taken()
+        raise _mailbox_limit()
     user.email_verified = True
     user.email_code_hash = None
     user.email_code_expires = None

@@ -8,7 +8,7 @@ GMAIL_DOMAINS = frozenset({"gmail.com", "googlemail.com"})
 
 
 def canonical_email(email):
-    """CP-1 (docs/CONTENT_PROTECTION_AUDIT.md H2): the mailbox an address delivers to, for the one-account-per-mailbox
+    """CP-1 (docs/CONTENT_PROTECTION_AUDIT.md H2): the mailbox an address delivers to, for the accounts-per-mailbox cap
     check only (sign-in and mail use the stored address unchanged). Lowercase; `+tag` dropped for every provider;
     Gmail / Googlemail also ignore dots and are one domain. Must match migration 0044_email_canonical's backfill."""
     if email is None:
@@ -29,8 +29,8 @@ class User(Base):
 
     id = Column(String, primary_key=True)
     email = Column(String, unique=True, index=True, nullable=False)
-    # CP-1 (H2): `canonical_email(email)`, kept in step by the `set` listener below; NOT unique (accounts that already
-    # share a mailbox stay), checked by registration, social sign-up, email verification and email change
+    # CP-1 (H2): `canonical_email(email)`, kept in step by the `set` listener below; NOT unique (a mailbox may hold up
+    # to MAX_ACCOUNTS_PER_MAILBOX accounts), checked by registration, social sign-up, verification and email change
     email_canonical = Column(String, nullable=True, index=True)
     password_hash = Column(String, nullable=False)
     phone = Column(String, nullable=True)
@@ -95,14 +95,19 @@ def _sync_email_canonical(target, value, _old, _initiator):
     target.email_canonical = canonical_email(value)
 
 
-def canonical_taken(db, email, *, exclude_id=None) -> bool:
-    """CP-1 (H2): whether another live, verified account (test students and deleted tombstones aside) already holds
-    the mailbox of `email`. One indexed read."""
+def mailbox_full(db, email, *, exclude_id=None) -> bool:
+    """CP-1 (H2): whether the mailbox of `email` already holds `MAX_ACCOUNTS_PER_MAILBOX` live, verified accounts
+    (test students and deleted tombstones aside; `exclude_id` is the account being created or moved). People keep a
+    few accounts on one mailbox on purpose (teacher and student are separate accounts, `+alias`), so only an account
+    beyond the cap is refused. One indexed read of at most the cap's rows."""
+    from app.core.config import settings
+
+    cap = int(settings.MAX_ACCOUNTS_PER_MAILBOX)
     canon = canonical_email(email)
-    if not canon:
+    if not canon or cap <= 0:
         return False
     stmt = sa.select(User.id).where(User.email_canonical == canon, User.email_verified.is_(True),
                                     User.deleted_at.is_(None), User.is_test_student.is_(False))
     if exclude_id is not None:
         stmt = stmt.where(User.id != exclude_id)
-    return db.execute(stmt.limit(1)).first() is not None
+    return len(db.execute(stmt.limit(cap)).all()) >= cap

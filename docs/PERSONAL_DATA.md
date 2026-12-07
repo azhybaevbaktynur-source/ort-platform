@@ -73,7 +73,7 @@ Erased data stays in the database provider's history until its restore window pa
 | `users` | `disabled_reason` | account state | Replaced | No |
 | `users` | `display_name` | identity | Emptied | Yes |
 | `users` | `email` | contact | Replaced | Yes |
-| `users` | `email_canonical` | contact (derived from the email, one account per mailbox) | Replaced | No |
+| `users` | `email_canonical` | contact (derived from the email, accounts-per-mailbox cap) | Replaced | No |
 | `users` | `email_code_hash` | credential | Emptied | No |
 | `users` | `last_login_at` | activity (last sign-in) | Emptied | Yes |
 | `users` | `locale` | preference | Emptied | Yes |

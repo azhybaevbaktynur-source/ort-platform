@@ -1,4 +1,4 @@
-"""Canonical e-mail for the one-account-per-mailbox check (docs/CONTENT_PROTECTION_AUDIT.md H2, slice CP-1)
+"""Canonical e-mail for the accounts-per-mailbox cap (docs/CONTENT_PROTECTION_AUDIT.md H2, slice CP-1)
 
 Revision ID: 0044_email_canonical
 Revises: 0043_separate_consent
@@ -10,8 +10,8 @@ Create Date: 2026-12-08
    rule is the application's and no long statement holds the table.
 
 Existing accounts that already share a canonical address are left as they are (the index is not unique): nothing is
-merged or disabled, they keep signing in. Only a NEW account (registration, social sign-up, verification, email
-change) whose canonical address matches another live account is refused with the existing "email taken" answer.
+merged or disabled, they keep signing in. A NEW account (registration, social sign-up, verification, email change)
+is refused (`email_mailbox_limit`) only once its mailbox already holds MAX_ACCOUNTS_PER_MAILBOX (3) live accounts.
 Downgrade drops the index and the column.
 """
 from typing import Sequence, Union

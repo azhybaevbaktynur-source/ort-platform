@@ -112,6 +112,9 @@ class Settings(BaseSettings):
     PRACTICE_CHECK_RATE_PER_DAY: int = 600
     CONTENT_READ_RATE_PER_MIN: int = 300
     CONTENT_READ_BUCKET_MAX_USERS: int = 50_000
+    # CP-1 (H2): live verified accounts one mailbox (canonical address: case, `+tag`, Gmail dots) may hold; the next
+    # registration / verification / social sign-up / email change into it is refused (`email_mailbox_limit`)
+    MAX_ACCOUNTS_PER_MAILBOX: int = 3
     # STUDENT_STEP1 S2 (inline lesson checks): new inline attempts per user and quiz a day; answers per user a minute
     INLINE_START_RATE_PER_DAY: int = 5
     INLINE_ANSWER_RATE_PER_MIN: int = 30

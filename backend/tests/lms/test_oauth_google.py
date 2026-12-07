@@ -624,27 +624,24 @@ async def test_a_second_google_account_with_the_same_email_signs_in_without_a_se
 
 # ----------------------------------------------------------------------------- 7. sign-up
 
-async def test_cp1_an_alias_of_a_live_mailbox_never_becomes_a_second_account(idp, db):
-    """CP-1 (H2): Gmail dots, Googlemail and `+tag` name one mailbox; the social sign-up of an alias of a live account
-    is refused with `email_taken` (before the profile step) and creates nothing."""
+async def test_cp1_social_sign_up_respects_the_accounts_per_mailbox_cap(idp, db):
+    """CP-1 (H2): Gmail dots, Googlemail and `+tag` name one mailbox; social sign-ups of aliases are allowed up to
+    MAX_ACCOUNTS_PER_MAILBOX (3) live accounts, the next one is refused with `email_mailbox_limit` (before the profile
+    step) and creates nothing; the exact address still links to its account."""
     tag = uuid.uuid4().hex[:10]
     password_user(db, email=f"a.{tag}@gmail.com")
-    for alias in (f"a{tag}@gmail.com", f"A.{tag}+x@googlemail.com"):
+    for alias in (f"a{tag}@gmail.com", f"A.{tag}+t@googlemail.com"):  # 2nd and 3rd
         ticket, _ = await google_ticket(idp, email=alias)
-        res = await complete(ticket)
-        assert res.status_code == 409 and detail_code(res) == "email_taken", res.text
-        res = await complete(ticket, **signup_fields())
-        assert res.status_code == 409 and detail_code(res) == "email_taken", res.text
+        assert (await complete(ticket, **signup_fields())).status_code == 200
+    ticket, _ = await google_ticket(idp, email=f"a.{tag}+4@gmail.com")  # 4th
+    res = await complete(ticket)
+    assert res.status_code == 409 and detail_code(res) == "email_mailbox_limit", res.text
+    assert detail_code(await complete(ticket, **signup_fields())) == "email_mailbox_limit"
     db.expire_all()
-    assert db.scalar(select(func.count()).select_from(User).where(User.email_canonical == f"a{tag}@gmail.com")) == 1
-    assert identities(db) == []
-    # another provider's +tag of a non-Gmail address is the same mailbox too
-    password_user(db, email=f"b{tag}@school.test")
-    ticket, _ = await google_ticket(idp, email=f"b{tag}+exam@school.test")
-    assert detail_code(await complete(ticket, **signup_fields())) == "email_taken"
-    # a different mailbox signs up as before
-    ticket, _ = await google_ticket(idp, email=f"c{tag}@gmail.com")
-    assert (await complete(ticket, **signup_fields())).status_code == 200
+    assert db.scalar(select(func.count()).select_from(User).where(User.email_canonical == f"a{tag}@gmail.com")) == 3
+    # the exact address of an existing account links to it, as before
+    ticket, _ = await google_ticket(idp, email=f"a.{tag}@gmail.com")
+    assert (await complete(ticket)).status_code == 200
 
 
 async def test_signup_asks_for_the_profile_then_creates_the_account(idp, db):

@@ -448,7 +448,7 @@ export const LMS_ERROR_CODES = [
   // F6 Pro: plans, cancel, settings
   "season_not_set", "season_ended", "pro_not_active", "settings_invalid", "plan_invalid",
   // S4 person page: email change, password reset
-  "password_incorrect", "email_taken", "email_same", "email_change_invalid", "email_change_expired",
+  "password_incorrect", "email_taken", "email_mailbox_limit", "email_same", "email_change_invalid", "email_change_expired",
   "email_change_conflict", "email_send_failed", "user_deleted", "target_is_platform_admin", "reset_cooldown",
   "email_change_not_found",
   // TEACHER_TO_STUDENT_MAP §2.2: the exam link of a lesson course

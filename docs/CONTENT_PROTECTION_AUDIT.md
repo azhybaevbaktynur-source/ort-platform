@@ -221,11 +221,11 @@ Later / owner: M5 ungated out-of-module content, L3 join-as-teacher confirmation
 | # | Status | What was done |
 |---|---|---|
 | H1 | done | `/check` 30/min + 600/day per user (`ratelimit.practice_check_limits`); new student attempts 150/day across assessments (`attempt_start_24h`) |
-| H2 | done | `users.email_canonical` (migration `0044_email_canonical`, non-unique index); register / verify / social sign-up / e-mail change refuse an alias of a live account; `register_ip_24h` 300 |
+| H2 | done | `users.email_canonical` (migration `0044_email_canonical`, non-unique index); a mailbox holds at most `MAX_ACCOUNTS_PER_MAILBOX` (3) live accounts: register / verify / social sign-up / e-mail change refuse the 4th with `email_mailbox_limit` (an exact duplicate keeps «email taken»); `register_ip_24h` 300 |
 | M1 | done | locked space and hub steps carry no link, URL, page id or URL title (`exam_prep/space._step`) |
 | M2 | done | daily start cap (above); in-process 300/min per-user content read limit (`core/read_limit.py`) |
 | M3 | done | `LMS_VIDEO_URL_TTL_S` 300; the player already refreshes before expiry and on error |
-| M4 | partial | `/org/.../shared-banks/{bank}/questions\|passages`: course staff + tree teachers only; org admins keep the Phase 9 editing path through course routes (decision needed, see PRODUCT_DECISIONS CP-1) |
+| M4 | done | `/org/.../shared-banks/{bank}/questions\|passages`: course staff + tree teachers only; org admins keep editing (and reading) their own org's shared banks through the course routes (Phase 9, decided 2026-12-08) |
 | M5 | done | platform courses: pages/files outside a published item of a published module → 404 for students (home page excepted) |
 | L1 | kept | diagnostic keys after submit stay (owner Q9) |
 | L3 | kept | org-admin join-as-teacher stays (A13, audited) |
@@ -247,4 +247,4 @@ SELECT count(*) AS mailboxes_with_several_accounts, coalesce(sum(n), 0) AS accou
 FROM (SELECT canon, count(*) AS n FROM c GROUP BY canon HAVING count(*) > 1) g;
 ```
 After the migration: `SELECT email_canonical, count(*) FROM users WHERE deleted_at IS NULL GROUP BY 1 HAVING count(*) > 1;`
-Existing collisions are left as they are.
+Existing collisions are left as they are; the cap only refuses a new account once a mailbox holds 3.

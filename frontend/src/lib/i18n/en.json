@@ -107,7 +107,7 @@
       "age_band_required": "Choose your age.",
       "policy_not_accepted": "Please accept the privacy policy and terms of use.",
       "account_disabled": "This account is disabled.",
-      "email_taken": "An account with this email already exists. Sign in with your password."
+      "email_mailbox_limit": "This email address already has the maximum number of accounts. Sign in to one of them."
     },
     "wakingServer": "The server is waking up after being idle, so the first login may take up to a minute...",
     "resetInvalidToken": "Invalid link or token not found",
@@ -377,7 +377,8 @@
       "diagnostic_fixed": "A diagnostic block cannot be turned into another kind of quiz.",
       "exam_date_past": "The exam date is in the past.",
       "module_not_in_plan": "This module is not in your plan any more. Reload the page.",
-      "diagnostic_gate_not_green": "The diagnostic readiness check is not passed."
+      "diagnostic_gate_not_green": "The diagnostic readiness check is not passed.",
+      "email_mailbox_limit": "This email address already has the maximum number of accounts. Sign in to one of them."
     },
     "lessonCourses": {
       "joinFailedTitle": "Couldn't enroll",

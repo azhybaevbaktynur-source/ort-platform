@@ -44,7 +44,7 @@ ENTRIES: list[Entry] = [
     # the account
     Entry("users", "email", "contact", "scrub", True),
     # CP-1: derived from `email` by an ORM listener, so the tombstone address replaces it too
-    Entry("users", "email_canonical", "contact (derived from the email, one account per mailbox)", "scrub"),
+    Entry("users", "email_canonical", "contact (derived from the email, accounts-per-mailbox cap)", "scrub"),
     Entry("users", "display_name", "identity", "null", True),
     Entry("users", "phone", "contact", "null", True),
     Entry("users", "locale", "preference", "null", True),

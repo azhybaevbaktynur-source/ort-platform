@@ -1,5 +1,5 @@
 """CP-1 (docs/CONTENT_PROTECTION_AUDIT.md): practice check and start limits (H1, M2), the content read limit (M2),
-one account per mailbox (H2), shared-bank content readers (M4), unplaced content of platform courses (M5), the video
+the accounts-per-mailbox cap (H2), shared-bank content readers (M4), unplaced content of platform courses (M5), the video
 URL lifetime (M3). The locked exam-space step (M1) is in test_exam_space / test_exam_hub, the default no-store (L5)
 and the day's register rule in test_security_11, the social sign-up alias in test_oauth_google."""
 import importlib.util
@@ -70,21 +70,33 @@ async def _register(api, email):
         ip=f"198.51.100.{uuid.uuid4().int % 250}")
 
 
-async def test_registration_refuses_an_alias_of_a_live_account(db, api):
+async def test_registration_mailbox_cap_and_exact_duplicate(db, api):
+    """CP-1 (H2): a mailbox holds up to MAX_ACCOUNTS_PER_MAILBOX (3) live verified accounts: the 2nd and 3rd alias
+    register, the 4th is refused with `email_mailbox_limit`; the exact same address keeps «email taken»."""
+    assert type(settings).model_fields["MAX_ACCOUNTS_PER_MAILBOX"].default == 3
     tag = uuid.uuid4().hex[:10]
     make_user(db, email=f"x.{tag}@gmail.com")
-    for alias in (f"x{tag}@gmail.com", f"X.{tag}+ort@googlemail.com", f"x.{tag}+2@gmail.com"):
-        with capture_email_codes():
-            res = await _register(api, alias)
-        assert res.status_code == 400 and "уже существует" in res.json()["detail"], res.text
-        assert db.execute(select(User.id).where(User.email == alias)).first() is None
-    # a disabled-by-deletion tombstone or an unverified pending account does not hold the mailbox
+    res = await _register(api, f"x.{tag}@gmail.com")  # exact duplicate
+    assert res.status_code == 400 and "уже существует" in res.json()["detail"], res.text
+    with capture_email_codes() as codes:
+        for alias in (f"x{tag}@gmail.com", f"X.{tag}+teacher@googlemail.com"):  # 2nd and 3rd
+            assert (await _register(api, alias)).status_code == 200
+            ok = await api.call(None, "POST", "/auth/verify-email",
+                                json={"email": alias, "password": "secretPass123", "code": codes[alias.lower()]})
+            assert ok.status_code == 200, ok.text
+        res = await _register(api, f"x.{tag}+4@gmail.com")  # 4th
+    assert res.status_code == 400 and res.json()["detail"]["code"] == "email_mailbox_limit", res.text
+    assert db.execute(select(User.id).where(User.email == f"x.{tag}+4@gmail.com")).first() is None
+    # unverified pending registrations do not fill it
     with capture_email_codes():
         assert (await _register(api, f"y{tag}@gmail.com")).status_code == 200
         assert (await _register(api, f"y.{tag}@gmail.com")).status_code == 200
+        assert (await _register(api, f"y.{tag}+a@gmail.com")).status_code == 200
+        assert (await _register(api, f"y.{tag}+b@gmail.com")).status_code == 200
 
 
-async def test_verification_refuses_the_second_alias_of_one_mailbox(db, api):
+async def test_verification_refuses_an_alias_once_the_mailbox_is_full(db, api, monkeypatch):
+    monkeypatch.setattr(settings, "MAX_ACCOUNTS_PER_MAILBOX", 1)
     tag = uuid.uuid4().hex[:10]
     first, second = f"z{tag}@gmail.com", f"z.{tag}@gmail.com"
     with capture_email_codes() as codes:
@@ -95,20 +107,26 @@ async def test_verification_refuses_the_second_alias_of_one_mailbox(db, api):
     assert ok.status_code == 200, ok.text
     res = await api.call(None, "POST", "/auth/verify-email",
                          json={"email": second, "password": "secretPass123", "code": codes[second]})
-    assert res.status_code == 400 and "уже существует" in res.json()["detail"]
+    assert res.status_code == 400 and res.json()["detail"]["code"] == "email_mailbox_limit", res.text
     db.expire_all()
     assert db.execute(select(User.email_verified).where(User.email == second)).scalar_one() is False
 
 
-def test_email_change_refuses_an_alias_of_another_account(db):
+def test_email_change_mailbox_cap_and_exact_duplicate(db):
     from app.lms.email_change import service as ec
 
     tag = uuid.uuid4().hex[:10]
     make_user(db, email=f"p.{tag}@gmail.com")
     me = make_user(db, email=f"me{tag}@school.kg")
     with pytest.raises(Conflict) as e:
-        ec._check_free(db, me, f"p{tag}+x@gmail.com")
+        ec._check_free(db, me, f"p.{tag}@gmail.com")
     assert e.value.code == "email_taken"
+    ec._check_free(db, me, f"p{tag}+x@gmail.com")  # 2nd account of that mailbox: fine
+    make_user(db, email=f"p{tag}@gmail.com")
+    make_user(db, email=f"p{tag}+t@gmail.com")
+    with pytest.raises(Conflict) as e:
+        ec._check_free(db, me, f"p{tag}+x@gmail.com")  # it would be the 4th
+    assert e.value.code == "email_mailbox_limit"
     ec._check_free(db, me, f"me{tag}+new@school.kg")  # an alias of the caller's own mailbox is fine
 
 
