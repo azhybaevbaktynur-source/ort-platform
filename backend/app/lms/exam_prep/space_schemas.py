@@ -7,10 +7,16 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Literal, Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.lms.exam_prep.schemas import GoalOut, ScorePoint
-from app.lms.modules.schemas import ItemLinkOut, ModulesStudentOut
+from app.lms.modules.schemas import ItemLinkOut, ModuleStudentOut, ModulesStudentOut
+
+
+def _absent(value) -> bool:
+    """D4: the plan fields are left out of the JSON (not `null`) when the study plan is off or not built, so the
+    output without a plan stays byte-identical to the one before D4."""
+    return value is None
 
 
 class SpaceStepOut(BaseModel):
@@ -83,6 +89,19 @@ class ForecastOut(BaseModel):
     newest_at: datetime
 
 
+class SpacePlanOut(BaseModel):
+    """D4 (DIAGNOSTIC_ONBOARDING_DESIGN C.6): the study plan on «Сегодня». `state` = the diagnostic state (none,
+    skipped, partial, done; computed as `GET /plan` does). `nudge`: blocks of the current form remain and the
+    diagnostic is not done; a skipped diagnostic keeps the nudge (owner Q2: skippable, with a nudge on «Сегодня»).
+    `next_part`: the first part (profile order) whose block is not final; `remaining_blocks` / `remaining_minutes`:
+    the blocks not final and their minutes (measured median when known, else the profile's estimate)."""
+    state: Literal["none", "skipped", "partial", "done"]
+    nudge: bool = False
+    next_part: Optional[str] = None
+    remaining_blocks: int = 0
+    remaining_minutes: Optional[int] = None
+
+
 class ExamSpaceOut(BaseModel):
     exam_course_id: uuid.UUID
     next: SpaceStepOut
@@ -91,12 +110,26 @@ class ExamSpaceOut(BaseModel):
     parts: list[PartOut]  # ORT order, always five
     forecast: Optional[ForecastOut] = None
     forecast_stale: bool = False  # a usable mock exists, but none in the last 60 days
+    # D4: only with the diagnostic flag on for the caller and a built plan; absent from the JSON otherwise
+    plan: Optional[SpacePlanOut] = Field(default=None, exclude_if=_absent)
 
 
-EXAM_SPACE_KEYS = frozenset(ExamSpaceOut.model_fields)
+EXAM_SPACE_KEYS = frozenset(ExamSpaceOut.model_fields) - {"plan"}  # the keys without a plan (D4: `plan` is absent)
 
 
 # --- Exam space E2 begin --- (EXAM_SPACE_DESIGN B.3: «Путь»)
+class PathModulePlanOut(BaseModel):
+    """D4: the module's mark in the caller's study plan and the reason behind it (`plans.build`: weak / strong /
+    unknown topic ids, `paid`, `first_item_id` of a start_here module)."""
+    mark: Literal["start_here", "normal", "review_first", "known", "optional"]
+    reason: dict = {}
+
+
+class PathModuleOut(ModuleStudentOut):
+    """A module of «Путь»: the student outline's module plus D4's `plan` (absent without a plan)."""
+    plan: Optional[PathModulePlanOut] = Field(default=None, exclude_if=_absent)
+
+
 class PathCourseOut(ModulesStudentOut):
     """One lesson course of the exam in path order: step 1's student plan (`modules`, `stages`, `up_next`,
     `progress`, exactly what `GET /courses/{lc}/modules` answers for the caller's own enrolment) plus the block header.
@@ -107,6 +140,7 @@ class PathCourseOut(ModulesStudentOut):
     default_language: str
     pro: bool = False
     listing: bool = False
+    modules: list[PathModuleOut] = []  # D4: inside a stage in plan order when the caller has a plan
 
 
 class PathOut(BaseModel):

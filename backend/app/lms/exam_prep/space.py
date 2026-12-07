@@ -13,10 +13,15 @@ Reads that write: the first statement is `exam_membership.heal`, a logged fallba
 writes" (EXAM_SPACE_DESIGN C.6, owner answer Q1 d).
 
 G1 (COURSE_GENERALITY_AUDIT 4.2, 7): the exam's profile (`taxonomy`) gives the parts and their order, the subject ->
-part mapping (`part_of_answer`), the mock preset and the forecast scale; this file holds no exam's keys."""
+part mapping (`part_of_answer`), the mock preset and the forecast scale; this file holds no exam's keys.
+
+D4 (DIAGNOSTIC_ONBOARDING_DESIGN C.6): with the diagnostic flag on for the caller and a built study plan, «Далее» and
+the free lesson of `free_next` walk the plan (`_plan_step`) and the read adds `plan` (the nudge); see the plan section
+for the statements. Without a plan nothing changes."""
 from __future__ import annotations
 
 import math
+import uuid
 from datetime import datetime
 from typing import Optional
 
@@ -50,8 +55,13 @@ from app.lms.modules.plan import subject_of
 from app.lms.modules.schemas import ItemLinkOut
 from app.lms.organizations.models import Organization
 from app.lms.pages.models import Page
+from app.lms.plans import gate as plan_gate
+from app.lms.plans import ids as plan_ids
+from app.lms.plans import service as plan_svc
+from app.lms.plans.models import StudyPlan, StudyPlanModule
 from app.lms.progress import service as progress
 from app.lms.progress.service import SECTION_MIN_GRADED
+from app.lms.statistics.models import AssessmentVersionStats
 from app.lms.taxonomy import ExamProfile, template_profile
 from app.models.user import User
 
@@ -201,6 +211,213 @@ def _path_step(db: Session, uid: str, linked: list, profile: ExamProfile, *, loc
         f = first.get(cid)
         if f is not None:
             return _step(**f, lock_paid=lock_paid, profile=profile)
+    return None
+
+
+# ------------------------------------------------------------------ the study plan (DIAGNOSTIC_ONBOARDING_DESIGN D4)
+#
+# Only when the diagnostic flag is on for the caller (`plans.gate.enabled`) and the caller has built plan rows for this
+# exam; otherwise nothing below runs and the output is the one before D4. Never builds or refreshes the plan (a stale
+# plan is used as is). Statements: `_plan_head` (the plan header, the diagnostic blocks with the caller's final /
+# taken flags and the presence of module rows: one statement; the +1 of the space read) and, only when «Далее» needs
+# the path, `_plan_items` (the module rows of the plan joined to the first not-done items of the lesson courses: one
+# statement that replaces `_path_step`'s two to four; `free_next` reuses its rows).
+
+PLAN_BLOCKS_MAX = 60  # diagnostic blocks read for the nudge (forms x parts; an exam has a few)
+PLAN_ITEM_ROWS_MAX = 3 * plan_ids.MODULES_MAX  # <= 3 rows per module (continue item, review quiz, weak-topic lesson)
+
+
+def _plan_head(db: Session, exam: Course, uid: str, profile: ExamProfile) -> Optional[sch.SpacePlanOut]:
+    """The caller's plan header for `exam` with the diagnostic summary (`GET /plan`'s `diagnostic` rules: the current
+    form, the state, the blocks not final, their minutes), or None without a built plan (no `study_plans` row, or no
+    `study_plan_modules` row). One statement: `study_plans` LEFT JOIN the exam's published diagnostic blocks."""
+    sp = StudyPlan.__table__
+    has_modules = exists().where(StudyPlanModule.user_id == uid, StudyPlanModule.course_id == exam.id)
+    cols = [sp.c.diagnostic_skipped_at, has_modules.label("has_modules")]
+    stmt = None
+    if profile.diagnostic is not None:
+        mine = and_(Attempt.assessment_id == Assessment.id, Attempt.user_id == uid, Attempt.is_preview.is_(False))
+        final = exists().where(mine, Attempt.status.in_(plan_svc._FINAL))
+        taken = exists().where(mine, Attempt.status.in_(("in_progress",) + plan_svc._FINAL + ("submitted",)))
+        stmt = (
+            select(*cols, Assessment.id.label("block_id"), Assessment.diagnostic_form, Assessment.diagnostic_part,
+                   AssessmentVersion.item_count, AssessmentVersion.id.label("version_id"),
+                   AssessmentVersionStats.median_seconds, AssessmentVersionStats.attempts_counted,
+                   final.label("final"), taken.label("taken"))
+            .select_from(sp)
+            .outerjoin(Assessment, and_(Assessment.course_id == sp.c.course_id, Assessment.placement == "diagnostic",
+                                        Assessment.deleted_at.is_(None), Assessment.status == "published"))
+            .outerjoin(AssessmentVersion, AssessmentVersion.id == Assessment.published_version_id)
+            .outerjoin(AssessmentVersionStats, AssessmentVersionStats.assessment_version_id == AssessmentVersion.id)
+            .order_by(Assessment.diagnostic_form, Assessment.diagnostic_part)
+        )
+    else:
+        stmt = select(*cols).select_from(sp)
+    rows = db.execute(stmt.where(sp.c.user_id == uid, sp.c.course_id == exam.id).limit(PLAN_BLOCKS_MAX)).all()
+    if not rows or not rows[0].has_modules:
+        return None
+    skipped = rows[0].diagnostic_skipped_at is not None
+    if profile.diagnostic is None:
+        return sch.SpacePlanOut(state="skipped" if skipped else "none")
+    blocks, attempts, medians, final_ids = [], {}, {}, set()
+    for r in rows:
+        if r.block_id is None or r.version_id is None:
+            continue
+        blocks.append(plan_svc._Block(r.block_id, r.diagnostic_form, r.diagnostic_part, r.item_count, r.version_id))
+        if r.final:
+            final_ids.add(r.block_id)
+        if r.taken or r.final:  # `_current_form` / `_state` read the presence and whether the status is final
+            attempts[r.block_id] = (None, plan_svc._FINAL[0] if r.final else "in_progress")
+        medians[r.version_id] = (r.median_seconds, r.attempts_counted)
+    forms = plan_svc._forms(blocks, profile)
+    form = plan_svc._current_form(forms, attempts, profile)
+    state = plan_svc._state(forms, attempts, form, skipped, profile)
+    parts = forms.get(form) or {}
+    left, minutes, next_part = 0, 0, None
+    for key in profile.part_keys:
+        b = parts.get(key)
+        if b is None or b.id in final_ids:
+            continue
+        left += 1
+        minutes += plan_svc._minutes_of_block(b, medians, profile)[0] or 0
+        next_part = next_part or key
+    if state == "done":
+        left, minutes, next_part = 0, 0, None
+    return sch.SpacePlanOut(state=state, nudge=left > 0, next_part=next_part, remaining_blocks=left,
+                            remaining_minutes=minutes if parts else None)
+
+
+def _plan_items(db: Session, uid: str, exam: Course, linked: list, profile: ExamProfile) -> list:
+    """The not-done, visible items «Далее» may name in the caller's lesson courses, with the module's plan row: per
+    module the first one (the `home._modules_next` "continue" rule: a requirement without a `met` status, a lesson
+    without a `viewed` fact, a test without a submitted submission; item order), the first review quiz (`plans.build`'s
+    rule: a published test, not practice, not the profile's mock) and, in a `start_here` module, its page lessons (to
+    find `reason.first_item_id`). Modules folded as `known` and modules whose stored state is `locked` (prerequisites,
+    sequential; the evaluator stays authoritative) are left out; a module without a stored state (a course never
+    opened) is open, as in `_first_items`. One statement, at most `PLAN_ITEM_ROWS_MAX` rows; caches only."""
+    from app.lms.home.service import _item_target_visible
+    from app.lms.modules import ids as mids
+
+    if not linked:
+        return []
+    met = and_(ItemRequirementStatus.item_id == ModuleItem.id, ItemRequirementStatus.enrollment_id == Enrollment.id,
+               ItemRequirementStatus.met.is_(True))
+    viewed = exists().where(ItemProgress.item_id == ModuleItem.id, ItemProgress.enrollment_id == Enrollment.id,
+                            ItemProgress.event == "viewed")
+    submitted = exists().where(Submission.assignment_id == ModuleItem.assignment_id,
+                               Submission.enrollment_id == Enrollment.id, Submission.state.in_(mids.SUBMIT_MET_STATES))
+    not_done = or_(
+        and_(ItemCompletionRequirement.item_id.isnot(None), ItemRequirementStatus.item_id.is_(None)),
+        and_(ItemCompletionRequirement.item_id.is_(None), ModuleItem.kind.in_(mids.LESSON_KINDS), ~viewed),
+        and_(ItemCompletionRequirement.item_id.is_(None), ModuleItem.kind == "assignment", ~submitted),
+    )
+    review_cond = [ModuleItem.kind == "assignment", Assessment.placement == "tests", Assessment.is_practice.is_(False),
+                   Assessment.status == "published", Assessment.deleted_at.is_(None)]
+    if profile.mock_preset:
+        review_cond.append(Assessment.preset != profile.mock_preset)
+    is_review = case((and_(*review_cond), 1), else_=0)
+    rn = func.row_number().over(partition_by=ModuleItem.module_id, order_by=(ModuleItem.position, ModuleItem.id))
+    rv = func.row_number().over(partition_by=(ModuleItem.module_id, is_review),
+                                order_by=(ModuleItem.position, ModuleItem.id))
+    ranked = (
+        select(Course.id.label("course_id"), CourseModule.id.label("module_id"), ModuleItem.id.label("item_id"),
+               ModuleItem.kind, ModuleItem.title_override, ModuleItem.page_id, ModuleItem.file_id,
+               ModuleItem.assignment_id, ModuleItem.url, ModuleItem.duration_s,
+               Page.title.label("page_title"), Page.language.label("page_lang"),
+               CourseFile.title.label("file_title"), Assignment.title.label("assignment_title"),
+               Assignment.kind.label("assignment_kind"), Assignment.assessment_id,
+               CourseModule.access_tier.label("tier"), CourseModule.subject.label("subject"),
+               CourseModule.title.label("module_title"), CourseModule.position.label("module_pos"),
+               Course.default_language.label("lang"), _org_path().label("org_path"),
+               StudyPlanModule.mark.label("mark"), StudyPlanModule.position.label("plan_pos"),
+               StudyPlanModule.reason.label("reason"),
+               is_review.label("is_review"), rn.label("rn"), rv.label("rv"))
+        .select_from(ModuleItem)
+        .join(CourseModule, CourseModule.id == ModuleItem.module_id)
+        .join(Course, Course.id == CourseModule.course_id)
+        .join(Enrollment, and_(Enrollment.course_id == Course.id, Enrollment.user_id == uid,
+                               Enrollment.role == "student", Enrollment.state == "active"))
+        .outerjoin(ModuleProgress, and_(ModuleProgress.enrollment_id == Enrollment.id,
+                                        ModuleProgress.module_id == CourseModule.id))
+        .outerjoin(StudyPlanModule, and_(StudyPlanModule.user_id == uid, StudyPlanModule.course_id == exam.id,
+                                         StudyPlanModule.module_id == CourseModule.id))
+        .outerjoin(ItemCompletionRequirement, ItemCompletionRequirement.item_id == ModuleItem.id)
+        .outerjoin(ItemRequirementStatus, met)
+        .outerjoin(Page, Page.id == ModuleItem.page_id)
+        .outerjoin(CourseFile, CourseFile.id == ModuleItem.file_id)
+        .outerjoin(Assignment, Assignment.id == ModuleItem.assignment_id)
+        .outerjoin(Assessment, Assessment.id == Assignment.assessment_id)
+        .where(Course.id.in_(linked), CourseModule.deleted_at.is_(None), CourseModule.published.is_(True),
+               ModuleItem.deleted_at.is_(None), ModuleItem.published.is_(True), ModuleItem.kind != "header",
+               _item_target_visible(), not_done,
+               or_(ModuleProgress.state.is_(None), ModuleProgress.state != "locked"),
+               or_(StudyPlanModule.mark.is_(None), StudyPlanModule.mark != "known"))
+    ).subquery()
+    c = ranked.c
+    return db.execute(
+        select(ranked)
+        .where(or_(c.rn == 1, and_(c.is_review == 1, c.rv == 1), and_(c.mark == "start_here", c.kind == "page")))
+        .order_by(c.plan_pos.is_(None), c.plan_pos, c.module_id, c.rn).limit(PLAN_ITEM_ROWS_MAX)
+    ).all()
+
+
+def _as_uuid(value) -> Optional[uuid.UUID]:
+    try:
+        return uuid.UUID(str(value)) if value else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _plan_step(rows: list, linked: list, profile: ExamProfile, *, lock_paid: bool,
+               free_only: bool = False) -> Optional[sch.SpaceStepOut]:
+    """«Далее» along the plan (C.5, C.6): modules in plan order, `optional` ones after the rest (and after modules the
+    stored plan does not know yet, which follow in course order); `known` ones were left out by `_plan_items` (a
+    module restored by hand is `normal` again). The first module with a not-done item: a `start_here` module names
+    `reason.first_item_id` while that lesson is not done and visible, a `review_first` module its review quiz while
+    not submitted, any other its continue item. Pro: the step is `pro` when locked (as `_path_step`); `free_only`
+    keeps free modules only (`free_next`)."""
+    from app.lms.modules.video import parse_video
+
+    rank = {cid: k for k, cid in enumerate(linked)}
+    mods: dict = {}
+    for r in rows:
+        m = mods.setdefault(r.module_id, {"first": None, "review": None, "items": {}, "any": r})
+        if r.rn == 1:
+            m["first"] = r
+        if r.is_review == 1 and r.rv == 1:
+            m["review"] = r
+        m["items"][r.item_id] = r
+
+    def order(m: dict) -> tuple:
+        r = m["any"]
+        if r.plan_pos is None:
+            return (1, 0, rank.get(r.course_id, len(rank)), r.module_pos or 0, str(r.module_id))
+        return (2 if r.mark == "optional" else 0, r.plan_pos, 0, 0, str(r.module_id))
+
+    for m in sorted(mods.values(), key=order):
+        head = m["any"]
+        if free_only and head.tier == "paid":
+            continue
+        pick = None
+        if head.mark == "start_here":
+            target = m["items"].get(_as_uuid((head.reason or {}).get("first_item_id")))
+            if target is not None and target.kind == "page":
+                pick = target
+        elif head.mark == "review_first":
+            pick = m["review"]
+        pick = pick or m["first"]
+        if pick is None:
+            continue
+        link = ItemLinkOut(page_id=pick.page_id, file_id=pick.file_id, assignment_id=pick.assignment_id,
+                           assessment_id=pick.assessment_id if pick.kind == "assignment" else None,
+                           assignment_kind=pick.assignment_kind if pick.kind == "assignment" else None, url=pick.url)
+        return _step(course_id=pick.course_id, module_id=pick.module_id, item_id=pick.item_id, kind=pick.kind,
+                     link=link, is_video=pick.kind == "url" and parse_video(pick.url) is not None,
+                     title=_item_title(pick.kind, pick.title_override, pick.page_title, pick.page_lang,
+                                       pick.file_title, pick.assignment_title, pick.url, pick.lang),
+                     duration_s=pick.duration_s, tier=pick.tier, subject=pick.subject,
+                     module_title=pick.module_title, lang=pick.lang, org_path=pick.org_path, lock_paid=lock_paid,
+                     profile=profile)
     return None
 
 
@@ -455,9 +672,11 @@ def _open_mistakes(db: Session, uid: str, visible: dict) -> bool:
 
 
 def _free_next(db: Session, exam: Course, uid: str, *, rows: list, gate: Gate, parts: list, visible: dict,
-               linked: list, lock_paid: bool, profile: ExamProfile) -> Optional[sch.SpaceStepOut]:
+               linked: list, lock_paid: bool, profile: ExamProfile,
+               plan_items: Optional[list] = None) -> Optional[sch.SpaceStepOut]:
     """The first available of: a free mock not taken (or taken longest ago), a free section practice set (the weakest
-    rated part first, then the profile's part order), mistakes review, a free lesson not done."""
+    rated part first, then the profile's part order), mistakes review, a free lesson not done (D4: with a plan, the
+    first free one along the plan, `known` skipped; `plan_items` = `_plan_items`' rows)."""
     row, _status = _pick_mock(rows, free_only=True)
     if row is not None:
         return sch.SpaceStepOut(kind="mock", course_id=exam.id, assessment_id=row.id, title=row.title,
@@ -473,6 +692,8 @@ def _free_next(db: Session, exam: Course, uid: str, *, rows: list, gate: Gate, p
                                         subject=section)
     if _open_mistakes(db, uid, visible):
         return sch.SpaceStepOut(kind="mistakes", course_id=exam.id)
+    if plan_items is not None:
+        return _plan_step(plan_items, linked, profile, lock_paid=lock_paid, free_only=True)
     return _path_step(db, uid, linked, profile, lock_paid=lock_paid, free_only=True)
 
 
@@ -505,6 +726,8 @@ def space(db: Session, exam: Course, user: User, *, now: datetime) -> sch.ExamSp
                    _accuracy_by_part(db, uid, courses, visible, now, profile), profile)
     usable = _usable_mocks(db, exam, uid, now, profile)
     band = _forecast(db, usable, now, profile)
+    plan = _plan_head(db, exam, uid, profile) if plan_gate.enabled(db, uid) else None  # D4
+    plan_items: Optional[list] = None
 
     step: Optional[sch.SpaceStepOut] = None
     if mock.status == "in_progress":
@@ -516,19 +739,24 @@ def space(db: Session, exam: Course, user: User, *, now: datetime) -> sch.ExamSp
         if resume is not None:
             step = sch.SpaceStepOut(kind="resume", course_id=exam.id, attempt_id=resume.attempt_id,
                                     assessment_id=resume.assessment_id, title=resume.title)
-    step = step or _path_step(db, uid, linked, profile, lock_paid=lock_paid)
+    if step is None and plan is not None:  # D4: «Далее» along the plan
+        plan_items = _plan_items(db, uid, exam, linked, profile)
+        step = _plan_step(plan_items, linked, profile, lock_paid=lock_paid)
+    step = step or (_path_step(db, uid, linked, profile, lock_paid=lock_paid) if plan is None else None)
     if step is None and mock.status in ("not_started", "done") and mock.available:
         step = _mock_step(mock, exam, last_at=mock.last.at if mock.last else None)
     step = step or sch.SpaceStepOut(kind="open_path")
     free = None
     if step.locked or step.kind == "open_path":
+        if plan is not None and plan_items is None:
+            plan_items = _plan_items(db, uid, exam, linked, profile)
         free = _free_next(db, exam, uid, rows=rows, gate=gate, parts=parts, visible=visible, linked=linked,
-                          lock_paid=lock_paid, profile=profile)
+                          lock_paid=lock_paid, profile=profile, plan_items=plan_items)
     return sch.ExamSpaceOut(
         exam_course_id=exam.id, next=step, free_next=free, mock=mock, parts=parts,
         forecast=sch.ForecastOut(low=band.low, high=band.high, based_on=band.based_on, newest_at=band.newest_at)
         if band else None,
-        forecast_stale=band is None and fc.stale(usable, now))
+        forecast_stale=band is None and fc.stale(usable, now), plan=plan)
 
 
 __all__ = ["space"]
