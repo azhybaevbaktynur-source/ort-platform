@@ -4,9 +4,12 @@ question text."""
 from __future__ import annotations
 
 import uuid
-from typing import Optional
+from datetime import date, datetime
+from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.lms.plans import ids
 
 
 class CoverageTopicOut(BaseModel):
@@ -120,7 +123,95 @@ class DiagnosticGateIn(BaseModel):
     owner_phone_ok: bool
 
 
+# ------------------------------------------------------------------ the student's plan (D3, C.6)
+
+class PlanBlockOut(BaseModel):
+    part: str
+    assessment_id: uuid.UUID
+    attempt_id: Optional[uuid.UUID] = None   # the student's attempt of this block (latest)
+    items: int = 0
+    minutes: Optional[int] = None
+    minutes_source: Literal["estimate", "measured"] = "estimate"
+    status: Literal["not_started", "in_progress", "done"] = "not_started"
+    answered: int = 0
+    correct: Optional[float] = None          # done blocks only (correct + 0.5 x partial)
+
+
+class PlanDiagnosticOut(BaseModel):
+    state: str = "none"                      # none | skipped | partial | done
+    form: Optional[int] = None
+    blocks: list[PlanBlockOut] = []
+    next_part: Optional[str] = None
+    remaining_minutes: int = 0
+    retake_allowed: bool = False
+
+
+class PartDiagOut(BaseModel):
+    correct: float = 0.0
+    answered: int = 0
+    planned: int = 0
+
+
+class PlanPartOut(BaseModel):
+    key: str
+    diag: Optional[PartDiagOut] = None       # None: no block of this part in the form («не измерено»)
+    band: str = "unknown"
+    lean: Optional[str] = None
+
+
+class PlanTopicOut(BaseModel):
+    topic_id: uuid.UUID
+    part: str
+    title: str
+    band: str = "unknown"
+    lean: Optional[str] = None               # mixed: yes («скорее знаешь») | no («скорее нет»)
+    n_answers: int = 0
+    dots: int = 0                            # evidence answers, capped at 4
+
+
+class PlanModuleOut(BaseModel):
+    module_id: uuid.UUID
+    course_id: uuid.UUID
+    mark: str
+    position: int                            # plan order (global; monotone inside each stage)
+    reason: dict = {}                        # {weak, strong, unknown: [topic ids], first_item_id?, paid?}
+    overridden: bool = False
+
+
+class PlanOut(BaseModel):
+    course_id: uuid.UUID
+    diagnostic: PlanDiagnosticOut = PlanDiagnosticOut()
+    exam_date: Optional[date] = None
+    weekly_minutes: Optional[int] = None
+    weekly_minutes_assumed: bool = False     # the time line uses the default (240) because none was set
+    weeks_left: Optional[int] = None
+    focus_mocks: bool = False                # fewer than 2 weeks left: mocks and mistakes first
+    fits: Optional[bool] = None
+    needed_minutes: Optional[int] = None
+    available_minutes: Optional[int] = None
+    built_at: Optional[datetime] = None
+    parts: list[PlanPartOut] = []
+    topics: list[PlanTopicOut] = []
+    modules: list[PlanModuleOut] = []
+    pro_locked_in_plan: int = 0              # Pro modules of the plan the student cannot open
+
+
+class PlanOverrideIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    module_id: uuid.UUID
+    mark: Literal["normal", "known"]
+
+
+class PlanIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    exam_date: Optional[date] = None
+    weekly_minutes: Optional[int] = Field(default=None, ge=ids.WEEKLY_MINUTES_MIN, le=ids.WEEKLY_MINUTES_MAX)
+    overrides: Optional[list[PlanOverrideIn]] = Field(default=None, max_length=ids.MODULES_MAX)
+
+
 __all__ = [
     "CoverageTopicOut", "CoverageModuleOut", "LessonRefOut", "DiagnosticBlockOut", "DiagnosticFormOut", "FunnelOut",
     "PlanCoverageOut", "GateCheckOut", "GateFlagOut", "GateCourseOut", "DiagnosticGateOut", "DiagnosticGateIn",
+    "PlanBlockOut", "PlanDiagnosticOut", "PartDiagOut", "PlanPartOut", "PlanTopicOut", "PlanModuleOut", "PlanOut",
+    "PlanOverrideIn", "PlanIn",
 ]

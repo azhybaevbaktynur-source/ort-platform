@@ -218,6 +218,9 @@ def _phase4_setup() -> None:
     from app.lms.grading.seeds import ensure_system_schemes
 
     register_hooks()
+    from app.lms.plans.service import register_hooks as register_plan_hooks
+
+    register_plan_hooks()  # D3: the study plan's final-attempt hook
     reset_version_cache()
     db = db_session.SessionLocal()
     try:
