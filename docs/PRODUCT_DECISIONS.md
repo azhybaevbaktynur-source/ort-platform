@@ -1044,3 +1044,19 @@ course's lesson videos uploaded; ≥ 1 full `ort_main` mock in production; owner
   one has no subject; `scripts/subject_backfill_report.py` deleted.
 - Ky form A v2 (owner 2026-12-08): «өсүп жетилгенден»; q44 replaced by a ready book punctuation question; the «ыкта-»
   sentence rewritten in plainer Kyrgyz; other phrases kept.
+
+## Agent 2026-12-08: diagnostic D4/D5 (session 4)
+
+- **Form of address:** every student screen speaks «вы» (ru) and «сиз» (ky), as the existing student area already did
+  (0 informal strings before D5). The D5 plan screens were first written in «ты»/«сен» (an orchestrator brief error) and
+  were converted; design-doc labels like «скорее знаешь» read «скорее знаете» / «билесиз окшойт». Owner can overrule
+  (then the whole student area changes together, never one screen).
+- **UX rules for the diagnostic and plan screens** follow `docs/research/DIAGNOSTIC_UX_RESEARCH.md`, with three
+  rulings: the onboarding keeps the owner's single «Начать диагностику» (not «Начать блок 1»); no «Что изменилось»
+  list (no band history in the API); the «Сегодня» nudge closes with «×» for 7 days instead of a 14-day decay.
+- **Diagnostic blocks are served only by `/plan/diagnostic/start`**: the generic start route and the lobby answer 404
+  to students for `placement = 'diagnostic'` (deployed 7c9221c).
+- **Leak gate `no_leak`**: the go-live gate fails while any diagnostic item's text (stem + options + image) also sits
+  in a published, reachable non-diagnostic assessment of the exam or its lesson courses. Switch-over agreed with the
+  studio: ru m00 l04/l05 lesson quizzes are unpublished in the same step that turns `LMS_DIAGNOSTIC` on for everyone
+  (owner OK in the studio window). Pick-from-bank items are not compared.
