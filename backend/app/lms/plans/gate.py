@@ -1,15 +1,17 @@
 """The diagnostic go-live gate (DIAGNOSTIC_ONBOARDING_DESIGN C.11), per exam course (= per exam language).
 
 `GET /admin/diagnostic-gate` (platform admin): one row per live exam course whose profile has a diagnostic, with the
-four checks and the counts behind them, the block funnel of its lowest form (C.10) and the flag state. Built from
-`coverage.plan_coverage` (about 11 statements per course), run only when Admin -> Services is opened.
+five checks and the counts behind them, the block funnel of its lowest form (C.10) and the flag state. Built from
+`coverage.plan_coverage` (about 13 statements per course), run only when Admin -> Services is opened.
 
 1. coverage: every live topic has >= 1 published primary module (exam + lesson courses); 0 published modules without
    a primary topic (except the neutral subject); 0 published neutral modules marked primary; form 1 complete (every
    part has a published block), every topic has `diag_items` items, 0 diagnostic questions without `topic_id`;
-2. videos: the lesson courses have published lessons and none lacks a published video;
-3. mock: >= 1 published full mock (`profile.mock_preset`);
-4. owner_phone: the owner completed the journey on a phone: a dated check the platform admin sets with
+2. no_leak (C.8): 0 published diagnostic items whose text also sits in a published, reachable non-diagnostic assessment
+   of the exam or its lesson courses (`leaked_items`; the offenders by id and title in `leaked_assessments`);
+3. videos: the lesson courses have published lessons and none lacks a published video;
+4. mock: >= 1 published full mock (`profile.mock_preset`);
+5. owner_phone: the owner completed the journey on a phone: a dated check the platform admin sets with
    `PUT /admin/diagnostic-gate/{course_id} {owner_phone_ok}` (`platform_settings` key
    `diag_gate.<course_id>.owner_phone_ok` = `{"date": "YYYY-MM-DD"}`; false removes it; audited
    `diagnostic.gate_update`).
@@ -108,6 +110,8 @@ def course_row(db: Session, course: Course, owner_date: Optional[str]) -> sch.Ga
     ok1 = bool(cov.topics) and form1 is not None and all(v == 0 for k, v in counts1.items() if k != "topics")
     checks = [
         sch.GateCheckOut(key="coverage", ok=ok1, counts=counts1),
+        sch.GateCheckOut(key="no_leak", ok=cov.leaked_items == 0,
+                         counts={"leaked_items": cov.leaked_items, "assessments": len(cov.leaked_assessments)}),
         sch.GateCheckOut(key="videos", ok=cov.lessons_total > 0 and cov.lessons_without_video == 0,
                          counts={"lessons": cov.lessons_total, "without_video": cov.lessons_without_video}),
         sch.GateCheckOut(key="mock", ok=cov.mocks_published >= 1, counts={"published": cov.mocks_published}),
@@ -117,7 +121,7 @@ def course_row(db: Session, course: Course, owner_date: Optional[str]) -> sch.Ga
     return sch.GateCourseOut(course_id=course.id, title=course.title or {}, language=course.default_language,
                              ready=all(c.ok for c in checks), checks=checks, owner_phone_ok_on=owner_date,
                              form=first.form if first else None, funnel=cov.funnel,
-                             blocks=first.blocks if first else [])
+                             blocks=first.blocks if first else [], leaked_assessments=cov.leaked_assessments)
 
 
 def read(db: Session) -> sch.DiagnosticGateOut:

@@ -7901,7 +7901,7 @@
     },
     "diagGate": {
       "title": "Diagnostic: readiness",
-      "subtitle": "Before the diagnostic is switched on for everyone, each exam course needs all four checks. This card only shows them; switching on stays a separate step.",
+      "subtitle": "Before the diagnostic is switched on for everyone, each exam course needs all five checks. This card only shows them; switching on stays a separate step.",
       "flagLine": "Switch: {state}",
       "flag": {
         "off": "off",
@@ -7914,12 +7914,15 @@
       "notOk": "not done",
       "check": {
         "coverage": "Plan coverage",
+        "no_leak": "Diagnostic questions kept apart",
         "videos": "Lesson videos",
         "mock": "Full mock test",
         "owner_phone": "Owner's journey on a phone"
       },
       "detail": {
         "coverage": "Topics without a lesson module: {topics} · modules without a topic: {modules} · strategy modules marked as teaching: {neutral} · diagnostic: parts missing {parts}, topics short of questions {under}, questions without a topic {untagged}",
+        "noLeak": "Diagnostic questions visible elsewhere with keys: {n}",
+        "noLeakWhere": " · in: {titles}",
         "videos": "Lessons without a video: {without} of {lessons}",
         "mock": "Published: {n}",
         "ownerDone": "Done on {date}",

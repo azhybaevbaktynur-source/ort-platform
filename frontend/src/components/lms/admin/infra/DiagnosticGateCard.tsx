@@ -11,7 +11,7 @@ import { OrgError } from "@/components/lms/org/OrgUi";
 import { Badge, Card, Checkbox, LoadingState } from "@/components/ui";
 
 /** Admin -> Services: «Диагностика: готовность» (DIAGNOSTIC_ONBOARDING_DESIGN C.11). One row per exam course with the
- *  four go-live checks and the counts behind them, the block funnel and the switch state. It never turns the
+ *  five go-live checks and the counts behind them, the block funnel and the switch state. It never turns the
  *  diagnostic on: the only thing it writes is the owner's dated phone-journey check. */
 export function DiagnosticGateCard() {
   const { lang, t } = useTranslation();
@@ -121,6 +121,11 @@ function detail(check: GateCheck, course: GateCourse, lang: Lang, t: T): string 
         neutral: n("neutral_modules_with_primary"), parts: n("parts_missing"), under: n("topics_under_covered"),
         untagged: n("items_without_topic"),
       });
+    case "no_leak": {
+      const titles = (course.leaked_assessments ?? []).map((a) => pickLocalized(a.title, lang, course.language as Lang)).join(", ");
+      return t("infra.diagGate.detail.noLeak", { n: n("leaked_items") })
+        + (titles ? t("infra.diagGate.detail.noLeakWhere", { titles }) : "");
+    }
     case "videos":
       return t("infra.diagGate.detail.videos", { without: n("without_video"), lessons: n("lessons") });
     case "mock":

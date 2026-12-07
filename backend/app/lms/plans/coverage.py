@@ -2,7 +2,7 @@
 studio and the input of the go-live gate. Counts and content ids only (no per-student row, no question text).
 
 Scope: the exam course (its template resolves to a profile) and its live lesson courses (`exam_course_id`). One
-statement per fact, about 11 in all, run only when staff or the admin gate ask:
+statement per fact, about 13 in all, run only when staff or the admin gate ask:
 
 - topics: the profile's live topics with this language's `weight`, `diag_items`, primary / secondary module and lesson
   links (published live modules and page items);
@@ -12,6 +12,9 @@ statement per fact, about 11 in all, run only when staff or the admin gate ask:
 - lessons without a video: published page items of the lesson courses with no published video attached
   (`lesson_item_id`);
 - published full mocks (`profile.mock_preset`);
+- leaks (C.8, two statements): the published diagnostic items whose text (stem + options, `taxonomy.topics.norm`, plus
+  the image asset) also sits in a published, live, non-diagnostic assessment of these courses that students can reach
+  (not in a live module, or in a published item of a published module); the offending assessments by id and title;
 - the block funnel (C.10): attempts started / finished / open > 7 days per block (previews and test students left out),
   the measured median minutes, and the onboarding offered / skipped counts of `study_plans`."""
 from __future__ import annotations
@@ -21,12 +24,14 @@ import uuid
 from datetime import timedelta
 from typing import Optional
 
-from sqlalchemy import and_, case, exists, func, select
+from sqlalchemy import and_, case, exists, func, or_, select
 from sqlalchemy.orm import Session, aliased
 
 from app.lms.assessments.models import Assessment, AssessmentItem
+from app.lms.assignments.models import Assignment
 from app.lms.attempts.models import Attempt
-from app.lms.content.models import BankQuestion
+from app.lms.content.models import BankQuestion, QuestionVersion
+from app.lms.content.types import get_type
 from app.lms.core import clock
 from app.lms.core.errors import NotFound
 from app.lms.courses.models import Course
@@ -38,11 +43,12 @@ from app.lms.statistics.models import AssessmentVersionStats
 from app.lms.taxonomy.base import ExamProfile
 from app.lms.taxonomy.models import ModuleItemTopic, ModuleTopic, TaxonomyTopic
 from app.lms.taxonomy.resolver import template_profile
-from app.lms.taxonomy.topics import weight_for
+from app.lms.taxonomy.topics import norm, weight_for
 from app.models.user import User
 
 ABANDONED_AFTER = timedelta(days=7)
 LIST_MAX = 200
+LEAK_LIST_MAX = 20
 FINISHED = ("submitted", "needs_review", "graded")
 
 
@@ -194,6 +200,66 @@ def _mocks(db: Session, exam: Course, profile: ExamProfile) -> int:
         Assessment.placement == "tests", Assessment.is_practice.is_(False))) or 0)
 
 
+def _text_key(qtype: str, stem: Optional[str], data, image) -> Optional[tuple]:
+    """The matching form of a question's text: normalised stem, sorted normalised option texts, image asset id; None
+    for a question with no text and no image (it can't be matched)."""
+    try:
+        options = get_type(qtype).search_strings(data or {})
+    except Exception:  # an unknown type or odd data: the stem alone
+        options = []
+    opts = tuple(sorted(o for o in (norm(x) for x in options if isinstance(x, str)) if o))
+    asset = image.get("asset_id") if isinstance(image, dict) else None
+    text = norm(stem)
+    if not text and not opts and not asset:
+        return None
+    return text, opts, str(asset) if asset else None
+
+
+def _question_rows(*cols):
+    return (select(*cols, QuestionVersion.type, QuestionVersion.stem, QuestionVersion.data, QuestionVersion.image)
+            .select_from(AssessmentItem)
+            .join(BankQuestion, BankQuestion.id == AssessmentItem.question_id)
+            .join(QuestionVersion, QuestionVersion.id == BankQuestion.current_version_id)
+            .where(AssessmentItem.kind == "question"))
+
+
+def _leaks(db: Session, block_ids: list, course_ids: list) -> tuple[int, list[sch.LeakedAssessmentOut]]:
+    """(diagnostic items whose text a visible other assessment shows, the first LEAK_LIST_MAX of those assessments).
+    Two statements, the second streamed; staff and the admin gate only."""
+    if not block_ids:
+        return 0, []
+    diag_keys = [k for k in (_text_key(t, st, d, im) for _i, t, st, d, im in db.execute(
+        _question_rows(AssessmentItem.id).where(AssessmentItem.assessment_id.in_(block_ids)))) if k is not None]
+    wanted = set(diag_keys)
+    if not wanted:
+        return 0, []
+    in_module = (select(ModuleItem.id)
+                 .join(Assignment, Assignment.id == ModuleItem.assignment_id)
+                 .join(CourseModule, CourseModule.id == ModuleItem.module_id)
+                 .where(Assignment.assessment_id == Assessment.id, ModuleItem.deleted_at.is_(None),
+                        CourseModule.deleted_at.is_(None)))
+    shown = in_module.where(ModuleItem.published.is_(True), CourseModule.published.is_(True))
+    stmt = (_question_rows(Assessment.id, Assessment.title)
+            .join(Assessment, Assessment.id == AssessmentItem.assessment_id)
+            .where(Assessment.course_id.in_(course_ids), Assessment.placement != "diagnostic",
+                   Assessment.deleted_at.is_(None), Assessment.status == "published",
+                   Assessment.published_version_id.is_not(None),
+                   or_(~in_module.exists(), shown.exists()))
+            .execution_options(yield_per=500))
+    hits: dict = {}
+    matched: set = set()
+    for aid, title, t, st, d, im in db.execute(stmt):
+        key = _text_key(t, st, d, im)
+        if key is None or key not in wanted:
+            continue
+        matched.add(key)
+        row = hits.setdefault(aid, [title or {}, 0])
+        row[1] += 1
+    rows = sorted(hits.items(), key=lambda kv: (-kv[1][1], str(kv[0])))[:LEAK_LIST_MAX]
+    return (sum(1 for k in diag_keys if k in matched),
+            [sch.LeakedAssessmentOut(assessment_id=aid, title=title, count=n) for aid, (title, n) in rows])
+
+
 def _minutes(seconds: Optional[int]) -> Optional[int]:
     return max(2, math.ceil(seconds / 60)) if seconds is not None else None  # D2: 0 s is a measure
 
@@ -265,6 +331,7 @@ def plan_coverage(db: Session, exam: Course) -> sch.PlanCoverageOut:
     no_primary = [m for m in modules if m.primary == 0 and (neutral is None or m.subject != neutral)]
     neutral_primary = [m for m in modules if neutral is not None and m.subject == neutral and m.primary > 0]
     lessons_total, lessons_missing, lesson_refs = _lessons(db, lesson_ids)
+    leaked_items, leaked = _leaks(db, [a.id for a in published], course_ids)
     return sch.PlanCoverageOut(
         course_id=exam.id, language=language, profile=profile.key, has_diagnostic=profile.diagnostic is not None,
         lesson_course_ids=lesson_ids, topics=topic_outs,
@@ -273,7 +340,8 @@ def plan_coverage(db: Session, exam: Course) -> sch.PlanCoverageOut:
         modules_without_primary_published=sum(1 for m in no_primary if m.published),
         neutral_modules_with_primary_published=sum(1 for m in neutral_primary if m.published),
         forms=forms, lessons_total=lessons_total, lessons_without_video=lessons_missing,
-        lessons_without_video_items=lesson_refs, mocks_published=_mocks(db, exam, profile), funnel=_funnel(db, exam))
+        lessons_without_video_items=lesson_refs, mocks_published=_mocks(db, exam, profile), funnel=_funnel(db, exam),
+        leaked_items=leaked_items, leaked_assessments=leaked)
 
 
 __all__ = ["plan_coverage", "exam_profile", "block_outs"]

@@ -46,6 +46,14 @@ class LessonRefOut(BaseModel):
     course_id: uuid.UUID
 
 
+class LeakedAssessmentOut(BaseModel):
+    """C.8: a published, visible non-diagnostic assessment that shows diagnostic items with their keys (ids and
+    titles only, never question text)."""
+    assessment_id: uuid.UUID
+    title: dict
+    count: int                       # its question items whose text equals a diagnostic item's
+
+
 class DiagnosticBlockOut(BaseModel):
     assessment_id: uuid.UUID
     form: int
@@ -92,10 +100,12 @@ class PlanCoverageOut(BaseModel):
     lessons_without_video_items: list[LessonRefOut] = []  # the first 200
     mocks_published: int = 0         # published full mocks (profile.mock_preset)
     funnel: FunnelOut = FunnelOut()
+    leaked_items: int = 0            # C.8: published diagnostic items whose text a visible other assessment shows
+    leaked_assessments: list[LeakedAssessmentOut] = []  # those assessments, the first 20 (most items first)
 
 
 class GateCheckOut(BaseModel):
-    key: str                         # coverage | videos | mock | owner_phone
+    key: str                         # coverage | no_leak | videos | mock | owner_phone
     ok: bool
     counts: dict = {}
 
@@ -109,12 +119,13 @@ class GateCourseOut(BaseModel):
     course_id: uuid.UUID
     title: dict
     language: str
-    ready: bool                      # all four checks ok
+    ready: bool                      # all five checks ok
     checks: list[GateCheckOut] = []
     owner_phone_ok_on: Optional[str] = None  # ISO date of the owner's journey on a phone
     form: Optional[int] = None       # the form the funnel describes (the lowest one)
     funnel: FunnelOut = FunnelOut()
     blocks: list[DiagnosticBlockOut] = []
+    leaked_assessments: list[LeakedAssessmentOut] = []  # the no_leak check's offenders (plan-coverage's list)
 
 
 class DiagnosticGateOut(BaseModel):
