@@ -356,6 +356,9 @@ def _signup(db: Session, claims: dict, body, request: Optional[Request]) -> Toke
         if existing is None:
             raise _invalid_ticket() from None
         return _link(db, existing.id, claims, body, request)
+    from app.lms.landing import service as landing_counts  # 3c D5: one more sign-up (a count only)
+
+    landing_counts.count_signup(db, lang)
     return auth_ep._sign_in(user)  # a brand-new account never has two-step login: a token
 
 

@@ -66,3 +66,4 @@ from app.lms.infra.models import InfraSnapshot  # noqa: F401,E402  (I5a infrastr
 from app.lms.platform_announcements.models import PlatformAnnouncement  # noqa: F401,E402  (admin review #14)
 from app.lms.taxonomy.models import ModuleItemTopic, ModuleTopic, TaxonomyTopic  # noqa: F401,E402  (G2 0041, D1 0042)
 from app.lms.plans.models import StudyPlan, StudyPlanModule, TopicEstimate  # noqa: F401,E402  (D1 0042, the plan)
+from app.lms.landing.models import LandingCount  # noqa: F401,E402  (3c D5, 0045)

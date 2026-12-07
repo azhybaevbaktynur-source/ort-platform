@@ -231,6 +231,7 @@ def register_user(
     if mailbox_full(db, clean_email, exclude_id=user.id if user else None):
         raise _mailbox_limit()
 
+    created = user is None
     if user is None:
         user = User(
             id=f"usr_{uuid.uuid4().hex[:12]}",
@@ -252,6 +253,10 @@ def register_user(
     privacy.apply_age_band(db, user, req.ageBand, accepted, source="signup", locale=lang,
                            due_at=privacy.now())  # under 14: gated from the first request after verification
     db.commit()
+    if created:  # 3c D5: one more sign-up for today and the form's language (a count, nothing about the person)
+        from app.lms.landing import service as landing_counts
+
+        landing_counts.count_signup(db, lang)
 
     _issue_email_code(user, db, lang, background)
 

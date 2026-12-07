@@ -214,6 +214,26 @@ class OverviewTrendDayOut(BaseModel):
     submitted: int
 
 
+class OverviewLandingDayOut(BaseModel):
+    """3c D5: one UTC day of the landing counters."""
+    day: date
+    views: int
+    signups: int
+
+
+class OverviewLandingLangOut(BaseModel):
+    views: int = 0
+    signups: int = 0
+
+
+class OverviewLandingOut(BaseModel):
+    """3c D5 (LANDING_DESIGN §6): landing visits (the beacon) and sign-ups (counted at account creation), 30 UTC days."""
+    views: int
+    signups: int
+    by_lang: dict[str, OverviewLandingLangOut]
+    days: list[OverviewLandingDayOut]
+
+
 class OverviewOut(BaseModel):
     """FB8-5 S4: the admin overview's metrics and attention items (cached 60 s; D-FB8-5-4)."""
     users_total: int
@@ -233,6 +253,7 @@ class OverviewOut(BaseModel):
     backup: Optional[OverviewBackupOut] = None
     deletion_requests: Optional[OverviewDeletionOut] = None
     trend: list[OverviewTrendDayOut] = Field(default_factory=list)  # admin review #12: 30 UTC days, oldest first
+    landing: Optional[OverviewLandingOut] = None  # 3c D5; None when it could not be read (it fails alone)
     computed_at: datetime
 
 

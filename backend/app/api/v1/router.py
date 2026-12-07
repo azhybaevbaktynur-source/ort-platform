@@ -198,3 +198,6 @@ from app.lms.diagnostic.router import router as _diagnostic_router  # noqa: E402
 
 api_router.include_router(_diagnostic_router, prefix="/courses", tags=["Study plan"])
 # --- D2 diagnostic end ---
+from app.lms.landing.router import router as _landing_router  # noqa: E402  (3c D5: the landing's visit beacon)
+
+api_router.include_router(_landing_router)

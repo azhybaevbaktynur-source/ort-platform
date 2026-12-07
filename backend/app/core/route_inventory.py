@@ -259,6 +259,9 @@ ROUTE_POLICIES.update(PLANS_POLICIES)
 from app.lms.diagnostic.router import DIAGNOSTIC_POLICIES  # noqa: E402  (D2: the student's diagnostic set)
 
 ROUTE_POLICIES.update(DIAGNOSTIC_POLICIES)
+from app.lms.landing.router import LANDING_POLICIES  # noqa: E402  (3c D5: the landing's visit beacon)
+
+ROUTE_POLICIES.update(LANDING_POLICIES)
 
 # --- STUDENT_IA_DESIGN 6.3 begin --- (step 3a S1: the choose step; `GET /catalog/courses?exam=` keeps its row above)
 ROUTE_POLICIES.update({

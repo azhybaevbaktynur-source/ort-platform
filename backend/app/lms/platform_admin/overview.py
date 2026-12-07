@@ -16,7 +16,10 @@ These three fail alone like the database line.
 
 Admin review #12: `trend`, 30 UTC days ending today, zero-filled: sign-ups, active students (distinct people with an
 attempt started or submitted that day) and submitted tests, with the same exclusions as the 7-day numbers above. One
-grouped statement per series."""
+grouped statement per series.
+
+3c D5: `landing`, the first-party counters of `landing_counts` (landing visits from the beacon, sign-ups counted at
+account creation) for the same 30 days, with totals per language; fails alone."""
 from __future__ import annotations
 
 import logging
@@ -215,6 +218,18 @@ def _trend(db: Session, now: datetime) -> list[dict]:
     return out
 
 
+def _landing(db: Session, now: datetime) -> Optional[dict]:
+    """3c D5: the landing counters of the last 30 days; fails alone like the database line."""
+    from app.lms.landing import service as landing_counts
+
+    try:
+        return landing_counts.last_days(db, now)
+    except Exception as e:
+        db.rollback()
+        logger.warning("overview: landing counts failed (%s)", type(e).__name__)
+        return None
+
+
 def _compute(db: Session, now: datetime) -> dict:
     since = now - WINDOW
     real_user = (User.is_test_student.is_(False), User.deleted_at.is_(None))
@@ -247,6 +262,7 @@ def _compute(db: Session, now: datetime) -> dict:
         "database": _database(db, now),
         **_attention(db, now),
         "trend": _trend(db, now),
+        "landing": _landing(db, now),
     }
 
 
