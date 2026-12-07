@@ -16,7 +16,8 @@ import { LocalizedTextInput } from "@/components/lms/LocalizedTextInput";
 import { fromLocalInput, toLocalInput } from "@/components/lms/assessments/format";
 import { fmtThreshold } from "./moduleUi";
 import { itemLesson, modulePlan, type StageOut, type Subject } from "@/lib/lms/stages";
-import type { ProfileSubjectOut } from "@/lib/lms/profile";
+import type { ProfilePartOut, ProfileSubjectOut } from "@/lib/lms/profile";
+import { TOPICS_PER_MODULE_MAX, type TopicsState } from "@/lib/lms/taxonomy";
 
 export interface CourseLangs {
   languages: Lang[];
@@ -51,9 +52,11 @@ export interface ModuleSettingsValue {
   completion_mode: CompletionMode;
   subject: Subject | null;
   stage_id: string | null;
+  /** G2: sent only when the topic field is shown (a course with an exam profile) */
+  topic_ids?: string[];
 }
 
-export function ModuleSettingsDialog({ open, module, langs, stages, subjects = null, busy, error, onSave, onClose }: {
+export function ModuleSettingsDialog({ open, module, langs, stages, subjects = null, parts = [], topics = null, busy, error, onSave, onClose }: {
   open: boolean;
   module: ModuleStaffOut;
   langs: CourseLangs;
@@ -61,6 +64,9 @@ export function ModuleSettingsDialog({ open, module, langs, stages, subjects = n
   /** G0/G1: the course's lesson subjects (its exam profile's, in order); null: the subject select is hidden and the
    * stored value is sent back unchanged (the server accepts a resend). */
   subjects?: ProfileSubjectOut[] | null;
+  /** G2: the profile's parts (group headings of the topic list) and its topics; `topics` null: no topic field */
+  parts?: ProfilePartOut[];
+  topics?: TopicsState | null;
   busy: boolean;
   error: string | null;
   onSave: (v: ModuleSettingsValue) => void;
@@ -74,6 +80,7 @@ export function ModuleSettingsDialog({ open, module, langs, stages, subjects = n
   const [mode, setMode] = useState<CompletionMode>(module.completion_mode);
   const [subject, setSubject] = useState<string>(modulePlan(module).subject ?? "");
   const [stageId, setStageId] = useState<string>(modulePlan(module).stage_id ?? "");
+  const [topicIds, setTopicIds] = useState<string[]>(modulePlan(module).topic_ids ?? []);
   const { lang } = useTranslation();
   const [touched, setTouched] = useState(false);
   const cleaned = cleanLocalized(title, langs.languages);
@@ -84,7 +91,8 @@ export function ModuleSettingsDialog({ open, module, langs, stages, subjects = n
     setTouched(true);
     if (!titleOk) return;
     onSave({ title: cleaned, unlock_at: fromLocalInput(unlock), sequential, completion_mode: mode,
-      subject: subjects ? (subject || null) as Subject | null : modulePlan(module).subject ?? null, stage_id: stageId || null });
+      subject: subjects ? (subject || null) as Subject | null : modulePlan(module).subject ?? null, stage_id: stageId || null,
+      ...(topics ? { topic_ids: topicIds } : {}) });
   };
 
   return (
@@ -112,6 +120,10 @@ export function ModuleSettingsDialog({ open, module, langs, stages, subjects = n
             options={[{ value: "", label: t("modules.moduleSettings.none") },
               ...stages.map((st) => ({ value: st.id, label: pickLocalized(st.title, lang, langs.defaultLanguage) }))]} />
         </div>
+        {topics && (
+          <TopicField state={topics} parts={parts} value={topicIds} onChange={setTopicIds} disabled={busy}
+            defaultLanguage={langs.defaultLanguage} />
+        )}
         <Checkbox label={t("modules.settings.sequential")} hint={t("modules.settings.sequentialHint")} checked={sequential} disabled={busy}
           onChange={(e) => setSequential(e.target.checked)} />
         <fieldset>
@@ -122,6 +134,61 @@ export function ModuleSettingsDialog({ open, module, langs, stages, subjects = n
         <ErrorLine text={error} />
       </form>
     </Dialog>
+  );
+}
+
+// ---------------------------------------------------------------- topics (G2)
+
+/** The exam topics a module teaches: checkboxes grouped by the profile's parts, at most `TOPICS_PER_MODULE_MAX`. A
+ * linked topic that was archived since stays selected (the server keeps it) and can be removed. */
+function TopicField({ state, parts, value, onChange, disabled, defaultLanguage }: {
+  state: TopicsState;
+  parts: ProfilePartOut[];
+  value: string[];
+  onChange: (ids: string[]) => void;
+  disabled?: boolean;
+  defaultLanguage: Lang;
+}) {
+  const { t, lang } = useTranslation();
+  const full = value.length >= TOPICS_PER_MODULE_MAX;
+  const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
+  const known = new Set(state.topics.map((x) => x.id));
+  const archived = state.status === "ready" ? value.filter((id) => !known.has(id)) : [];
+  const partLabel = (p: ProfilePartOut) => { const s = t(p.label_key); return s && s !== p.label_key ? s : p.key; };
+  const groups = parts.map((p) => ({ part: p, items: state.topics.filter((x) => x.part_key === p.key) }))
+    .filter((g) => g.items.length > 0);
+  return (
+    <fieldset>
+      <legend className="text-sm font-medium leading-6 text-slate-800">{t("modules.moduleSettings.topics")}</legend>
+      <p className="text-sm leading-6 text-slate-600">{t("modules.moduleSettings.topicsHint")}</p>
+      {state.status === "loading" && <div className="mt-2 h-24 animate-pulse rounded-xl bg-slate-100" aria-hidden />}
+      {state.status === "error" && <p role="alert" className="mt-2 text-sm text-danger-700">{t("modules.moduleSettings.topicsLoadError")}</p>}
+      {state.status === "ready" && state.topics.length === 0 && archived.length === 0 && (
+        <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-700">{t("modules.moduleSettings.topicsEmpty")}</p>
+      )}
+      {state.status === "ready" && (state.topics.length > 0 || archived.length > 0) && (
+        <>
+          <p className="mt-1 text-xs text-slate-600" aria-live="polite">
+            {t("modules.moduleSettings.topicsCount", { count: value.length, max: TOPICS_PER_MODULE_MAX })}
+          </p>
+          <div className="mt-2 max-h-64 space-y-3 overflow-y-auto rounded-xl border border-slate-200 px-3 py-2">
+            {groups.map((g) => (
+              <div key={g.part.key}>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{partLabel(g.part)}</p>
+                {g.items.map((x) => (
+                  <Checkbox key={x.id} label={pickLocalized(x.title, lang, defaultLanguage) || x.key} checked={value.includes(x.id)}
+                    disabled={disabled || (full && !value.includes(x.id))} onChange={() => toggle(x.id)} />
+                ))}
+              </div>
+            ))}
+            {archived.map((id) => (
+              <Checkbox key={id} label={`— (${t("modules.moduleSettings.topicArchived")})`} checked disabled={disabled}
+                onChange={() => toggle(id)} />
+            ))}
+          </div>
+        </>
+      )}
+    </fieldset>
   );
 }
 

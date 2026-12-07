@@ -898,7 +898,8 @@
         "access_code": "Подарочный код",
         "access_pass": "Доступ Pro",
         "platform_setting": "Настройка платформы",
-        "platform_announcement": "Объявление платформы"
+        "platform_announcement": "Объявление платформы",
+        "taxonomy_topic": "Тема экзамена"
       },
       "apply": "Применить",
       "empty": "Записей нет.",
@@ -1115,7 +1116,12 @@
       "platform_announcement_update": "Объявление изменено",
       "platform_announcement_archive": "Объявление убрано в архив",
       "platform_announcement_email_start": "Запущены письма по объявлению",
-      "platform_announcement_email_cancel": "Остановлены письма по объявлению"
+      "platform_announcement_email_cancel": "Остановлены письма по объявлению",
+      "taxonomy_topic_create": "Тема экзамена создана",
+      "taxonomy_topic_update": "Тема экзамена изменена",
+      "taxonomy_topic_archive": "Тема экзамена в архиве",
+      "taxonomy_topic_restore": "Тема экзамена восстановлена",
+      "taxonomy_topic_import": "Список тем экзамена загружен"
     },
     "toast": {
       "approved": "Заявка одобрена: {name} теперь может преподавать.",
@@ -5821,7 +5827,8 @@
         "kind_not_attachable": "К уроку можно привязать только видео или проверку урока.",
         "owner_has_video": "У этого урока уже есть видео.",
         "owner_has_check": "У этого урока уже есть проверка."
-      }
+      },
+      "topic_invalid": "Одну из тем нельзя использовать в этом курсе. Обновите страницу и выберите снова."
     },
     "availableInAssignments": "Доступен в разделе «Задания»",
     "syllabus": {
@@ -6011,7 +6018,13 @@
     "moduleSettings": {
       "subject": "Предмет",
       "stage": "Этап",
-      "none": "—"
+      "none": "—",
+      "topics": "Темы",
+      "topicsHint": "Темы экзамена, которые изучаются в этом модуле. Не больше 10.",
+      "topicsEmpty": "У экзамена пока нет тем.",
+      "topicsLoadError": "Не удалось загрузить темы. Закройте окно и попробуйте снова.",
+      "topicsCount": "Выбрано: {count} из {max}",
+      "topicArchived": "в архиве"
     }
   },
   "courseNav": {

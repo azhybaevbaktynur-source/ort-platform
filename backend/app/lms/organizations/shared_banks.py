@@ -238,6 +238,9 @@ def copy_bank(db: Session, ctx: AuthzContext, course, source_bank_id: uuid.UUID,
             group_map[gid] = g.id
     db.flush()
 
+    from app.lms.taxonomy.topics import matcher_for_course  # G2: link topics for the target course's profile
+
+    topics = matcher_for_course(db, course)
     position = 0
     for start in range(0, len(q_ids), ids.BANK_COPY_CHUNK):
         part = q_ids[start:start + ids.BANK_COPY_CHUNK]
@@ -255,6 +258,7 @@ def copy_bank(db: Session, ctx: AuthzContext, course, source_bank_id: uuid.UUID,
                 type=q.type, language=q.language, topic=q.topic, difficulty=q.difficulty, section=q.section,
                 tags=list(q.tags or []), position=position, q_num=q.q_num, source_ref=None,
                 source_meta=q.source_meta, search_text=q.search_text or "", copied_from_question_id=q.id,
+                topic_id=topics.match(q.topic) if topics is not None else None,
             )
             new_qs.append(nq)
         db.add_all(new_qs)

@@ -152,3 +152,6 @@ These point at the tombstone row, which holds nothing personal after deletion.
 | `policy_versions` | `body_ky` | policy text |
 | `policy_versions` | `body_ru` | policy text |
 | `question_drafts` | `payload` | question content written by staff |
+| `taxonomy_topics` | `aliases` | exam topic names as imports write them (content, no personal data) |
+| `taxonomy_topics` | `profile_key` | a fixed code: the exam profile |
+| `taxonomy_topics` | `title` | an exam topic name written by a platform admin |

@@ -15,6 +15,9 @@ LMS_PATH_PREFIXES = ("/api/v1/me", "/api/v1/courses", "/api/v1/platform", "/api/
 # --- Phase 7b S2 begin --- (exam templates, PHASE_7B_DESIGN 9.1)
 LMS_PATH_PREFIXES = LMS_PATH_PREFIXES + ("/api/v1/exam-templates",)
 # --- Phase 7b S2 end ---
+# G2 topics (COURSE_GENERALITY_AUDIT 4.4): the staff read and the platform admin's topic routes
+LMS_PATH_PREFIXES = LMS_PATH_PREFIXES + ("/api/v1/taxonomy", "/api/v1/admin/taxonomy")
+# --- G2 end ---
 
 # Phase 4 error codes (design section 5); every one needs an `lms.errors.*` i18n key in en/ky/ru.
 PHASE4_ERROR_CODES = (

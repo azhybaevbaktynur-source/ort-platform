@@ -58,6 +58,8 @@ class ModuleIn(_In):
     access_tier: AccessTier = "free"  # F5a: `paid` only in platform courses (service, 422)
     subject: Optional[Subject] = None     # STUDENT_STEP1
     stage_id: Optional[uuid.UUID] = None  # STUDENT_STEP1: a stage of this course (404 / 422 `stage_other_course`)
+    # G2: <= 10 live topics of the course's exam profile (422 `topic_invalid`; a course without one: none)
+    topic_ids: Optional[list[uuid.UUID]] = Field(None, max_length=50)
 
 
 class ModuleUpdateIn(_In):
@@ -70,6 +72,8 @@ class ModuleUpdateIn(_In):
     access_tier: Optional[AccessTier] = None  # F5a: never null; `paid` only in platform courses (service, 422)
     subject: Optional[Subject] = None     # STUDENT_STEP1: `null` clears (the title fallback applies again)
     stage_id: Optional[uuid.UUID] = None  # STUDENT_STEP1: `null` detaches (ungrouped)
+    # G2: replaces the module's topics; `null` or `[]` clears (422 `topic_invalid`); an archived one already linked stays
+    topic_ids: Optional[list[uuid.UUID]] = Field(None, max_length=50)
 
     @model_validator(mode="after")
     def _not_null(self):
@@ -252,6 +256,7 @@ class ModuleStaffOut(BaseModel):
     lessons_count: int = 0                    # F5a: published (visible) page / file / url items
     subject: Optional[Subject] = None         # STUDENT_STEP1: stored (no fallback in the staff shape)
     stage_id: Optional[uuid.UUID] = None      # STUDENT_STEP1
+    topic_ids: list[uuid.UUID] = []           # G2: the module's exam-profile topics, in topic list order
 
 
 class ModulesStaffOut(BaseModel):

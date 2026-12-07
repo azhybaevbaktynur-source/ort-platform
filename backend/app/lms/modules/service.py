@@ -28,6 +28,7 @@ from app.lms.modules import ids
 from app.lms.modules import schemas as sch
 from app.lms.modules.plan import display_title, subject_of
 from app.lms.taxonomy import ExamProfile, profile_for
+from app.lms.taxonomy import topics as topics_svc  # G2
 from app.lms.modules.video import parse_video
 from app.lms.modules.models import (
     CourseModule, CourseStage, ItemCompletionRequirement, ItemRequirementStatus, ModuleItem, ModulePrerequisite,
@@ -314,7 +315,7 @@ def held_assessment(model):
 
 # --- STUDENT_STEP1 S1 begin --- (STUDENT_STEP1_DESIGN 2, 3: stages, subjects, lesson links; never a rules bump)
 
-PLAN_ONLY_MODULE_FIELDS = frozenset({"subject", "stage_id"})
+PLAN_ONLY_MODULE_FIELDS = frozenset({"subject", "stage_id", "topic_ids"})  # G2: topics are no gating rule either
 PLAN_ONLY_ITEM_FIELDS = frozenset({"lesson_item_id"})
 
 
@@ -500,6 +501,7 @@ def create_module(db: Session, ctx: AuthzContext, course: Course, data: sch.Modu
     _check_tier(db, course, data.access_tier)
     _check_stage(db, course, data.stage_id)  # STUDENT_STEP1
     _check_subject(db, course, data.subject)  # G0
+    topic_ids = topics_svc.check_module_topics(db, course, data.topic_ids)  # G2
     live = _live_modules(db, course)
     if len(live) >= ids.MODULES_PER_COURSE_MAX:
         raise _limit("modules", ids.MODULES_PER_COURSE_MAX)
@@ -508,6 +510,9 @@ def create_module(db: Session, ctx: AuthzContext, course: Course, data: sch.Modu
                      completion_mode=data.completion_mode, rules_version=1, created_by_id=ctx.user.id,
                      access_tier=data.access_tier, subject=data.subject, stage_id=data.stage_id)
     db.add(m)
+    if topic_ids:
+        db.flush()
+        topics_svc.set_module_topics(db, m.id, topic_ids)
     db.commit()
     return m
 
@@ -523,8 +528,13 @@ def update_module(db: Session, ctx: AuthzContext, course: Course, module_id: uui
         _check_stage(db, course, data.stage_id)  # STUDENT_STEP1
     if "subject" in fields and data.subject != m.subject:
         _check_subject(db, course, data.subject)  # G0: resending the stored value is a no-op
+    if "topic_ids" in fields:  # G2: replaces the links; an archived topic already linked may be resent
+        topics_svc.set_module_topics(db, m.id, topics_svc.check_module_topics(
+            db, course, data.topic_ids, current=topics_svc.current_module_topics(db, m.id)))
     published_changed = "published" in fields and bool(data.published) != bool(m.published)
     for f in fields:
+        if f == "topic_ids":
+            continue
         v = getattr(data, f)
         if f == "title":
             v = dict(v)
@@ -935,7 +945,16 @@ def _module_staff_out(st: ev_mod.Structure, m: CourseModule) -> sch.ModuleStaffO
         # STUDENT_STEP1 4.1: an attached video is part of its lesson, not a lesson of its own
         lessons_count=sum(1 for r in visible if r.kind in ids.LESSON_KINDS
                           and not (r.kind == "video" and r.lesson_item_id is not None)),
-        subject=m.subject, stage_id=m.stage_id)
+        subject=m.subject, stage_id=m.stage_id, topic_ids=_topics_of(st).get(m.id, []))
+
+
+def _topics_of(st: ev_mod.Structure) -> dict:
+    """G2: {module id: topic ids} of the structure's modules (one query, cached on the structure)."""
+    cache = st.__dict__
+    if "_module_topics" not in cache:
+        mods = st.modules + st.deleted_modules
+        cache["_module_topics"] = topics_svc.module_topic_ids(object_session(st.course), [m.id for m in mods])
+    return cache["_module_topics"]
 
 
 def staff_outline(db: Session, course: Course, *, include_deleted: bool = False) -> sch.ModulesStaffOut:
@@ -1366,6 +1385,7 @@ def duplicate_module(db: Session, ctx: AuthzContext, course: Course, module_id: 
                         access_tier=src.access_tier, subject=src.subject, stage_id=src.stage_id)
     db.add(copy)
     db.flush()
+    topics_svc.set_module_topics(db, copy.id, topics_svc.current_module_topics(db, src.id))  # G2: same course
     before = {m.id: m.position for m in live}
     _place(live, copy, src.position + 1)
     items = _live_items(db, src.id)

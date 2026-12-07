@@ -246,7 +246,7 @@ def item_page(db: Session, course, assessment_id: uuid.UUID, version_id: Optiona
 
     meta = {r[0]: r for r in db.execute(
         select(QuestionVersion.id, QuestionVersion.type, QuestionVersion.stem, QuestionVersion.data,
-               BankQuestion.section, BankQuestion.topic)
+               BankQuestion.section, BankQuestion.topic, BankQuestion.topic_id)
         .join(BankQuestion, BankQuestion.id == QuestionVersion.question_id)
         .where(QuestionVersion.id.in_([r.question_version_id for r in rows]))).all()}
     items = []
@@ -256,6 +256,7 @@ def item_page(db: Session, course, assessment_id: uuid.UUID, version_id: Optiona
         items.append(sch.QuizItemStatOut(
             id=r.id, slot=r.slot, question_version_id=r.question_version_id, type=qtype,
             stem_excerpt=excerpt(m[2]) if m else "", section=m[4] if m else None, topic=m[5] if m else None,
+            topic_id=m[6] if m else None,
             n=r.n, points=float(r.points), accuracy=float(r.accuracy),
             point_biserial=None if r.point_biserial is None else float(r.point_biserial),
             avg_seconds=r.avg_seconds, correct=r.correct, partial=r.partial, incorrect=r.incorrect,

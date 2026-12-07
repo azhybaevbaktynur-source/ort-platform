@@ -198,6 +198,11 @@ class BankQuestion(UUIDPKMixin, TimestampMixin, SoftDeleteMixin, Base):
     copied_from_question_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("bank_questions.id", ondelete="SET NULL"), nullable=True
     )
+    # --- G2 (0041, COURSE_GENERALITY_AUDIT 4.3) --- the profile topic `topic` names (exact key, title or alias); set by
+    # every write of `topic` in a course with an exam profile; null elsewhere. Topics are archived, never deleted.
+    topic_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("taxonomy_topics.id", ondelete="RESTRICT"), nullable=True
+    )
 
     __table_args__ = (
         CheckConstraint(f"type IN {QUESTION_TYPES}", name="type_valid"),
@@ -215,6 +220,7 @@ class BankQuestion(UUIDPKMixin, TimestampMixin, SoftDeleteMixin, Base):
         Index("ix_bank_questions_bank_id_position_id", "bank_id", "position", "id"),
         Index("ix_bank_questions_passage_id", "passage_id"),
         Index("ix_bank_questions_translation_group_id", "translation_group_id"),
+        Index("ix_bank_questions_topic_id", "topic_id"),  # G2: analytics by topic, archive checks
     )
 
 

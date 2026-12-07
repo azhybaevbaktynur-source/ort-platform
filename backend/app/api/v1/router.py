@@ -179,3 +179,10 @@ api_router.include_router(_pa_admin_router, prefix="/platform", tags=["Platform 
 api_router.include_router(_pa_me_router, tags=["Me"])
 api_router.include_router(_pa_internal_router, prefix="/internal", tags=["Internal"])
 # --- Admin review #14 end ---
+# --- G2 topics begin --- (COURSE_GENERALITY_AUDIT 4.4: staff read, platform admin writes)
+from app.lms.taxonomy.router import admin_router as _taxonomy_admin_router  # noqa: E402
+from app.lms.taxonomy.router import router as _taxonomy_router  # noqa: E402
+
+api_router.include_router(_taxonomy_router, tags=["Taxonomy"])
+api_router.include_router(_taxonomy_admin_router, prefix="/admin", tags=["Platform Admin"])
+# --- G2 topics end ---

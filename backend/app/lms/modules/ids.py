@@ -125,8 +125,9 @@ E_LESSON_LINKED = "lesson_linked"              # 409: a cross-module move, or pl
 E_STAGE_NOT_FOUND = "stage_not_found"          # 404
 E_STAGE_OTHER_COURSE = "stage_other_course"    # 422
 E_SUBJECT_NOT_AVAILABLE = "subject_not_available"  # 422 (G0): a subject on a course without a subject profile
+E_TOPIC_INVALID = "topic_invalid"  # 422 (G2): module topic_ids (count, profile, archived)
 ERROR_CODES = ERROR_CODES + (E_LESSON_LINK_INVALID, E_LESSON_LINKED, E_STAGE_NOT_FOUND, E_STAGE_OTHER_COURSE,
-                             E_SUBJECT_NOT_AVAILABLE)
+                             E_SUBJECT_NOT_AVAILABLE, E_TOPIC_INVALID)
 HTTP_STATUS = {**HTTP_STATUS, E_LESSON_LINK_INVALID: 422, E_LESSON_LINKED: 409, E_STAGE_NOT_FOUND: 404,
-               E_STAGE_OTHER_COURSE: 422, E_SUBJECT_NOT_AVAILABLE: 422}
+               E_STAGE_OTHER_COURSE: 422, E_SUBJECT_NOT_AVAILABLE: 422, E_TOPIC_INVALID: 422}
 # --- STUDENT_STEP1 S1 end ---

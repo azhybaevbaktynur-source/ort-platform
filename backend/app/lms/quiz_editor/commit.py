@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.core.authz import AuthzContext
 from app.lms.assessments import repository as repo
+from app.lms.taxonomy.topics import link_topic  # G2
 from app.lms.assessments.models import Assessment, AssessmentItem, AssessmentSection
 from app.lms.assessments.rules import check_item_rules
 from app.lms.content import repository as content_repo
@@ -135,6 +136,7 @@ def create_question_in_quiz(db: Session, ctx: AuthzContext, course, a: Assessmen
     q = BankQuestion(bank_id=bank.id, passage_id=passage.id if passage is not None else None, type=n["type"],
                      language=payload.language, position=content_svc._next_position(db, bank.id), search_text="",
                      **meta)
+    link_topic(db, course, q)  # G2
     db.add(q)
     db.flush()
     content_svc.new_question_version(db, q, n, actor_id=ctx.user.id, origin="create")
@@ -258,6 +260,7 @@ def commit_draft(db: Session, ctx: AuthzContext, course, aid: uuid.UUID, draft_i
         own = quiz_banks.ensure_quiz_bank(db, ctx, course, a)
         q2 = BankQuestion(bank_id=own.id, passage_id=None, type=n["type"], language=q.language,
                           position=content_svc._next_position(db, own.id), search_text="", **meta)
+        link_topic(db, course, q2)  # G2
         db.add(q2)
         db.flush()
         content_svc.new_question_version(db, q2, n, actor_id=ctx.user.id, origin="create")

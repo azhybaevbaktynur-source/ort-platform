@@ -105,7 +105,9 @@ def reset_lms_state() -> None:
 
         from app.lms.course_videos.models import CourseVideo  # lesson videos (0036): after items, before assets
         from app.lms.modules.models import CourseStage  # STUDENT_STEP1 (0039): after modules, before courses
+        from app.lms.taxonomy.models import ModuleTopic, TaxonomyTopic  # G2 (0041): links before modules
 
+        conn.execute(delete(ModuleTopic.__table__))
         for model in (ItemRequirementStatus, ModuleProgress, ItemProgress, ItemCompletionRequirement,
                       ModulePrerequisite, ModuleItem, CourseVideo, CourseModule, CourseStage, CourseFile,
                       Announcement):
@@ -179,6 +181,7 @@ def reset_lms_state() -> None:
         # --- Phase 9 S1 end ---
         for model in tables:
             conn.execute(delete(model.__table__))
+        conn.execute(delete(TaxonomyTopic.__table__))  # G2: after bank_questions (topic_id RESTRICT)
         # --- Phase 6 S1 begin --- organizations themselves after courses and banks
         # Phase 9 S1: departments first, deepest first (a department keeps its parent: CHECK department_has_parent)
         for depth in (2, 1, 0):
