@@ -17,9 +17,9 @@ import Link from "next/link";
 import { ArrowRight, Clock3, FileText, Lock, PlayCircle, RotateCcw, Star } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { formatDateIntl, parseApiDate } from "@/lib/format";
-import { PART_RATED_MIN, partLabel, useExamSpace, type ExamSpaceOut, type MockCardOut, type SpacePartOut, type SpaceStepOut } from "@/lib/lms/examSpace";
+import { PART_RATED_MIN, useExamSpace, type ExamSpaceOut, type MockCardOut, type SpacePartOut, type SpaceStepOut } from "@/lib/lms/examSpace";
 import { pickLocalized } from "@/lib/lms/localized";
-import type { Subject } from "@/lib/lms/modulesTypes";
+import { partLabel, subjectLabel, useProfile, type ExamProfileOut } from "@/lib/lms/profile";
 import type { Lang } from "@/lib/lms/types";
 import { useCourse } from "@/components/lms/CourseContext";
 import { fmtDuration } from "@/components/lms/home/format";
@@ -58,20 +58,20 @@ function stepHref(step: SpaceStepOut, lang: string, examId: string): string | nu
 }
 
 /** «Аналогии · Урок · 10 мин», with the subject's mark (lessons) or the part's name (practice). */
-function StepMeta({ step, t }: { step: SpaceStepOut; t: T }) {
+function StepMeta({ step, t, profile }: { step: SpaceStepOut; t: T; profile: ExamProfileOut | null }) {
   const parts: string[] = [];
   let icon: React.ReactNode = null;
   if ((step.kind === "lesson" || step.kind === "pro") && step.subject) {
-    const k = `modules.plan.subject.${step.subject}`;
-    const name = step.subject !== "general" ? t(k) : "";
-    if (name && name !== k) parts.push(name);
+    // the neutral subject (ORT «Общее») is not named, only marked
+    const name = step.subject !== profile?.neutral_subject ? subjectLabel(t, profile, step.subject) : "";
+    if (name && name !== step.subject) parts.push(name);
     icon = (
       <span aria-hidden="true" className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-        <SubjectIcon subject={step.subject as Subject} className="h-3.5 w-3.5" />
+        <SubjectIcon subject={step.subject} className="h-3.5 w-3.5" />
       </span>
     );
   }
-  if (step.kind === "practice" && step.subject) parts.push(partLabel(step.subject, t));
+  if (step.kind === "practice" && step.subject) parts.push(partLabel(t, profile, step.subject));
   parts.push(t(`exam.next.kindLabel.${step.kind}`));
   if (step.minutes) parts.push(fmtDuration(step.minutes * 60, t));
   return (
@@ -91,6 +91,7 @@ function stepTitle(step: SpaceStepOut, lang: Lang, fallbackLang: Lang, t: T): st
 function NextCard({ data, examId }: { data: ExamSpaceOut; examId: string }) {
   const { lang, t } = useTranslation();
   const { course } = useCourse();
+  const profile = useProfile();
   const step = data.next;
   const href = stepHref(step, lang, examId);
   const title = stepTitle(step, lang, course.default_language, t);
@@ -117,7 +118,7 @@ function NextCard({ data, examId }: { data: ExamSpaceOut; examId: string }) {
             {title}
             {locked && <span className="ml-2 inline-flex align-middle"><ProChip /></span>}
           </h2>
-          {step.kind === "open_path" ? <p className="mt-1 text-sm leading-5 text-slate-600">{t("exam.next.openPathLine")}</p> : <StepMeta step={step} t={t} />}
+          {step.kind === "open_path" ? <p className="mt-1 text-sm leading-5 text-slate-600">{t("exam.next.openPathLine")}</p> : <StepMeta step={step} t={t} profile={profile} />}
         </div>
         {action}
       </div>
@@ -180,8 +181,8 @@ const FILL = { low: "bg-acc-low", mid: "bg-acc-mid", high: "bg-acc-high" } as co
 const TEXT = { low: "text-acc-low-text", mid: "text-acc-mid-text", high: "text-acc-high-text" } as const;
 
 /** One part (Q5): label and number (or «Ещё нет ответов»), the bar, then the answers line and the lessons line. */
-function PartRow({ part, t }: { part: SpacePartOut; t: T }) {
-  const label = partLabel(part.key, t);
+function PartRow({ part, t, profile }: { part: SpacePartOut; t: T; profile: ExamProfileOut | null }) {
+  const label = partLabel(t, profile, part.key);
   const a = part.accuracy;
   const rated = a.rated && a.value !== null;
   const pct = rated ? Math.max(0, Math.min(100, Math.round((a.value ?? 0) * 100))) : null;
@@ -216,6 +217,7 @@ function PartRow({ part, t }: { part: SpacePartOut; t: T }) {
 
 function PartsCard({ data, examId, className }: { data: ExamSpaceOut; examId: string; className?: string }) {
   const { lang, t } = useTranslation();
+  const profile = useProfile();
   const f = data.forecast;
   const forecast = f
     ? (
@@ -232,7 +234,7 @@ function PartsCard({ data, examId, className }: { data: ExamSpaceOut; examId: st
         {f ? forecast : null}
       </div>
       {!f && <div className="mt-2">{forecast}</div>}
-      {data.parts.length > 0 && <ul className="mt-4 divide-y divide-slate-100">{data.parts.map((p) => <PartRow key={p.key} part={p} t={t} />)}</ul>}
+      {data.parts.length > 0 && <ul className="mt-4 divide-y divide-slate-100">{data.parts.map((p) => <PartRow key={p.key} part={p} t={t} profile={profile} />)}</ul>}
       <p className="mt-4 text-sm leading-5 text-slate-600">
         {t("exam.strip.moreIn")}{" "}
         <Link href={`/${lang}/courses/${examId}/progress`} className={cn("rounded font-medium text-brand-700 hover:underline", focusRing)}>{t("exam.tabs.progress")}</Link>

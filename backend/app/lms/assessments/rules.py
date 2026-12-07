@@ -46,6 +46,16 @@ def ort_rules(key: Optional[str]) -> Optional[dict]:
     return {"allowed_types": list(rules["allowed_types"]), "allow_passages": rules["allow_passages"]} if rules else None
 
 
+def preset_section_specs(preset: Optional[str], subject_key: Optional[str] = None) -> list[tuple[str, int]]:
+    """(section key, time limit in seconds) of the sections a preset creates: `ort_main` the five main sections,
+    `ort_subject` the chosen subject test; any other preset none."""
+    if preset == "ort_main":
+        return [(k, m * 60) for k, m in ORT_MAIN_SECTIONS]
+    if preset == "ort_subject":
+        return [(subject_key, ORT_SUBJECT_MINUTES * 60)]
+    return []
+
+
 def normalize_rules(rules: Optional[dict]) -> dict:
     """Validated copy of a rules object; unknown keys or bad values are a 422."""
     if rules is None:

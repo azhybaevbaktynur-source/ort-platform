@@ -35,7 +35,7 @@ LockReasonKind = Literal["unlock_at", "prerequisite", "sequential"]
 AccessTier = Literal["free", "paid"]                      # F5a: Pro module
 ItemLockedReason = Literal["module", "access_required"]   # F5a
 DurationS = Optional[Annotated[int, Field(ge=ids.DURATION_S_MIN, le=ids.DURATION_S_MAX)]]  # F5a: seconds
-Subject = Literal["math", "analogies", "reading", "grammar", "general"]  # STUDENT_STEP1: course_modules.subject
+Subject = Literal[ids.MODULE_SUBJECTS]  # STUDENT_STEP1: course_modules.subject (G1: the exam profiles' subject keys)
 StageTitle = localized_text(ids.STAGE_TITLE_MAX)
 
 _TARGET_FIELDS = {"page": "page_id", "file": "file_id", "assignment": "assignment_id", "url": "url",

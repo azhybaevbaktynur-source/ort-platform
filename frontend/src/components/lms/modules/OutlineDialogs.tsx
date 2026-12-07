@@ -15,7 +15,8 @@ import { Button, Checkbox, Dialog, Input, Select } from "@/components/ui";
 import { LocalizedTextInput } from "@/components/lms/LocalizedTextInput";
 import { fromLocalInput, toLocalInput } from "@/components/lms/assessments/format";
 import { fmtThreshold } from "./moduleUi";
-import { SUBJECTS, itemLesson, modulePlan, type StageOut, type Subject } from "@/lib/lms/stages";
+import { itemLesson, modulePlan, type StageOut, type Subject } from "@/lib/lms/stages";
+import type { ProfileSubjectOut } from "@/lib/lms/profile";
 
 export interface CourseLangs {
   languages: Lang[];
@@ -52,14 +53,14 @@ export interface ModuleSettingsValue {
   stage_id: string | null;
 }
 
-export function ModuleSettingsDialog({ open, module, langs, stages, subjects = true, busy, error, onSave, onClose }: {
+export function ModuleSettingsDialog({ open, module, langs, stages, subjects = null, busy, error, onSave, onClose }: {
   open: boolean;
   module: ModuleStaffOut;
   langs: CourseLangs;
   stages: StageOut[];
-  /** G0: the course has lesson subjects (`courseHasSubjects`); without them the subject select is hidden and the
+  /** G0/G1: the course's lesson subjects (its exam profile's, in order); null: the subject select is hidden and the
    * stored value is sent back unchanged (the server accepts a resend). */
-  subjects?: boolean;
+  subjects?: ProfileSubjectOut[] | null;
   busy: boolean;
   error: string | null;
   onSave: (v: ModuleSettingsValue) => void;
@@ -105,7 +106,7 @@ export function ModuleSettingsDialog({ open, module, langs, stages, subjects = t
           {subjects && (
             <Select label={t("modules.moduleSettings.subject")} value={subject} disabled={busy} onChange={(e) => setSubject(e.target.value)}
               options={[{ value: "", label: t("modules.moduleSettings.none") },
-                ...SUBJECTS.map((s) => ({ value: s, label: t(`modules.plan.subject.${s}`) }))]} />
+                ...subjects.map((s) => ({ value: s.key, label: t(s.label_key) }))]} />
           )}
           <Select label={t("modules.moduleSettings.stage")} value={stageId} disabled={busy} onChange={(e) => setStageId(e.target.value)}
             options={[{ value: "", label: t("modules.moduleSettings.none") },

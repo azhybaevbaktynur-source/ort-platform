@@ -2,12 +2,11 @@
 import { useCallback } from "react";
 import { useTranslation } from "@/lib/i18n/context";
 import { lmsFetch } from "./client";
-import { templateUi } from "./templates";
 import type { CourseOut, LocalizedText } from "./types";
 import type { ItemStaffOut, ModuleStaffOut } from "./modulesTypes";
 
-export const SUBJECTS = ["math", "analogies", "reading", "grammar", "general"] as const;
-export type Subject = (typeof SUBJECTS)[number];
+/** G1: a subject key of the course's exam profile (`course.profile.subjects`, lib/lms/profile.ts). */
+export type Subject = string;
 
 export interface StageOut {
   id: string;
@@ -21,12 +20,12 @@ export type ModulePlanFields = { subject?: Subject | null; stage_id?: string | n
 export type ItemLessonFields = { lesson_item_id?: string | null };
 
 /**
- * G0 (COURSE_GENERALITY_AUDIT §4.2, §6): module subjects exist only in a course with an exam profile: an exam-prep
- * template course (ORT) or a lesson course linked to an exam. The server's rule is `modules/plan.subject_profile` (it
- * refuses a subject elsewhere with 422 `subject_not_available`); G1's `course.profile` replaces this check.
+ * G0/G1 (COURSE_GENERALITY_AUDIT §4.2, §6): module subjects exist only in a course with an exam profile
+ * (`course.profile`: an exam-prep template course, or a lesson course linked to an exam). The server's rule is
+ * `taxonomy.profile_for`; it refuses a subject elsewhere with 422 `subject_not_available`.
  */
-export function courseHasSubjects(course: Pick<CourseOut, "template" | "exam_course_id">): boolean {
-  return templateUi(course).studentLayout === "exam_prep" || course.exam_course_id != null;
+export function courseHasSubjects(course: Pick<CourseOut, "profile">): boolean {
+  return !!course.profile && course.profile.subjects.length > 0;
 }
 
 export const modulePlan = (m: ModuleStaffOut): ModulePlanFields => m as ModuleStaffOut & ModulePlanFields;

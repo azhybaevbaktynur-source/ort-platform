@@ -1,0 +1,48 @@
+"""The ORT exam profile (docs/phases/COURSE_GENERALITY_AUDIT.md 4.2, slice G1). ORT exam rules are fixed (AGENTS 6.9):
+the parts are `ORT_MAIN_SECTIONS` in their order, so the profile adds no second copy of them. The lesson subjects and
+the legacy title words moved here from `modules/ids.py` unchanged (the `course_modules.subject` CHECK reads them back
+through `ids.MODULE_SUBJECTS`)."""
+from __future__ import annotations
+
+from app.lms.assessments.rules import ORT_MAIN_SECTIONS
+from app.lms.taxonomy.base import ExamProfile, Part, Subject
+
+ORT_KEY = "ort"
+ORT_MOCK_PRESET = "ort_main"
+
+_PART_ICONS = {"math_1": "calculator", "math_2": "calculator", "analogies": "link", "reading": "book",
+               "grammar": "pencil"}
+
+ORT_PARTS = tuple(Part(key=k, label_key=f"sections.{k}", short_key=f"exam.parts.{k}", icon=_PART_ICONS[k])
+                  for k, _minutes in ORT_MAIN_SECTIONS)
+
+# STUDENT_STEP1 4.2: the module subjects (chip order, then the neutral `general`); `math` covers М1 and М2, an
+# answer of a `comparison` question counts for М1, any other for М2.
+ORT_SUBJECTS = (
+    Subject(key="math", label_key="modules.plan.subject.math", icon="calculator", parts=("math_1", "math_2"),
+            split_by_type={"comparison": "math_1"}),
+    Subject(key="analogies", label_key="modules.plan.subject.analogies", icon="link", parts=("analogies",)),
+    Subject(key="reading", label_key="modules.plan.subject.reading", icon="book", parts=("reading",)),
+    Subject(key="grammar", label_key="modules.plan.subject.grammar", icon="pencil", parts=("grammar",)),
+    Subject(key="general", label_key="modules.plan.subject.general", icon="lightbulb"),
+)
+
+# 4.2: the first word of a module title without a stored subject (pre-step-1 content); anything else -> general
+ORT_TITLE_WORDS = {
+    "математика": "math", "math": "math", "mathematics": "math",
+    "аналогии": "analogies", "аналогиялар": "analogies", "analogies": "analogies",
+    "чтение": "reading", "окуу": "reading", "reading": "reading",
+    "грамматика": "grammar", "grammar": "grammar",
+}
+
+ORT_PROFILE = ExamProfile(
+    key=ORT_KEY,
+    parts=ORT_PARTS,
+    subjects=ORT_SUBJECTS,
+    neutral_subject="general",
+    mock_preset=ORT_MOCK_PRESET,
+    scale_preset=ORT_MOCK_PRESET,
+    legacy_title_words=ORT_TITLE_WORDS,
+)
+
+__all__ = ["ORT_PROFILE", "ORT_KEY"]

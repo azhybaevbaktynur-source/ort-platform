@@ -75,7 +75,7 @@ function CheckChip({ row, current }: { row: PlanRef; current: boolean }) {
   );
 }
 
-export function LessonRow({ row, subject, ctx }: { row: PlanRef; subject: Subject; ctx: PlanCtx }) {
+export function LessonRow({ row, subject, ctx }: { row: PlanRef; subject: Subject | null; ctx: PlanCtx }) {
   const { lang, t } = useTranslation();
   const { course } = useCourse();
   const kindText = useItemKindText();

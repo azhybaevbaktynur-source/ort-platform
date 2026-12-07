@@ -11,8 +11,6 @@ from pydantic import BaseModel
 
 from app.lms.modules.schemas import ItemLinkOut, ModulesStudentOut
 
-PART_KEYS = ("math_1", "math_2", "analogies", "reading", "grammar")  # ORT order
-
 
 class SpaceStepOut(BaseModel):
     """One step of «Далее». `next.kind`: resume (an open attempt), lesson (the first not-done lesson of the path),

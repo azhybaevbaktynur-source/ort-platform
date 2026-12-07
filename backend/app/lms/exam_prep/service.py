@@ -112,11 +112,16 @@ def _in_module(module_id: Optional[uuid.UUID] = None):
 
 def scale_of(db: Session, course: Course) -> tuple[Optional[Decimal], Optional[Decimal]]:
     """The scale of the template's exam preset (ORT: 60..245); cached, versions are immutable."""
+    template = template_of(course)
+    return preset_scale(db, template.exam_prep_preset if template is not None else None)
+
+
+def preset_scale(db: Session, preset: Optional[str]) -> tuple[Optional[Decimal], Optional[Decimal]]:
+    """(min, max) of the scheme version a preset grades with (G1: the profile's `scale_preset`); (None, None) for a
+    preset without one. Cached: versions are immutable."""
     from app.lms.grading.schemes import get_version_data
     from app.lms.grading.seeds import PRESET_SCHEME_VERSIONS
 
-    template = template_of(course)
-    preset = template.exam_prep_preset if template is not None else None
     vid = PRESET_SCHEME_VERSIONS.get(preset) if preset else None
     if vid is None:
         return None, None

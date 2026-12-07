@@ -15,9 +15,9 @@ export type LockReasonKind = "unlock_at" | "prerequisite" | "sequential";
 /** F5a (COURSE_LESSONS_DESIGN 2, 3): Pro module tier; why a student row is locked. */
 export type AccessTier = "free" | "paid";
 export type ItemLockedReason = "module" | "access_required";
-/** Student step 1 (STUDENT_STEP1_DESIGN §2, §4): a module's subject (stored, else the server's fallback from the title). */
-export type Subject = "math" | "analogies" | "reading" | "grammar" | "general";
-export const SUBJECTS: Subject[] = ["math", "analogies", "reading", "grammar", "general"];
+/** Student step 1 (STUDENT_STEP1_DESIGN §2, §4): a module's subject (stored, else the server's fallback from the title).
+ * G1: a subject key of the course's exam profile (`course.profile.subjects`, lib/lms/profile.ts). */
+export type Subject = string;
 /** F5a: `duration_s` range (the editor sends minutes x 60, 1..600 minutes). */
 export const DURATION_S_MIN = 60;
 export const DURATION_S_MAX = 36000;

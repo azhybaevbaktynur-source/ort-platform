@@ -6,8 +6,9 @@ never) as `(scaled score, submitted_at)`.
 
 Rules: the usable mocks of the last `WINDOW_DAYS` days, newest first, at most `MAX_MOCKS`; centre = weights 3/2/1;
 half-width: one mock ±`SINGLE_HALF_WIDTH`; two or three max(`MIN_HALF_WIDTH`, (max − min) / 2), capped at
-`MAX_HALF_WIDTH`; ends rounded to the nearest 5 (half up) and clipped to 60..245; equal ends are moved 5 apart. No
-percentile, no trend. The UI labels it "estimate from BilimSpace mock tests, not a prediction of the official ORT"."""
+`MAX_HALF_WIDTH`; ends rounded to the nearest 5 (half up) and clipped to the exam's scale (G1: passed in, read from
+the profile's scale preset scheme; ORT 60..245); equal ends are moved 5 apart. No percentile, no trend. The UI
+labels it "estimate from BilimSpace mock tests, not a prediction of the official ORT"."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -22,8 +23,6 @@ SINGLE_HALF_WIDTH = Decimal(15)
 MIN_HALF_WIDTH = Decimal(10)
 MAX_HALF_WIDTH = Decimal(25)
 STEP = Decimal(5)
-SCALE_MIN = 60
-SCALE_MAX = 245
 
 
 @dataclass(frozen=True)
@@ -42,8 +41,8 @@ def _round5(x: Decimal) -> int:
     return int((x / STEP).quantize(Decimal(1), rounding=ROUND_HALF_UP) * STEP)
 
 
-def _clip(x: int) -> int:
-    return max(SCALE_MIN, min(SCALE_MAX, x))
+def _clip(x: int, scale: tuple[int, int]) -> int:
+    return max(scale[0], min(scale[1], x))
 
 
 def recent(mocks: Iterable[tuple], now: datetime) -> list[tuple[Decimal, datetime]]:
@@ -55,8 +54,9 @@ def recent(mocks: Iterable[tuple], now: datetime) -> list[tuple[Decimal, datetim
     return rows[:MAX_MOCKS]
 
 
-def forecast(mocks: Iterable[tuple], now: datetime) -> Optional[Forecast]:
-    """`mocks`: usable full mocks as (scaled score, submitted_at), any order. None without one in the window."""
+def forecast(mocks: Iterable[tuple], now: datetime, *, scale: tuple[int, int]) -> Optional[Forecast]:
+    """`mocks`: usable full mocks as (scaled score, submitted_at), any order; `scale`: (min, max) of the exam score.
+    None without one in the window."""
     rows = recent(mocks, now)
     if not rows:
         return None
@@ -67,9 +67,9 @@ def forecast(mocks: Iterable[tuple], now: datetime) -> Optional[Forecast]:
         half = SINGLE_HALF_WIDTH
     else:
         half = min(MAX_HALF_WIDTH, max(MIN_HALF_WIDTH, (max(scores) - min(scores)) / 2))
-    low, high = _clip(_round5(centre - half)), _clip(_round5(centre + half))
+    low, high = _clip(_round5(centre - half), scale), _clip(_round5(centre + half), scale)
     if low == high:  # only after clipping: keep a band, never one number
-        if high + int(STEP) <= SCALE_MAX:
+        if high + int(STEP) <= scale[1]:
             high += int(STEP)
         else:
             low -= int(STEP)

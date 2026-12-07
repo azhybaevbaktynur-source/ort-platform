@@ -7,6 +7,7 @@ import { parseApiDate } from "@/lib/format";
 import { useTranslation } from "@/lib/i18n/context";
 import { sectionLabel } from "@/lib/i18n/sectionLabel";
 import type { ActivityDays, ActivityOut } from "@/lib/lms/progress";
+import { useProfile } from "@/lib/lms/profile";
 import { AnalyticsCard, CardEmpty, ChartScroll, Legend, type LegendItem } from "./AnalyticsCard";
 import { MonthHeatmap } from "./MonthHeatmap";
 import {
@@ -137,12 +138,14 @@ export function StudyTime({ data, period }: { data: ActivityOut; period: Activit
   const avg = active.length ? total / active.length : 0;
   const topMin = niceMax(Math.max(0, ...buckets.map((b) => b.seconds)) / 60, 10);
   const top = topMin * 60;
-  // G0: ORT sections in their colours, a teacher's own sections in their own (timeSeries), the rest «Другое»
+  // G0/G1: the exam profile's parts in their colours, a teacher's own sections in their own (timeSeries), the rest
+  // «Другое»
+  const profile = useProfile();
   const series = useMemo(() => {
     const seen: string[] = [];
     for (const b of buckets) for (const [k, v] of Object.entries(b.sections)) if (v > 0) seen.push(k);
-    return timeSeries(seen);
-  }, [buckets]);
+    return timeSeries(seen, profile?.parts.map((p) => p.key) ?? []);
+  }, [buckets, profile]);
   const sectionName = (k: string) => (k === OTHER_KEY ? t("progress.analytics.time.other") : sectionLabel(t, k));
   const legend: LegendItem[] = [
     ...series.map((x) => ({ key: x.key, color: x.fill, label: sectionName(x.key) })),

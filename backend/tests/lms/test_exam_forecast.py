@@ -7,6 +7,7 @@ from decimal import Decimal
 from app.lms.exam_prep.forecast import forecast, stale
 
 NOW = datetime(2026, 12, 7, 12, 0, tzinfo=timezone.utc)
+ORT_SCALE = (60, 245)  # G1: the scale comes from the profile's scale preset scheme (ORT `ort_main`)
 
 
 def m(score, days_ago=1):
@@ -14,12 +15,12 @@ def m(score, days_ago=1):
 
 
 def band(*mocks):
-    f = forecast(list(mocks), NOW)
+    f = forecast(list(mocks), NOW, scale=ORT_SCALE)
     return (f.low, f.high, f.based_on) if f else None
 
 
 def test_no_mock_no_forecast():
-    assert forecast([], NOW) is None and not stale([], NOW)
+    assert forecast([], NOW, scale=ORT_SCALE) is None and not stale([], NOW)
 
 
 def test_one_mock_is_plus_minus_15():
@@ -50,7 +51,7 @@ def test_only_the_newest_three_count_in_any_order():
 
 def test_stale_after_60_days():
     old = [m(150, 61)]
-    assert forecast(old, NOW) is None and stale(old, NOW)
+    assert forecast(old, NOW, scale=ORT_SCALE) is None and stale(old, NOW)
     assert band(m(150, 59), m(240, 70)) == (135, 165, 1)  # the old one never counts
 
 
@@ -70,10 +71,18 @@ def test_equal_ends_are_moved_apart():
 
 
 def test_newest_at_is_the_newest_mock():
-    f = forecast([m(150, 9), m(160, 2)], NOW)
+    f = forecast([m(150, 9), m(160, 2)], NOW, scale=ORT_SCALE)
     assert f.newest_at == NOW - timedelta(days=2)
 
 
 def test_naive_datetimes_are_utc():
-    f = forecast([(Decimal(150), (NOW - timedelta(days=1)).replace(tzinfo=None))], NOW)
+    f = forecast([(Decimal(150), (NOW - timedelta(days=1)).replace(tzinfo=None))], NOW, scale=ORT_SCALE)
     assert f is not None and f.based_on == 1
+
+
+def test_another_scale_clips_to_it():
+    """G1: the scale is a parameter (another exam's scheme), never the ORT literals."""
+    f = forecast([m(95, 1)], NOW, scale=(0, 100))
+    assert (f.low, f.high) == (80, 100)
+    f = forecast([m(100, 1)], NOW, scale=(0, 100))
+    assert (f.low, f.high) == (85, 100)

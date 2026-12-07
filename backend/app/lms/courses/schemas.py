@@ -12,6 +12,7 @@ from app.lms.core.types import SUPPORTED_LANGUAGES, localized_text
 from app.lms.enrollments.schemas import (
     MyEnrollmentOut, UserBrief, public_display_name, staff_display_name, user_brief,
 )
+from app.lms.taxonomy.schemas import ProfileOut
 
 Lang = Literal["en", "ru", "ky"]
 # Phase 9 S1 (PHASE_9_DESIGN 2.6, 4.6): all five modes; form modes need an active form and `visibility = catalog`
@@ -232,6 +233,9 @@ class CourseStudentOut(BaseModel):
     exam_course_id: Optional[uuid.UUID] = None  # TEACHER_TO_STUDENT_MAP 2.3: the exam this lesson course belongs to
     exam_family: Optional[str] = None  # STUDENT_IA_DESIGN 6.1: the exam group (null = «Другие курсы»)
     subject: Optional[str] = None  # null = the family's main course
+    # G1 (COURSE_GENERALITY_AUDIT 4.4): the course's exam profile (parts, lesson subjects); a lesson course linked to
+    # an exam gets the exam's; null = a teacher course
+    profile: Optional[ProfileOut] = None
 
 
 class CourseStaffOut(CourseStudentOut):
@@ -344,7 +348,17 @@ def course_student_out(course, enrollment, owner, organization_name: str = "") -
         is_platform_course=_is_platform_course(course),  # F7
         exam_course_id=getattr(course, "exam_course_id", None),  # TEACHER_TO_STUDENT_MAP 2.3
         exam_family=getattr(course, "exam_family", None), subject=getattr(course, "subject", None),  # 3a S1
+        profile=_profile(course),  # G1
     )
+
+
+def _profile(course) -> Optional[ProfileOut]:
+    from sqlalchemy.orm import object_session
+
+    from app.lms.taxonomy import profile_for
+    from app.lms.taxonomy.schemas import profile_out
+
+    return profile_out(profile_for(object_session(course), course))
 
 
 def _is_platform_course(course) -> bool:

@@ -19,10 +19,16 @@ ok(sectionLabel(t, "Органика") === "Органика", "a teacher's own 
 ok(sectionLabel(t, "") === "" && sectionLabel(t, null) === "" && sectionLabel(t, undefined) === "", "no key: empty");
 ok(sectionLabel(() => "", "math_1") === "math_1", "a dictionary still loading falls back to the key");
 
-// study time: ORT keys keep their order and colours; own sections get their own series (first-seen order), at most
-// five, the rest under «Другое»
-const ort = timeSeries(["reading", "math_1"]);
+// study time: the profile's parts keep their order and colours; own sections get their own series (first-seen order),
+// at most five, the rest under «Другое». G1: the parts come from the course's exam profile (here the ORT one's)
+const ORT_PARTS = ["math_1", "math_2", "analogies", "reading", "grammar"];
+const ort = timeSeries(["reading", "math_1"], ORT_PARTS);
 ok(ort.map((s) => s.key).join() === "math_1,reading", "ORT sections in ORT order");
+ok(ort[0].fill === "rgb(var(--brand-800))" && ort[1].fill === "rgb(var(--brand-300))", "ORT colours fixed by part");
+const mixed = timeSeries(["Органика", "reading"], ORT_PARTS);
+ok(mixed.map((s) => s.key).join() === "reading,Органика" && mixed[1].fill === "rgb(var(--brand-800))",
+  "an own section takes the first slot the present parts leave free");
+ok(timeSeries(["reading", "math_1"]).map((s) => s.key).join() === "reading,math_1", "no profile: first-seen order");
 const own = timeSeries(["Органика", "Неорганика", ""]);
 ok(own.map((s) => s.key).join() === `Органика,Неорганика,${OTHER_KEY}`, "own sections first-seen, then Другое");
 ok(new Set(own.map((s) => s.fill)).size === own.length, "every series has its own colour");

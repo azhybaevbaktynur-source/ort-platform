@@ -22,8 +22,7 @@ from app.lms.assessments.models import Assessment, AssessmentItem, AssessmentSec
 from app.lms.assessments.publish import newer_version_item_ids
 from app.lms.assessments.repository import load_assessment
 from app.lms.assessments.rules import (
-    ORT_MAIN_SECTIONS, ORT_PRESETS, ORT_SUBJECT_MINUTES, check_item_rules, locked_rules, normalize_rules,
-    ort_rules,
+    ORT_PRESETS, check_item_rules, locked_rules, normalize_rules, ort_rules, preset_section_specs,
 )
 from app.lms.assessments.snapshot import _default_points, _load_group_members
 from app.lms.attempts.models import Attempt
@@ -162,12 +161,7 @@ def create_assessment(db: Session, ctx: AuthzContext, course: Course, data: sch.
     # --- Phase 10 S2 end ---
     db.add(a)
     db.flush()
-    if data.preset == "ort_main":
-        specs = [(k, m * 60) for k, m in ORT_MAIN_SECTIONS]
-    elif data.preset == "ort_subject":
-        specs = [(data.subject_key, ORT_SUBJECT_MINUTES * 60)]
-    else:
-        specs = []
+    specs = preset_section_specs(data.preset, data.subject_key)  # G1: the preset's sections live with its rules
     for i, (key, secs) in enumerate(specs, start=1):
         db.add(AssessmentSection(assessment_id=a.id, position=i, key=key, time_limit_s=secs, rules=ort_rules(key)))
     # --- Phase 7a S1 begin --- (PHASE_7A_DESIGN 2.9: the quiz assignment, same transaction)

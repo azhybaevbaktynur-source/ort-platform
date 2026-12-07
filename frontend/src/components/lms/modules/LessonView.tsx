@@ -18,7 +18,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, Compass, Download, ExternalLink, ListTree, Lock, Shapes, Sigma, SpellCheck,
+  ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, Download, ExternalLink, ListTree, Lock,
 } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { pickLocalized } from "@/lib/lms/localized";
@@ -28,7 +28,9 @@ import { getPage } from "@/lib/lms/pages";
 import type { PageAnyOut } from "@/lib/lms/pagesTypes";
 import { inCourseSpace } from "@/lib/lms/templates";
 import { isStaffModules, type ModuleStudentOut, type ModulesStudentOut } from "@/lib/lms/modulesTypes";
-import { inlineEligible, lessonOf, ownRows, ownerOf, subjectOf, type Subject, type UnitModule } from "@/lib/lms/inlineTypes";
+import { inlineEligible, lessonOf, ownRows, ownerOf, subjectOf, type UnitModule } from "@/lib/lms/inlineTypes";
+import { subjectIcon, subjectLabel, useProfile } from "@/lib/lms/profile";
+import { ProfileIcon } from "@/components/lms/ProfileIcon";
 import { useCourse } from "@/components/lms/CourseContext";
 import { STUDENT_TITLE } from "@/components/lms/student/StudentPageHeader";
 import { SafeHtml } from "@/components/lms/pages/SafeHtml";
@@ -141,10 +143,6 @@ export function LessonPager({ lessons, current, track }: { lessons: LessonRef[];
   );
 }
 
-const SUBJECT_ICON: Record<Subject, React.ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" }>> = {
-  math: Sigma, analogies: Shapes, reading: BookOpen, grammar: SpellCheck, general: Compass,
-};
-
 /** A page lesson: the page's sanitized HTML inline (KaTeX in SafeHtml); `onOpen` once it is shown. */
 function PageLessonBody({ pageId, onOpen, plain = false }: { pageId: string; onOpen: () => void; plain?: boolean }) {
   const { course } = useCourse();
@@ -177,6 +175,7 @@ function PageLessonBody({ pageId, onOpen, plain = false }: { pageId: string; onO
 export function LessonView({ moduleId, itemId }: { moduleId: string; itemId: string }) {
   const { lang, t } = useTranslation();
   const { course } = useCourse();
+  const profile = useProfile(); // G1: the subject mark and name of the lesson meta
   const router = useRouter();
   const reasonText = useLockReasonText();
   const reqText = useRequirementText();
@@ -269,7 +268,7 @@ export function LessonView({ moduleId, itemId }: { moduleId: string; itemId: str
   const accessLocked = locked && isAccessLocked(item);
   const duration = formatDuration(item.duration_s, t);
   const subject = subjectOf(mod);
-  const SubjectIcon = subject ? SUBJECT_ICON[subject] : null;
+  const subjectMark = subject ? subjectIcon(profile, subject) : null; // G1: the profile's icon name
 
   // step 1 S4: a lesson unit (a page that owns a video and / or a check); a locked owner carries no lesson block
   const lesson = !locked ? lessonOf(item) : null;
@@ -399,7 +398,7 @@ export function LessonView({ moduleId, itemId }: { moduleId: string; itemId: str
 
   const position = inModule.findIndex((l) => l.item.id === item.id) + 1;
   const meta: React.ReactNode[] = [];
-  if (subject) meta.push(<span key="s">{t(`modules.plan.subject.${subject}`)}</span>);
+  if (subject) meta.push(<span key="s">{subjectLabel(t, profile, subject)}</span>);
   if (inModule.length > 1) meta.push(<span key="p" className="tabular-nums">{t("modules.lesson.positionInModule", { n: position, total: inModule.length })}</span>);
   if (!locked && duration) meta.push(<span key="d" className="tabular-nums">{duration}</span>);
   const outlineHead = (
@@ -436,9 +435,9 @@ export function LessonView({ moduleId, itemId }: { moduleId: string; itemId: str
             : <h2 className="break-words text-2xl font-bold leading-8 text-slate-900 max-sm:text-title">{title}</h2>}
           {meta.length > 0 && (
             <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm leading-5 text-slate-600 max-sm:mt-1 max-sm:text-meta">
-              {SubjectIcon && (
+              {subjectMark && (
                 <span aria-hidden="true" className="mr-0.5 flex h-6 w-6 items-center justify-center rounded-md bg-brand-50 text-brand-700 max-sm:h-5 max-sm:w-5">
-                  <SubjectIcon className="h-3.5 w-3.5" />
+                  <ProfileIcon name={subjectMark} className="h-3.5 w-3.5" />
                 </span>
               )}
               {meta.map((m, i) => <React.Fragment key={i}>{i > 0 && <span aria-hidden="true">·</span>}{m}</React.Fragment>)}

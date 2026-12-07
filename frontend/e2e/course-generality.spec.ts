@@ -95,6 +95,8 @@ test.describe("a general course: no ORT subjects, own section labels (ru)", () =
       await settle(page);
       await expect(page.getByText("Математика: разминка").first()).toBeVisible();
       await expect(page.getByRole("group", { name: t("modules.plan.chipsLabel") })).toHaveCount(0);
+      // G1: module rows carry their number instead of a neutral subject mark
+      await expect(page.locator("[data-module-number]").first()).toHaveText("1");
       await expectNoRawKeys(page);
       await noSideScroll(page, `lessons ${w}`);
       await shot(page, `g0-lessons-${w}`);

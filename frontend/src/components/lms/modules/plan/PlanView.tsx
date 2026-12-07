@@ -7,7 +7,8 @@
 // scrolls to it. The chip lives in `?subject=` so a reload keeps it.
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "@/lib/i18n/context";
-import type { ModulesStudentOut, Subject } from "@/lib/lms/modulesTypes";
+import type { ModulesStudentOut } from "@/lib/lms/modulesTypes";
+import { chipSubjects, subjectLabel, useProfile } from "@/lib/lms/profile";
 import { isDone } from "../lessons";
 import {
   bySubject, currentModuleId, currentStage, moduleFinished, parseSubject, planGroups, presentSubjects, type PlanRef,
@@ -17,7 +18,8 @@ import { StageCard } from "./StageCard";
 import { SubjectChips } from "./SubjectChips";
 import type { PlanCtx } from "./LessonRow";
 
-type ChipSubject = Exclude<Subject, "general">;
+/** a chip subject of the course's exam profile (G1) */
+type ChipSubject = string;
 
 function toggle(set: Set<string>, id: string): Set<string> {
   const n = new Set(set);
@@ -38,7 +40,9 @@ export function PlanView({ data, rows, next, ctx, subject: controlled }: {
 }) {
   const { t } = useTranslation();
   const modules = data.modules;
-  const subjects = useMemo(() => presentSubjects(modules), [modules]);
+  const profile = useProfile();
+  const chips = useMemo(() => chipSubjects(profile), [profile]);
+  const subjects = useMemo(() => presentSubjects(modules, chips), [modules, chips]);
   const { groups, ungrouped } = useMemo(() => planGroups(modules, data.stages), [modules, data.stages]);
   const currentModule = useMemo(() => currentModuleId(modules, next, data.up_next, isDone), [modules, next, data.up_next]);
   const stageNow = useMemo(() => currentStage(groups, currentModule), [groups, currentModule]);
@@ -56,7 +60,7 @@ export function PlanView({ data, rows, next, ctx, subject: controlled }: {
   // once: the chip from the URL, the current stage and module open (or the module of `#module-{id}`)
   useEffect(() => {
     if (openStages) return;
-    const fromUrl = parseSubject(new URLSearchParams(window.location.search).get("subject"));
+    const fromUrl = parseSubject(new URLSearchParams(window.location.search).get("subject"), chips);
     const hash = window.location.hash;
     const fromHash = /^#module-[0-9a-f-]{36}$/.test(hash) ? hash.slice("#module-".length) : null;
     const target = fromHash && modules.some((m) => m.id === fromHash) ? fromHash : null;
@@ -101,7 +105,7 @@ export function PlanView({ data, rows, next, ctx, subject: controlled }: {
   };
 
   const moduleRow = (m: (typeof modules)[number]) => (
-    <ModuleRow key={m.id} mod={m} rows={byModule.get(m.id) ?? []} ctx={ctx} current={m.id === currentModule}
+    <ModuleRow key={m.id} mod={m} number={m.number || modules.indexOf(m) + 1} rows={byModule.get(m.id) ?? []} ctx={ctx} current={m.id === currentModule}
       open={openModules.has(m.id)} onToggle={() => setOpenModules((s) => toggle(s, m.id))} />
   );
   const list = (title: string, mods: typeof modules) => (
@@ -114,7 +118,7 @@ export function PlanView({ data, rows, next, ctx, subject: controlled }: {
 
   let body: React.ReactNode;
   if (subject) {
-    body = list(t(`modules.plan.subject.${subject}`), bySubject(modules, subject));
+    body = list(subjectLabel(t, profile, subject), bySubject(modules, subject));
   } else if (groups.length === 0) {
     body = list(t("modules.overview.syllabusTitle"), modules);
   } else {

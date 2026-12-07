@@ -11,17 +11,14 @@ export const MATH_SECTIONS = new Set(["math_1", "math_2", "advanced_math"]);
 export const LANGUAGE_SECTIONS = new Set(["analogies", "reading", "grammar", "native_language", "english"]);
 
 /**
- * Stack colour of a section (study time chart). Fixed by entity, never by rank; the order was checked for colour-blind
- * separation of neighbours (dataviz validator): math_1, math_2, analogies, reading, grammar, other.
+ * Stack colours of the study time chart: the brand ramp (800 .. 200), darkest first; the legend names the sections.
+ * G1: an exam profile's parts take the ramp in the profile's order, fixed by entity, never by rank (ORT: math_1,
+ * math_2, analogies, reading, grammar, then «Другое»; the order was checked for colour-blind separation of neighbours,
+ * dataviz validator).
  */
-export const SECTION_ORDER = ["math_1", "math_2", "analogies", "reading", "grammar"] as const;
-export const SECTION_FILL: Record<string, string> = {
-  math_1: "rgb(var(--brand-800))", // brand ramp (800 .. 200), darkest first; the legend names the sections
-  math_2: "rgb(var(--brand-600))",
-  analogies: "rgb(var(--brand-400))",
-  reading: "rgb(var(--brand-300))",
-  grammar: "rgb(var(--brand-200))",
-};
+export const SECTION_RAMP = [
+  "rgb(var(--brand-800))", "rgb(var(--brand-600))", "rgb(var(--brand-400))", "rgb(var(--brand-300))", "rgb(var(--brand-200))",
+] as const;
 export const OTHER_FILL = "#94a3b8"; // slate-400
 
 /** G0 (COURSE_GENERALITY_AUDIT §4.5): the «Другое» series (answers without a section, and own sections past the
@@ -36,19 +33,21 @@ export interface TimeSeries {
 }
 
 /**
- * The study-time series for the section keys that have time (`seen`, first-seen order). ORT keys keep their order and
- * fixed colours; any other key is a section the teacher named («Органика»): it gets its own colour from the same ramp
- * (the slots the present ORT keys leave free, in ramp order, first-seen), at most five coloured series in all; the
- * rest and the no-section time ("") go to «Другое», last.
+ * The study-time series for the section keys that have time (`seen`, first-seen order). The exam profile's parts
+ * (`parts`, the profile's order; none in a teacher course) keep their order and fixed colours; any other key is a
+ * section the teacher named («Органика»): it gets its own colour from the same ramp (the slots the present parts leave
+ * free, in ramp order, first-seen), at most five coloured series in all; the rest and the no-section time ("") go to
+ * «Другое», last.
  */
-export function timeSeries(seen: Iterable<string>): TimeSeries[] {
+export function timeSeries(seen: Iterable<string>, parts: readonly string[] = []): TimeSeries[] {
   const keys = [...new Set(seen)];
-  const known: string[] = SECTION_ORDER.filter((k) => keys.includes(k));
-  const free = SECTION_ORDER.filter((k) => !known.includes(k)).map((k) => SECTION_FILL[k]);
-  const out: TimeSeries[] = known.map((k) => ({ key: k, fill: SECTION_FILL[k], members: [k] }));
+  const fixed = new Map<string, string>(parts.slice(0, SECTION_RAMP.length).map((k, i) => [k, SECTION_RAMP[i]]));
+  const known = [...fixed.keys()].filter((k) => keys.includes(k));
+  const free: string[] = SECTION_RAMP.filter((_, i) => !(i < parts.length && known.includes(parts[i])));
+  const out: TimeSeries[] = known.map((k) => ({ key: k, fill: fixed.get(k) as string, members: [k] }));
   const other: string[] = [];
   for (const k of keys) {
-    if (SECTION_FILL[k]) continue;
+    if (fixed.has(k)) continue;
     const fill = k ? free.shift() : undefined;
     if (fill) out.push({ key: k, fill, members: [k] });
     else other.push(k);

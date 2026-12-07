@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Callable, Literal, Optional
+from typing import TYPE_CHECKING, Any, Callable, Literal, Optional
+
+if TYPE_CHECKING:
+    from app.lms.taxonomy.base import ExamProfile
 
 # Names used in `lock_scope` (PHASE_6_DESIGN 5.4, left column). Builder and importer guards pass these.
 LOCK_SECTION_KEY = "section_key"
@@ -66,6 +69,8 @@ class CourseTemplate:
     exam_prep_preset: Optional[str] = None
     exam_prep_sections: tuple[str, ...] = ()
     # --- Exam prep S2 end ---
+    # G1 (COURSE_GENERALITY_AUDIT 4.2): the exam profile (parts, lesson subjects, mock preset); None = no profile
+    profile: Optional["ExamProfile"] = None
 
     def locks(self, field_name: str) -> bool:
         return field_name in self.lock_scope

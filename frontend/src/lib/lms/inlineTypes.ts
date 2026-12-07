@@ -61,8 +61,8 @@ export interface InlineAnswerOut {
 
 // ---- §4 outline fields (S1), read locally until `modulesTypes.ts` carries them (S3)
 
-export type Subject = "math" | "analogies" | "reading" | "grammar" | "general";
-export const SUBJECTS: readonly Subject[] = ["math", "analogies", "reading", "grammar", "general"];
+/** G1: a subject key of the course's exam profile (`course.profile.subjects`, lib/lms/profile.ts). */
+export type Subject = string;
 
 export interface LessonCheckOut {
   assessment_id: string | null;
@@ -94,9 +94,10 @@ export function lessonOf(item: ItemStudentOut): LessonBlockOut | null {
   return (item as UnitItem).lesson ?? null;
 }
 
+/** The module's subject as the server sends it (null in a course without an exam profile; the server never sends a
+ * value outside the profile). */
 export function subjectOf(mod: ModuleStudentOut): Subject | null {
-  const s = (mod as UnitModule).subject;
-  return s && (SUBJECTS as readonly string[]).includes(s) ? s : null;
+  return (mod as UnitModule).subject || null;
 }
 
 /** The lesson rows of the lesson page (pager and outline): every non-header row that is not attached to a lesson,

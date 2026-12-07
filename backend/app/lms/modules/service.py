@@ -26,7 +26,8 @@ from app.lms.enrollments.models import not_test_enrollment
 from app.lms.modules import evaluator as ev_mod
 from app.lms.modules import ids
 from app.lms.modules import schemas as sch
-from app.lms.modules.plan import display_title, subject_of, subject_profile
+from app.lms.modules.plan import display_title, subject_of
+from app.lms.taxonomy import ExamProfile, profile_for
 from app.lms.modules.video import parse_video
 from app.lms.modules.models import (
     CourseModule, CourseStage, ItemCompletionRequirement, ItemRequirementStatus, ModuleItem, ModulePrerequisite,
@@ -342,9 +343,13 @@ def _check_stage(db: Session, course: Course, stage_id: Optional[uuid.UUID]) -> 
 
 
 def _check_subject(db: Session, course: Course, subject: Optional[str]) -> None:
-    """G0 (COURSE_GENERALITY_AUDIT 4.4): a module subject only in a course with a subject profile (ORT and the lesson
-    courses linked to it); elsewhere a non-null subject is 422 `subject_not_available` (null always clears)."""
-    if subject is not None and subject_profile(db, course) is None:
+    """G0/G1 (COURSE_GENERALITY_AUDIT 4.4): a module subject only in a course with an exam profile (ORT and the lesson
+    courses linked to it) and only one of its subjects; elsewhere a non-null subject is 422 `subject_not_available`
+    (null always clears)."""
+    if subject is None:
+        return
+    profile = profile_for(db, course)
+    if profile is None or profile.subject(subject) is None:
         raise _invalid("This course has no lesson subjects", ids.E_SUBJECT_NOT_AVAILABLE,
                        [{"loc": ["subject"], "msg": "subjects are not available in this course"}])
 
@@ -1037,11 +1042,11 @@ def _item_student_out(course: Course, ie: ev_mod.ItemEval, *, evaluated: bool,
                               video_file=video_file)
 
 
-def _subject_profile_of(st: ev_mod.Structure) -> Optional[str]:
-    """G0: the course's subject profile (`plan.subject_profile`), resolved once per structure."""
+def _subject_profile_of(st: ev_mod.Structure) -> Optional[ExamProfile]:
+    """G1: the course's exam profile (`taxonomy.profile_for`), resolved once per structure."""
     cache = st.__dict__
     if "_subject_profile" not in cache:
-        cache["_subject_profile"] = subject_profile(object_session(st.course), st.course)
+        cache["_subject_profile"] = profile_for(object_session(st.course), st.course)
     return cache["_subject_profile"]
 
 
