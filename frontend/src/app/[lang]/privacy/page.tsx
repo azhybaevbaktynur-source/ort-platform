@@ -11,7 +11,8 @@ import { DataRequests } from "@/components/privacy/DataRequests";
 import { EmailCard } from "@/components/privacy/EmailCard"; // S4 email change
 import { ParentCode } from "@/components/privacy/ParentCode";
 import { ParentsList } from "@/components/privacy/ParentsList";
-import { PolicyAccept } from "@/components/privacy/PolicyAccept";
+import { allAccepted, NO_ACCEPTS, PolicyAccept, type Accepts } from "@/components/privacy/PolicyAccept";
+import { WithdrawConsent, WithdrawnCard } from "@/components/privacy/ConsentControls";
 import { getMyPrivacy, getPolicies, giveConsents, ownPolicyIds, setMyAgeBand, type AgeBand, type PolicyKind, type PrivacyState } from "@/components/privacy/privacyApi";
 import { PrivacyError, privacyErrorText } from "@/components/privacy/privacyErrors";
 
@@ -19,7 +20,7 @@ import { PrivacyError, privacyErrorText } from "@/components/privacy/privacyErro
 function ChooseAge({ onDone }: { onDone: (s: PrivacyState) => void }) {
   const { lang, t } = useTranslation();
   const [band, setBand] = useState<AgeBand | null>(null);
-  const [accepted, setAccepted] = useState(false);
+  const [accepted, setAccepted] = useState<Accepts>(NO_ACCEPTS);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const submit = async () => {
@@ -38,9 +39,9 @@ function ChooseAge({ onDone }: { onDone: (s: PrivacyState) => void }) {
   return (
     <Card>
       <AgeButtons value={band} onChoose={(b) => { setBand(b); setError(null); }} />
-      {band && band !== "under_14" && <div className="mt-3"><PolicyAccept checked={accepted} onChange={setAccepted} /></div>}
+      {band && band !== "under_14" && <div className="mt-3"><PolicyAccept value={accepted} onChange={setAccepted} /></div>}
       <PrivacyError error={error} className="mt-3" />
-      <Button className="mt-3" fullWidth loading={busy} disabled={!band || busy || (band !== "under_14" && !accepted)} onClick={() => void submit()}>
+      <Button className="mt-3" fullWidth loading={busy} disabled={!band || busy || (band !== "under_14" && !allAccepted(accepted))} onClick={() => void submit()}>
         {t("privacy.confirm")}
       </Button>
     </Card>
@@ -67,17 +68,17 @@ function NeedsParent({ state, onCheck }: { state: PrivacyState; onCheck: () => P
 
 function Documents({ state, onDone }: { state: PrivacyState; onDone: (s: PrivacyState) => void }) {
   const { lang, t } = useTranslation();
-  const [accepted, setAccepted] = useState(false);
+  const [accepted, setAccepted] = useState<Accepts>(NO_ACCEPTS);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const kinds: PolicyKind[] = state.age_band === "under_14" ? ["guardian_consent"] : ["privacy", "terms"];
+  const kinds: PolicyKind[] = state.age_band === "under_14" ? ["guardian_consent"] : ["privacy", "terms", "consent"];
   const missing = (k: PolicyKind) => state.needs.some((n) => n.kind === k);
   const accept = async () => {
     setBusy(true);
     setError(null);
     try {
       onDone(await giveConsents(state.needs.map((n) => n.policy_version_id)));
-      setAccepted(false);
+      setAccepted(NO_ACCEPTS);
     } catch (e) {
       setError(e);
     } finally {
@@ -96,11 +97,12 @@ function Documents({ state, onDone }: { state: PrivacyState; onDone: (s: Privacy
       </ul>
       {state.needs.length > 0 && (
         <div className="mt-3 border-t border-slate-100 pt-3">
-          <PolicyAccept checked={accepted} onChange={setAccepted} />
+          <PolicyAccept value={accepted} onChange={setAccepted} />
           <PrivacyError error={error} className="mt-2" />
-          <Button className="mt-2" loading={busy} disabled={!accepted || busy} onClick={() => void accept()}>{t("privacy.documents.accept")}</Button>
+          <Button className="mt-2" loading={busy} disabled={!allAccepted(accepted) || busy} onClick={() => void accept()}>{t("privacy.documents.accept")}</Button>
         </div>
       )}
+      {state.age_band !== "under_14" && !missing("consent") && <WithdrawConsent onDone={onDone} />}
     </Card>
   );
 }
@@ -122,7 +124,7 @@ export default function PrivacyPage() {
   useEffect(() => { void load(); }, [load]);
 
   // The gate lifted: the shell's profile, refused until now, loads again.
-  const lifted = !!state && state.consent_state !== "pending_guardian" && meError?.code === "consent_required";
+  const lifted = !!state && state.consent_state !== "pending_guardian" && state.consent_state !== "withdrawn" && meError?.code === "consent_required";
   useEffect(() => { if (lifted) void reloadMe(); }, [lifted, reloadMe]);
 
   const title = t("privacy.title");
@@ -131,6 +133,20 @@ export default function PrivacyPage() {
       <div className="max-w-3xl">
         <PageHeader title={title} />
         {error ? <ErrorState message={privacyErrorText(t, error)} onRetry={() => void load()} /> : <LoadingState label={t("lms.common.loading")} />}
+      </div>
+    );
+  }
+
+  if (state.consent_state === "withdrawn") {
+    return (
+      <div className="max-w-3xl">
+        <PageHeader title={title} />
+        <div className="space-y-4">
+          <WithdrawnCard state={state} onDone={setState} />
+          <Card title={t("privacy.data.title")}>
+            <DataRequests state={state} onChanged={load} />
+          </Card>
+        </div>
       </div>
     );
   }

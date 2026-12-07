@@ -16,6 +16,7 @@ import { authErrorMessage } from "@/components/auth/VerifyEmailStep";
 import { PolicyAcceptField, SignUpNameInput, useOwnPolicies } from "@/components/auth/SignUpFields";
 import { Button } from "@/components/ui";
 import { ownPolicyIds, type AgeBand } from "@/components/privacy/privacyApi";
+import { NO_ACCEPTS, type Accepts } from "@/components/privacy/PolicyAccept";
 import { ownPrivacyErrorText } from "@/components/privacy/privacyErrors";
 
 type Step = "working" | "switch" | "profile" | "mfa" | "error";
@@ -50,7 +51,7 @@ function OAuthCallback() {
   const [displayName, setDisplayName] = useState("");
   const [band, setBand] = useState<AgeBand | null>(null);
   const [asParent, setAsParent] = useState(false);
-  const [accepted, setAccepted] = useState(false);
+  const [accepted, setAccepted] = useState<Accepts>(NO_ACCEPTS);
   const [busy, setBusy] = useState(false);
   const needsPolicies = !!band && band !== "under_14";
   const policyState = useOwnPolicies(needsPolicies);
@@ -186,8 +187,8 @@ function OAuthCallback() {
         {error && <AuthAlert>{error}</AuthAlert>}
         <form onSubmit={submitProfile} className="space-y-4">
           <SignUpNameInput value={displayName} onChange={setDisplayName} />
-          <AgeRow value={band} onChoose={(b) => { setAsParent(false); setBand(b); if (b === "under_14") setAccepted(false); }} />
-          {needsPolicies && <PolicyAcceptField state={policyState} checked={accepted} onChange={setAccepted} />}
+          <AgeRow value={band} onChoose={(b) => { setAsParent(false); setBand(b); if (b === "under_14") setAccepted(NO_ACCEPTS); }} />
+          {needsPolicies && <PolicyAcceptField state={policyState} value={accepted} onChange={setAccepted} />}
           <Button type="submit" size="lg" fullWidth loading={busy} disabled={busy || !band || !displayName.trim() || (needsPolicies && !policies)} rightIcon={<ArrowRight aria-hidden="true" className="h-4 w-4" />}>
             {t("auth.oauth.completeButton")}
           </Button>

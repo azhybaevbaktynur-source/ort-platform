@@ -1,5 +1,6 @@
 {
-  "privacy": {"version": 2, "status": "draft_legal_review", "requires_reconsent": false},
-  "terms": {"version": 1, "status": "draft_legal_review", "requires_reconsent": false},
-  "guardian_consent": {"version": 1, "status": "draft_legal_review", "requires_reconsent": false}
+  "privacy": {"version": 3, "status": "draft_legal_review", "requires_reconsent": true},
+  "terms": {"version": 2, "status": "draft_legal_review", "requires_reconsent": true},
+  "consent": {"version": 1, "status": "draft_legal_review", "requires_reconsent": true},
+  "guardian_consent": {"version": 2, "status": "draft_legal_review", "requires_reconsent": false}
 }

@@ -637,7 +637,7 @@ async def test_signup_asks_for_the_profile_then_creates_the_account(idp, db):
     assert (user.consent_state, user.age_band, user.email_verified, user.password_hash) == ("ok", "14_17", True, "!")
     assert user.display_name == "Aida" and user.locale == "ru" and user.last_login_at is not None
     sources = db.execute(select(ConsentRecord.source, ConsentRecord.kind).where(ConsentRecord.user_id == user.id)).all()
-    assert sorted(sources) == [("signup", "privacy"), ("signup", "terms")]
+    assert sorted(sources) == [("signup", "consent"), ("signup", "privacy"), ("signup", "terms")]
     assert [(r.provider, r.subject) for r in identities(db, user_id=user.id)] == [("google", claims["sub"])]
     audit = db.execute(select(AdminAuditLog).where(AdminAuditLog.action == "auth.identity.signup",
                                                    AdminAuditLog.target_id == user.id)).scalar_one()

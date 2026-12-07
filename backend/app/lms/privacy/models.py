@@ -33,7 +33,7 @@ class PolicyVersion(UUIDPKMixin, Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
     __table_args__ = (
-        CheckConstraint("kind IN ('privacy','terms','guardian_consent')", name="kind_valid"),
+        CheckConstraint("kind IN ('privacy','terms','guardian_consent','consent')", name="kind_valid"),
         CheckConstraint("status IN ('draft_legal_review','approved')", name="status_valid"),
         UniqueConstraint("kind", "version", name="uq_policy_versions_kind_version"),
     )

@@ -5,9 +5,11 @@ import { LmsApiError, lmsFetch } from "@/lib/lms/client";
 import type { PageOut } from "@/lib/lms/types";
 
 export type AgeBand = "under_14" | "14_17" | "18_plus";
-export type PolicyKind = "privacy" | "terms" | "guardian_consent";
+export type PolicyKind = "privacy" | "terms" | "consent" | "guardian_consent";
 export const AGE_BANDS: AgeBand[] = ["under_14", "14_17", "18_plus"];
-export const POLICY_KINDS: PolicyKind[] = ["privacy", "terms", "guardian_consent"];
+export const POLICY_KINDS: PolicyKind[] = ["privacy", "terms", "consent", "guardian_consent"];
+/** What a person of 14 or more accepts: the terms and privacy policy (one box) and the separate consent (its own box). */
+export const OWN_KINDS: PolicyKind[] = ["privacy", "terms", "consent"];
 
 export interface PolicyOut {
   id: string;
@@ -29,7 +31,7 @@ export interface DataRequestOut {
 
 export interface PrivacyState {
   age_band: AgeBand | null;
-  consent_state: "legacy" | "ok" | "pending_guardian" | "exempt";
+  consent_state: "legacy" | "ok" | "pending_guardian" | "exempt" | "withdrawn";
   consent_due_at: string | null;
   needs: { kind: PolicyKind; policy_version_id: string }[];
   requests: DataRequestOut[];
@@ -54,14 +56,16 @@ export interface AdminRequestOut extends DataRequestOut {
 }
 
 export const getPolicies = (locale: string) => lmsFetch<PolicyOut[]>("/privacy/policies/current", { params: { locale } });
-/** The ids a person of 14 or more accepts. */
-export const ownPolicyIds = (rows: PolicyOut[]) => rows.filter((p) => p.kind === "privacy" || p.kind === "terms").map((p) => p.id);
+/** The ids a person of 14 or more accepts (both boxes of `PolicyAccept`). */
+export const ownPolicyIds = (rows: PolicyOut[]) => rows.filter((p) => OWN_KINDS.includes(p.kind)).map((p) => p.id);
 
 export const getMyPrivacy = () => lmsFetch<PrivacyState>("/me/privacy");
 export const setMyAgeBand = (age_band: AgeBand, policy_version_ids: string[]) =>
   lmsFetch<PrivacyState>("/me/privacy/age-band", { method: "POST", body: { age_band, policy_version_ids } });
 export const giveConsents = (policy_version_ids: string[]) =>
   lmsFetch<PrivacyState>("/me/privacy/consents", { method: "POST", body: { policy_version_ids } });
+/** legal-l1: withdraws the separate consent; the account is then restricted to this page until it is given again. */
+export const withdrawConsent = () => lmsFetch<PrivacyState>("/me/privacy/consents/withdraw", { method: "POST", body: { kind: "consent" } });
 export const createDataRequest = (kind: "export" | "delete", password?: string) =>
   lmsFetch<DataRequestOut>("/me/privacy/requests", { method: "POST", body: { kind, password } });
 export const cancelDataRequest = (id: string) => lmsFetch<void>(`/me/privacy/requests/${encodeURIComponent(id)}`, { method: "DELETE" });

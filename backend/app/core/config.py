@@ -238,7 +238,7 @@ class Settings(BaseSettings):
     PRIVACY_UNDER14_GATE: bool = True  # restrict an under-14 account until a parent consents
     PRIVACY_LEGACY_DEADLINE: Optional[datetime] = None  # legacy accounts past this are gated; None: never
     PRIVACY_LEGACY_GRACE_DAYS: int = 30  # days before the gate closes on an existing account that turns out under 14
-    DATA_REQUEST_DUE_DAYS: int = 30
+    DATA_REQUEST_DUE_DAYS: int = 7  # Digital Code Art. 73: 7 working days; deletion «немедленно» (Art. 83)
     GUARDIAN_PAIRING_TTL_HOURS: int = 24
     PRACTICE_RETENTION_DAYS: int = 0  # 0 = off
     SECRET_KEY_PREVIOUS: str = ""

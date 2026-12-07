@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { settle, tr } from "./helpers";
+import { acceptPolicies, settle, tr } from "./helpers";
 
 /**
  * AUTH_SOCIAL_DESIGN slice B: the auth screens in the split layout, the provider buttons and the Google callback page.
@@ -124,7 +124,7 @@ test.describe("Google callback page", () => {
     await expect(page.getByRole("button", { name: t("auth.oauth.completeButton") })).toBeDisabled();
 
     await page.getByRole("button", { name: t("privacy.age.14_17") }).click();
-    await page.getByRole("checkbox").check();
+    await acceptPolicies(page);
     await page.getByLabel(t("auth.displayName")).fill("Айгерим К.");
     await page.getByRole("button", { name: t("auth.oauth.completeButton") }).click();
     await expect(page).toHaveURL(/\/ru\/about/);

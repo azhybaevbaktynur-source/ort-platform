@@ -59,7 +59,7 @@ async def signup(api, email, **fields):
 
 def test_every_policy_exists_in_every_language():
     manifest = json.loads((POLICY_DIR / "manifest.json").read_text(encoding="utf-8"))
-    assert set(manifest) == {"privacy", "terms", "guardian_consent"}
+    assert set(manifest) == {"privacy", "terms", "consent", "guardian_consent"}
     for kind, meta in manifest.items():
         assert meta["status"] == "draft_legal_review"  # invariant 5: nothing legal is decided here
         bodies = {loc: (POLICY_DIR / f"{kind}.{loc}.md").read_text(encoding="utf-8") for loc in LOCALES}
@@ -72,9 +72,9 @@ async def test_current_policies_are_public_and_localized(db, api, locale, word):
     res = await api.call(None, "GET", "/privacy/policies/current", params={"locale": locale})
     assert res.status_code == 200, res.text
     rows = {r["kind"]: r for r in res.json()}
-    assert set(rows) == {"privacy", "terms", "guardian_consent"}
-    # privacy v2 (2026-12-05): website host Vercel -> Cloudflare; no re-consent asked.
-    assert {k: r["version"] for k, r in rows.items()} == {"privacy": 2, "terms": 1, "guardian_consent": 1}
+    assert set(rows) == {"privacy", "terms", "consent", "guardian_consent"}
+    # legal-l1 (2026-12-08): privacy v3, terms v2 (paid access, refunds), the separate consent v1, parent consent v2.
+    assert {k: r["version"] for k, r in rows.items()} == {"privacy": 3, "terms": 2, "consent": 1, "guardian_consent": 2}
     assert all(r["status"] == "draft_legal_review" for r in rows.values())
     assert word in rows["privacy"]["body"]
     assert (await api.call(None, "GET", "/privacy/policies/current", params={"locale": "de"})).status_code == 422
@@ -82,7 +82,7 @@ async def test_current_policies_are_public_and_localized(db, api, locale, word):
 
 def test_seed_is_idempotent_and_never_edits_a_row(db):
     before = {r.id: r.sha256 for r in db.scalars(select(PolicyVersion))}
-    assert len(before) == 3
+    assert len(before) == 4
     ensure_policies(db)
     assert {r.id: r.sha256 for r in db.scalars(select(PolicyVersion))} == before
 
@@ -143,7 +143,7 @@ async def test_signup_of_14_and_up_accepts_for_themselves(db, api, band):
     user = user_by_email(db, f"{band}-a@example.com")
     assert (user.age_band, user.consent_state, user.consent_due_at) == (band, "ok", None)
     rows = records(db, user.id)
-    assert {r.kind for r in rows} == {"privacy", "terms"}
+    assert {r.kind for r in rows} == {"privacy", "terms", "consent"}
     assert all(r.source == "signup" and r.action == "granted" and r.granted_by_id == user.id for r in rows)
 
 
@@ -195,7 +195,7 @@ async def test_registering_again_before_verifying_does_not_duplicate_consents(db
     await signup(api, "twice@example.com", **signup_fields())
     res, _ = await signup(api, "twice@example.com", **signup_fields())
     assert res.status_code == 200, res.text
-    assert len(records(db, user_by_email(db, "twice@example.com").id)) == 2
+    assert len(records(db, user_by_email(db, "twice@example.com").id)) == 3
 
 
 async def test_profile_reports_a_parent_from_the_database(db, api):
@@ -240,7 +240,7 @@ async def test_a_legacy_account_sees_what_it_needs_and_confirms(db, api):
     assert res.status_code == 200, res.text
     body = res.json()
     assert body["age_band"] is None and body["consent_state"] == "legacy"
-    assert {n["kind"] for n in body["needs"]} == {"privacy", "terms"}
+    assert {n["kind"] for n in body["needs"]} == {"privacy", "terms", "consent"}
 
     res = await api.call(user, "POST", f"{ME}/consents", json={"policy_version_ids": []})
     assert res.status_code == 409 and code(res) == "age_band_required"  # the band comes first
@@ -316,7 +316,7 @@ async def test_a_new_version_without_reconsent_asks_nothing(db, api):
     res = await api.call(user, "POST", f"{ME}/consents", json={"policy_version_ids": [str(row.id)]})
     assert res.status_code == 200, res.text
     now = utcnow()
-    db.add(PolicyVersion(kind="terms", version=3, status="approved", body_en="x", body_ky="x", body_ru="x",
+    db.add(PolicyVersion(kind="terms", version=row.version + 1, status="approved", body_en="x", body_ky="x", body_ru="x",
                          sha256="2" * 64, requires_reconsent=False, effective_at=now, created_at=now))
     db.commit()
     assert (await api.call(user, "GET", ME)).json()["needs"] == []

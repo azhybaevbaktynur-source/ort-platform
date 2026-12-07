@@ -4,7 +4,8 @@ Deny by default on the matched route template, never the raw path, like `student
 closed to a gated account until it is added here. Open attempts always go on (invariant 1): state, content, autosave,
 closing a section, submit, practice checks and the images of the questions stay allowed. Starting an attempt and joining
 a course are refused. Reads only columns already loaded, so no route pays a query for it. `legacy` accounts are
-restricted only past `PRIVACY_LEGACY_DEADLINE`, which stays None until the owner sets it."""
+restricted only past `PRIVACY_LEGACY_DEADLINE`, which stays None until the owner sets it. `withdrawn` (the person withdrew
+the separate consent, legal-l1) is always restricted, with the same allowed routes."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -51,6 +52,8 @@ def is_gated(user, now: datetime) -> bool:
             return False
         due = aware(user.consent_due_at)
         return due is None or due <= now
+    if state == "withdrawn":  # legal-l1: a person of 14 or more withdrew the separate consent
+        return True
     if state == "legacy":
         deadline = aware(settings.PRIVACY_LEGACY_DEADLINE)
         return deadline is not None and deadline <= now

@@ -20,6 +20,7 @@ import { PendingInvitationsBanner } from "./PendingInvitationsBanner"; // Phase 
 import { InvitationAcceptedNotice } from "./InvitationAcceptedNotice"; // Phase 6 S8
 import { StudentViewBanner } from "./course/StudentViewBanner"; // UX rework S1
 import { PrivacyBanner } from "@/components/privacy/PrivacyBanner"; // Phase 11 S3
+import { ReconsentGate } from "@/components/privacy/ConsentControls"; // legal-l1
 // --- Student UI U2 ---
 import type { CourseOut } from "@/lib/lms/types";
 import { STUDENT_FRAME, STUDENT_MAIN, StudentChrome, StudentTabBar } from "./student/StudentShell";
@@ -311,7 +312,8 @@ export function LmsShell({ children }: { children: React.ReactNode }) {
       <InvitationAcceptedNotice />
       {/* Phase 11 S3: the one small home-page line (step 3a S3: the hub); never on the player's paths */}
       {rest === "/home" && signedIn && !testStudent && !consentBlocked && <PrivacyBanner />}
-      {gated}
+      {/* legal-l1: changed documents are accepted once, before the page; never over the privacy pages or a test */}
+      <ReconsentGate enabled={!!me && !testStudent && !consentBlocked && !gateOpenPath(rest) && !ATTEMPT_PAGE.test(rest)}>{gated}</ReconsentGate>
     </>
   );
   const examColumn = !studentFrame && ATTEMPT_PAGE.test(rest);

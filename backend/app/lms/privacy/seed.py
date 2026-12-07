@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -17,6 +18,24 @@ from app.lms.privacy.models import PolicyVersion
 
 POLICY_DIR = Path(__file__).resolve().parent / "policies"
 LOCALES = ("en", "ky", "ru")
+# legal-l1: the operator's public details, filled once by the owner in `policies/operator.json`. The stored policy text
+# keeps `{{operator.<key>}}`; the value (or the visible fallback while it is empty) goes in when the text is served.
+OPERATOR_KEYS = ("legal_name", "inn", "address", "data_email", "support_email", "phone")
+OPERATOR_MISSING = {"ru": "[будет указано]", "ky": "[кийин көрсөтүлөт]", "en": "[to be added]"}
+_TOKEN = re.compile(r"\{\{operator\.([a-z_]+)\}\}")
+
+
+@lru_cache(maxsize=1)
+def operator() -> dict[str, str]:
+    raw = json.loads((POLICY_DIR / "operator.json").read_text(encoding="utf-8"))
+    return {k: str(raw.get(k) or "").strip() for k in OPERATOR_KEYS}
+
+
+def render(body: str, locale: str) -> str:
+    """The policy text as shown: every operator token replaced by its value, or by the fallback while it is empty."""
+    values = operator()
+    missing = OPERATOR_MISSING.get(locale, OPERATOR_MISSING["en"])
+    return _TOKEN.sub(lambda m: values.get(m.group(1)) or missing, body)
 
 
 @lru_cache(maxsize=1)

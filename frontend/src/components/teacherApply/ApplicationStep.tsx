@@ -11,6 +11,7 @@ import { fmtApiDate, fmtApiDateTimeShort, parseApiDate } from "@/lib/format";
 import { Button, Checkbox, DescriptionList, Input, LinkButton, LoadingState, Textarea, cn } from "@/components/ui";
 import { PolicyAcceptField, useOwnPolicies } from "@/components/auth/SignUpFields";
 import { getMyPrivacy, ownPolicyIds, type AgeBand } from "@/components/privacy/privacyApi";
+import { allAccepted, NO_ACCEPTS, type Accepts } from "@/components/privacy/PolicyAccept";
 import { LoadError, apiErrorText } from "@/components/lms/org/OrgUi";
 
 // The API's rules (`TeacherRequestIn`), so a mistake is shown beside its field.
@@ -170,7 +171,7 @@ function ApplicationForm({ needsAge, initialName, revoked, canAlreadyCreate, rej
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
   const [adult, setAdult] = useState(false);
-  const [accepted, setAccepted] = useState(false);
+  const [accepted, setAccepted] = useState<Accepts>(NO_ACCEPTS);
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -184,7 +185,7 @@ function ApplicationForm({ needsAge, initialName, revoked, canAlreadyCreate, rej
     if (!subject.trim()) found.subject = required;
     if (!phoneLooksValid(phone)) found.phone = t("teacherApply.error.phone");
     if (needsAge && !adult) found.age = t("teacherApply.error.age");
-    if (needsAge && !accepted) found.policies = t("teacherApply.error.policies");
+    if (needsAge && !allAccepted(accepted)) found.policies = t("teacherApply.error.policies");
     return found;
   };
 
@@ -247,7 +248,7 @@ function ApplicationForm({ needsAge, initialName, revoked, canAlreadyCreate, rej
           <div>
             <Checkbox id={fieldId("age")} label={t("teacherApply.age")} checked={adult} error={fieldError("age")}
               onChange={(e) => { setAdult(e.target.checked); clear("age"); }} />
-            <PolicyAcceptField id={fieldId("policies")} state={policyState} checked={accepted} error={fieldError("policies")}
+            <PolicyAcceptField id={fieldId("policies")} state={policyState} value={accepted} error={fieldError("policies")}
               onChange={(value) => { setAccepted(value); clear("policies"); }} />
           </div>
         )}
