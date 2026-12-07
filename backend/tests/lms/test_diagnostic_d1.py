@@ -414,8 +414,8 @@ def test_gate_rows_checks_and_the_owner_checkbox(db, client, admin):
     gate, row = _gate_row(client, admin, exam)
     assert gate["flag"]["mode"] in ("off", "allowlist", "on")
     checks = {c["key"]: c for c in row["checks"]}
-    assert [c["key"] for c in row["checks"]] == ["coverage", "videos", "mock", "owner_phone"]
-    assert checks["coverage"]["ok"] and checks["videos"]["ok"] and checks["mock"]["ok"], row
+    assert [c["key"] for c in row["checks"]] == ["coverage", "no_leak", "videos", "mock", "owner_phone"]
+    assert checks["coverage"]["ok"] and checks["no_leak"]["ok"] and checks["videos"]["ok"] and checks["mock"]["ok"], row
     assert not checks["owner_phone"]["ok"] and not row["ready"] and row["owner_phone_ok_on"] is None
     assert checks["videos"]["counts"] == {"lessons": 5, "without_video": 0}
     assert row["form"] == 1 and len(row["blocks"]) == 5

@@ -436,6 +436,7 @@ The flag stays an allowlist (owner + test accounts) until, for that exam course,
 | # | Check | Source | Automatic? |
 |---|---|---|---|
 | 1 | Plan coverage clean: every topic has ≥ 1 **primary** module in that course language, 0 modules without a primary topic (except `neutral_subject`), diagnostic coverage complete for form 1 (every topic has `diag_items` items; every block present; 0 diagnostic questions without `topic_id`) | `plan-coverage` counts (3–4 statements) | yes |
+| 1a | No leak (C.8, gate key `no_leak`, added 2026-12-08): 0 published form items whose text (normalised stem + options + image) also sits in a published, reachable (no live module, or a published item of a published module) non-diagnostic assessment of the exam or its lesson courses | `plan-coverage` `leaked_items` + `leaked_assessments` (≤ 20 ids and titles; 2 statements) | yes |
 | 2 | That course's lesson videos uploaded: 0 published lesson page items in the exam's lesson course without a linked `video` item (`lesson_item_id`) | 1 statement over `module_items` | yes |
 | 3 | ≥ 1 published full mock (`profile.mock_preset`, all parts) in the exam course in production | 1 statement | yes |
 | 4 | The owner completed the journey (onboarding → block 1 → plan → Путь) on a phone at 360–412 px | a dated checkbox the platform admin sets, stored in `platform_settings` (`diag_gate.<course_id>.owner_phone_ok = <date>`), audited | manual |
