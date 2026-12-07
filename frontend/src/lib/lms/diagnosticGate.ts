@@ -3,7 +3,7 @@ import type { LocalizedText } from "./types";
 
 /** The diagnostic go-live gate (DIAGNOSTIC_ONBOARDING_DESIGN C.11): GET /admin/diagnostic-gate and
  *  PUT /admin/diagnostic-gate/{course_id} {owner_phone_ok} (platform admin). One row per exam course (= language). */
-export type GateCheckKey = "coverage" | "videos" | "mock" | "owner_phone";
+export type GateCheckKey = "coverage" | "no_leak" | "videos" | "mock" | "owner_phone";
 
 export interface GateCheck {
   key: GateCheckKey | string;
@@ -34,6 +34,8 @@ export interface GateCourse {
   form: number | null;
   funnel: { offered: number; skipped: number };
   blocks: GateBlock[];
+  /** C.8: published assessments that show diagnostic items with keys (ids and titles only; the first 20). */
+  leaked_assessments: { assessment_id: string; title: LocalizedText; count: number }[];
 }
 
 export interface DiagnosticGate {
