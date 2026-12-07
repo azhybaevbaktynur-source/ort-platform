@@ -349,6 +349,22 @@ def test_plan_coverage_counts(db, client):
     assert c["mocks_published"] == 1
 
 
+def test_plan_coverage_draft_counts_next_to_published(db, client):
+    owner, exam, lesson, t, blocks, mods = _coverage_world(db)
+    draft = mods["draft"]  # an unpublished module
+    db.add(ModuleTopic(module_id=draft.id, topic_id=t["math_1.t1"].id, role="primary"))
+    hidden = make_item(db, mods["m1"], make_page(db, lesson, owner, language="ru"), published=False)
+    db.add(ModuleItemTopic(item_id=hidden.id, topic_id=t["math_1.t1"].id, role="secondary"))
+    db.add(ModuleItemTopic(item_id=make_item(db, draft, make_page(db, lesson, owner, language="ru")).id,
+                           topic_id=t["math_1.t1"].id, role="primary"))
+    db.commit()
+    c = client.get(f"/api/v1/courses/{exam.id}/plan-coverage", headers=auth(owner)).json()
+    x = {y["key"]: y for y in c["topics"]}["math_1.t1"]
+    assert (x["primary_modules"], x["primary_modules_draft"], x["secondary_modules_draft"]) == (1, 1, 0)
+    assert (x["primary_lessons"], x["primary_lessons_draft"], x["secondary_lessons"],
+            x["secondary_lessons_draft"]) == (1, 1, 0, 1)
+
+
 def test_plan_coverage_funnel_counts_students_only(db, client):
     owner, exam, lesson, t, blocks, mods = _coverage_world(db)
     a = blocks["math_1"]

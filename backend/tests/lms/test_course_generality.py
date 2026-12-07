@@ -135,8 +135,8 @@ def test_ort_lesson_course_keeps_subjects_and_title_guess(db, client):
     r = client.patch(f"{base}/modules/{general.id}", headers=auth(w.teacher), json={"subject": None})
     assert r.status_code == 200
     mods = {m["id"]: m for m in client.get(f"{base}/modules", headers=auth(w.student)).json()["modules"]}
-    assert (mods[str(guessed.id)]["subject"], mods[str(guessed.id)]["subject_source"]) == ("math", "title")
-    assert (mods[str(general.id)]["subject"], mods[str(general.id)]["subject_source"]) == ("general", "title")
+    assert (mods[str(guessed.id)]["subject"], mods[str(guessed.id)]["subject_source"]) == (None, None)
+    assert (mods[str(general.id)]["subject"], mods[str(general.id)]["subject_source"]) == (None, None)
     # the ORT exam course itself (template) keeps subjects too
     r = client.post(f"/api/v1/courses/{exam.id}/modules", headers=auth(w.teacher),
                     json={"title": {"en": "Reading"}, "subject": "reading"})

@@ -30,12 +30,6 @@ from tests.lms.s3_support import clean_rate_limits, db  # noqa: F401
 # SUBJECT_FALLBACK_WORDS, exam_prep/space.MOCK_PRESET)
 OLD_PART_KEYS = ("math_1", "math_2", "analogies", "reading", "grammar")
 OLD_SUBJECTS = ("math", "analogies", "reading", "grammar", "general")
-OLD_TITLE_WORDS = {
-    "математика": "math", "math": "math", "mathematics": "math",
-    "аналогии": "analogies", "аналогиялар": "analogies", "analogies": "analogies",
-    "чтение": "reading", "окуу": "reading", "reading": "reading",
-    "грамматика": "grammar", "grammar": "grammar",
-}
 
 
 def old_part_of(section, module_subject, qtype):
@@ -60,7 +54,6 @@ def test_ort_profile_is_the_old_constants():
     assert ORT_PROFILE.part_keys == OLD_PART_KEYS == tuple(k for k, _ in ORT_MAIN_SECTIONS)
     assert ORT_PROFILE.subject_keys == OLD_SUBJECTS == ids.MODULE_SUBJECTS
     assert ORT_PROFILE.neutral_subject == "general"
-    assert ORT_PROFILE.legacy_title_words == OLD_TITLE_WORDS
     assert ORT_PROFILE.mock_preset == ORT_PROFILE.scale_preset == "ort_main"
     assert ORT_PROFILE.diagnostic is not None  # D1: the diagnostic spec (tests/lms/test_diagnostic_d1.py)
     # the template reads the profile: the same values as before

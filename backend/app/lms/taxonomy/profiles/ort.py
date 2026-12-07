@@ -27,14 +27,6 @@ ORT_SUBJECTS = (
     Subject(key="general", label_key="modules.plan.subject.general", icon="lightbulb"),
 )
 
-# 4.2: the first word of a module title without a stored subject (pre-step-1 content); anything else -> general
-ORT_TITLE_WORDS = {
-    "математика": "math", "math": "math", "mathematics": "math",
-    "аналогии": "analogies", "аналогиялар": "analogies", "analogies": "analogies",
-    "чтение": "reading", "окуу": "reading", "reading": "reading",
-    "грамматика": "grammar", "grammar": "grammar",
-}
-
 # DIAGNOSTIC_ONBOARDING_DESIGN C.4: the estimated pace of a diagnostic item = the exam's own pace, the section's minutes
 # (`ORT_MAIN_SECTIONS`) over its 30 items: М1 90 s, М2 90 s, Аналогии 60 s, Чтение 120 s, Грамматика 70 s.
 ORT_SECTION_ITEMS = 30
@@ -51,7 +43,6 @@ ORT_PROFILE = ExamProfile(
     neutral_subject="general",
     mock_preset=ORT_MOCK_PRESET,
     scale_preset=ORT_MOCK_PRESET,
-    legacy_title_words=ORT_TITLE_WORDS,
     diagnostic=ORT_DIAGNOSTIC,
 )
 

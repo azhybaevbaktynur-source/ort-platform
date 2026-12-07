@@ -382,6 +382,19 @@ async def test_parts_lessons_and_accuracy(db, api, flag_on):
     assert parts["math_1"]["accuracy"] == {"graded": 10, "correct": 8.0, "value": 0.8, "rated": True}
 
 
+async def test_module_without_stored_subject_has_no_subject(db, api, flag_on):
+    """2026-12-08: no title guessing; a module without a stored subject counts nowhere, like `general`."""
+    w = world(db)
+    bare = make_module(db, w.lc, w.admin, title={"ru": "Математика"})  # the title says math, nothing is stored
+    module_item(db, bare, make_page(db, w.lc, w.admin, language="ru", title="A"))
+    s = await join(api, db, w)
+    outline = await api.call(s, "GET", f"/courses/{w.lc.id}/modules")
+    mod = next(m for m in outline.json()["modules"] if m["id"] == str(bare.id))
+    assert mod["subject"] is None and mod["subject_source"] is None
+    parts = (await space(api, s, w))["parts"]
+    assert all(p["lessons"] == {"done": 0, "total": 0} for p in parts)
+
+
 # ------------------------------------------------------------------ isolation and the membership fallback
 
 async def test_students_see_only_their_own(db, api, flag_on):

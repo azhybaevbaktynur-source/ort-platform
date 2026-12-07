@@ -58,9 +58,6 @@ class ExamProfile:
     neutral_subject: Optional[str]             # intro / strategy lessons: no chip, counts for no part
     mock_preset: Optional[str]                 # the full mock (== template.exam_prep_preset)
     scale_preset: Optional[str]                # the preset whose grading scheme gives the score scale (forecast)
-    # today's title fallback (a module without a stored subject takes it from the first title word); removed after
-    # the stored subjects are backfilled (audit Q3)
-    legacy_title_words: dict = field(default_factory=dict, hash=False)
     # DIAGNOSTIC_ONBOARDING_DESIGN D1: the profile's diagnostic; None = no diagnostic (plan from checks and mocks only)
     diagnostic: Optional[DiagnosticSpec] = None
 
