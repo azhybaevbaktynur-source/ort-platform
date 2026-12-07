@@ -299,6 +299,12 @@ export function StudentHub() {
         <Plus aria-hidden="true" className="h-4 w-4" />{t("home.hub.addCourse")}
       </Link>
     );
+    const addExam = !testStudent && (
+      <Link href={`/${lang}/courses/catalog`}
+        className={cn("inline-flex min-h-11 items-center gap-1 rounded text-sm font-medium text-brand-700 hover:underline", focusRing)}>
+        <Plus aria-hidden="true" className="h-4 w-4" />{t("home.hub.exams.add")}
+      </Link>
+    );
     body = (
       <div className="flex flex-col gap-section lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
         <div className="min-w-0 space-y-section">
@@ -307,9 +313,9 @@ export function StudentHub() {
             <section id="exams" aria-labelledby="hub-exams" className="min-w-0 scroll-mt-20 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <h2 id="hub-exams" className="text-lg font-semibold leading-7 text-slate-900">{t("home.hub.exams.title")}</h2>
-                {others.length === 0 && addCourse}
+                {others.length === 0 && addExam}
               </div>
-              <ExamHubCards courses={examCourses} cards={home?.exams ?? null} loading={!home && !error} level={3} />
+              <ExamHubCards courses={examCourses} cards={home?.exams ?? null} loading={!home && !error} level={3} heroHref={target.kind === "step" ? target.href : null} />
             </section>
           )}
           {(others.length > 0 || examCourses.length === 0) && (

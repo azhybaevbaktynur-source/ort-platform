@@ -4130,6 +4130,8 @@
         "resume": "Тест ачык: {title}",
         "lastMock": "Акыркы сынамык тест: {value}",
         "lastMockOf": "Акыркы сынамык тест: {value} / {max}",
+        "add": "Экзамен тандоо",
+        "lessons": "Сабактар: {done} / {total}",
         "open": "Ачуу"
       }
     }

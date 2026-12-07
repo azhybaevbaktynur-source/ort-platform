@@ -55,9 +55,9 @@ export interface CourseCardData {
   subject?: string | null;
 }
 
-function Progress({ done, total }: { done: number; total: number }) {
+function Progress({ done, total, label: given }: { done: number; total: number; label?: string }) {
   const { t } = useTranslation();
-  const label = t("modules.progressCount", { done, total });
+  const label = given ?? t("modules.progressCount", { done, total });
   return (
     <div>
       <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}
@@ -69,7 +69,7 @@ function Progress({ done, total }: { done: number; total: number }) {
   );
 }
 
-export function CourseCard({ course, href, headingLevel = 3, badges, progress, nextDue, action, coverClassName }: {
+export function CourseCard({ course, href, headingLevel = 3, badges, progress, progressLabel, nextDue, action, coverClassName }: {
   course: CourseCardData;
   /** where the card leads; null: a card that opens nothing (a course in the trash) */
   href: string | null;
@@ -78,6 +78,8 @@ export function CourseCard({ course, href, headingLevel = 3, badges, progress, n
   badges?: React.ReactNode;
   /** joined course: the bar replaces the description (null: nothing to finish, the description stays) */
   progress?: { done: number; total: number } | null;
+  /** replaces the default «Выполнено N из M» caption */
+  progressLabel?: string;
   nextDue?: string | null;
   action?: React.ReactNode;
   /** step 3a S3: the hub's compact cover on phones ("max-sm:h-24") */
@@ -124,7 +126,7 @@ export function CourseCard({ course, href, headingLevel = 3, badges, progress, n
         <p title={meta} className="truncate text-sm leading-5 text-slate-600">{meta}</p>
         {people && <p title={people} className="truncate text-sm leading-5 text-slate-600">{people}</p>}
         {progress
-          ? <Progress done={progress.done} total={progress.total} />
+          ? <Progress done={progress.done} total={progress.total} label={progressLabel} />
           : description ? <p className="line-clamp-2 break-words text-sm leading-5 text-slate-600">{description}</p> : null}
         {(nextDue || action) && (
           <div className="mt-auto space-y-2 pt-1">

@@ -111,7 +111,8 @@ test.beforeAll(async () => {
   const mod = (await api(admin, "POST", `/courses/${lcId}/modules`, { title: { ru: "Аналогии E2E" }, published: true, subject: "analogies" })).id as string;
   for (const title of LESSONS) {
     const pg = await api(admin, "POST", `/courses/${lcId}/pages`, { title, language: "ru", body_md: `Текст урока: ${title}.`, published: true });
-    await api(admin, "POST", `/courses/${lcId}/modules/${mod}/items`, { kind: "page", page_id: pg.id, published: true, duration_s: 600 });
+    const item = await api(admin, "POST", `/courses/${lcId}/modules/${mod}/items`, { kind: "page", page_id: pg.id, published: true, duration_s: 600 });
+    await api(admin, "PUT", `/courses/${lcId}/modules/${mod}/items/${item.id}/requirement`, { type: "mark_done" });
   }
   await api(admin, "POST", `/courses/${lcId}/publish`);
   await api(admin, "PATCH", `/courses/${lcId}`, { enrollment_mode: "open", visibility: "catalog", exam_family: "ort" });
@@ -128,6 +129,7 @@ for (const vp of [VIEWPORTS.desktop, VIEWPORTS.phone]) {
     const student = await registerApi(`e2e-exam-hub-${vp.width}-${rand()}@example.com`, "Хаб Включён");
     await allow([student.profile.id]);
     await api(student, "POST", `/courses/${examId}/join`, {});
+    await api(student, "POST", `/courses/${lcId}/join`, {}); // progress counts the lesson courses the student is in
     const page = await open(browser, student, vp);
     const wide = vp.width >= 1024;
 
@@ -136,7 +138,11 @@ for (const vp of [VIEWPORTS.desktop, VIEWPORTS.phone]) {
     await expect(page.getByRole("heading", { level: 2, name: t("home.hub.exams.title") })).toBeVisible();
     const card = hubCard(page, EXAM);
     await expect(card).toHaveCount(1);
-    await expect(card).toContainText(t("home.hub.exams.next", { title: LESSONS[0] }));
+    // the hero names the same step: the card's «Далее» line is left out; progress reads «Уроки: 0 из 3»
+    await expect(card).not.toContainText(t("home.hub.exams.next", { title: LESSONS[0] }));
+    await expect(card).toContainText(t("home.hub.exams.lessons", { done: 0, total: LESSONS.length }));
+    await expect(page.getByRole("link", { name: t("home.hub.exams.add") })).toBeVisible();
+    await expect(page.getByRole("link", { name: t("home.hub.addCourse") })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: LC })).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 2, name: t("home.hub.coursesTitle") })).toHaveCount(0); // no other course
     // «Продолжить» is the exam's «Далее» (the page's one primary button), not the exam's Обзор

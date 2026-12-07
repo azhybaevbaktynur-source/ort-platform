@@ -15,6 +15,7 @@ import { pickLocalized } from "@/lib/lms/localized";
 import { LinkButton, Skeleton } from "@/components/ui";
 import { CourseCard } from "@/components/lms/course/CourseCard";
 import { ProChip } from "@/components/lms/modules/ProLockCard";
+import { examStepHref } from "@/lib/lms/examSpace";
 import { ExamCountdown } from "./CourseGroups";
 
 /** Same grid as the hub's course groups (one column at 375 px, two next to the side column at 1440 px). */
@@ -60,20 +61,25 @@ function LastMockLine({ exam }: { exam: HomeExamOut }) {
   );
 }
 
-export function ExamHubCard({ course, exam, loading, headingLevel }: {
+export function ExamHubCard({ course, exam, loading, headingLevel, heroHref }: {
   course: HomeCourseOut;
   /** `/me/home`'s card; null while it loads (or when it failed: the card still opens «Сегодня») */
   exam: HomeExamOut | null;
   loading: boolean;
   headingLevel: 3 | 4;
+  /** the «Продолжить» hero's href: a «Далее» line naming the same step is left out */
+  heroHref?: string | null;
 }) {
   const { lang, t } = useTranslation();
   const href = `/${lang}/courses/${course.id}`;
+  const prog = exam?.progress && exam.progress.total > 0 ? exam.progress : null;
+  const sameAsHero = !!exam && !!heroHref && examStepHref(exam.next, lang, exam.exam_course_id) === heroHref;
   return (
-    <CourseCard course={course} href={href} headingLevel={headingLevel} progress={exam?.progress ?? null}
+    <CourseCard course={course} href={href} headingLevel={headingLevel} progress={prog}
+      progressLabel={prog ? t("home.hub.exams.lessons", { done: prog.done, total: prog.total }) : undefined}
       action={(
         <div className="space-y-2">
-          {exam ? <NextLine exam={exam} /> : loading ? <Skeleton aria-hidden="true" className="h-5 w-3/4" /> : null}
+          {exam ? (sameAsHero ? null : <NextLine exam={exam} />) : loading ? <Skeleton aria-hidden="true" className="h-5 w-3/4" /> : null}
           {course.exam_date && <ExamCountdown date={course.exam_date} />}
           {exam && <LastMockLine exam={exam} />}
           <LinkButton href={href} variant="secondary" size="sm" rightIcon={<ArrowRight aria-hidden="true" className="h-4 w-4" />}>
@@ -85,13 +91,13 @@ export function ExamHubCard({ course, exam, loading, headingLevel }: {
 }
 
 /** «Мои экзамены»: `courses` = the student's exam courses in enrolment order; `cards` = `/me/home`'s `exams`. */
-export function ExamHubCards({ courses, cards, loading, level }: {
-  courses: HomeCourseOut[]; cards: HomeExamOut[] | null; loading: boolean; level: 3 | 4;
+export function ExamHubCards({ courses, cards, loading, level, heroHref }: {
+  courses: HomeCourseOut[]; cards: HomeExamOut[] | null; loading: boolean; level: 3 | 4; heroHref?: string | null;
 }) {
   const byId = new Map((cards ?? []).map((c) => [c.exam_course_id, c]));
   return (
     <ul className={GRID}>
-      {courses.map((c) => <ExamHubCard key={c.id} course={c} exam={byId.get(c.id) ?? null} loading={loading} headingLevel={level} />)}
+      {courses.map((c) => <ExamHubCard key={c.id} course={c} exam={byId.get(c.id) ?? null} loading={loading} headingLevel={level} heroHref={heroHref} />)}
     </ul>
   );
 }

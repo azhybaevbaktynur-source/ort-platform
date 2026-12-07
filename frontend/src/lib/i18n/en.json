@@ -4130,6 +4130,8 @@
         "resume": "Test in progress: {title}",
         "lastMock": "Last mock test: {value}",
         "lastMockOf": "Last mock test: {value} of {max}",
+        "add": "Choose an exam",
+        "lessons": "Lessons: {done} of {total}",
         "open": "Open"
       }
     }
