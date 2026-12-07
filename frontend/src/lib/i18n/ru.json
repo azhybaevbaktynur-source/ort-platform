@@ -8004,14 +8004,14 @@
       "items": "{count} заданий"
     },
     "parts": {
-      "math_1": "М1",
-      "math_2": "М2",
+      "math_1": "Математика 1",
+      "math_2": "Математика 2",
       "analogies": "Аналогии",
       "reading": "Чтение",
       "grammar": "Грамматика"
     },
     "strip": {
-      "title": "Освоение по частям",
+      "title": "Точность по частям",
       "accuracyLine_one": "точность · {count} ответ",
       "accuracyLine_few": "точность · {count} ответа",
       "accuracyLine_many": "точность · {count} ответов",

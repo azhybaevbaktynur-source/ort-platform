@@ -11,7 +11,7 @@
 //   are accuracy only (bands < 60 / 60-84 / ≥ 85 plus the number); fewer than 10 graded answers: a grey dotted bar and
 //   «Мало данных: N ответов из 10» (none: «Ещё нет ответов»); lessons are a separate plain line, hidden without lessons.
 //   Above the rows the forecast (E3 owns its final wording) or the hint to take a full mock.
-// Phones: Далее, parts, mock in one column; from 1024 px Далее full width, then mock and parts side by side.
+// Phones: Далее, mock, parts in one column (B.2); from 1024 px Далее full width, then mock and parts side by side.
 import React from "react";
 import Link from "next/link";
 import { ArrowRight, Clock3, FileText, Lock, PlayCircle, RotateCcw, Star } from "lucide-react";
@@ -257,8 +257,8 @@ export function ExamToday() {
         <>
           <NextCard data={data} examId={course.id} />
           <div className="grid gap-section lg:grid-cols-2 lg:items-start">
-            <MockCard mock={data.mock} examId={course.id} className="order-2 lg:order-1" />
-            <PartsCard data={data} examId={course.id} className="order-1 lg:order-2" />
+            <MockCard mock={data.mock} examId={course.id} />
+            <PartsCard data={data} examId={course.id} />
           </div>
         </>
       )}

@@ -8004,14 +8004,14 @@
       "items": "{count} questions"
     },
     "parts": {
-      "math_1": "M1",
-      "math_2": "M2",
+      "math_1": "Math 1",
+      "math_2": "Math 2",
       "analogies": "Analogies",
       "reading": "Reading",
       "grammar": "Grammar"
     },
     "strip": {
-      "title": "Progress by part",
+      "title": "Accuracy by part",
       "accuracyLine_one": "accuracy · {count} answer",
       "accuracyLine_few": "accuracy · {count} answers",
       "accuracyLine_many": "accuracy · {count} answers",

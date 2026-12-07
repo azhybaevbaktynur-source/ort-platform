@@ -8004,14 +8004,14 @@
       "items": "{count} тапшырма"
     },
     "parts": {
-      "math_1": "М1",
-      "math_2": "М2",
+      "math_1": "Математика 1",
+      "math_2": "Математика 2",
       "analogies": "Аналогиялар",
       "reading": "Окуу",
       "grammar": "Грамматика"
     },
     "strip": {
-      "title": "Бөлүктөр боюнча өздөштүрүү",
+      "title": "Бөлүмдөр боюнча тактык",
       "accuracyLine_one": "тактык · {count} жооп",
       "accuracyLine_few": "тактык · {count} жооп",
       "accuracyLine_many": "тактык · {count} жооп",
