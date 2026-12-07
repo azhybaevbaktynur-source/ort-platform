@@ -10,6 +10,7 @@ import { Button, Checkbox, cn, focusRing } from "@/components/ui";
 import { authErrorMessage } from "@/components/auth/VerifyEmailStep";
 import { PolicyAcceptField, SignUpEmailInput, SignUpNameInput, SignUpPasswordInput, useOwnPolicies } from "@/components/auth/SignUpFields";
 import { ownPolicyIds } from "@/components/privacy/privacyApi";
+import { NO_ACCEPTS, type Accepts } from "@/components/privacy/PolicyAccept";
 import { ownPrivacyErrorText } from "@/components/privacy/privacyErrors";
 import { loginBackHref } from "./paths";
 
@@ -18,9 +19,9 @@ export interface AccountForm {
   email: string;
   password: string;
   adult: boolean;
-  accepted: boolean;
+  accepted: Accepts;
 }
-export const EMPTY_ACCOUNT: AccountForm = { name: "", email: "", password: "", adult: false, accepted: false };
+export const EMPTY_ACCOUNT: AccountForm = { name: "", email: "", password: "", adult: false, accepted: NO_ACCEPTS };
 
 /** The register route's plain 400 for an email with a verified account. */
 const isEmailTaken = (err: unknown) => err instanceof AuthError && err.status === 400 && !err.code;
@@ -84,7 +85,7 @@ export function AccountStep({ form, onChange, onRegistered }: {
         <SignUpPasswordInput value={form.password} onChange={(password) => set({ password })} />
         <div>
           <Checkbox label={t("teacherApply.age")} required checked={form.adult} onChange={(e) => set({ adult: e.target.checked })} />
-          <PolicyAcceptField state={policyState} checked={form.accepted} onChange={(accepted) => set({ accepted })} />
+          <PolicyAcceptField state={policyState} value={form.accepted} onChange={(accepted) => set({ accepted })} />
         </div>
         <Button type="submit" size="lg" fullWidth disabled={busy || !policyState.policies} loading={busy}
           rightIcon={<ArrowRight aria-hidden="true" className="h-4 w-4" />}>

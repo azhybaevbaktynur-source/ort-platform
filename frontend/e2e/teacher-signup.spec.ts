@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { E2E_DIR, seed, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
+import { acceptPolicies, E2E_DIR, seed, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
 
 /**
  * Accounts and teacher sign-up (docs/phases/ACCOUNTS.md D, E). Every test has its own person from `seed_teacher_signup`
@@ -88,7 +88,7 @@ test("a new person: account, emailed code, application, pending", async ({ brows
   await page.getByLabel(t("auth.email")).fill(email);
   await page.getByLabel(t("auth.password")).fill(PASSWORD);
   await page.getByLabel(t("teacherApply.age")).check();
-  await page.getByRole("checkbox", { name: /политик|Политик/ }).check();
+  await acceptPolicies(page);
   const submit = page.getByRole("button", { name: t("teacherApply.account.submit") });
   await expect(submit).toBeEnabled();
   expect((await submit.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -134,7 +134,7 @@ test("an email already registered: log in and come back, with nothing in the URL
   await page.getByLabel(t("auth.email")).fill(user.email);
   await page.getByLabel(t("auth.password")).fill(PASSWORD);
   await page.getByLabel(t("teacherApply.age")).check();
-  await page.getByRole("checkbox", { name: /политик|Политик/ }).check();
+  await acceptPolicies(page);
   await page.getByRole("button", { name: t("teacherApply.account.submit") }).click();
 
   const alert = page.getByRole("alert").filter({ hasText: t("teacherApply.account.emailTaken") });
@@ -185,7 +185,7 @@ test("an account with no age band confirms 18+ and the policies on the form", as
   expect((await api(user, "/me/privacy")).age_band).toBeNull();
 
   await age.check();
-  await page.getByRole("checkbox", { name: /политик|Политик/ }).check();
+  await acceptPolicies(page);
   await send(page);
   await expect(page.getByRole("heading", { level: 2, name: t("teacherApply.pending.title") })).toBeVisible();
   expect((await api(user, "/me/privacy")).age_band).toBe("18_plus");

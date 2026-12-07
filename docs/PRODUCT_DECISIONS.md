@@ -1078,3 +1078,27 @@ course's lesson videos uploaded; ≥ 1 full `ort_main` mock in production; owner
   Обзор's `#goal`; «Сегодня»'s «Далее» carries the first steps).
 - The flag's allow-list read adds one primary-key statement to `/me/home`, `/me/home/courses` and the catalog reads in
   `allowlist` mode (statement-count tests allow it); it goes with the flag code one release after E5.
+
+## Agent 2026-12-08: Legal L1 (review of the drafts, live texts, separate consent; `docs/legal/REVIEW_2026-12.md`)
+
+- **Separate consent:** sign-up, the age-band step and the re-consent screen show two required boxes: (a) the terms and
+  the privacy policy, (b) the consent to processing and storage abroad (new policy kind `consent`, migration 0043).
+  Each document is its own `consent_records` row with its version (Digital Code Art. 79(3): a bundled consent is void).
+- **Live texts:** privacy v3, terms v2, consent v1 (all `requires_reconsent: true`), guardian_consent v2 (no
+  re-consent: there is no parent re-consent path; open question). Still `draft_legal_review` («not checked by a
+  lawyer»). Paid access and refunds live **inside terms v2** (sections «Бесплатное и платное», «Отказ от доступа и
+  возврат»), not a separate `offer` kind: one document fewer to accept; `PUBLIC_OFFER.md` stays the full draft for
+  when online payment starts.
+- **Re-consent:** a client-side screen in `LmsShell` (`ReconsentGate`) for 14+ accounts with missing documents, both
+  boxes, never over `/privacy`, `/policies`, `/parent` or a test; the server keeps serving them meanwhile (their older
+  consent stands until they answer).
+- **Withdrawal by a 14+ person** (`POST /me/privacy/consents/withdraw`): state `withdrawn`, the account is restricted
+  to the privacy screens by the existing gate (an open attempt still finishes), a linked parent's reads answer 403
+  `student_consent_withdrawn`, and a deletion request opens (due `DATA_REQUEST_DUE_DAYS`); giving the consent again
+  cancels that request; while withdrawn the deletion cannot be cancelled otherwise (Art. 83: delete once consent is
+  withdrawn). Policy and terms cannot be withdrawn on their own (leaving them is deleting the account).
+- **`DATA_REQUEST_DUE_DAYS` 30 → 7** (Art. 73: 7 working days; Art. 83: «немедленно»). Owner: check that Render has no
+  override of this variable.
+- **Parent consent for under 14** stays as it is (mechanism unchanged); only its text gained the countries abroad.
+- **Operator data are placeholders** in every live text ([НАИМЕНОВАНИЕ ОПЕРАТОРА, ИНН, АДРЕС], [EMAIL ДЛЯ ВОПРОСОВ О
+  ДАННЫХ], [EMAIL], [ТЕЛЕФОН]): the owner supplies them; a new manifest version publishes them.

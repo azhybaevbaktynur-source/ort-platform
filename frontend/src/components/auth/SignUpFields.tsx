@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Lock, Mail, User } from "lucide-react";
 import { Button, Input } from "@/components/ui";
 import { useTranslation } from "@/lib/i18n/context";
-import { PolicyAccept } from "@/components/privacy/PolicyAccept";
+import { PolicyAccept, type Accepts } from "@/components/privacy/PolicyAccept";
 import { PrivacyError } from "@/components/privacy/privacyErrors";
 import { getPolicies, type PolicyOut } from "@/components/privacy/privacyApi";
 
@@ -35,7 +35,7 @@ export interface OwnPolicies {
   reload: () => void;
 }
 
-/** The current privacy and terms versions, once `needed`. */
+/** The current policy versions (privacy, terms, consent), once `needed`. */
 export function useOwnPolicies(needed: boolean): OwnPolicies {
   const { lang } = useTranslation();
   const [policies, setPolicies] = useState<PolicyOut[] | null>(null);
@@ -50,18 +50,18 @@ export function useOwnPolicies(needed: boolean): OwnPolicies {
   return { policies, error, reload };
 }
 
-/** "I accept the privacy policy and terms of use", and a retry when the versions could not be loaded. */
-export function PolicyAcceptField({ state, checked, onChange, error, id }: {
+/** The two required boxes (terms + privacy, the separate consent), and a retry when the versions could not be loaded. */
+export function PolicyAcceptField({ state, value, onChange, error, id }: {
   state: OwnPolicies;
-  checked: boolean;
-  onChange: (value: boolean) => void;
+  value: Accepts;
+  onChange: (value: Accepts) => void;
   error?: React.ReactNode;
   id?: string;
 }) {
   const { t } = useTranslation();
   return (
     <>
-      <PolicyAccept checked={checked} onChange={onChange} required error={error} id={id} />
+      <PolicyAccept value={value} onChange={onChange} required error={error} id={id} />
       {state.error ? (
         <div className="space-y-2">
           <PrivacyError error={state.error} />

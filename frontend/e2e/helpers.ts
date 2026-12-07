@@ -369,6 +369,12 @@ export async function goToReviewPage(page: Page, lang: Lang | "en" = "ru"): Prom
  * the state to show (an open dialog, a tab). Afterwards the page is back on its first URL at 1440 px (and `reach`
  * is run again there when another language was opened), so a walk continues where it was.
  */
+/** legal-l1: the sign-up's two required boxes (terms + privacy, the separate consent to processing and storage abroad). */
+export async function acceptPolicies(page: Page): Promise<void> {
+  await page.locator('input[name="accept-terms"]').check();
+  await page.locator('input[name="accept-consent"]').check();
+}
+
 export async function uxShots(page: Page, folder: string, name: string, langs: (Lang | "en")[],
   reach?: (page: Page, lang: Lang | "en") => Promise<void>): Promise<void> {
   const dir = path.join(E2E_DIR, folder);

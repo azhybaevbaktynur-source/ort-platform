@@ -39,6 +39,11 @@ def give_consents(data: sch.ConsentsIn, user: User = Depends(get_lms_user), db: 
     return svc.give_consents(db, user, data.policy_version_ids)
 
 
+@router.post("/me/privacy/consents/withdraw", response_model=sch.PrivacyStateOut)
+def withdraw_consent(data: sch.WithdrawIn, user: User = Depends(get_lms_user), db: Session = Depends(get_db)):
+    return svc.withdraw_consent(db, user, data.kind)
+
+
 @router.post("/me/privacy/requests", response_model=sch.DataRequestOut, status_code=201)
 def create_request(data: sch.RequestIn, user: User = Depends(get_lms_user), db: Session = Depends(get_db)):
     return svc.create_request(db, user, data.kind, data.password)

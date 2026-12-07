@@ -5,7 +5,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import crypto from "node:crypto";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { api, E2E_DIR, seed, signIn, tr, watchCsp } from "./helpers";
+import { acceptPolicies, api, E2E_DIR, seed, signIn, tr, watchCsp } from "./helpers";
 import { hotp, passwordStep, stepNow } from "./mfa";
 
 const API_PORT = Number(process.env.E2E_API_PORT || 8765);
@@ -51,7 +51,7 @@ test("new user: Google, then the age step and consent, lands signed in where the
   expect(await page.evaluate(() => localStorage.getItem("ort_token"))).toBeNull(); // no account before the age step
 
   await page.getByRole("button", { name: t("privacy.age.18_plus") }).click();
-  await page.getByRole("checkbox").check();
+  await acceptPolicies(page);
   await page.getByLabel(t("auth.displayName")).fill("Гугл Новый К.");
   await page.getByRole("button", { name: t("auth.oauth.completeButton") }).click();
   await expect(page).toHaveURL(/\/ru\/about/);
@@ -78,7 +78,7 @@ test("new user 18+ without a redirect: the catalog with the welcome line (step 3
   await nextGoogle({ email, name: "Гугл Выбор", sub: `choose-${rand()}` });
   await pressGoogle(page);
   await page.getByRole("button", { name: t("privacy.age.18_plus") }).click();
-  await page.getByRole("checkbox").check();
+  await acceptPolicies(page);
   await page.getByRole("button", { name: t("auth.oauth.completeButton") }).click();
   await expect(page).toHaveURL(/\/ru\/courses\/catalog\?welcome=1$/);
   await expect(page.getByRole("heading", { level: 1, name: t("catalog.title") })).toBeVisible();

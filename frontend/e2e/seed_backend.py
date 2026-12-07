@@ -106,8 +106,8 @@ def code_from_log(log: Path, email: str, timeout: float = 30) -> str:
 
 
 def _policy_ids(api: Api) -> list[str]:
-    """Phase 11: the sign-up accepts the current privacy and terms."""
-    return [p["id"] for p in api.call("GET", "/privacy/policies/current") if p["kind"] in ("privacy", "terms")]
+    """Phase 11, legal-l1: the sign-up accepts the current privacy, terms and the separate consent."""
+    return [p["id"] for p in api.call("GET", "/privacy/policies/current") if p["kind"] != "guardian_consent"]
 
 
 def register(api: Api, log: Path, email: str, name: str, lang: str = "ru", *, keep_password: bool = False) -> dict:
@@ -551,7 +551,16 @@ def seed_privacy(api: Api, log: Path, ort_course_id: str, exam_id: str) -> dict:
     requester = register(api, log, "e2e-privacy-requester@example.com", "Export Student")
     requester["profile"] = profile(api, requester["token"])
     api.call("POST", "/me/privacy/requests", requester["token"], {"kind": "export"})
-    return {"legacy": legacy, "gated": gated, "requester": requester}
+
+    # legal-l1: an adult who accepted only older documents (no record of the current ones): the re-consent screen
+    reconsent = register(api, log, "e2e-privacy-reconsent@example.com", "Reconsent Student")
+    reconsent["profile"] = profile(api, reconsent["token"])
+    scratch_sql("DELETE FROM consent_records WHERE user_id = ?", reconsent["profile"]["id"])
+    # legal-l1: a 14-17 student who withdraws the separate consent from the privacy page
+    withdrawer = register(api, log, "e2e-privacy-withdraw@example.com", "Withdraw Student")
+    withdrawer["profile"] = profile(api, withdrawer["token"])
+    scratch_sql("UPDATE users SET age_band = '14_17' WHERE id = ?", withdrawer["profile"]["id"])
+    return {"legacy": legacy, "gated": gated, "requester": requester, "reconsent": reconsent, "withdrawer": withdrawer}
 # --- Phase 11 S3 end ---
 
 

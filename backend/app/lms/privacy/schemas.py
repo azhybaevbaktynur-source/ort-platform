@@ -50,6 +50,10 @@ class ConsentsIn(BaseModel):
     policy_version_ids: list[str] = Field(max_length=10)
 
 
+class WithdrawIn(BaseModel):
+    kind: str = Field(max_length=20)
+
+
 class RequestIn(BaseModel):
     kind: str = Field(max_length=8)
     password: Optional[str] = Field(None, max_length=200)

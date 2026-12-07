@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { api, E2E_DIR, seed, settle, tr, VIEWPORTS, type Lang, type SeedUser } from "./helpers";
+import { acceptPolicies, api, E2E_DIR, seed, settle, tr, VIEWPORTS, type Lang, type SeedUser } from "./helpers";
 
 /**
  * Exam space E2 (docs/phases/EXAM_SPACE_DESIGN.md B.1-B.3, C.4; owner answers Q3, Q5, Q7, Q10): the journey of a new
@@ -90,7 +90,7 @@ async function signUp(page: Page, email: string) {
   await page.getByLabel(t("auth.displayName")).fill("Айдана Пробная");
   await page.getByLabel(t("auth.email")).fill(email);
   await page.getByLabel(t("auth.password")).fill(PASSWORD);
-  await page.getByRole("checkbox").check();
+  await acceptPolicies(page);
   await page.getByRole("button", { name: t("auth.signUpButton") }).click();
   await expect(page.getByRole("heading", { name: t("auth.verify.title") })).toBeVisible();
   await page.getByLabel(t("auth.verify.codeLabel")).fill(await emailCode(email));
@@ -103,7 +103,7 @@ async function registerApi(email: string, name: string): Promise<SeedUser> {
   const base = `${seed().api.replace(/\/+$/, "")}/api/v1`;
   const json = async (r: Response) => { const text = await r.text(); expect(r.ok, text.slice(0, 300)).toBe(true); return text ? JSON.parse(text) : null; };
   const policies = await json(await fetch(`${base}/privacy/policies/current`));
-  const ids = (policies as { id: string; kind: string }[]).filter((p) => p.kind === "privacy" || p.kind === "terms").map((p) => p.id);
+  const ids = (policies as { id: string; kind: string }[]).filter((p) => p.kind !== "guardian_consent").map((p) => p.id);
   const password = `e2e-${rand()}-${rand()}`;
   await json(await fetch(`${base}/auth/register`, { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password, displayName: name, lang: "ru", ageBand: "18_plus", policyVersionIds: ids }) }));

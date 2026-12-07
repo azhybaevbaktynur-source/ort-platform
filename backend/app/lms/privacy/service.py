@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from typing import Iterable, Optional
 
 from fastapi import Request
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -26,7 +26,9 @@ from app.models.user import User
 
 AGE_BANDS = ("under_14", "14_17", "18_plus")
 UNDER_14 = "under_14"
-OWN_KINDS = ("privacy", "terms")  # what a person of 14 or more accepts personally
+OWN_KINDS = ("privacy", "terms", "consent")  # what a person of 14 or more accepts personally
+CONSENT = "consent"  # the separate consent to processing and storage abroad (legal-l1); the one a person can withdraw
+WITHDRAWN = "withdrawn"
 ALL_KINDS = (*OWN_KINDS, "guardian_consent")
 REQUEST_STATUSES = ("pending", "completed", "rejected", "cancelled")
 REQUEST_KINDS = ("export", "delete")
@@ -86,15 +88,25 @@ def _latest_grants(db: Session, user_id: str) -> dict[str, Optional[int]]:
     return {r.kind: (r.version if r.action == "granted" else None) for r in rows}
 
 
+def _next_at(db: Session, user_id: str) -> datetime:
+    """Now, but strictly after the person's newest record: the newest record per kind decides (`_latest_grants`), so a
+    grant and a withdrawal in the same clock tick must still be ordered."""
+    newest = aware(db.execute(select(func.max(ConsentRecord.created_at))
+                              .where(ConsentRecord.user_id == user_id)).scalar())
+    at = now()
+    return at if newest is None or newest < at else newest + timedelta(microseconds=1)
+
+
 def record_consents(db: Session, user: User, policies: Iterable[PolicyVersion], *, source: str, locale: Optional[str],
                     granted_by_id: Optional[str] = None) -> None:
     """Appends one `granted` record per policy the person does not already hold. Does not commit."""
     latest = _latest_grants(db, user.id)
+    at = _next_at(db, user.id)
     for p in policies:
         if latest.get(p.kind) != p.version:
             db.add(ConsentRecord(user_id=user.id, granted_by_id=granted_by_id or user.id, policy_version_id=p.id,
                                  kind=p.kind, action="granted", locale=(locale or user.locale or "ky"), source=source,
-                                 created_at=now()))
+                                 created_at=at))
     db.flush()
 
 
@@ -189,8 +201,53 @@ def give_consents(db: Session, user: User, ids: list[str]) -> sch.PrivacyStateOu
     if not sent or any(i not in by_id for i in sent):
         raise ValidationFailed("Only current policies can be accepted", code="policy_not_current")
     record_consents(db, user, {by_id[i].id: by_id[i] for i in sent}.values(), source="prompt", locale=None)
-    if user.consent_state == "legacy" and not needs_for(db, user):
+    if user.consent_state in ("legacy", WITHDRAWN) and not needs_for(db, user):
+        if user.consent_state == WITHDRAWN:  # back: the deletion the withdrawal opened is no longer wanted
+            _cancel_open_deletion(db, user.id)
         user.consent_state = "ok"
+    db.commit()
+    db.refresh(user)
+    return state_out(db, user)
+
+
+def _cancel_open_deletion(db: Session, user_id: str) -> None:
+    for row in db.scalars(select(DataRequest).where(DataRequest.user_id == user_id, DataRequest.kind == "delete",
+                                                    DataRequest.status == "pending")):
+        row.status, row.completed_at = "cancelled", now()
+
+
+def withdraw_consent(db: Session, user: User, kind: str) -> sch.PrivacyStateOut:
+    """A person of 14 or more withdraws the separate consent (legal-l1, PRODUCT_DECISIONS «Legal L1»): one `withdrawn`
+    record; the account is restricted to the privacy screens (`gate.py`) and a parent's summary closes; a deletion
+    request opens (Digital Code Art. 83: data processed on consent alone are deleted once it is withdrawn), which an
+    admin carries out within `DATA_REQUEST_DUE_DAYS`. Giving the consent again before that cancels the request. The
+    policy and terms are not withdrawn this way: leaving them is deleting the account. Under 14 a parent withdraws."""
+    if kind != CONSENT:
+        raise ValidationFailed("Only the consent can be withdrawn", code="consent_kind_invalid")
+    if user.consent_state == "exempt" or user.is_test_student:
+        raise Forbidden("Not for this account", code="consent_withdraw_forbidden")
+    if user.age_band == UNDER_14:
+        raise Forbidden("A parent consents for this account", code="guardian_consent_required")
+    if user.age_band is None:
+        raise Conflict("Choose an age band first", code="age_band_required")
+    locked = _lock_user(db, user.id)
+    held = db.execute(
+        select(ConsentRecord.action, ConsentRecord.policy_version_id).where(ConsentRecord.user_id == locked.id,
+                                                                           ConsentRecord.kind == CONSENT)
+        .order_by(ConsentRecord.created_at.desc(), ConsentRecord.id.desc()).limit(1)
+    ).first()
+    if held is None or held.action != "granted":
+        raise Conflict("There is no consent to withdraw", code="consent_not_held")
+    db.add(ConsentRecord(user_id=locked.id, granted_by_id=locked.id, policy_version_id=held.policy_version_id,
+                         kind=CONSENT, action="withdrawn", locale=locked.locale or "ky", source="prompt",
+                         created_at=_next_at(db, locked.id)))
+    locked.consent_state, locked.consent_due_at = WITHDRAWN, None
+    open_delete = db.execute(select(DataRequest.id).where(DataRequest.user_id == locked.id, DataRequest.kind == "delete",
+                                                          DataRequest.status == "pending")).first()
+    if open_delete is None:
+        at = now()
+        db.add(DataRequest(user_id=locked.id, requested_by_id=locked.id, kind="delete", status="pending",
+                           requested_at=at, due_at=at + timedelta(days=settings.DATA_REQUEST_DUE_DAYS)))
     db.commit()
     db.refresh(user)
     return state_out(db, user)
@@ -249,6 +306,8 @@ def cancel_request(db: Session, user: User, request_id: uuid.UUID) -> None:
     row = _own_request(db, user, request_id)
     if row.status != "pending":
         raise Conflict("This request is closed", code="request_not_pending")
+    if row.kind == "delete" and user.consent_state == WITHDRAWN:  # legal-l1: keeping the account is consenting again
+        raise Conflict("Give the consent again to keep the account", code="consent_withdrawn")
     row.status = "cancelled"
     row.completed_at = now()
     db.commit()

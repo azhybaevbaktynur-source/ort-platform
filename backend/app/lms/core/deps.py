@@ -72,7 +72,7 @@ def get_lms_user(authorization: Optional[str] = Header(None), db: Session = Depe
         from app.lms.student_view.allowlist import enforce
 
         enforce(request, user, db)
-    if user.consent_state in ("pending_guardian", "legacy"):  # Phase 11 S1: loaded columns only, no query
+    if user.consent_state in ("pending_guardian", "legacy", "withdrawn"):  # Phase 11 S1: loaded columns only, no query
         from app.lms.core import clock
         from app.lms.privacy import gate as privacy_gate
 

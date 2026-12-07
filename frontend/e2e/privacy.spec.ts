@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { E2E_DIR, seed, settle, signIn, tr, uxShots, VIEWPORTS, type SeedUser } from "./helpers";
+import { acceptPolicies, E2E_DIR, seed, settle, signIn, tr, uxShots, VIEWPORTS, type SeedUser } from "./helpers";
 import { OrtExam } from "./ort-exam";
 
 /**
@@ -20,6 +20,8 @@ interface PrivacySeed {
   legacy: SeedUser;
   requester: SeedUser;
   gated: SeedUser & { attempt_id: string };
+  reconsent: SeedUser; // legal-l1: holds no record of the current documents
+  withdrawer: SeedUser; // legal-l1: 14-17, all documents accepted
 }
 const data = () => (seed() as unknown as { privacy: PrivacySeed }).privacy;
 const SHOTS = "phase11-s3";
@@ -89,15 +91,22 @@ test("sign-up 18+: age first, policies required, then the home page without a ba
 
   await page.getByRole("button", { name: tr("ru", "privacy.age.18_plus") }).click();
   await fillForm(page, "ru", email);
-  const box = page.getByRole("checkbox");
-  await expect(box).not.toBeChecked();
+  // legal-l1: two separate required boxes, the terms + privacy and the consent to processing and storage abroad
+  const boxes = page.getByRole("checkbox");
+  await expect(boxes).toHaveCount(2);
+  await expect(boxes.nth(0)).not.toBeChecked();
+  await expect(boxes.nth(1)).not.toBeChecked();
+  await expect(page.getByRole("link", { name: tr("ru", "privacy.accept.consent") })).toHaveAttribute("href", "/ru/policies/consent");
   await page.getByRole("button", { name: tr("ru", "auth.signUpButton") }).click();
-  await expect(page.getByRole("heading", { name: tr("ru", "auth.verify.title") })).toHaveCount(0); // the box is required
-  await box.check();
+  await expect(page.getByRole("heading", { name: tr("ru", "auth.verify.title") })).toHaveCount(0); // the boxes are required
+  await page.locator('input[name="accept-terms"]').check();
+  await page.getByRole("button", { name: tr("ru", "auth.signUpButton") }).click();
+  await expect(page.getByRole("heading", { name: tr("ru", "auth.verify.title") })).toHaveCount(0); // one is not enough
+  await acceptPolicies(page);
   await uxShots(page, SHOTS, "register-form", ["ru"], async (p) => {
     await p.getByRole("button", { name: tr("ru", "privacy.age.18_plus") }).click();
     await fillForm(p, "ru", email);
-    await p.getByRole("checkbox").check();
+    await acceptPolicies(p);
   });
   await page.getByRole("button", { name: tr("ru", "auth.signUpButton") }).click();
   await verify(page, "ru", email);
@@ -118,7 +127,7 @@ test("sign-up 14-17 in Kyrgyz", async ({ browser }) => {
   await page.goto("/ky/register");
   await page.getByRole("button", { name: tr("ky", "privacy.age.14_17") }).click();
   await fillForm(page, "ky", email);
-  await page.getByRole("checkbox").check();
+  await acceptPolicies(page);
   await page.getByRole("button", { name: tr("ky", "auth.signUpButton") }).click();
   await verify(page, "ky", email);
   await expect(page).toHaveURL(/\/ky\/courses\/catalog\?welcome=1$/); // step 3a S7: the catalog welcome
@@ -162,7 +171,7 @@ test("I'm a parent: an adult's form, then the parent page", async ({ browser }) 
   await page.goto("/ru/register");
   await page.getByRole("button", { name: tr("ru", "auth.parentCta") }).click();
   await fillForm(page, "ru", email);
-  await page.getByRole("checkbox").check();
+  await acceptPolicies(page);
   await page.getByRole("button", { name: tr("ru", "auth.signUpButton") }).click();
   await verify(page, "ru", email);
   await expect(page).toHaveURL(/\/ru\/parent/);
@@ -173,7 +182,7 @@ test("I'm a parent: an adult's form, then the parent page", async ({ browser }) 
 test("policies are public, in three languages, with the draft badge", async ({ browser }) => {
   const page = await fresh(browser);
   for (const lang of ["ru", "ky", "en"] as const) {
-    for (const kind of ["privacy", "terms", "guardian_consent"]) {
+    for (const kind of ["privacy", "terms", "consent", "guardian_consent"]) {
       await page.goto(`/${lang}/policies/${kind}`);
       await expect(page.getByText(tr(lang, "privacy.draftBadge"))).toBeVisible();
       await expect(page.getByRole("heading", { level: 1, name: tr(lang, `privacy.policies.${kind}`) })).toBeVisible();
@@ -203,7 +212,7 @@ test("existing account: one banner on the home page, nothing restricted, age con
   await uxShots(page, SHOTS, "privacy-legacy", ["ru"], async (p) => {
     await p.getByRole("button", { name: tr("ru", "privacy.age.18_plus") }).click();
   });
-  await page.getByRole("checkbox").check();
+  await acceptPolicies(page);
   await confirm.click();
   await expect(page.getByText(tr("ru", "privacy.age.18_plus"))).toBeVisible();
   await expect(page.getByRole("button", { name: tr("ru", "privacy.confirm") })).toHaveCount(0);
@@ -238,7 +247,7 @@ test("my data: download, delete request with password, admin runs and rejects", 
   await page.goto("/ru/register");
   await page.getByRole("button", { name: tr("ru", "privacy.age.14_17") }).click();
   await fillForm(page, "ru", email);
-  await page.getByRole("checkbox").check();
+  await acceptPolicies(page);
   await page.getByRole("button", { name: tr("ru", "auth.signUpButton") }).click();
   await verify(page, "ru", email);
   await expect(page).toHaveURL(/\/ru\/courses\/catalog\?welcome=1$/); // step 3a S7: the catalog welcome
@@ -309,5 +318,77 @@ test("my data: download, delete request with password, admin runs and rejects", 
     return r.status;
   }, [seed().api, email, PASSWORD] as const);
   expect(login).toBeGreaterThanOrEqual(400);
+  await page.context().close();
+});
+
+// ------------------------------------------------------------------ legal-l1: re-consent and withdrawal
+
+test("re-consent: changed documents are accepted once, both boxes, before the page", async ({ browser }) => {
+  const page = await as(browser, data().reconsent);
+  await page.setViewportSize(VIEWPORTS.phone);
+  await page.goto("/ru/home");
+  const screen = page.getByTestId("reconsent");
+  await expect(screen).toBeVisible();
+  await expect(page.getByRole("heading", { name: tr("ru", "privacy.reconsent.title") })).toBeVisible();
+  const accept = page.getByRole("button", { name: tr("ru", "privacy.reconsent.accept") });
+  await expect(accept).toBeDisabled();
+  await page.locator('input[name="accept-terms"]').check();
+  await expect(accept).toBeDisabled(); // the separate consent is its own box
+  await uxShots(page, SHOTS, "reconsent", ["ru"]);
+  await noSideScroll(page);
+  // the privacy page stays reachable without accepting (download or delete instead)
+  await page.getByRole("link", { name: tr("ru", "privacy.reconsent.manage") }).click();
+  await expect(page).toHaveURL(/\/ru\/privacy$/);
+  await expect(screen).toHaveCount(0);
+  await page.goto("/ru/home");
+  await acceptPolicies(page);
+  await page.getByRole("button", { name: tr("ru", "privacy.reconsent.accept") }).click();
+  await expect(screen).toHaveCount(0);
+  const state = await apiAs(page, "GET", "/me/privacy");
+  expect(state.body).toMatchObject({ consent_state: "ok", needs: [] });
+  await page.reload();
+  await settle(page);
+  await expect(screen).toHaveCount(0); // once
+  await page.context().close();
+});
+
+test("withdrawal: 14-17 withdraws the consent, the account is restricted, consent given again", async ({ browser }) => {
+  const page = await as(browser, data().withdrawer);
+  await page.goto("/ru/privacy");
+  await expect(page.getByRole("link", { name: tr("ru", "privacy.policies.consent") })).toBeVisible();
+  const withdraw = page.getByRole("button", { name: tr("ru", "privacy.withdraw.button") });
+  await expect(withdraw).toBeVisible();
+  await uxShots(page, SHOTS, "privacy-withdraw", ["ru"]);
+  await withdraw.click();
+  const dialog = page.locator("dialog[open]");
+  await expect(dialog.getByText(tr("ru", "privacy.withdraw.effect"))).toBeVisible();
+  for (const size of [VIEWPORTS.phone, VIEWPORTS.desktop]) {
+    await page.setViewportSize(size);
+    await settle(page);
+    await page.screenshot({ path: path.join(E2E_DIR, SHOTS, `privacy-withdraw-dialog-ru-${size.width}.png`), animations: "disabled", caret: "hide" });
+  }
+  await dialog.getByRole("button", { name: tr("ru", "privacy.withdraw.button") }).click();
+  await expect(page.getByRole("heading", { name: tr("ru", "privacy.withdrawn.title") })).toBeVisible();
+  await expect(page.getByText(tr("ru", "privacy.requests.kind.delete"))).toBeVisible();
+  await expect(page.getByRole("button", { name: tr("ru", "privacy.requests.cancel") })).toHaveCount(0);
+  await uxShots(page, SHOTS, "privacy-withdrawn", ["ru"]);
+  await noSideScroll(page);
+  expect((await apiAs(page, "GET", "/me/privacy")).body).toMatchObject({ consent_state: "withdrawn" });
+
+  // anywhere else leads back here
+  await page.goto("/ru/courses");
+  await expect(page).toHaveURL(/\/ru\/privacy/);
+  expect((await apiAs(page, "GET", "/courses")).status).toBe(403);
+
+  // the consent box alone gives it again; the deletion request is cancelled
+  const give = page.getByRole("button", { name: tr("ru", "privacy.withdrawn.give") });
+  await expect(give).toBeDisabled();
+  await page.locator('input[name="accept-consent"]').check();
+  await give.click();
+  await expect(page.getByRole("heading", { name: tr("ru", "privacy.withdrawn.title") })).toHaveCount(0);
+  const after = await apiAs(page, "GET", "/me/privacy");
+  expect(after.body).toMatchObject({ consent_state: "ok", needs: [] });
+  expect((after.body as { requests: { kind: string; status: string }[] }).requests.filter((r) => r.kind === "delete" && r.status === "pending")).toHaveLength(0);
+  expect((await apiAs(page, "GET", "/courses")).status).toBe(200);
   await page.context().close();
 });

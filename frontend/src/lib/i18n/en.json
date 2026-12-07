@@ -6808,13 +6808,16 @@
     "accept": {
       "label": "I accept the {privacy} and {terms}",
       "privacy": "privacy policy",
-      "terms": "terms of use"
+      "terms": "terms of use",
+      "consent": "consent to the processing of my personal data",
+      "consentLabel": "I give my {consent}, including storage outside Kyrgyzstan"
     },
     "policies": {
       "privacy": "Privacy policy",
       "terms": "Terms of use",
       "guardian_consent": "Parent consent",
-      "notFound": "Document not found"
+      "notFound": "Document not found",
+      "consent": "Consent to the processing of personal data"
     },
     "banner": {
       "age": "Confirm your age",
@@ -6916,7 +6919,11 @@
       "delete_blocked_open_attempts": "An attempt is still open",
       "delete_blocked_test_student": "Test student",
       "guardian_holds_consent": "This parent is the only one who gave consent",
-      "guardian_limit": "Too many parents linked"
+      "guardian_limit": "Too many parents linked",
+      "consent_not_held": "The consent is already withdrawn",
+      "consent_kind_invalid": "This document cannot be withdrawn",
+      "consent_withdraw_forbidden": "Not available for this account",
+      "consent_withdrawn": "To keep the account, give consent again"
     },
     "email": {
       "title": "Email address",
@@ -6935,6 +6942,23 @@
       "requested": "Link sent to {email}",
       "invalid": "Enter the full address, for example name@mail.kg",
       "codeHint": "Platform admins also give the code from the authenticator app."
+    },
+    "reconsent": {
+      "title": "We updated our documents",
+      "body": "To continue, read and accept them. The consent to data processing is now a separate document: it says which data we keep and in which countries.",
+      "accept": "Accept and continue",
+      "manage": "Download or delete my data"
+    },
+    "withdraw": {
+      "hint": "You can withdraw your consent at any time. Without it the platform cannot process your data.",
+      "button": "Withdraw consent",
+      "confirmTitle": "Withdraw your consent?",
+      "effect": "Courses, tests and lessons close at once, and a parent no longer sees the summary. We open a request to delete the account: an admin carries it out within 7 days. Until then you can download your data or give consent again, and the account stays."
+    },
+    "withdrawn": {
+      "title": "You withdrew your consent",
+      "body": "Courses, tests and lessons are closed and your data is no longer used. The account will be deleted by the open request within 7 days. To keep the account, give consent again: the deletion request is then cancelled.",
+      "give": "Give consent again"
     }
   },
   "guardian": {
@@ -7018,7 +7042,8 @@
       "policy_not_current": "The consent text has changed. Reload the page.",
       "guardian_not_holder": "Only the parent who gave consent can ask for this.",
       "request_open": "A request is already open.",
-      "pairing_busy": "Try again."
+      "pairing_busy": "Try again.",
+      "student_consent_withdrawn": "The student withdrew consent to data processing, so the summary is not available."
     }
   },
   "mascot": {
@@ -7610,7 +7635,8 @@
       "legacy": "Not given yet (older account)",
       "ok": "Given",
       "pending_guardian": "Waiting for a parent's consent",
-      "exempt": "Not needed"
+      "exempt": "Not needed",
+      "withdrawn": "Withdrawn (account restricted until deletion)"
     },
     "consentDue": "until {date}",
     "parents": "Parents",

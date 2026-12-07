@@ -58,7 +58,7 @@ class User(Base):
             "age_band IS NULL OR age_band IN ('under_14','14_17','18_plus')", name="age_band_valid"
         ),
         CheckConstraint(
-            "consent_state IN ('legacy','ok','pending_guardian','exempt')", name="consent_state_valid"
+            "consent_state IN ('legacy','ok','pending_guardian','exempt','withdrawn')", name="consent_state_valid"
         ),
         Index("ix_users_teacher_status", "teacher_status"),
         Index("ix_users_created_at_id", "created_at", "id"),  # S4: the admin users list pages by (created_at, id)

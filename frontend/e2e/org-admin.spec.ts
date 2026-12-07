@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { E2E_DIR, seed, signIn, tr, uxShots, VIEWPORTS, type SeedUser } from "./helpers";
+import { acceptPolicies, E2E_DIR, seed, signIn, tr, uxShots, VIEWPORTS, type SeedUser } from "./helpers";
 
 /**
  * Phase 9 S5 walk (PHASE_9_DESIGN 10 "Walkthrough", 11, 12): the school "Лицей 61 E2E" in a real browser.
@@ -470,7 +470,7 @@ test("invited with no account: sign-up asks the age first, keeps the address, th
   await page.getByLabel(tr("ru", "auth.displayName")).fill("Новый Приглашённый");
   const password = `e2e-${Math.random().toString(36).slice(2)}-pass`;
   await page.getByLabel(tr("ru", "auth.password")).fill(password);
-  await page.getByRole("checkbox").check();
+  await acceptPolicies(page);
   await page.getByRole("button", { name: tr("ru", "auth.signUpButton") }).click();
   await expect(page.getByRole("heading", { name: tr("ru", "auth.verify.title") })).toBeVisible();
   const blocks = fs.readFileSync(path.join(E2E_DIR, "backend.log"), "utf-8").split("[EMAIL console] To: ").filter((b) => b.startsWith(`${email} `));

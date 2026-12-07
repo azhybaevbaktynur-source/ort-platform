@@ -378,6 +378,8 @@ def _readable_student(db: Session, guardian: User, link_id: uuid.UUID) -> User:
         raise link_not_found()
     if _needs_consent(student):
         raise Forbidden("Consent required", code="consent_required")
+    if student.consent_state == "withdrawn":  # legal-l1: the student's processing stopped, the summary too
+        raise Forbidden("The student withdrew consent", code="student_consent_withdrawn")
     return student
 
 

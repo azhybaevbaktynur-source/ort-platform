@@ -7,6 +7,7 @@ PRIVACY_POLICIES: dict[tuple[str, str], str] = {
     ("GET", _ME): "authenticated",
     ("POST", f"{_ME}/age-band"): "authenticated",
     ("POST", f"{_ME}/consents"): "authenticated",
+    ("POST", f"{_ME}/consents/withdraw"): "authenticated",
     ("POST", f"{_ME}/requests"): "authenticated+ratelimit",
     ("GET", f"{_ME}/requests/{{request_id}}/download"): "authenticated",
     ("DELETE", f"{_ME}/requests/{{request_id}}"): "authenticated",

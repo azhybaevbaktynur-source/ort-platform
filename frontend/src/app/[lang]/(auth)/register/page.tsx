@@ -14,6 +14,7 @@ import { useBackendWarmup, useSlowHint } from "@/lib/useBackendWarmup";
 import { VerifyEmailStep, authErrorMessage } from "@/components/auth/VerifyEmailStep";
 import { PolicyAcceptField, SignUpEmailInput, SignUpNameInput, SignUpPasswordInput, useOwnPolicies } from "@/components/auth/SignUpFields";
 import { ownPolicyIds, type AgeBand } from "@/components/privacy/privacyApi";
+import { NO_ACCEPTS, type Accepts } from "@/components/privacy/PolicyAccept";
 import { ownPrivacyErrorText } from "@/components/privacy/privacyErrors";
 import { ArrowRight } from "lucide-react";
 
@@ -37,7 +38,7 @@ function RegisterForm() {
   // Phase 11 S3 (PHASE_11_DESIGN 3.2, 4): the age comes first; a parent is an adult who goes on to `/parent`
   const [band, setBand] = useState<AgeBand | null>(null);
   const [asParent, setAsParent] = useState(false);
-  const [accepted, setAccepted] = useState(false);
+  const [accepted, setAccepted] = useState<Accepts>(NO_ACCEPTS);
   const needsPolicies = !!band && band !== "under_14";
   const policyState = useOwnPolicies(needsPolicies);
   const { policies } = policyState;
@@ -100,9 +101,9 @@ function RegisterForm() {
             <SignUpEmailInput value={email} onChange={setEmail} />
             <SignUpPasswordInput value={password} onChange={setPassword} />
 
-            <AgeRow value={band} onChoose={(b) => { setAsParent(false); setBand(b); if (b === "under_14") setAccepted(false); }} />
+            <AgeRow value={band} onChoose={(b) => { setAsParent(false); setBand(b); if (b === "under_14") setAccepted(NO_ACCEPTS); }} />
 
-            {needsPolicies && <PolicyAcceptField state={policyState} checked={accepted} onChange={setAccepted} />}
+            {needsPolicies && <PolicyAcceptField state={policyState} value={accepted} onChange={setAccepted} />}
 
             <Button type="submit" size="lg" fullWidth disabled={loading || !band || (needsPolicies && !policies)} loading={loading} rightIcon={<ArrowRight aria-hidden="true" className="h-4 w-4" />}>
               {loading ? t("auth.signingUp") : t("auth.signUpButton")}

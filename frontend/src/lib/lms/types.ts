@@ -269,7 +269,7 @@ export interface AdminUserDetailOut extends AdminUserOut {
   revoke_impact: { students: number; courses: number };
   // --- S4 person page ---
   age_band?: "under_14" | "14_17" | "18_plus" | null;
-  consent_state?: "legacy" | "ok" | "pending_guardian" | "exempt";
+  consent_state?: "legacy" | "ok" | "pending_guardian" | "exempt" | "withdrawn";
   consent_due_at?: string | null;
   deleted?: boolean;
   parent_links?: { parents_count: number; parents: LinkedAccountOut[]; children_count: number; children: LinkedAccountOut[] } | null;

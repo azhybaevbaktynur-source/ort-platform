@@ -84,7 +84,7 @@ export function DataRequests({ state, onChanged }: { state: PrivacyState; onChan
               </span>
               <span className="flex flex-wrap items-center gap-2">
                 <Badge tone={REQUEST_TONE[r.status]}>{t(`privacy.requests.status.${r.status}`)}</Badge>
-                {r.status === "pending" && (
+                {r.status === "pending" && !(r.kind === "delete" && state.consent_state === "withdrawn") && (
                   <Button variant="secondary" size="sm" loading={busy === r.id} disabled={!!busy} onClick={() => void cancel(r.id)}>{t("privacy.requests.cancel")}</Button>
                 )}
               </span>

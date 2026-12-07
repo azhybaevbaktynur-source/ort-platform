@@ -14,7 +14,8 @@ function bannerText(state: Omit<PrivacyState, "requests">, t: (k: string, p?: Re
   if (state.consent_state === "exempt") return null;
   if (state.age_band === null) return t("privacy.banner.age");
   if (state.consent_state === "pending_guardian") return t("privacy.banner.parent", { date: fmtApiDate(state.consent_due_at, lang) });
-  return state.needs.length > 0 ? t("privacy.banner.accept") : null;
+  // legal-l1: a person of 14 or more accepts changed documents on the re-consent screen (`ReconsentGate`), not here
+  return state.needs.length > 0 && state.consent_state !== "ok" && state.consent_state !== "legacy" ? t("privacy.banner.accept") : null;
 }
 
 /**
