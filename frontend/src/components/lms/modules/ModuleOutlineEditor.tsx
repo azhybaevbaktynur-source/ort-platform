@@ -382,7 +382,7 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
   const saveSettings = (v: ModuleSettingsValue, module: ModuleStaffOut) => run("settings", () => (
     updateModule(course.id, module.id, {
       title: v.title, unlock_at: v.unlock_at, sequential: v.sequential, completion_mode: v.completion_mode, subject: v.subject, stage_id: v.stage_id,
-      ...(v.topic_ids ? { topic_ids: v.topic_ids } : {}),
+      ...(v.topics ? { topics: v.topics } : {}),
     } as ModuleUpdateIn)
   ), { inDialog: true });
 

@@ -33,6 +33,20 @@ Erased data stays in the database provider's history until its restore window pa
 | `invitations` | `email` | contact | Replaced | No |
 | `invitations` | `message` | about the person | Emptied | No |
 | `organizations` | `name` | a personal organization carries its owner's name | Replaced | No |
+| `study_plan_modules` | `mark` | derived plan (the student may override it) | Row deleted | Yes |
+| `study_plan_modules` | `overridden` | derived plan (the student may override it) | Row deleted | Yes |
+| `study_plan_modules` | `position` | derived plan (the student may override it) | Row deleted | Yes |
+| `study_plan_modules` | `reason` | derived plan (the student may override it) | Row deleted | Yes |
+| `study_plans` | `available_minutes` | derived plan | Row deleted | Yes |
+| `study_plans` | `built_at` | derived plan | Row deleted | Yes |
+| `study_plans` | `diagnostic_form` | activity (onboarding) | Row deleted | Yes |
+| `study_plans` | `diagnostic_offered_at` | activity (onboarding) | Row deleted | Yes |
+| `study_plans` | `diagnostic_skipped_at` | activity (onboarding) | Row deleted | Yes |
+| `study_plans` | `diagnostic_state` | activity (onboarding) | Row deleted | Yes |
+| `study_plans` | `exam_date` | self-declared plan | Row deleted | Yes |
+| `study_plans` | `fits` | derived plan | Row deleted | Yes |
+| `study_plans` | `needed_minutes` | derived plan | Row deleted | Yes |
+| `study_plans` | `weekly_minutes` | self-declared plan | Row deleted | Yes |
 | `submission_rubric_scores` | `comment` | about the person | Emptied | No |
 | `submissions` | `feedback_text` | about the person | Emptied | Yes |
 | `submissions` | `override_reason` | about the person | Emptied | No |
@@ -43,6 +57,16 @@ Erased data stays in the database provider's history until its restore window pa
 | `teacher_requests` | `reason` | about the person | Emptied | Yes |
 | `teacher_requests` | `school` | own text | Emptied | Yes |
 | `teacher_requests` | `subject` | own text | Emptied | Yes |
+| `topic_estimates` | `band` | inferred learning profile (derived from own answers) | Row deleted | Yes |
+| `topic_estimates` | `hi` | inferred learning profile (derived from own answers) | Row deleted | Yes |
+| `topic_estimates` | `last_answer_at` | inferred learning profile (derived from own answers) | Row deleted | Yes |
+| `topic_estimates` | `lo` | inferred learning profile (derived from own answers) | Row deleted | Yes |
+| `topic_estimates` | `n_answers` | inferred learning profile (derived from own answers) | Row deleted | Yes |
+| `topic_estimates` | `n_diag` | inferred learning profile (derived from own answers) | Row deleted | Yes |
+| `topic_estimates` | `n_ext` | inferred learning profile (derived from own answers) | Row deleted | Yes |
+| `topic_estimates` | `p` | inferred learning profile (derived from own answers) | Row deleted | Yes |
+| `topic_estimates` | `w_correct` | inferred learning profile (derived from own answers) | Row deleted | Yes |
+| `topic_estimates` | `w_total` | inferred learning profile (derived from own answers) | Row deleted | Yes |
 | `user_identities` | `email` | contact (the provider's address) | Row deleted | No |
 | `user_identities` | `subject` | identifier (provider) | Row deleted | No |
 | `users` | `age_band` | age | Emptied | Yes |
@@ -113,8 +137,11 @@ These point at the tombstone row, which holds nothing personal after deletion.
 | `question_banks` | `deleted_by_id`, `owner_id`, `shared_by_id` |
 | `question_drafts` | `created_by_id`, `updated_by_id` |
 | `question_versions` | `created_by_id` |
+| `study_plan_modules` | `user_id` |
+| `study_plans` | `user_id` |
 | `submissions` | `graded_by_id`, `override_by_id`, `user_id` |
 | `teacher_requests` | `decided_by_id`, `user_id` |
+| `topic_estimates` | `user_id` |
 | `translation_groups` | `created_by_id` |
 | `user_identities` | `user_id` |
 | `user_mfa_recovery_codes` | `user_id` |
@@ -127,6 +154,7 @@ These point at the tombstone row, which holds nothing personal after deletion.
 | `activation_code_batches` | `note` | the admin's own note about a batch (e.g. the price) |
 | `announcements` | `body_html` | course content written by staff |
 | `announcements` | `body_md` | course content written by staff |
+| `assessments` | `diagnostic_part` | the exam part of a diagnostic block (content) |
 | `attempt_sections` | `close_reason` | a fixed code |
 | `attempts` | `submit_reason` | a fixed code |
 | `bank_questions` | `search_text` | question text |
@@ -136,6 +164,8 @@ These point at the tombstone row, which holds nothing personal after deletion.
 | `infra_snapshots` | `payload` | allow-listed provider usage figures (I5a): no personal data, no keys |
 | `invitations` | `token_hash` | hash of a random token |
 | `legacy_ort_export` | `payload` | old ORT questions and sources exported in migration 0006: no user data |
+| `module_item_topics` | `role` | the role of a lesson's topic link (content) |
+| `module_topics` | `role` | the role of a module's topic link (content) |
 | `organization_roster_imports` | `file_name` | an admin's file name |
 | `organization_roster_imports` | `file_sha256` | hash of an admin's file |
 | `organization_roster_imports` | `report` | line numbers, results and masked emails only (`mask_email`) |
@@ -155,3 +185,4 @@ These point at the tombstone row, which holds nothing personal after deletion.
 | `taxonomy_topics` | `aliases` | exam topic names as imports write them (content, no personal data) |
 | `taxonomy_topics` | `profile_key` | a fixed code: the exam profile |
 | `taxonomy_topics` | `title` | an exam topic name written by a platform admin |
+| `taxonomy_topics` | `weight` | expected items of an exam topic per language (content) |

@@ -186,3 +186,10 @@ from app.lms.taxonomy.router import router as _taxonomy_router  # noqa: E402
 api_router.include_router(_taxonomy_router, tags=["Taxonomy"])
 api_router.include_router(_taxonomy_admin_router, prefix="/admin", tags=["Platform Admin"])
 # --- G2 topics end ---
+# --- D1 diagnostic plan begin --- (DIAGNOSTIC_ONBOARDING_DESIGN C.3, C.11: plan coverage, the go-live gate)
+from app.lms.plans.router import admin_router as _plans_admin_router  # noqa: E402
+from app.lms.plans.router import router as _plans_router  # noqa: E402
+
+api_router.include_router(_plans_router, tags=["Study plan"])
+api_router.include_router(_plans_admin_router, prefix="/admin", tags=["Platform Admin"])
+# --- D1 diagnostic plan end ---

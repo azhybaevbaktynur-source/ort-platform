@@ -379,3 +379,89 @@ test("database cleanup: check, then clean up after the confirmation", async ({ p
   await expect(page.getByTestId("maintenance-last-run")).toContainText(t("infra.maintenance.mode.applied"));
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
+
+// DIAGNOSTIC_ONBOARDING_DESIGN C.11 (slice D1): the «Диагностика: готовность» card. Mocked gate rows show the four
+// checks with their counts, the funnel and the switch state; the owner's phone check is the only write (PUT). With
+// D1_SHOTS_DIR set it writes the card at 375 and 1440 in ru.
+const GATE_ROW = (over: Record<string, unknown> = {}): Any => ({
+  course_id: "11111111-1111-4111-8111-111111111111", title: { ru: "ОРТ (русский)" }, language: "ru", ready: false,
+  owner_phone_ok_on: null, form: 1, funnel: { offered: 12, skipped: 3 },
+  checks: [
+    { key: "coverage", ok: true, counts: { topics: 24, topics_without_primary_module: 0, modules_without_primary_topic: 0, neutral_modules_with_primary: 0, parts_missing: 0, topics_under_covered: 0, items_without_topic: 0 } },
+    { key: "videos", ok: true, counts: { lessons: 195, without_video: 0 } },
+    { key: "mock", ok: true, counts: { published: 2 } },
+    { key: "owner_phone", ok: false, counts: {} },
+  ],
+  blocks: [
+    { assessment_id: "b1", form: 1, part: "reading", published: true, items: 8, started: 9, finished: 7, abandoned: 1, median_minutes: 19, attempts_counted: 7 },
+    { assessment_id: "b2", form: 1, part: "chemistry", published: true, items: 8, started: 6, finished: 5, abandoned: 0, median_minutes: null, attempts_counted: 5 },
+  ],
+  ...over,
+});
+const GATE_KY = GATE_ROW({
+  course_id: "22222222-2222-4222-8222-222222222222", title: { ky: "ЖРТ (кыргызча)" }, language: "ky", form: null,
+  funnel: { offered: 0, skipped: 0 }, blocks: [],
+  checks: [
+    { key: "coverage", ok: false, counts: { topics: 24, topics_without_primary_module: 6, modules_without_primary_topic: 2, neutral_modules_with_primary: 1, parts_missing: 5, topics_under_covered: 24, items_without_topic: 0 } },
+    { key: "videos", ok: false, counts: { lessons: 120, without_video: 40 } },
+    { key: "mock", ok: false, counts: { published: 0 } },
+    { key: "owner_phone", ok: false, counts: {} },
+  ],
+});
+
+async function cardShots(page: Page, name: string): Promise<void> {
+  const dir = process.env.D1_SHOTS_DIR || "";
+  if (!dir) return;
+  fs.mkdirSync(dir, { recursive: true });
+  for (const size of SIZES.filter((s) => s.name !== "1920")) {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await settle(page, false);
+    await page.waitForTimeout(150);
+    await page.getByTestId("diag-gate").screenshot({ path: path.join(dir, `${name}-${size.name}.png`) });
+  }
+  await page.setViewportSize(VIEWPORTS.desktop);
+}
+
+test("diagnostic gate card: four checks per exam course, the funnel, the switch and the owner's phone check", async ({ page }) => {
+  await mock(page, infra([OK_NEON]));
+  let put: Any = null;
+  await page.route("**/api/v1/admin/diagnostic-gate", (route) =>
+    route.fulfill({ json: { flag: { mode: "allowlist", allowlist: 3 }, courses: [GATE_ROW(), GATE_KY] } }));
+  await page.route("**/api/v1/admin/diagnostic-gate/*", async (route) => {
+    put = route.request().postDataJSON();
+    await route.fulfill({ json: GATE_ROW({ ready: true, owner_phone_ok_on: "2026-12-07",
+      checks: GATE_ROW().checks.map((c: Any) => (c.key === "owner_phone" ? { ...c, ok: true } : c)) }) });
+  });
+  await page.goto("/ru/admin/services");
+  const card = page.getByTestId("diag-gate");
+  await expect(card.getByRole("heading", { name: t("infra.diagGate.title") })).toBeVisible();
+  await expect(card.getByTestId("diag-gate-flag")).toContainText(t("infra.diagGate.flag.allowlist", { n: 3 }));
+  const ru = card.getByTestId("diag-gate-11111111-1111-4111-8111-111111111111");
+  const ky = card.getByTestId("diag-gate-22222222-2222-4222-8222-222222222222");
+  await expect(ru).toHaveAttribute("data-ready", "0");
+  await expect(ru.getByTestId("diag-check-coverage")).toHaveAttribute("data-ok", "1");
+  await expect(ru.getByTestId("diag-check-owner_phone")).toContainText(t("infra.diagGate.detail.ownerTodo"));
+  await expect(ru.getByTestId("diag-funnel")).toContainText(t("infra.diagGate.funnel", { form: 1, offered: 12, skipped: 3 }));
+  await expect(ru.getByTestId("diag-funnel")).toContainText(t("infra.diagGate.median", { min: 19 }).trim());
+  await expect(ky.getByTestId("diag-check-coverage")).toHaveAttribute("data-ok", "0");
+  await expect(ky.getByTestId("diag-check-videos")).toContainText(t("infra.diagGate.detail.videos", { without: 40, lessons: 120 }));
+  await expect(ky.getByTestId("diag-funnel")).toContainText(t("infra.diagGate.noForm"));
+  await cardShots(page, "d1-gate-card");
+  // a controlled box: it turns checked when the server answers (no optimistic state), so click, then wait
+  await ru.getByTestId("diag-owner-ok").click();
+  await expect(ru.getByTestId("diag-owner-ok")).toBeChecked();
+  await expect(ru).toHaveAttribute("data-ready", "1");
+  expect(put).toEqual({ owner_phone_ok: true });
+  await expect(ru.getByTestId("diag-check-owner_phone")).toHaveAttribute("data-ok", "1");
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
+test("diagnostic gate card: unmocked, the scratch backend answers without an error", async ({ page }) => {
+  await mock(page, infra([OK_NEON]));
+  await page.goto("/ru/admin/services");
+  const card = page.getByTestId("diag-gate");
+  await expect(card.getByRole("heading", { name: t("infra.diagGate.title") })).toBeVisible();
+  await expect(card.getByTestId("diag-gate-flag")).toBeVisible();
+  await expect(card.getByRole("alert")).toHaveCount(0);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});

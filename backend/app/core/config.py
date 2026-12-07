@@ -225,6 +225,10 @@ class Settings(BaseSettings):
     # (`GET/PUT /admin/features/exam-space`); `on`: everyone. The implicit exam membership runs regardless.
     LMS_EXAM_SPACE: str = "allowlist"
     # --- Exam space E1 end ---
+    # DIAGNOSTIC_ONBOARDING_DESIGN C.11: the diagnostic rollout flag, `off` | `allowlist` (default; the user ids of the
+    # `platform_settings` row `features.diagnostic.allowlist`, empty = off) | `on`. D1 only reports it (Admin ->
+    # Services, the gate card); the diagnostic itself arrives with D2-D5.
+    LMS_DIAGNOSTIC: str = "allowlist"
     # --- Phase 8b S1 begin --- (exam template preview, docs/phases/PHASE_8B_DESIGN.md 5.1, P8B-2)
     SANDBOX_PREVIEW_KEEP: int = 20  # finished preview attempts kept per author on a template's sample quiz
     # --- Phase 8b S1 end ---

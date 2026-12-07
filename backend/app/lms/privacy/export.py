@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Callable, Iterator, Optional
 
-from sqlalchemy import select
+from sqlalchemy import String, cast, select
 
 from app.db import session as db_session
 from app.lms.access.models import AccessPass
@@ -24,6 +24,7 @@ from app.lms.attempts.models import Attempt, AttemptItem
 from app.lms.core import clock
 from app.lms.email_change.models import EmailChangeRequest  # S4
 from app.lms.oauth.models import UserIdentity  # social sign-in
+from app.lms.plans.models import StudyPlan, StudyPlanModule, TopicEstimate  # D1: the study plan
 from app.lms.enrollments.models import Enrollment
 from app.lms.files.models import Asset
 from app.lms.grading.models import CourseGrade, Submission
@@ -50,6 +51,11 @@ class Section:
     where: Callable  # user id -> SQL condition
     key: object
     from_: object = None
+
+
+def _pair_key(a, b):
+    """A keyset key over a two-column primary key (the study plan tables): `a:b` as text, labelled `id`."""
+    return (cast(a, String) + ":" + cast(b, String)).label("id")
 
 
 def sections() -> list[Section]:
@@ -85,6 +91,19 @@ def sections() -> list[Section]:
         # social sign-in (AUTH_SOCIAL_DESIGN 2.2): the provider and the dates, never the provider's subject
         Section("sign_in_methods", _cols(UserIdentity, "id", "provider", "linked_at", "last_login_at"),
                 lambda uid: UserIdentity.user_id == uid, UserIdentity.id),
+        # D1 (DIAGNOSTIC_ONBOARDING_DESIGN C.12): the study plan, its module marks and the topic estimates
+        Section("study_plans", [StudyPlan.course_id.label("id"), *_cols(StudyPlan, "course_id", "created_at")],
+                lambda uid: StudyPlan.user_id == uid, StudyPlan.course_id),
+        Section("study_plan_modules",
+                [_pair_key(StudyPlanModule.course_id, StudyPlanModule.module_id),
+                 *_cols(StudyPlanModule, "course_id", "module_id", "lesson_course_id")],
+                lambda uid: StudyPlanModule.user_id == uid,
+                cast(StudyPlanModule.course_id, String) + ":" + cast(StudyPlanModule.module_id, String)),
+        Section("topic_estimates",
+                [_pair_key(TopicEstimate.course_id, TopicEstimate.topic_id),
+                 *_cols(TopicEstimate, "course_id", "topic_id", "updated_at")],
+                lambda uid: TopicEstimate.user_id == uid,
+                cast(TopicEstimate.course_id, String) + ":" + cast(TopicEstimate.topic_id, String)),
     ]
 
 

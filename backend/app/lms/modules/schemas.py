@@ -48,6 +48,19 @@ class _In(BaseModel):
 
 # --------------------------------------------------------------------------- inputs
 
+class TopicLinkIn(_In):
+    """D1 (DIAGNOSTIC_ONBOARDING_DESIGN C.3): one topic of a module or a lesson with its role: `primary` = teaches it,
+    `secondary` = mentions or uses it (the service refuses another role: 422 `topic_invalid`)."""
+    topic_id: uuid.UUID
+    role: str = Field("primary", max_length=16)
+
+
+def _one_topic_field(model):
+    if "topics" in model.model_fields_set and "topic_ids" in model.model_fields_set:
+        raise ValueError("send either topics or topic_ids")
+    return model
+
+
 class ModuleIn(_In):
     """`POST _C/modules`."""
     title: ModuleTitle
@@ -60,6 +73,11 @@ class ModuleIn(_In):
     stage_id: Optional[uuid.UUID] = None  # STUDENT_STEP1: a stage of this course (404 / 422 `stage_other_course`)
     # G2: <= 10 live topics of the course's exam profile (422 `topic_invalid`; a course without one: none)
     topic_ids: Optional[list[uuid.UUID]] = Field(None, max_length=50)
+    topics: Optional[list[TopicLinkIn]] = Field(None, max_length=50)  # D1: with roles; or `topic_ids` (all primary)
+
+    @model_validator(mode="after")
+    def _topics(self):
+        return _one_topic_field(self)
 
 
 class ModuleUpdateIn(_In):
@@ -74,13 +92,15 @@ class ModuleUpdateIn(_In):
     stage_id: Optional[uuid.UUID] = None  # STUDENT_STEP1: `null` detaches (ungrouped)
     # G2: replaces the module's topics; `null` or `[]` clears (422 `topic_invalid`); an archived one already linked stays
     topic_ids: Optional[list[uuid.UUID]] = Field(None, max_length=50)
+    # D1: the same with roles `[{topic_id, role}]` (`topic_ids` stays the all-primary shorthand; never both)
+    topics: Optional[list[TopicLinkIn]] = Field(None, max_length=50)
 
     @model_validator(mode="after")
     def _not_null(self):
         for f in ("title", "published", "sequential", "completion_mode", "access_tier"):
             if f in self.model_fields_set and getattr(self, f) is None:
                 raise ValueError(f"{f} cannot be null")
-        return self
+        return _one_topic_field(self)
 
 
 class OrderIn(_In):
@@ -154,13 +174,17 @@ class ItemUpdateIn(_In):
     duration_s: DurationS = None  # F5a: `null` clears; page / file / url only (service)
     video_id: Optional[uuid.UUID] = None  # LESSON_VIDEOS V2
     lesson_item_id: Optional[uuid.UUID] = None  # STUDENT_STEP1: `null` detaches (an own row again)
+    # D1: the lesson's topics (page items only: 422 `item_kind_invalid`; <= 10, 422 `topic_invalid`); `null` or `[]`
+    # clears; `topic_ids` is the all-primary shorthand (never both)
+    topics: Optional[list[TopicLinkIn]] = Field(None, max_length=50)
+    topic_ids: Optional[list[uuid.UUID]] = Field(None, max_length=50)
 
     @model_validator(mode="after")
     def _not_null(self):
         for f in ("indent", "published", "url", "video_id"):
             if f in self.model_fields_set and getattr(self, f) is None:
                 raise ValueError(f"{f} cannot be null")
-        return self
+        return _one_topic_field(self)
 
 
 class ItemMoveIn(_In):
@@ -218,6 +242,11 @@ class ItemTargetOut(BaseModel):
     placement: Optional[str] = None            # quiz assignment: tests | lesson (LESSON_COURSE_REQUESTS C1)
 
 
+class TopicLinkOut(BaseModel):
+    topic_id: uuid.UUID
+    role: str  # primary | secondary
+
+
 class ItemStaffOut(BaseModel):
     id: uuid.UUID
     module_id: uuid.UUID
@@ -236,6 +265,7 @@ class ItemStaffOut(BaseModel):
     warnings: list[WarningOut] = []
     duration_s: Optional[int] = None          # F5a
     lesson_item_id: Optional[uuid.UUID] = None  # STUDENT_STEP1: the owner page item (stored)
+    topics: list[TopicLinkOut] = []           # D1: the lesson's topics (page items), in topic list order
 
 
 class ModuleStaffOut(BaseModel):
@@ -256,7 +286,8 @@ class ModuleStaffOut(BaseModel):
     lessons_count: int = 0                    # F5a: published (visible) page / file / url items
     subject: Optional[Subject] = None         # STUDENT_STEP1: stored (no fallback in the staff shape)
     stage_id: Optional[uuid.UUID] = None      # STUDENT_STEP1
-    topic_ids: list[uuid.UUID] = []           # G2: the module's exam-profile topics, in topic list order
+    topic_ids: list[uuid.UUID] = []           # G2: the module's exam-profile topics, in topic list order (every role)
+    topics: list[TopicLinkOut] = []           # D1: the same with roles
 
 
 class ModulesStaffOut(BaseModel):

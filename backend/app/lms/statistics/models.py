@@ -34,6 +34,8 @@ class AssessmentVersionStats(Base):
     min_percent: Mapped[Optional[Decimal]] = mapped_column(Numeric(6, 2), nullable=True)
     max_percent: Mapped[Optional[Decimal]] = mapped_column(Numeric(6, 2), nullable=True)
     distribution: Mapped[Optional[list]] = mapped_column(JSONType, nullable=True)
+    # D1 (0042, DIAGNOSTIC_ONBOARDING_DESIGN C.4): median working seconds per counted attempt (diagnostic minutes)
+    median_seconds: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
     __table_args__ = (Index("ix_assessment_version_stats_assessment_id", "assessment_id"),)
 

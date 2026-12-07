@@ -5,7 +5,10 @@
   platform admins only. The content studio maps its exact strings to ids from here.
 - `/admin/taxonomy/{profile}/topics*` (platform admin): create, patch, archive (DELETE; never a row delete), and the
   import of the approved list (`POST .../import`, JSON, upsert by key; `?dry_run=true` writes nothing). Every write is
-  audited (`taxonomy.topic_*`, target `taxonomy_topic`)."""
+  audited (`taxonomy.topic_*`, target `taxonomy_topic`). D1: `weight` / `diag_items` on create, patch and import.
+- `POST /admin/taxonomy/{profile}/backfill?dry_run=true|false` (platform admin; D1): sets `bank_questions.topic_id`
+  from the topic text of the profile's courses (set-based); the dry run (default) writes nothing and is not audited;
+  an applied run is audited `taxonomy.topic_backfill` with the counts."""
 from __future__ import annotations
 
 import uuid
@@ -35,6 +38,8 @@ TAXONOMY_POLICIES: dict[tuple[str, str], str] = {
     ("PATCH", _A + "/{topic_id}"): "platform_admin",  # audited taxonomy.topic_update / _archive / _restore
     ("DELETE", _A + "/{topic_id}"): "platform_admin",  # archive; audited taxonomy.topic_archive
     ("POST", _A + "/import"): "platform_admin",  # audited taxonomy.topic_import (not on a dry run)
+    # D1: set-based topic_id backfill of the profile's questions; audited taxonomy.topic_backfill (not on a dry run)
+    ("POST", "/api/v1/admin/taxonomy/{profile_key}/backfill"): "platform_admin",
 }
 TARGET = "taxonomy_topic"
 
@@ -48,6 +53,8 @@ class TopicOut(BaseModel):
     aliases: list[str] = []
     position: int
     archived_at: Optional[datetime] = None
+    weight: dict = {}        # D1: {lang: expected items per exam}; a missing language counts 1
+    diag_items: int = 2      # D1: diagnostic items of this topic
 
 
 class TopicImportOut(BaseModel):
@@ -57,9 +64,38 @@ class TopicImportOut(BaseModel):
     unchanged: int = 0
 
 
+class BackfillCountsOut(BaseModel):
+    questions: int = 0        # live questions
+    with_topic: int = 0       # ... with a topic text
+    matched: int = 0          # ... whose text names a live topic
+    unmatched: int = 0        # ... whose text names none (reported, never changed)
+    already_linked: int = 0   # ... with a topic_id before the run
+    changed: int = 0          # ... whose topic_id the run sets (dry run: would set)
+
+
+class BackfillCourseOut(BackfillCountsOut):
+    course_id: str
+    kind: str  # exam | lesson
+
+
+class UnmatchedTextOut(BaseModel):
+    text: str
+    questions: int
+
+
+class BackfillOut(BaseModel):
+    profile: str
+    dry_run: bool
+    totals: BackfillCountsOut
+    courses: list[BackfillCourseOut] = []
+    unmatched_texts: list[UnmatchedTextOut] = []  # the 100 most frequent
+    unmatched_texts_total: int = 0
+
+
 def _out(t) -> TopicOut:
     return TopicOut(id=t.id, profile_key=t.profile_key, part_key=t.part_key, key=t.key, title=t.title or {},
-                    aliases=list(t.aliases or []), position=t.position, archived_at=t.archived_at)
+                    aliases=list(t.aliases or []), position=t.position, archived_at=t.archived_at,
+                    weight=dict(t.weight or {}), diag_items=t.diag_items if t.diag_items is not None else 2)
 
 
 def _body(data: Any) -> dict:
@@ -110,7 +146,7 @@ def update_topic(profile_key: str, topic_id: uuid.UUID, request: Request, data: 
                  admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
     profile = svc.get_profile(profile_key)
     body = _body(data)
-    unknown = set(body) - {"part_key", "title", "aliases", "position", "archived"}
+    unknown = set(body) - {"part_key", "title", "aliases", "position", "archived", "weight", "diag_items"}
     if unknown:
         raise svc._invalid("Unknown or read-only fields", "validation_failed", ["body", sorted(unknown)[0]])
     t, changed = svc.update_topic(db, profile, topic_id, body)
@@ -134,6 +170,21 @@ def archive_topic(profile_key: str, topic_id: uuid.UUID, request: Request,
                      details={"profile": profile.key, "key": t.key}, request=request)
         db.commit()
     return _out(t)
+
+
+@admin_router.post("/taxonomy/{profile_key}/backfill", response_model=BackfillOut)
+def backfill_topic_ids(profile_key: str, request: Request, dry_run: bool = Query(True),
+                       admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
+    profile = svc.get_profile(profile_key)
+    res = svc.backfill(db, profile, dry_run=dry_run)
+    if dry_run:
+        db.rollback()
+    else:  # every applied run is audited, a run that changed nothing too
+        audit.record(db, actor=admin, action="taxonomy.topic_backfill", target_type=TARGET, target_id=profile.key,
+                     details={"profile": profile.key, **res["totals"],
+                              "unmatched_texts": res["unmatched_texts_total"]}, request=request)
+        db.commit()
+    return BackfillOut(**res)
 
 
 __all__ = ["router", "admin_router", "TAXONOMY_POLICIES", "TopicOut"]

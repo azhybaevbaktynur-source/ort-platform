@@ -1121,7 +1121,9 @@
       "taxonomy_topic_update": "Exam topic changed",
       "taxonomy_topic_archive": "Exam topic archived",
       "taxonomy_topic_restore": "Exam topic restored",
-      "taxonomy_topic_import": "Exam topic list imported"
+      "taxonomy_topic_import": "Exam topic list imported",
+      "taxonomy_topic_backfill": "Question topics linked to the topic list",
+      "diagnostic_gate_update": "Diagnostic readiness: owner's phone check changed"
     },
     "toast": {
       "approved": "Request approved: {name} can now teach.",
@@ -5828,7 +5830,8 @@
         "owner_has_video": "This lesson already has a video.",
         "owner_has_check": "This lesson already has a check."
       },
-      "topic_invalid": "One of the topics cannot be used in this course. Reload the page and choose again."
+      "topic_invalid": "One of the topics cannot be used in this course. Reload the page and choose again.",
+      "item_kind_invalid": "Topics can only be set on a lesson page."
     },
     "availableInAssignments": "Available from Assignments",
     "syllabus": {
@@ -7877,6 +7880,39 @@
       "unknown": "unknown",
       "next": "next plan: {plan}",
       "unverified": "unverified"
+    },
+    "diagGate": {
+      "title": "Diagnostic: readiness",
+      "subtitle": "Before the diagnostic is switched on for everyone, each exam course needs all four checks. This card only shows them; switching on stays a separate step.",
+      "flagLine": "Switch: {state}",
+      "flag": {
+        "off": "off",
+        "allowlist": "test list ({n})",
+        "on": "on for everyone"
+      },
+      "ready": "Ready",
+      "notReady": "Not ready",
+      "ok": "done",
+      "notOk": "not done",
+      "check": {
+        "coverage": "Plan coverage",
+        "videos": "Lesson videos",
+        "mock": "Full mock test",
+        "owner_phone": "Owner's journey on a phone"
+      },
+      "detail": {
+        "coverage": "Topics without a lesson module: {topics} · modules without a topic: {modules} · strategy modules marked as teaching: {neutral} · diagnostic: parts missing {parts}, topics short of questions {under}, questions without a topic {untagged}",
+        "videos": "Lessons without a video: {without} of {lessons}",
+        "mock": "Published: {n}",
+        "ownerDone": "Done on {date}",
+        "ownerTodo": "Not done yet"
+      },
+      "ownerToggle": "The owner went through the diagnostic, the plan and the path on a phone (360–412 px)",
+      "funnel": "Form {form}: offered {offered}, skipped {skipped}",
+      "block": "{part}: started {started}, finished {finished}, open over a week {abandoned}",
+      "median": " · about {min} min",
+      "noForm": "No diagnostic uploaded yet.",
+      "noCourses": "There is no exam course with a diagnostic."
     },
     "maintenance": {
       "title": "Database cleanup",

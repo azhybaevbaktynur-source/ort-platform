@@ -1,0 +1,134 @@
+"""The diagnostic go-live gate (DIAGNOSTIC_ONBOARDING_DESIGN C.11), per exam course (= per exam language).
+
+`GET /admin/diagnostic-gate` (platform admin): one row per live exam course whose profile has a diagnostic, with the
+four checks and the counts behind them, the block funnel of its lowest form (C.10) and the flag state. Built from
+`coverage.plan_coverage` (about 11 statements per course), run only when Admin -> Services is opened.
+
+1. coverage: every live topic has >= 1 published primary module (exam + lesson courses); 0 published modules without
+   a primary topic (except the neutral subject); 0 published neutral modules marked primary; form 1 complete (every
+   part has a published block), every topic has `diag_items` items, 0 diagnostic questions without `topic_id`;
+2. videos: the lesson courses have published lessons and none lacks a published video;
+3. mock: >= 1 published full mock (`profile.mock_preset`);
+4. owner_phone: the owner completed the journey on a phone: a dated check the platform admin sets with
+   `PUT /admin/diagnostic-gate/{course_id} {owner_phone_ok}` (`platform_settings` key
+   `diag_gate.<course_id>.owner_phone_ok` = `{"date": "YYYY-MM-DD"}`; false removes it; audited
+   `diagnostic.gate_update`).
+
+The gate never switches the flag (`settings.LMS_DIAGNOSTIC` + the allow-list row): it only reports it."""
+from __future__ import annotations
+
+import uuid
+from typing import Optional
+
+from fastapi import Request
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.lms.access.models import PlatformSetting
+from app.lms.audit import service as audit
+from app.lms.core import clock
+from app.lms.core.errors import NotFound
+from app.lms.courses.models import Course
+from app.lms.plans import coverage
+from app.lms.plans import schemas as sch
+from app.lms.templates import registry
+from app.models.user import User
+
+MODES = ("off", "allowlist", "on")
+ALLOWLIST_KEY = "features.diagnostic.allowlist"
+GATE_FORM = 1
+AUDIT_UPDATE = "diagnostic.gate_update"
+
+
+def owner_key(course_id) -> str:
+    return f"diag_gate.{course_id}.owner_phone_ok"
+
+
+def flag(db: Session) -> sch.GateFlagOut:
+    mode = (getattr(settings, "LMS_DIAGNOSTIC", "off") or "off").strip().lower()
+    mode = mode if mode in MODES else "off"
+    value = db.execute(select(PlatformSetting.value).where(PlatformSetting.key == ALLOWLIST_KEY)).scalar()
+    ids = (value or {}).get("user_ids") if isinstance(value, dict) else None
+    return sch.GateFlagOut(mode=mode, allowlist=len(ids) if isinstance(ids, list) else 0)
+
+
+def exam_courses(db: Session) -> list[Course]:
+    """Live exam courses whose template's profile has a diagnostic (ORT: the ru and ky courses)."""
+    keys = [t.key for t in registry.all() if t.profile is not None and t.profile.diagnostic is not None]
+    if not keys:
+        return []
+    return list(db.execute(select(Course).where(Course.template_key.in_(keys), Course.deleted_at.is_(None))
+                           .order_by(Course.default_language, Course.created_at, Course.id)).scalars())
+
+
+def _owner_dates(db: Session, course_ids: list) -> dict:
+    if not course_ids:
+        return {}
+    keys = {owner_key(c): c for c in course_ids}
+    out = {}
+    for key, value in db.execute(select(PlatformSetting.key, PlatformSetting.value)
+                                 .where(PlatformSetting.key.in_(list(keys)))):
+        d = value.get("date") if isinstance(value, dict) else None
+        if isinstance(d, str):
+            out[keys[key]] = d
+    return out
+
+
+def course_row(db: Session, course: Course, owner_date: Optional[str]) -> sch.GateCourseOut:
+    cov = coverage.plan_coverage(db, course)
+    form1 = next((f for f in cov.forms if f.form == GATE_FORM), None)
+    counts1 = {
+        "topics": len(cov.topics),
+        "topics_without_primary_module": cov.topics_without_primary_module,
+        "modules_without_primary_topic": cov.modules_without_primary_published,
+        "neutral_modules_with_primary": cov.neutral_modules_with_primary_published,
+        "parts_missing": len(form1.parts_missing) if form1 else len(coverage.exam_profile(course).part_keys),
+        "topics_under_covered": form1.topics_under_covered if form1 else len(cov.topics),
+        "items_without_topic": form1.items_without_topic if form1 else 0,
+    }
+    ok1 = bool(cov.topics) and form1 is not None and all(v == 0 for k, v in counts1.items() if k != "topics")
+    checks = [
+        sch.GateCheckOut(key="coverage", ok=ok1, counts=counts1),
+        sch.GateCheckOut(key="videos", ok=cov.lessons_total > 0 and cov.lessons_without_video == 0,
+                         counts={"lessons": cov.lessons_total, "without_video": cov.lessons_without_video}),
+        sch.GateCheckOut(key="mock", ok=cov.mocks_published >= 1, counts={"published": cov.mocks_published}),
+        sch.GateCheckOut(key="owner_phone", ok=owner_date is not None, counts={}),
+    ]
+    first = cov.forms[0] if cov.forms else None
+    return sch.GateCourseOut(course_id=course.id, title=course.title or {}, language=course.default_language,
+                             ready=all(c.ok for c in checks), checks=checks, owner_phone_ok_on=owner_date,
+                             form=first.form if first else None, funnel=cov.funnel,
+                             blocks=first.blocks if first else [])
+
+
+def read(db: Session) -> sch.DiagnosticGateOut:
+    courses = exam_courses(db)
+    dates = _owner_dates(db, [c.id for c in courses])
+    return sch.DiagnosticGateOut(flag=flag(db), courses=[course_row(db, c, dates.get(c.id)) for c in courses])
+
+
+def write(db: Session, admin: User, course_id: uuid.UUID, data: sch.DiagnosticGateIn, *,
+          request: Optional[Request] = None) -> sch.GateCourseOut:
+    course = next((c for c in exam_courses(db) if c.id == course_id), None)
+    if course is None:
+        raise NotFound("Not an exam course with a diagnostic", code="not_found")
+    key = owner_key(course.id)
+    row = db.get(PlatformSetting, key)
+    now = clock.now()
+    changed = False
+    if data.owner_phone_ok and row is None:
+        db.add(PlatformSetting(key=key, value={"date": now.date().isoformat()}, updated_at=now,
+                               updated_by_id=admin.id))
+        changed = True
+    elif not data.owner_phone_ok and row is not None:
+        db.delete(row)
+        changed = True
+    if changed:
+        audit.record(db, actor=admin, action=AUDIT_UPDATE, target_type="platform_setting", target_id=key,
+                     details={"course_id": str(course.id), "owner_phone_ok": data.owner_phone_ok}, request=request)
+        db.commit()
+    return course_row(db, course, _owner_dates(db, [course.id]).get(course.id))
+
+
+__all__ = ["read", "write", "flag", "exam_courses", "owner_key", "ALLOWLIST_KEY"]

@@ -10,6 +10,7 @@ import { ServiceCard, ago } from "@/components/lms/admin/infra/ServiceCard";
 import { CapacityCard } from "@/components/lms/admin/infra/CapacityCard";
 import { CostCard } from "@/components/lms/admin/infra/CostCard";
 import { MaintenanceCard } from "@/components/lms/admin/infra/MaintenanceCard";
+import { DiagnosticGateCard } from "@/components/lms/admin/infra/DiagnosticGateCard";
 import { AlertsLine } from "@/components/lms/admin/infra/AlertsLine";
 import { R2Storage } from "@/components/lms/admin/infra/R2Storage";
 import { LoadError, OrgError } from "@/components/lms/org/OrgUi";
@@ -90,6 +91,7 @@ export default function AdminServicesPage() {
             <CostCard costs={data.costs} />
           </div>
           <MaintenanceCard />
+          <DiagnosticGateCard />
           <div className="grid gap-4 md:grid-cols-2 min-[1700px]:grid-cols-3" data-testid="infra-cards">
             {data.cards.map((c) => <ServiceCard key={c.provider} card={c}>{c.provider === "r2" ? <R2Storage /> : null}</ServiceCard>)}
           </div>

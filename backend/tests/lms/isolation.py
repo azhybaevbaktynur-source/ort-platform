@@ -106,7 +106,12 @@ def reset_lms_state() -> None:
         from app.lms.course_videos.models import CourseVideo  # lesson videos (0036): after items, before assets
         from app.lms.modules.models import CourseStage  # STUDENT_STEP1 (0039): after modules, before courses
         from app.lms.taxonomy.models import ModuleTopic, TaxonomyTopic  # G2 (0041): links before modules
+        from app.lms.taxonomy.models import ModuleItemTopic  # D1 (0042): lesson links before items
+        from app.lms.plans.models import StudyPlan, StudyPlanModule, TopicEstimate  # D1 (0042): before modules,
+        # courses, topics and users (RESTRICT)
 
+        for model in (StudyPlanModule, StudyPlan, TopicEstimate, ModuleItemTopic):
+            conn.execute(delete(model.__table__))
         conn.execute(delete(ModuleTopic.__table__))
         for model in (ItemRequirementStatus, ModuleProgress, ItemProgress, ItemCompletionRequirement,
                       ModulePrerequisite, ModuleItem, CourseVideo, CourseModule, CourseStage, CourseFile,

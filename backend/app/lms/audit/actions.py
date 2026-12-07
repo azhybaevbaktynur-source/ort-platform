@@ -47,7 +47,8 @@ AUDIT_ACTIONS: frozenset[str] = frozenset({
     "platform_announcement.email_start", "platform_announcement.email_cancel",
     # exam profile topics (G2, COURSE_GENERALITY_AUDIT 4.3)
     "taxonomy.topic_create", "taxonomy.topic_update", "taxonomy.topic_archive", "taxonomy.topic_restore",
-    "taxonomy.topic_import",
+    "taxonomy.topic_import", "taxonomy.topic_backfill",  # D1: the set-based topic_id backfill (applied runs)
+    "diagnostic.gate_update",  # D1: the owner-journey check of the diagnostic go-live gate (DIAGNOSTIC C.11)
     # privacy
     "privacy.age_band_corrected", "privacy.delete_executed", "privacy.request_rejected",
     # teachers and accounts

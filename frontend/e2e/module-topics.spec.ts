@@ -54,6 +54,9 @@ test.describe("module topics (ru)", () => {
     const cid = s.course_id;
     const title = `Темы E2E ${Date.now()}`;
     const m = await api(admin, "POST", `/courses/${cid}/modules`, { title: { ru: title } });
+    // D1: the studio marks a topic `secondary`; saving the dialog keeps that role (a picked topic is primary)
+    const facts = topics.find((x) => x.key === "e2e.facts")!.id;
+    await api(admin, "PATCH", `/courses/${cid}/modules/${m.id}`, { topics: [{ topic_id: facts, role: "secondary" }] });
     for (const [w, h] of SIZES) {
       const { ctx, page, dlg } = await openSettings(browser, admin, `/ru/courses/${cid}?tab=structure`, title, w, h);
       const field = dlg.getByRole("group", { name: t("modules.moduleSettings.topics") });
@@ -64,14 +67,16 @@ test.describe("module topics (ru)", () => {
       if (OUT) await page.screenshot({ path: path.join(OUT, `module-topics-ort-${w}.jpg`), type: "jpeg", quality: 70 });
       if (w === 1440) {
         await field.getByRole("checkbox", { name: "E2E Дроби" }).check();
-        await expect(field).toContainText(t("modules.moduleSettings.topicsCount", { count: 1, max: 10 }));
+        await expect(field).toContainText(t("modules.moduleSettings.topicsCount", { count: 2, max: 10 }));
         await dlg.getByRole("button", { name: t("lms.common.save") }).click();
         await expect(dlg).toBeHidden();
       }
       await ctx.close();
     }
     const staff = await api(admin, "GET", `/courses/${cid}/modules`);
-    expect(staff.modules.find((x: { id: string }) => x.id === m.id).topic_ids).toEqual([fractions]);
+    const saved = staff.modules.find((x: { id: string }) => x.id === m.id);
+    expect(saved.topic_ids).toEqual([fractions, facts]);
+    expect(saved.topics).toEqual([{ topic_id: fractions, role: "primary" }, { topic_id: facts, role: "secondary" }]);
 
     // ---- a general teacher course: neither a subject select nor a topic field
     const teacher = s.lesson_video.teacher;

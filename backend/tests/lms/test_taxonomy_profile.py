@@ -62,7 +62,7 @@ def test_ort_profile_is_the_old_constants():
     assert ORT_PROFILE.neutral_subject == "general"
     assert ORT_PROFILE.legacy_title_words == OLD_TITLE_WORDS
     assert ORT_PROFILE.mock_preset == ORT_PROFILE.scale_preset == "ort_main"
-    assert ORT_PROFILE.diagnostic is None  # D1 adds it
+    assert ORT_PROFILE.diagnostic is not None  # D1: the diagnostic spec (tests/lms/test_diagnostic_d1.py)
     # the template reads the profile: the same values as before
     assert ORT.profile is ORT_PROFILE and GENERAL.profile is None
     assert ORT.exam_prep_preset == "ort_main" and ORT.exam_prep_sections == OLD_PART_KEYS

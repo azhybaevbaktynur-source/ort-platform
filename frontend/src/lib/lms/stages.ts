@@ -16,7 +16,9 @@ export interface StageOut {
 }
 
 /** Fields S1 adds to the staff module / item payloads (absent on an older backend). */
-export type ModulePlanFields = { subject?: Subject | null; stage_id?: string | null; topic_ids?: string[] };
+/** D1: a topic link with its role (`primary` = the module teaches it, `secondary` = uses it). */
+export type TopicLink = { topic_id: string; role: "primary" | "secondary" | string };
+export type ModulePlanFields = { subject?: Subject | null; stage_id?: string | null; topic_ids?: string[]; topics?: TopicLink[] };
 export type ItemLessonFields = { lesson_item_id?: string | null };
 
 /**

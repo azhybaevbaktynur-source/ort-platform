@@ -69,6 +69,18 @@ ENTRIES: list[Entry] = [
     Entry("enrollment_applications", "decision_note", "about the person", "null"),
     Entry("course_goals", "target_percent", "own goal", "delete_row"),
     Entry("exam_goals", "target_score", "own goal", "delete_row"),  # Exam prep S2
+    # the study plan (DIAGNOSTIC_ONBOARDING_DESIGN C.12, migration 0042): derived from the student's own answers or
+    # self-declared; deleted with the account, exported
+    *[Entry("topic_estimates", c, "inferred learning profile (derived from own answers)", "delete_row", True)
+      for c in ("w_correct", "w_total", "n_answers", "n_diag", "n_ext", "p", "lo", "hi", "band", "last_answer_at")],
+    Entry("study_plans", "exam_date", "self-declared plan", "delete_row", True),
+    Entry("study_plans", "weekly_minutes", "self-declared plan", "delete_row", True),
+    *[Entry("study_plans", c, "activity (onboarding)", "delete_row", True)
+      for c in ("diagnostic_state", "diagnostic_form", "diagnostic_offered_at", "diagnostic_skipped_at")],
+    *[Entry("study_plans", c, "derived plan", "delete_row", True)
+      for c in ("fits", "needed_minutes", "available_minutes", "built_at")],
+    *[Entry("study_plan_modules", c, "derived plan (the student may override it)", "delete_row", True)
+      for c in ("mark", "position", "reason", "overridden")],
     # S3 access: passes stay as tombstones (revenue record); the buyer's name on a sold code is emptied
     Entry("access_passes", "starts_at", "own pass", "none", True),
     Entry("access_passes", "ends_at", "own pass", "none", True),
@@ -132,6 +144,9 @@ ENTRIES: list[Entry] = [
     *_refs("enrollments", "user_id", action="keep_tombstone"),
     *_refs("enrollments", "removed_by_id"),
     *_refs("exam_goals", "user_id", action="delete_row"),  # Exam prep S2
+    *_refs("topic_estimates", "user_id", action="delete_row"),  # D1 (0042): the study plan
+    *_refs("study_plans", "user_id", action="delete_row"),
+    *_refs("study_plan_modules", "user_id", action="delete_row"),  # via its plan (composite FK), not users directly
     *_refs("access_passes", "user_id", action="keep_tombstone"),  # S3 access
     *_refs("access_passes", "granted_by_id", "revoked_by_id"),
     *_refs("activation_code_batches", "created_by_id"),
@@ -211,6 +226,11 @@ NOT_PERSONAL: dict[tuple[str, str], str] = {
     ("taxonomy_topics", "profile_key"): "a fixed code: the exam profile",
     ("taxonomy_topics", "title"): "an exam topic name written by a platform admin",
     ("taxonomy_topics", "aliases"): "exam topic names as imports write them (content, no personal data)",
+    # D1 (0042): topic weights, link roles and diagnostic placement are content metadata (C.12 `NOT_PERSONAL`)
+    ("taxonomy_topics", "weight"): "expected items of an exam topic per language (content)",
+    ("module_topics", "role"): "the role of a module's topic link (content)",
+    ("module_item_topics", "role"): "the role of a lesson's topic link (content)",
+    ("assessments", "diagnostic_part"): "the exam part of a diagnostic block (content)",
 }
 
 

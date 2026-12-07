@@ -7,7 +7,8 @@ from decimal import Decimal
 from typing import Optional
 
 from sqlalchemy import (
-    Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, Numeric, String, UniqueConstraint, Uuid, event,
+    Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, Numeric, SmallInteger, String, UniqueConstraint, Uuid,
+    event,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -98,11 +99,22 @@ class Assessment(UUIDPKMixin, TimestampMixin, SoftDeleteMixin, Base):
     access_tier: Mapped[str] = mapped_column(String(8), nullable=False, default="free", server_default="free")
     # --- lesson placement --- (docs/phases/LESSON_COURSE_REQUESTS.md C1: a `lesson` quiz is never listed as a test)
     placement: Mapped[str] = mapped_column(String(16), nullable=False, default="tests", server_default="tests")
+    # --- diagnostic --- (DIAGNOSTIC_ONBOARDING_DESIGN C.0, C.2; 0042): a diagnostic block is one published assessment
+    # per profile part (`diagnostic_part`, == its items' section) and form (`diagnostic_form` 1, 2, ...); both set iff
+    # `placement = 'diagnostic'`, one live block per (course, form, part)
+    diagnostic_part: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    diagnostic_form: Mapped[Optional[int]] = mapped_column(SmallInteger, nullable=True)
 
     __table_args__ = (
         CheckConstraint("NOT is_practice OR preset = 'none'", name="practice_preset_none"),
-        CheckConstraint("placement IN ('tests','lesson')", name="placement_valid"),
+        CheckConstraint("placement IN ('tests','lesson','diagnostic')", name="placement_valid"),
+        # every non-test placement (lesson, diagnostic) is plain: preset none, never practice
         CheckConstraint("placement = 'tests' OR (preset = 'none' AND NOT is_practice)", name="placement_lesson_plain"),
+        CheckConstraint("(placement = 'diagnostic') = (diagnostic_part IS NOT NULL AND diagnostic_form IS NOT NULL "
+                        "AND diagnostic_form >= 1)", name="diagnostic_fields"),
+        Index("uq_assessments_diagnostic_block", "course_id", "diagnostic_form", "diagnostic_part", unique=True,
+              postgresql_where=text("placement = 'diagnostic' AND deleted_at IS NULL"),
+              sqlite_where=text("placement = 'diagnostic' AND deleted_at IS NULL")),
         CheckConstraint("access_tier IN ('free','paid')", name="access_tier_valid"),  # S3 access
         CheckConstraint("preset IN ('none','ort_main','ort_subject')", name="preset_valid"),
         CheckConstraint("grade_release IN ('auto','manual')", name="grade_release_valid"),

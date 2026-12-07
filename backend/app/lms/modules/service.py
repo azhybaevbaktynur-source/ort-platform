@@ -315,8 +315,25 @@ def held_assessment(model):
 
 # --- STUDENT_STEP1 S1 begin --- (STUDENT_STEP1_DESIGN 2, 3: stages, subjects, lesson links; never a rules bump)
 
-PLAN_ONLY_MODULE_FIELDS = frozenset({"subject", "stage_id", "topic_ids"})  # G2: topics are no gating rule either
-PLAN_ONLY_ITEM_FIELDS = frozenset({"lesson_item_id"})
+# G2 / D1: topics (with roles) are no gating rule either
+PLAN_ONLY_MODULE_FIELDS = frozenset({"subject", "stage_id", "topic_ids", "topics"})
+PLAN_ONLY_ITEM_FIELDS = frozenset({"lesson_item_id", "topic_ids", "topics"})
+TOPIC_FIELDS = frozenset({"topic_ids", "topics"})
+
+
+def _topic_links(data) -> Optional[list]:
+    """D1: the `[(topic id, role)]` a module / item write sends (`topics` with roles, or G2's all-primary `topic_ids`);
+    None when it sends neither."""
+    fields = data.model_fields_set
+    if "topics" in fields:
+        return [(t.topic_id, t.role) for t in data.topics or []]
+    if "topic_ids" in fields:
+        return [(t, "primary") for t in data.topic_ids or []]
+    return None
+
+
+def _topic_field(data) -> str:
+    return "topic_ids" if "topic_ids" in data.model_fields_set else "topics"
 
 
 def stage_not_found() -> NotFound:
@@ -501,7 +518,7 @@ def create_module(db: Session, ctx: AuthzContext, course: Course, data: sch.Modu
     _check_tier(db, course, data.access_tier)
     _check_stage(db, course, data.stage_id)  # STUDENT_STEP1
     _check_subject(db, course, data.subject)  # G0
-    topic_ids = topics_svc.check_module_topics(db, course, data.topic_ids)  # G2
+    links = topics_svc.check_links(db, course, _topic_links(data), field_name=_topic_field(data))  # G2, D1 roles
     live = _live_modules(db, course)
     if len(live) >= ids.MODULES_PER_COURSE_MAX:
         raise _limit("modules", ids.MODULES_PER_COURSE_MAX)
@@ -510,9 +527,9 @@ def create_module(db: Session, ctx: AuthzContext, course: Course, data: sch.Modu
                      completion_mode=data.completion_mode, rules_version=1, created_by_id=ctx.user.id,
                      access_tier=data.access_tier, subject=data.subject, stage_id=data.stage_id)
     db.add(m)
-    if topic_ids:
+    if links:
         db.flush()
-        topics_svc.set_module_topics(db, m.id, topic_ids)
+        topics_svc.set_links(db, topics_svc.MODULE_LINKS, m.id, links)
     db.commit()
     return m
 
@@ -528,12 +545,13 @@ def update_module(db: Session, ctx: AuthzContext, course: Course, module_id: uui
         _check_stage(db, course, data.stage_id)  # STUDENT_STEP1
     if "subject" in fields and data.subject != m.subject:
         _check_subject(db, course, data.subject)  # G0: resending the stored value is a no-op
-    if "topic_ids" in fields:  # G2: replaces the links; an archived topic already linked may be resent
-        topics_svc.set_module_topics(db, m.id, topics_svc.check_module_topics(
-            db, course, data.topic_ids, current=topics_svc.current_module_topics(db, m.id)))
+    links = _topic_links(data)
+    if links is not None:  # G2 / D1: replaces the links; an archived topic already linked may be resent
+        topics_svc.set_links(db, topics_svc.MODULE_LINKS, m.id, topics_svc.check_links(
+            db, course, links, current=topics_svc.current_module_topics(db, m.id), field_name=_topic_field(data)))
     published_changed = "published" in fields and bool(data.published) != bool(m.published)
     for f in fields:
-        if f == "topic_ids":
+        if f in TOPIC_FIELDS:
             continue
         v = getattr(data, f)
         if f == "title":
@@ -719,6 +737,14 @@ def update_item(db: Session, ctx: AuthzContext, course: Course, module_id: uuid.
             _check_lesson_link(db, m, data.lesson_item_id, kind=it.kind, assignment_id=it.assignment_id,
                                item_id=it.id)
         it.lesson_item_id = data.lesson_item_id
+    links = _topic_links(data)
+    if links is not None:  # D1: the lesson's topics, page items only
+        if links and it.kind != "page":
+            raise _invalid("Topics only on a lesson page", topics_svc.E_ITEM_KIND_INVALID,
+                           [{"loc": ["body", _topic_field(data)], "msg": "not a page item", "kind": it.kind}])
+        topics_svc.set_links(db, topics_svc.ITEM_LINKS, it.id, topics_svc.check_links(
+            db, course, links, current=topics_svc.current_links(db, topics_svc.ITEM_LINKS, it.id),
+            field_name=_topic_field(data)))
     db.flush()
     if not fields or fields - PLAN_ONLY_ITEM_FIELDS:  # a lesson link is no gating rule (no bump)
         _bump(db, [m.id])
@@ -908,7 +934,7 @@ def _item_warnings(r: ev_mod.ItemRow) -> list[sch.WarningOut]:
     return out
 
 
-def item_staff_out(r: ev_mod.ItemRow) -> sch.ItemStaffOut:
+def item_staff_out(r: ev_mod.ItemRow, topics: Optional[list] = None) -> sch.ItemStaffOut:
     it = r.item
     target = None
     if it.kind in ids.TARGET_KINDS:
@@ -920,7 +946,8 @@ def item_staff_out(r: ev_mod.ItemRow) -> sch.ItemStaffOut:
         title_override=it.title_override, published=bool(it.published), page_id=it.page_id, file_id=it.file_id,
         assignment_id=it.assignment_id, url=it.url, video_id=it.video_id,
         requirement=sch.RequirementStaffOut(type=r.req_type, threshold=_f(r.threshold)) if r.req_type else None,
-        target=target, warnings=_item_warnings(r), duration_s=item_duration(r), lesson_item_id=it.lesson_item_id)
+        target=target, warnings=_item_warnings(r), duration_s=item_duration(r), lesson_item_id=it.lesson_item_id,
+        topics=[sch.TopicLinkOut(topic_id=t, role=role) for t, role in topics or []])
 
 
 def _module_staff_out(st: ev_mod.Structure, m: CourseModule) -> sch.ModuleStaffOut:
@@ -939,22 +966,34 @@ def _module_staff_out(st: ev_mod.Structure, m: CourseModule) -> sch.ModuleStaffO
     return sch.ModuleStaffOut(
         id=m.id, title=m.title or {}, position=m.position, published=bool(m.published), unlock_at=_utc(m.unlock_at),
         sequential=bool(m.sequential), completion_mode=m.completion_mode, rules_version=m.rules_version,
-        prerequisites=list(st.prereqs.get(m.id, [])), items=[item_staff_out(r) for r in st.items.get(m.id, [])],
+        prerequisites=list(st.prereqs.get(m.id, [])),
+        items=[item_staff_out(r, _item_topics_of(st).get(r.id)) for r in st.items.get(m.id, [])],
         warnings=warnings, deleted_at=_utc(m.deleted_at), access_tier=m.access_tier or "free",
         duration_s=sum(item_duration(r) or 0 for r in visible),
         # STUDENT_STEP1 4.1: an attached video is part of its lesson, not a lesson of its own
         lessons_count=sum(1 for r in visible if r.kind in ids.LESSON_KINDS
                           and not (r.kind == "video" and r.lesson_item_id is not None)),
-        subject=m.subject, stage_id=m.stage_id, topic_ids=_topics_of(st).get(m.id, []))
+        subject=m.subject, stage_id=m.stage_id, topic_ids=[t for t, _ in _topics_of(st).get(m.id, [])],
+        topics=[sch.TopicLinkOut(topic_id=t, role=role) for t, role in _topics_of(st).get(m.id, [])])
 
 
 def _topics_of(st: ev_mod.Structure) -> dict:
-    """G2: {module id: topic ids} of the structure's modules (one query, cached on the structure)."""
+    """G2 / D1: {module id: [(topic id, role)]} of the structure's modules (one query, cached on the structure)."""
     cache = st.__dict__
     if "_module_topics" not in cache:
         mods = st.modules + st.deleted_modules
-        cache["_module_topics"] = topics_svc.module_topic_ids(object_session(st.course), [m.id for m in mods])
+        cache["_module_topics"] = topics_svc.links_of(object_session(st.course), topics_svc.MODULE_LINKS,
+                                                      [m.id for m in mods])
     return cache["_module_topics"]
+
+
+def _item_topics_of(st: ev_mod.Structure) -> dict:
+    """D1: {item id: [(topic id, role)]} of the structure's page items (one query, cached on the structure)."""
+    cache = st.__dict__
+    if "_item_topics" not in cache:
+        ids_ = [r.id for rows in st.items.values() for r in rows if r.kind == "page"]
+        cache["_item_topics"] = topics_svc.links_of(object_session(st.course), topics_svc.ITEM_LINKS, ids_)
+    return cache["_item_topics"]
 
 
 def staff_outline(db: Session, course: Course, *, include_deleted: bool = False) -> sch.ModulesStaffOut:
@@ -976,7 +1015,7 @@ def staff_item_out(db: Session, course: Course, item_id: uuid.UUID) -> sch.ItemS
     for rows in st.items.values():
         for r in rows:
             if r.id == item_id:
-                return item_staff_out(r)
+                return item_staff_out(r, _item_topics_of(st).get(r.id))
     raise item_not_found()
 
 
@@ -1385,7 +1424,9 @@ def duplicate_module(db: Session, ctx: AuthzContext, course: Course, module_id: 
                         access_tier=src.access_tier, subject=src.subject, stage_id=src.stage_id)
     db.add(copy)
     db.flush()
-    topics_svc.set_module_topics(db, copy.id, topics_svc.current_module_topics(db, src.id))  # G2: same course
+    # G2 / D1: same course, same topics and roles
+    topics_svc.set_links(db, topics_svc.MODULE_LINKS, copy.id,
+                         list(topics_svc.current_links(db, topics_svc.MODULE_LINKS, src.id).items()))
     before = {m.id: m.position for m in live}
     _place(live, copy, src.position + 1)
     items = _live_items(db, src.id)
@@ -1401,6 +1442,9 @@ def duplicate_module(db: Session, ctx: AuthzContext, course: Course, module_id: 
         db.add(new)
         db.flush()
         new_ids[it.id] = new
+        if it.kind == "page":  # D1: the lesson's topics come along
+            topics_svc.set_links(db, topics_svc.ITEM_LINKS, new.id,
+                                 list(topics_svc.current_links(db, topics_svc.ITEM_LINKS, it.id).items()))
         req = reqs.get(it.id)
         if req is not None:
             db.add(ItemCompletionRequirement(item_id=new.id, type=req.type, threshold=req.threshold))

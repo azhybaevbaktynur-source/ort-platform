@@ -6,8 +6,9 @@ subjects (a teacher course). Labels are i18n keys (the dictionaries hold en/ky/r
 to its icon components (one name -> icon map, never keyed by a part or subject key)."""
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Optional
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,24 @@ class Subject:
 
 
 @dataclass(frozen=True)
+class DiagnosticSpec:
+    """The profile's diagnostic (DIAGNOSTIC_ONBOARDING_DESIGN C.1, C.4): one block per part, `items_per_topic` items per
+    topic unless the topic says otherwise (`taxonomy_topics.diag_items`), and the estimated seconds per item of each
+    part (the exam's own pace) for the honest per-block minutes. `preset`: the assessment preset of every block."""
+    items_per_topic: int
+    seconds_per_item: dict = field(default_factory=dict, hash=False)  # {part key: seconds}
+    preset: str = "none"
+
+    def seconds(self, part: Optional[str]) -> Optional[int]:
+        return self.seconds_per_item.get(part) if part else None
+
+    def minutes(self, part: Optional[str], items: int) -> Optional[int]:
+        """`ceil(items x seconds / 60)` (C.4 estimate); None for a part without a pace."""
+        s = self.seconds(part)
+        return math.ceil(items * s / 60) if s is not None and items > 0 else (0 if s is not None else None)
+
+
+@dataclass(frozen=True)
 class ExamProfile:
     key: str                                   # == template key == exam family (owner Q4)
     parts: tuple[Part, ...]                    # display + practice order
@@ -42,12 +61,17 @@ class ExamProfile:
     # today's title fallback (a module without a stored subject takes it from the first title word); removed after
     # the stored subjects are backfilled (audit Q3)
     legacy_title_words: dict = field(default_factory=dict, hash=False)
-    # DIAGNOSTIC_ONBOARDING_DESIGN D1 adds `DiagnosticSpec` here; None until then
-    diagnostic: Optional[Any] = None
+    # DIAGNOSTIC_ONBOARDING_DESIGN D1: the profile's diagnostic; None = no diagnostic (plan from checks and mocks only)
+    diagnostic: Optional[DiagnosticSpec] = None
 
     @property
     def part_keys(self) -> tuple[str, ...]:
         return tuple(p.key for p in self.parts)
+
+    @property
+    def diagnostic_preset(self) -> Optional[str]:
+        """The preset of the diagnostic blocks (None without a diagnostic)."""
+        return self.diagnostic.preset if self.diagnostic is not None else None
 
     @property
     def subject_keys(self) -> tuple[str, ...]:
@@ -76,4 +100,4 @@ class ExamProfile:
         return self.subject(module_subject).split_by_type.get(qtype, parts[-1])
 
 
-__all__ = ["Part", "Subject", "ExamProfile"]
+__all__ = ["Part", "Subject", "DiagnosticSpec", "ExamProfile"]

@@ -5,7 +5,7 @@ through `ids.MODULE_SUBJECTS`)."""
 from __future__ import annotations
 
 from app.lms.assessments.rules import ORT_MAIN_SECTIONS
-from app.lms.taxonomy.base import ExamProfile, Part, Subject
+from app.lms.taxonomy.base import DiagnosticSpec, ExamProfile, Part, Subject
 
 ORT_KEY = "ort"
 ORT_MOCK_PRESET = "ort_main"
@@ -35,6 +35,15 @@ ORT_TITLE_WORDS = {
     "грамматика": "grammar", "grammar": "grammar",
 }
 
+# DIAGNOSTIC_ONBOARDING_DESIGN C.4: the estimated pace of a diagnostic item = the exam's own pace, the section's minutes
+# (`ORT_MAIN_SECTIONS`) over its 30 items: М1 90 s, М2 90 s, Аналогии 60 s, Чтение 120 s, Грамматика 70 s.
+ORT_SECTION_ITEMS = 30
+ORT_DIAGNOSTIC = DiagnosticSpec(
+    items_per_topic=2,
+    seconds_per_item={k: minutes * 60 // ORT_SECTION_ITEMS for k, minutes in ORT_MAIN_SECTIONS},
+    preset="none",
+)
+
 ORT_PROFILE = ExamProfile(
     key=ORT_KEY,
     parts=ORT_PARTS,
@@ -43,6 +52,7 @@ ORT_PROFILE = ExamProfile(
     mock_preset=ORT_MOCK_PRESET,
     scale_preset=ORT_MOCK_PRESET,
     legacy_title_words=ORT_TITLE_WORDS,
+    diagnostic=ORT_DIAGNOSTIC,
 )
 
 __all__ = ["ORT_PROFILE", "ORT_KEY"]

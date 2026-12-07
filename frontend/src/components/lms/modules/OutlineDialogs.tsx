@@ -15,7 +15,7 @@ import { Button, Checkbox, Dialog, Input, Select } from "@/components/ui";
 import { LocalizedTextInput } from "@/components/lms/LocalizedTextInput";
 import { fromLocalInput, toLocalInput } from "@/components/lms/assessments/format";
 import { fmtThreshold } from "./moduleUi";
-import { itemLesson, modulePlan, type StageOut, type Subject } from "@/lib/lms/stages";
+import { itemLesson, modulePlan, type StageOut, type Subject, type TopicLink } from "@/lib/lms/stages";
 import type { ProfilePartOut, ProfileSubjectOut } from "@/lib/lms/profile";
 import { TOPICS_PER_MODULE_MAX, type TopicsState } from "@/lib/lms/taxonomy";
 
@@ -52,8 +52,9 @@ export interface ModuleSettingsValue {
   completion_mode: CompletionMode;
   subject: Subject | null;
   stage_id: string | null;
-  /** G2: sent only when the topic field is shown (a course with an exam profile) */
-  topic_ids?: string[];
+  /** G2: sent only when the topic field is shown (a course with an exam profile). D1: with roles, so a topic the
+   * studio marked `secondary` keeps its role; a topic picked here is `primary`. */
+  topics?: TopicLink[];
 }
 
 export function ModuleSettingsDialog({ open, module, langs, stages, subjects = null, parts = [], topics = null, busy, error, onSave, onClose }: {
@@ -81,6 +82,7 @@ export function ModuleSettingsDialog({ open, module, langs, stages, subjects = n
   const [subject, setSubject] = useState<string>(modulePlan(module).subject ?? "");
   const [stageId, setStageId] = useState<string>(modulePlan(module).stage_id ?? "");
   const [topicIds, setTopicIds] = useState<string[]>(modulePlan(module).topic_ids ?? []);
+  const roles = new Map((modulePlan(module).topics ?? []).map((l) => [l.topic_id, l.role] as const));
   const { lang } = useTranslation();
   const [touched, setTouched] = useState(false);
   const cleaned = cleanLocalized(title, langs.languages);
@@ -92,7 +94,7 @@ export function ModuleSettingsDialog({ open, module, langs, stages, subjects = n
     if (!titleOk) return;
     onSave({ title: cleaned, unlock_at: fromLocalInput(unlock), sequential, completion_mode: mode,
       subject: subjects ? (subject || null) as Subject | null : modulePlan(module).subject ?? null, stage_id: stageId || null,
-      ...(topics ? { topic_ids: topicIds } : {}) });
+      ...(topics ? { topics: topicIds.map((id) => ({ topic_id: id, role: roles.get(id) ?? "primary" })) } : {}) });
   };
 
   return (

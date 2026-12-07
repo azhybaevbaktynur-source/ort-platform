@@ -143,6 +143,30 @@ move, 422 `stage_other_course`, 409 `inline_too_long` is a student-side code (a 
 modules, each named by what the student achieves, e.g. «Знакомство с ОРТ», «Метод для каждой части», …, «Стратегия и
 пробные тесты». Keep stage names ≤ 30 characters.
 
+### 6.1 Topics, roles and the diagnostic plan (D1, DIAGNOSTIC_ONBOARDING_DESIGN C.3)
+
+The ORT topic list is **one list shared by both ORT courses** (profile `ort`). You draft it, the platform admin
+imports it; you never invent a topic string that is not in the list (propose new topics to the admin instead). Every
+module and every lesson page carries its topics with a **role**: `primary` = the module/lesson teaches the topic,
+`secondary` = it mentions or uses it (`m27_strategy`-style modules). The plan, «С чего начать» and «Далее» read primary
+links only. A module without a primary topic must have `subject: general` (intro, strategy); a `general` module is
+**never** primary for a topic (the API accepts it, `plan-coverage` reports it and the go-live gate fails on it).
+
+Exact requests (all JSON; `{c}` course id, `{m}` module id, `{i}` item id, `{t}` topic id):
+
+| Step | Request | Notes |
+|---|---|---|
+| Topic list (platform admin) | `POST /api/v1/admin/taxonomy/ort/topics/import[?dry_run=true]` body `{"profile": "ort", "parts": {"<part>": [{"id": "<key>", "title": {"ru": "…", "ky": "…", "en": "…"}, "aliases": ["…"], "weight": {"ru": 6.6, "ky": 4.2}, "diag_items": 2}]}}` (or `{"topics": [{"key", "part_key", …}]}`) | Upsert by key, file order = list order. A re-import of the same file changes nothing; a row without `weight` / `diag_items` keeps the stored values. `weight` = expected items of the topic per test **per language** (a missing language counts 1); `diag_items` 1..4 (default 2; analogies 4, sentence completion 2). Answer `{dry_run, created, updated, unchanged}`. |
+| One topic (platform admin) | `POST /api/v1/admin/taxonomy/ort/topics {"key", "part_key", "title", "aliases"?, "weight"?, "diag_items"?}`; `PATCH /api/v1/admin/taxonomy/ort/topics/{t} {"weight"?, "diag_items"?, "title"?, "aliases"?, "position"?, "archived"?}` | `weight` replaces the whole object (`null` clears). Topics are archived (`DELETE` = archive), never deleted. |
+| Topic ids (staff) | `GET /api/v1/taxonomy/ort/topics?limit=100` | Map your exact strings (title or alias) to `id`; matching is case-folded, whitespace-collapsed, «ё» = «е». |
+| Module topics | `PATCH /api/v1/courses/{c}/modules/{m} {"topics": [{"topic_id": "{t}", "role": "primary"}, {"topic_id": "{t2}", "role": "secondary"}]}` | ≤ 10; `[]` clears; 422 `topic_invalid` (unknown, archived, other profile, bad role, one topic with two roles, > 10). `{"topic_ids": [...]}` is the old all-primary shorthand: never send both. The staff module shape returns `topics: [{topic_id, role}]` (and `topic_ids`). |
+| Lesson topics | `PATCH /api/v1/courses/{c}/modules/{m}/items/{owner page item} {"topics": [{"topic_id": "{t}", "role": "primary"}]}` | Page items only (422 `item_kind_invalid` on a video/check/url item); ≤ 10; same 422 `topic_invalid` rules. The item shape returns `topics`. Source: `topic_map.json.lessons.<lesson>.topics`. |
+| Coverage checklist (staff of the exam course) | `GET /api/v1/courses/{exam}/plan-coverage` | Per exam course (= language) over the exam and its lesson courses: per topic `weight` (this language), `diag_items`, primary/secondary modules and lessons, diagnostic items per form; `topics_without_primary_module`; `modules_without_primary_topic` (drafts listed with `published: false`); `neutral_modules_with_primary`; `forms` (blocks per part, `parts_missing`, `items_without_topic`, `topics_under_covered`); `lessons_without_video(_items)`; `mocks_published`; the block funnel (counts only). |
+| Question topic backfill (platform admin) | `POST /api/v1/admin/taxonomy/ort/backfill?dry_run=true` then `?dry_run=false` | Sets `bank_questions.topic_id` from the question's topic text (key, title or alias; case-folded, «ё» = «е») in the ORT courses and their lesson courses only; never clears a link; a second run changes nothing. Answer `{totals: {questions, with_topic, matched, unmatched, already_linked, changed}, courses: [...], unmatched_texts: [{text, questions}]}`. Fix the unmatched texts by adding aliases, then run again. |
+
+The diagnostic bundle itself (`manifest.kind: diagnostic, form: N`, one block per part) arrives with slice D2; its
+items never go into the public repo (C.8).
+
 ## 7. Checklist before publishing a module
 
 1. Every lesson, video and quiz has an explicit title; no file names, keys or numbers of position.
