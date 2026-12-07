@@ -19,9 +19,10 @@ from app.lms.core import clock
 from app.lms.core.deps import require_platform_admin
 from app.lms.courses import lesson_courses as lessons
 from app.lms.courses.service import load_course
+from app.lms.exam_prep import path as path_svc
 from app.lms.exam_prep import space, space_flag
 from app.lms.exam_prep.service import require_exam_prep
-from app.lms.exam_prep.space_schemas import ExamSpaceOut
+from app.lms.exam_prep.space_schemas import ExamSpaceOut, PathOut
 from app.models.user import User
 
 router = APIRouter()
@@ -30,6 +31,9 @@ SPACE_POLICIES: dict[tuple[str, str], str] = {
     # course.read on the exam course from the DB; 404 while the flag is off for the caller. The one GET that may
     # write: the logged membership fallback (`enrollments.exam_membership.heal`, EXAM_SPACE_DESIGN C.6)
     ("GET", "/api/v1/courses/{course_id}/space"): "course:course.read",
+    # Exam space E2 (B.3): «Путь», the same gate; reads the caller's own lesson-course plans (the evaluator persists
+    # changed caches as `GET /courses/{lc}/modules` does) and runs the same logged membership fallback
+    ("GET", "/api/v1/courses/{course_id}/path"): "course:course.read",
     ("GET", "/api/v1/admin/features/exam-space"): "platform_admin",
     ("PUT", "/api/v1/admin/features/exam-space"): "platform_admin",  # audited features.exam_space_update
 }
@@ -42,6 +46,16 @@ def exam_space(course_id: uuid.UUID, ctx: AuthzContext = Depends(get_authz)):
     lessons.require_member(ctx, course)  # 403 `not_enrolled` before anything about the course's kind
     require_exam_prep(course)
     return space.space(ctx.db, course, ctx.user, now=clock.now())
+
+
+@router.get("/courses/{course_id}/path", response_model=PathOut)
+def exam_path(course_id: uuid.UUID, ctx: AuthzContext = Depends(get_authz)):
+    """Exam space E2: «Путь» (the flag, then course.read, then exam-prep only, as the space read)."""
+    space_flag.require_enabled(ctx.db, ctx.user)
+    course = load_course(ctx.db, course_id)
+    lessons.require_member(ctx, course)
+    require_exam_prep(course)
+    return path_svc.path(ctx.db, course, ctx.user, now=clock.now())
 
 
 @router.get("/admin/features/exam-space", response_model=space_flag.ExamSpaceFlagOut)

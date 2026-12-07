@@ -26,6 +26,8 @@ export interface StudentShellData {
   forget: (id: string) => void;
   /** TEACHER_TO_STUDENT_MAP §2.4: an exam course's lesson courses from the bootstrap (null: not known here). */
   lessonCoursesOf: (examId: string) => LessonCourseOut[] | null;
+  /** Exam space E2: `features.exam_space` of the bootstrap (the exam frame, «Мои экзамены»); false until known. */
+  examSpace: boolean;
 }
 
 const NO_COURSES: HomeCourseOut[] = [];
@@ -113,5 +115,6 @@ export function useStudentShellData({ enabled, declared, onHome, pathKey }: {
     if (leftUnlock) void once("bootstrap", reloadBootstrap);
   }, [enabled, pathKey, once]);
 
-  return { courses, loaded: known, access: student?.access ?? null, forget, lessonCoursesOf };
+  const examSpace = !!boot.data?.features?.exam_space;
+  return { courses, loaded: known, access: student?.access ?? null, forget, lessonCoursesOf, examSpace };
 }

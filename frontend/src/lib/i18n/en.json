@@ -7682,7 +7682,8 @@
       "allLessons": "All lessons",
       "myCourses": "My courses",
       "continue": "Continue",
-      "allCourses": "All courses ({n})"
+      "allCourses": "All courses ({n})",
+      "myExams": "My exams"
     },
     "switcher": {
       "label": "My exams"
@@ -7942,6 +7943,100 @@
       "russian": "Russian language",
       "english": "English",
       "literature": "Literature"
+    },
+    "tabs": {
+      "label": "Exam sections",
+      "today": "Today",
+      "path": "Path",
+      "tests": "Tests",
+      "progress": "Progress"
+    },
+    "frame": {
+      "subtitle": {
+        "ort": "National Scholarship Test · main test"
+      }
+    },
+    "next": {
+      "eyebrow": "Next",
+      "openPathLine": "Lessons and tests will appear here when they are ready.",
+      "freeLabel": "Free now:",
+      "kindLabel": {
+        "resume": "Test in progress",
+        "lesson": "Lesson",
+        "pro": "Lesson",
+        "mock": "Mock test",
+        "open_path": "Path",
+        "practice": "Practice",
+        "mistakes": "Review"
+      },
+      "title": {
+        "resume": "Unfinished attempt",
+        "lesson": "Next lesson",
+        "pro": "Next lesson",
+        "mock": "Mock test",
+        "open_path": "Open your Path",
+        "practice": "Section practice",
+        "mistakes": "Review your mistakes"
+      },
+      "action": {
+        "resume": "Continue",
+        "lesson": "Continue",
+        "pro": "Unlock Pro",
+        "mock": "Start the mock test",
+        "open_path": "Open Path",
+        "practice": "Practise",
+        "mistakes": "Review"
+      }
+    },
+    "mock": {
+      "title": "Mock test",
+      "body": "A full test as on exam day: every part in order, a timer for each.",
+      "empty": "Mock tests will appear here",
+      "continue": "Continue",
+      "retake": "Take it again",
+      "start": "Start the mock test",
+      "unavailable": "Not available right now.",
+      "last": "Last: {value} · {date}",
+      "items_one": "{count} question",
+      "items_few": "{count} questions",
+      "items_many": "{count} questions",
+      "items_other": "{count} questions",
+      "items": "{count} questions"
+    },
+    "parts": {
+      "math_1": "Math 1",
+      "math_2": "Math 2",
+      "analogies": "Analogies",
+      "reading": "Reading",
+      "grammar": "Grammar"
+    },
+    "strip": {
+      "title": "Accuracy by part",
+      "accuracyLine_one": "accuracy · {count} answer",
+      "accuracyLine_few": "accuracy · {count} answers",
+      "accuracyLine_many": "accuracy · {count} answers",
+      "accuracyLine_other": "accuracy · {count} answers",
+      "accuracyLine": "accuracy · {count} answers",
+      "fewData_one": "Not enough yet: {n} of {min} answers",
+      "fewData_few": "Not enough yet: {n} of {min} answers",
+      "fewData_many": "Not enough yet: {n} of {min} answers",
+      "fewData_other": "Not enough yet: {n} of {min} answers",
+      "fewData": "Not enough yet: {n} of {min} answers",
+      "noAnswers": "No answers yet",
+      "lessonsLine": "Lessons {done} of {total}",
+      "meterLabel": "{part}: accuracy",
+      "moreIn": "More in the tab"
+    },
+    "forecast": {
+      "range": "Estimate: ~{low}–{high} points",
+      "rangeFull": "An estimate from mock tests: about {low}–{high} points ({n} tests). Not a prediction of the official result.",
+      "stale": "The estimate is out of date: take a new mock test.",
+      "none": "Take a full mock test to see your estimate."
+    },
+    "path": {
+      "listingNote": "Student view: lessons open in each lesson course's own Student view.",
+      "emptyTitle": "Lessons will appear here",
+      "emptyBody": "When a lesson course is added to this exam, its plan will be on this tab."
     }
   },
   "course": {

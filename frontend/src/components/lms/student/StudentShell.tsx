@@ -79,6 +79,23 @@ function useCourseTitle() {
   return (c: HomeCourseOut) => pickLocalized(c.title, lang, c.default_language) || t("courses.list.untitled");
 }
 
+/** Exam space E2: the exam-prep courses and the other courses without the lesson courses of those exams (flag off:
+ * no exams group, every course as before). */
+function splitExams(courses: HomeCourseOut[], examSpace: boolean): { exams: HomeCourseOut[]; courses: HomeCourseOut[] } {
+  if (!examSpace) return { exams: [], courses };
+  const exams = courses.filter((c) => c.student_layout === "exam_prep");
+  const ids = new Set(exams.map((c) => c.id));
+  return { exams, courses: courses.filter((c) => !ids.has(c.id) && !(c.exam_course_id && ids.has(c.exam_course_id))) };
+}
+
+/** The path as the exams group reads it: a lesson course page of one of the exams counts as that exam's. */
+function examViewRest(rest: string, courses: HomeCourseOut[], exams: HomeCourseOut[]): string {
+  const id = courseIdOfPath(rest);
+  const c = id ? courses.find((x) => x.id === id) : undefined;
+  if (!c?.exam_course_id || !exams.some((e) => e.id === c.exam_course_id)) return rest;
+  return `/courses/${c.exam_course_id}`;
+}
+
 /** The global links, the «Мои курсы» rows and «Продолжить», from the shell data and this device's last place. */
 function useNav(props: StudentShellProps) {
   const { lang, t } = useTranslation();
@@ -91,23 +108,35 @@ function useNav(props: StudentShellProps) {
   };
   const item = (l: StudentNavLink | null): SidebarNavItem[] =>
     l ? [{ key: l.key, href: l.href, label: label[l.key], icon: ICONS[l.key], active: l.active }] : [];
-  const rows = courseRows({ lang, rest, courses: data.courses, place, loaded: data.loaded });
-  const courseItems: SidebarNavItem[] = [
-    ...rows.rows.map((r): SidebarNavItem => {
-      const progressText = r.progress ? t("course.header.progress", { done: r.progress.done, total: r.progress.total }) : null;
-      return {
-        key: `course:${r.course.id}`, href: r.href, label: title(r.course), active: r.active,
-        // S9 (V11-V12): the cover thumbnail, else the subject / family mark; never the brand cap
-        icon: <CourseRowMark course={r.course} />,
-        badge: r.progress && progressText ? (
-          <span title={progressText} className="inline-flex">
-            <ProgressRing done={r.progress.done} total={r.progress.total} /><span className="sr-only">{progressText}</span>
-          </span>
-        ) : undefined,
-      };
-    }),
-    ...(rows.all ? [{ key: "all-courses", href: rows.all.href, label: t("student.nav.allCourses", { n: rows.all.count }), icon: <LayoutGrid /> }] : []),
-  ];
+  // Exam space E2 (EXAM_SPACE_DESIGN B.1 «Sidebar and hub»): with the flag on, «Мои экзамены» (the exam-prep courses)
+  // above «Мои курсы» (the rest, without the lesson courses of those exams: they live inside the exam's Путь); a lesson
+  // course page of an exam makes the exam's row current. Flag off: one «Мои курсы» group, as before.
+  const split = splitExams(data.courses, data.examSpace);
+  const examRest = split.exams.length > 0 ? examViewRest(rest, data.courses, split.exams) : rest;
+  const toItems = (courses: HomeCourseOut[], viewRest: string, allLabel: boolean): SidebarNavItem[] => {
+    const rows = courseRows({ lang, rest: viewRest, courses, place, loaded: data.loaded });
+    return [
+      ...rows.rows.map((r): SidebarNavItem => {
+        const progressText = r.progress ? t("course.header.progress", { done: r.progress.done, total: r.progress.total }) : null;
+        return {
+          key: `course:${r.course.id}`, href: r.href, label: title(r.course), active: r.active,
+          // S9 (V11-V12): the cover thumbnail, else the subject / family mark; never the brand cap
+          icon: <CourseRowMark course={r.course} />,
+          badge: r.progress && progressText ? (
+            <span title={progressText} className="inline-flex">
+              <ProgressRing done={r.progress.done} total={r.progress.total} /><span className="sr-only">{progressText}</span>
+            </span>
+          ) : undefined,
+        };
+      }),
+      ...(allLabel && rows.all ? [{ key: "all-courses", href: rows.all.href, label: t("student.nav.allCourses", { n: rows.all.count }), icon: <LayoutGrid /> }] : []),
+    ];
+  };
+  const examItems = split.exams.length > 0 ? toItems(split.exams, examRest, false) : [];
+  const courseItems = toItems(split.courses, rest, true);
+  const examsGroup: SidebarNavGroup | null = examItems.length > 0
+    ? { key: "my-exams", label: t("student.nav.myExams"), items: examItems }
+    : null;
   const coursesGroup: SidebarNavGroup | null = courseItems.length > 0
     ? { key: "my-courses", label: t("student.nav.myCourses"), items: courseItems }
     : null;
@@ -115,7 +144,7 @@ function useNav(props: StudentShellProps) {
   // course: the catalog (S7, V8; the test student: the hub)
   const target = continueTarget(lang, place, data.courses);
   const continueHref = !data.loaded ? `/${lang}/home` : target.kind === "catalog" && testStudent ? `/${lang}/home` : target.href;
-  return { links, label, item, coursesGroup, continueHref };
+  return { links, label, item, examsGroup, coursesGroup, continueHref };
 }
 
 /**
@@ -257,6 +286,10 @@ function usePageTitle(props: StudentShellProps): string {
   if (rest === "/courses/catalog" || rest.startsWith("/courses/catalog/")) return t("student.nav.catalog");
   const id = courseIdOfPath(rest);
   const c = id ? data.courses.find((x) => x.id === id) : undefined;
+  // Exam space E2: a lesson course page inside an exam's space is named by the exam (the frame is the exam's)
+  const exam = data.examSpace && c?.exam_course_id
+    ? data.courses.find((x) => x.id === c.exam_course_id && x.student_layout === "exam_prep") : undefined;
+  if (exam) return title(exam);
   return c ? title(c) : t("common.appName");
 }
 
@@ -267,6 +300,7 @@ export function StudentChrome(props: StudentShellProps) {
   const nav = useNav(props);
   const groups: SidebarNavGroup[] = [
     { key: "main", items: [...nav.item(nav.links.home), ...nav.item(nav.links.catalog)] },
+    ...(nav.examsGroup ? [nav.examsGroup] : []),
     ...(nav.coursesGroup ? [nav.coursesGroup] : []),
   ];
   const intent = usePrefetchIntent(props); // PERFORMANCE_AUDIT S3
@@ -370,6 +404,7 @@ export function StudentTabBar(props: StudentShellProps) {
       <Sheet id={moreId} open={more} onClose={close} title={t("student.nav.more")} tone="navy"
         footer={<LogoutButton props={props} onNavigate={close} />}>
         <div className="space-y-4">
+          {nav.examsGroup && <SidebarNav label={t("student.nav.myExams")} tone="light" onNavigate={close} groups={[nav.examsGroup]} />}
           {nav.coursesGroup && <SidebarNav label={t("student.nav.myCourses")} tone="light" onNavigate={close} groups={[nav.coursesGroup]} />}
           {/* U8: the checklist sheet opens after "More" closed (one modal at a time) */}
           <GettingStartedPill state={start} tone="light" onOpen={() => { close(); setStartOpen(true); }} />
