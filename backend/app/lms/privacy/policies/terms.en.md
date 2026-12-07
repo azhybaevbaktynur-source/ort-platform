@@ -3,7 +3,7 @@
 Version 2. This text has not been checked by a lawyer yet and may be refined.
 
 ## Parties
-Service provider: [OPERATOR NAME, TAX ID, ADDRESS, EMAIL, PHONE] ("we"). Service: the BilimSpace platform (bilimspace.org) for exam preparation (ORT first) and online courses. These terms apply from sign-up. Data is processed under the Privacy policy and the separate Consent to data processing.
+Service provider: {{operator.legal_name}}, tax ID {{operator.inn}}, address: {{operator.address}}, email: {{operator.support_email}}, phone: {{operator.phone}} ("we"). Service: the BilimSpace platform (bilimspace.org) for exam preparation (ORT first) and online courses. Operator details not yet given are supplied separately and do not change any other terms. These terms apply from sign-up. Data is processed under the Privacy policy and the separate Consent to data processing.
 
 ## Account and age
 - One person, one account. Keep your password secret: you are responsible for what is done from your account.
@@ -28,13 +28,13 @@ Upload only what you have the right to share. You allow us to store what you upl
 - A timed test started before access ends can be finished. An untimed test waits for renewed access after it ends; answers are kept.
 
 ## Cancelling access and refunds
-- You can cancel paid access at any time by writing to [EMAIL].
+- You can cancel paid access at any time by writing to {{operator.support_email}}.
 - We refund the unused full days: price × remaining days ÷ all paid days. Access that has not started is refunded in full. For access "until a date", days count from the purchase date to that date.
 - The refund goes back the way you paid, within 10 working days of the request. After a refund the access closes.
 - If access did not work through our fault, we extend it by the outage or refund those days, as you choose.
 
 ## How the service works
-We try to keep the service available, but outages can happen. Answers are saved during a test; if the connection drops, saved answers are not lost. Basic support is free: [EMAIL].
+We try to keep the service available, but outages can happen. Answers are saved during a test; if the connection drops, saved answers are not lost. Basic support is free: {{operator.support_email}}.
 
 ## Changes
 We announce changes to these terms or prices at least one month ahead (on the website and by email). If you disagree, you can leave the service before the changes take effect: we refund unused paid days. Access already paid for does not change. If your new consent is needed, we ask for it separately.

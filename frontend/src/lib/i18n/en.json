@@ -4543,7 +4543,7 @@
       "attemptsHint": "Added to the attempts of every quiz.",
       "attemptsInvalid": "A whole number from 0 to {max}.",
       "note": "Note",
-      "noteHint": "Only teachers see it. Students never do."
+      "noteHint": "Only teachers see it. Students never do. Write only the condition itself (for example \"extra time\"). Do not record health information here."
     },
     "dialog": {
       "title": "Accommodations",

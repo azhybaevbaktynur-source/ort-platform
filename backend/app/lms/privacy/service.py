@@ -21,7 +21,7 @@ from app.lms.files import service as files_svc
 from app.lms.privacy import schemas as sch
 from app.lms.privacy.gate import aware
 from app.lms.privacy.models import ConsentRecord, DataRequest, PolicyVersion
-from app.lms.privacy.seed import ensure_policies
+from app.lms.privacy.seed import ensure_policies, render as render_policy
 from app.models.user import User
 
 AGE_BANDS = ("under_14", "14_17", "18_plus")
@@ -61,7 +61,8 @@ def current_policies(db: Session) -> dict[str, PolicyVersion]:
 
 
 def policies_out(db: Session, locale: str) -> list[sch.PolicyOut]:
-    return [sch.PolicyOut(id=p.id, kind=p.kind, version=p.version, status=p.status, body=getattr(p, f"body_{locale}"))
+    return [sch.PolicyOut(id=p.id, kind=p.kind, version=p.version, status=p.status,
+                          body=render_policy(getattr(p, f"body_{locale}"), locale))
             for _k, p in sorted(current_policies(db).items())]
 
 

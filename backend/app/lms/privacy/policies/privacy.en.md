@@ -3,7 +3,7 @@
 Version 3. This text has not been checked by a lawyer yet and may be refined.
 
 ## Who we are
-BilimSpace (bilimspace.org) is a platform for exam preparation and online courses. Personal data operator: [OPERATOR NAME, TAX ID, ADDRESS]. Questions about data: [EMAIL FOR DATA QUESTIONS].
+BilimSpace (bilimspace.org) is a platform for exam preparation and online courses. Personal data operator: {{operator.legal_name}}, tax ID {{operator.inn}}, address: {{operator.address}}. Questions about data: {{operator.data_email}}. Operator details not yet given are supplied separately and do not change any other terms.
 
 ## In short
 - We collect only what learning and practice exams need. We show no advertising and do not sell data.
@@ -64,7 +64,7 @@ On the Privacy page you can:
 - delete your account (a request with your password; an admin carries it out within 7 days);
 - withdraw your consent with one button. Courses, tests and lessons then close at once, a parent no longer sees the summary, and a request to delete the account opens, carried out within 7 days. Until then you can download your data or give consent again: the request is then cancelled and the account stays. Withdrawal does not undo processing done before it.
 
-You can also correct your profile, learn who processes your data and why (answer within 7 working days, at [EMAIL FOR DATA QUESTIONS]), and complain to the State Agency for Personal Data Protection (dpa.gov.kg). A student aged 14–17 can unlink a parent alone.
+You can also correct your profile, learn who processes your data and why (answer within 7 working days, at {{operator.data_email}}), and complain to the State Agency for Personal Data Protection (dpa.gov.kg). A student aged 14–17 can unlink a parent alone.
 
 ## Children
 - Under 14 an account works only after the consent of a parent or legal guardian (18+). The parent links with the student's code and can withdraw the consent with a button.

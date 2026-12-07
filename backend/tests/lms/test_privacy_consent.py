@@ -2,6 +2,7 @@
 person of 14 or more (docs/legal/REVIEW_2026-12.md, PRODUCT_DECISIONS «Legal L1»)."""
 from __future__ import annotations
 
+import re
 from datetime import timedelta
 
 import pytest
@@ -10,6 +11,7 @@ from sqlalchemy import select
 from app.core.config import settings
 from app.core.security import hash_password
 from app.lms.core.models import utcnow
+from app.lms.privacy import seed as seed_mod
 from app.lms.privacy.models import ConsentRecord, DataRequest, PolicyVersion
 from app.lms.privacy.service import OWN_KINDS, current_policies
 from app.models.user import User
@@ -243,3 +245,39 @@ async def test_a_parent_no_longer_reads_a_student_who_withdrew(db, api):
         assert res.status_code == 403 and code(res) == "student_consent_withdrawn", path
     # the student's own parent screen stays open (unlinking is allowed while restricted)
     assert (await api.call(student, "GET", "/me/guardians")).status_code == 200
+
+
+# ------------------------------------------------------------------ operator details (one public file)
+
+def test_every_operator_token_is_a_known_key():
+    keys = set()
+    for path in seed_mod.POLICY_DIR.glob("*.md"):
+        keys |= set(re.findall(r"\{\{operator\.([a-z_]+)\}\}", path.read_text(encoding="utf-8")))
+    assert keys and keys <= set(seed_mod.OPERATOR_KEYS)
+    assert set(seed_mod.operator()) == set(seed_mod.OPERATOR_KEYS)
+
+
+@pytest.mark.parametrize("locale", ["ru", "ky", "en"])
+async def test_empty_operator_details_show_the_fallback(db, api, locale):
+    res = await api.call(None, "GET", "/privacy/policies/current", params={"locale": locale})
+    assert res.status_code == 200, res.text
+    bodies = {r["kind"]: r["body"] for r in res.json()}
+    assert all("{{" not in b for b in bodies.values())
+    for kind in ("privacy", "terms", "consent", "guardian_consent"):
+        assert seed_mod.OPERATOR_MISSING[locale] in bodies[kind], kind
+
+
+async def test_filled_operator_details_are_shown_without_a_new_version(db, api, monkeypatch):
+    filled = {"legal_name": "ОсОО «Пример»", "inn": "01234567890123", "address": "Бишкек, ул. Примерная, 1",
+              "data_email": "data@example.org", "support_email": "help@example.org", "phone": "+996 000 000 000"}
+    monkeypatch.setattr(seed_mod, "operator", lambda: filled)
+    before = {(r.kind, r.version) for r in db.scalars(select(PolicyVersion))}
+    db.rollback()
+    res = await api.call(None, "GET", "/privacy/policies/current", params={"locale": "ru"})
+    bodies = {r["kind"]: r["body"] for r in res.json()}
+    assert "ОсОО «Пример», ИНН 01234567890123, адрес: Бишкек, ул. Примерная, 1" in bodies["privacy"]
+    assert "data@example.org" in bodies["privacy"] and "help@example.org" in bodies["terms"]
+    assert "+996 000 000 000" in bodies["terms"] and "ОсОО «Пример»" in bodies["consent"]
+    assert all(seed_mod.OPERATOR_MISSING["ru"] not in b for b in bodies.values())
+    db.expire_all()
+    assert {(r.kind, r.version) for r in db.scalars(select(PolicyVersion))} == before

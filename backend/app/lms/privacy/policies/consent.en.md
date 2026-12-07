@@ -4,7 +4,7 @@ Version 1. This text has not been checked by a lawyer yet and may be refined.
 
 This is a separate request for consent. It is not part of the Terms of use, and you give it with its own tick.
 
-I, the owner of this account (aged 14 or over), freely and of my own will allow the operator of the BilimSpace platform ([OPERATOR NAME]) to process my personal data as described below and in the Privacy policy.
+I, the owner of this account (aged 14 or over), freely and of my own will allow the operator of the BilimSpace platform ({{operator.legal_name}}) to process my personal data as described below and in the Privacy policy.
 
 ## What data
 Name, email, age group, language; if I gave them: phone, goal (target score), exam date and weekly study time. My course enrolments, answers and answer times, grades, hand-ins and teachers' feedback. Estimates of my knowledge per topic and my study plan, which the platform calculates from my answers. My Pro access. If I sign in with Google: the address and identifier of the Google account.

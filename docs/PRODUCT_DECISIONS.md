@@ -1100,5 +1100,9 @@ course's lesson videos uploaded; ≥ 1 full `ort_main` mock in production; owner
 - **`DATA_REQUEST_DUE_DAYS` 30 → 7** (Art. 73: 7 working days; Art. 83: «немедленно»). Owner: check that Render has no
   override of this variable.
 - **Parent consent for under 14** stays as it is (mechanism unchanged); only its text gained the countries abroad.
-- **Operator data are placeholders** in every live text ([НАИМЕНОВАНИЕ ОПЕРАТОРА, ИНН, АДРЕС], [EMAIL ДЛЯ ВОПРОСОВ О
-  ДАННЫХ], [EMAIL], [ТЕЛЕФОН]): the owner supplies them; a new manifest version publishes them.
+- **Operator details live in one public file:** `backend/app/lms/privacy/policies/operator.json`. Its values
+  are empty for now and appear as «[будет указано]» in the policy texts; the substitution happens when a text
+  is served. The owner fills the file. The first filling needs no new version. A different operator does need
+  one, with re-consent. See `docs/legal/README.md`.
+- **Accommodation note hint:** «Не записывайте здесь сведения о здоровье» (Art. 80). It is a hint only; the
+  server has no rule for it.

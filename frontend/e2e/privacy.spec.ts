@@ -392,3 +392,21 @@ test("withdrawal: 14-17 withdraws the consent, the account is restricted, consen
   expect((await apiAs(page, "GET", "/courses")).status).toBe(200);
   await page.context().close();
 });
+
+test("accommodation note: the hint says no health information (teacher, People page)", async ({ browser }) => {
+  const c = (seed() as unknown as { course_nav: { teacher: SeedUser; course_id: string } }).course_nav;
+  const page = await as(browser, c.teacher);
+  await page.goto(`/ru/courses/${c.course_id}/people`);
+  await page.locator("summary", { hasText: tr("ru", "accommodations.section.title") }).click();
+  await page.locator("details[open]").getByRole("button", { name: new RegExp(`^${tr("ru", "accommodations.section.open")}\\s*:`) }).first().click();
+  const dialog = page.locator("dialog[open]");
+  await expect(dialog.getByText(tr("ru", "accommodations.fields.noteHint"))).toBeVisible();
+  fs.mkdirSync(path.join(E2E_DIR, SHOTS), { recursive: true });
+  for (const size of [VIEWPORTS.phone, VIEWPORTS.desktop]) {
+    await page.setViewportSize(size);
+    await settle(page);
+    await dialog.getByText(tr("ru", "accommodations.fields.noteHint")).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(E2E_DIR, SHOTS, `accommodation-note-ru-${size.width}.png`), animations: "disabled", caret: "hide" });
+  }
+  await page.context().close();
+});
