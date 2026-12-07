@@ -12,13 +12,15 @@
 //   «Мало данных: N ответов из 10» (none: «Ещё нет ответов»); lessons are a separate plain line, hidden without lessons.
 //   Above the rows the forecast (Q4 wording, `ForecastSummary`) or the hint to take a full mock.
 // Phones: Далее, mock, parts in one column (B.2); from 1024 px Далее full width, then mock and parts side by side.
-import React from "react";
+import React, { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, Clock3, FileText, Lock, PlayCircle, RotateCcw } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { formatDateIntl, parseApiDate } from "@/lib/format";
 import { PART_RATED_MIN, useExamSpace, type ExamSpaceOut, type MockCardOut, type SpacePartOut, type SpaceStepOut } from "@/lib/lms/examSpace";
 import { pickLocalized } from "@/lib/lms/localized";
+import { onboardingDismissed, usePlan, wantsOnboarding } from "@/lib/lms/plan"; // D5a
 import { partLabel, subjectLabel, useProfile, type ExamProfileOut } from "@/lib/lms/profile";
 import type { Lang } from "@/lib/lms/types";
 import { useCourse } from "@/components/lms/CourseContext";
@@ -239,11 +241,28 @@ function PartsCard({ data, examId, className }: { data: ExamSpaceOut; examId: st
   );
 }
 
+/**
+ * D5a (DIAGNOSTIC_ONBOARDING_DESIGN C.6): a new student of an exam with a diagnostic form (flag on: the plan read answers)
+ * is sent to the onboarding once per tab while nothing was finished or skipped; «Позже» there comes back here.
+ */
+function useOnboardingRedirect(examId: string): boolean {
+  const { lang } = useTranslation();
+  const router = useRouter();
+  const { data: plan } = usePlan(examId, lang);
+  const go = wantsOnboarding(plan) && !onboardingDismissed(examId);
+  useEffect(() => {
+    if (go) router.replace(`/${lang}/courses/${examId}/start`);
+  }, [go, router, lang, examId]);
+  return go;
+}
+
 export function ExamToday() {
   const { t } = useTranslation();
   const { course } = useCourse();
   const errorText = useErrorText();
   const { data, error, refresh } = useExamSpace(course.id);
+  const onboarding = useOnboardingRedirect(course.id);
+  if (onboarding) return <LoadingState rows={4} />;
   return (
     <div className="flex w-full flex-col gap-section">
       <h1 className="sr-only">{t("exam.tabs.today")}</h1>
