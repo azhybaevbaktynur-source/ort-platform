@@ -223,6 +223,8 @@ class Settings(BaseSettings):
     # `allowlist` (default; an empty list behaves as `off`, so the owner-first rollout needs no deploy-time env change):
     # only the user ids of the `platform_settings` row `features.exam_space.allowlist`
     # (`GET/PUT /admin/features/exam-space`); `on`: everyone. The implicit exam membership runs regardless.
+    # E5 (docs/phases/E5_ROLLOUT.md): `off` is the hard kill switch; otherwise the admin's stored mode (Admin ->
+    # Services, `platform_settings` `features.exam_space.mode`) wins over this value when set. Same rule for LMS_DIAGNOSTIC.
     LMS_EXAM_SPACE: str = "allowlist"
     # --- Exam space E1 end ---
     # DIAGNOSTIC_ONBOARDING_DESIGN C.11: the diagnostic rollout flag, `off` | `allowlist` (default; the user ids of the

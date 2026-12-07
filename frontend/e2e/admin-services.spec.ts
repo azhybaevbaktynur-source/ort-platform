@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { seed, settle, signIn, tr, VIEWPORTS } from "./helpers";
+import { api, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
 
 const t = (key: string, vars: Record<string, string | number> = {}) => tr("ru", key, vars);
 const SHOTS = process.env.S5_SHOTS_DIR || "";
@@ -464,4 +464,145 @@ test("diagnostic gate card: unmocked, the scratch backend answers without an err
   await expect(card.getByTestId("diag-gate-flag")).toBeVisible();
   await expect(card.getByRole("alert")).toHaveCount(0);
   await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
+// E5 (docs/phases/E5_ROLLOUT.md): «Включение функций». Mocked: both rows, the kill-switch notice, the chips, the
+// confirmation of «Для всех» and the diagnostic's 409 -> «Включить всё равно» (force). Unmocked: the admin switches the
+// exam space to «Только список», adds a seeded student by email (that student's bootstrap turns the space on), then
+// «Для всех» (another student sees it too); the switch is put back afterwards. With E5_SHOTS_DIR set it writes the
+// card at 375 and 1440 in ru.
+const FLAG = (over: Record<string, unknown> = {}): Any => ({
+  mode: "allowlist", env_mode: "allowlist", stored_mode: null, kill_switch: false, user_ids: [], users: [], ...over,
+});
+
+async function rolloutShots(page: Page, name: string): Promise<void> {
+  const dir = process.env.E5_SHOTS_DIR || "";
+  if (!dir) return;
+  fs.mkdirSync(dir, { recursive: true });
+  for (const size of SIZES.filter((s) => s.name !== "1920")) {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await settle(page, false);
+    await page.waitForTimeout(150);
+    await page.getByTestId("rollout").screenshot({ path: path.join(dir, `${name}-${size.name}.png`) });
+  }
+  await page.setViewportSize(VIEWPORTS.desktop);
+}
+
+test("rollout card: modes, kill switch, chips, «Для всех» confirmation and the diagnostic gate override", async ({ page }) => {
+  await mock(page, infra([OK_NEON]));
+  const puts: { url: string; body: Any }[] = [];
+  const known: Record<string, Any> = {
+    usr_a: { id: "usr_a", email: "owner@example.com", display_name: "Владелец" },
+    usr_b: { id: "usr_b", email: "tester@example.com", display_name: "Тестер" },
+  };
+  let space = FLAG({ user_ids: ["usr_a"], users: [known.usr_a] });
+  let diag = FLAG({ env_mode: "off", mode: "off", kill_switch: true, stored_mode: "allowlist" });
+  await page.route("**/api/v1/admin/diagnostic-gate", (route) =>
+    route.fulfill({ json: { flag: { mode: "off", allowlist: 0 }, courses: [GATE_ROW(), GATE_KY] } }));
+  await page.route("**/api/v1/admin/features/exam-space", async (route) => {
+    if (route.request().method() === "PUT") {
+      const body = route.request().postDataJSON();
+      puts.push({ url: "exam-space", body });
+      const ids: string[] = body.user_ids ?? space.user_ids;
+      space = { ...space, user_ids: ids, users: ids.map((i) => known[i]), ...(body.mode ? { mode: body.mode, stored_mode: body.mode } : {}) };
+    }
+    await route.fulfill({ json: space });
+  });
+  let forced = false;
+  await page.route("**/api/v1/admin/features/diagnostic", async (route) => {
+    if (route.request().method() === "PUT") {
+      const body = route.request().postDataJSON();
+      puts.push({ url: "diagnostic", body });
+      if (body.mode === "on" && !body.force) {
+        await route.fulfill({ status: 409, json: { error: { code: "diagnostic_gate_not_green", message: "x",
+          details: { failing: [{ course_id: "11111111-1111-4111-8111-111111111111", language: "ru", checks: ["owner_phone"] }] } } } });
+        return;
+      }
+      forced = !!body.force;
+      diag = { ...diag, stored_mode: body.mode ?? diag.stored_mode };
+    }
+    await route.fulfill({ json: diag });
+  });
+  await page.route("**/api/v1/platform/users?*", (route) => {
+    const q = new URL(route.request().url()).searchParams.get("q");
+    const items = q === "tester@example.com"
+      ? [{ ...known.usr_b, created_at: ago(9), email_verified: true, is_platform_admin: false, teacher_status: "none" }] : [];
+    return route.fulfill({ json: { items, next_cursor: null } });
+  });
+  await page.goto("/ru/admin/services");
+  const card = page.getByTestId("rollout");
+  await expect(card.getByRole("heading", { name: t("infra.rollout.title") })).toBeVisible();
+  const ex = card.getByTestId("rollout-exam_space");
+  const dg = card.getByTestId("rollout-diagnostic");
+  await expect(ex.getByTestId("rollout-exam_space-state")).toHaveText(t("infra.rollout.state.allowlist", { n: 1 }));
+  await expect(ex.getByRole("radio", { name: t("infra.rollout.mode.allowlist") })).toHaveAttribute("aria-checked", "true");
+  await expect(ex).toContainText(t("infra.rollout.envDefault", { mode: t("infra.rollout.mode.allowlist") }));
+  await expect(ex.getByTestId("rollout-chip-usr_a")).toContainText("owner@example.com");
+  await expect(dg.getByTestId("rollout-diagnostic-kill")).toContainText(t("infra.rollout.killSwitch", { env: "LMS_DIAGNOSTIC" }));
+  await expect(dg.getByTestId("rollout-diagnostic-gate")).toHaveText(t("infra.rollout.gate.notReady"));
+  await rolloutShots(page, "e5-rollout-card");
+  // add by email: unknown, then a real account
+  await ex.getByTestId("rollout-exam_space-email").fill("nobody@example.com");
+  await ex.getByTestId("rollout-exam_space-add").click();
+  await expect(ex).toContainText(t("infra.rollout.notFound"));
+  await ex.getByTestId("rollout-exam_space-email").fill("tester@example.com");
+  await ex.getByTestId("rollout-exam_space-add").click();
+  await expect(ex.getByTestId("rollout-chip-usr_b")).toContainText("Тестер");
+  expect(puts.at(-1)).toEqual({ url: "exam-space", body: { user_ids: ["usr_a", "usr_b"] } });
+  // remove a chip
+  await ex.getByRole("button", { name: t("infra.rollout.remove", { email: "owner@example.com" }) }).click();
+  await expect(ex.getByTestId("rollout-chip-usr_a")).toHaveCount(0);
+  // «Для всех» asks first; cancel changes nothing
+  await ex.getByRole("radio", { name: t("infra.rollout.mode.on") }).click();
+  const confirm = page.getByRole("alertdialog", { name: t("infra.rollout.confirmOn.title") });
+  await confirm.getByRole("button", { name: t("ui.cancel") }).click();
+  await expect(ex.getByTestId("rollout-exam_space-state")).toHaveText(t("infra.rollout.state.allowlist", { n: 1 }));
+  await ex.getByRole("radio", { name: t("infra.rollout.mode.on") }).click();
+  await confirm.getByRole("button", { name: t("infra.rollout.confirmOn.confirm") }).click();
+  await expect(ex.getByTestId("rollout-exam_space-state")).toHaveText(t("infra.rollout.state.on"));
+  expect(puts.at(-1)).toEqual({ url: "exam-space", body: { mode: "on" } });
+  // the diagnostic: 409 -> the failing checks -> «Включить всё равно»
+  await dg.getByRole("radio", { name: t("infra.rollout.mode.on") }).click();
+  await page.getByRole("alertdialog", { name: t("infra.rollout.confirmOn.title") })
+    .getByRole("button", { name: t("infra.rollout.confirmOn.confirm") }).click();
+  const force = page.getByRole("alertdialog", { name: t("infra.rollout.force.title") });
+  await expect(force.getByTestId("rollout-force-list")).toContainText(
+    t("infra.rollout.force.course", { language: t("courses.languages.ru"), checks: t("infra.diagGate.check.owner_phone") }));
+  await force.getByRole("button", { name: t("infra.rollout.force.confirm") }).click();
+  await expect(force).toHaveCount(0);
+  expect(forced).toBe(true);
+  expect(puts.at(-1)).toEqual({ url: "diagnostic", body: { mode: "on", force: true } });
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
+test("rollout card, unmocked: list only, add a student by email, the student sees the exam space; then «Для всех»", async ({ page }) => {
+  await mock(page, infra([OK_NEON]));
+  const [listed, other] = Object.values(seed().students);
+  const admin = seed().admin;
+  const bootstrap = async (u: SeedUser) => (await api(u, "GET", "/me/bootstrap")).features.exam_space as boolean;
+  await api(admin, "PUT", "/admin/features/exam-space", { mode: "allowlist", user_ids: [] });
+  try {
+    expect(await bootstrap(listed)).toBe(false);
+    await page.goto("/ru/admin/services");
+    const ex = page.getByTestId("rollout-exam_space");
+    await expect(ex.getByRole("radio", { name: t("infra.rollout.mode.allowlist") })).toHaveAttribute("aria-checked", "true");
+    await ex.getByRole("radio", { name: t("infra.rollout.mode.off") }).click();
+    await expect(ex.getByTestId("rollout-exam_space-state")).toHaveText(t("infra.rollout.state.off"));
+    await ex.getByRole("radio", { name: t("infra.rollout.mode.allowlist") }).click();
+    await expect(ex.getByTestId("rollout-exam_space-state")).toHaveText(t("infra.rollout.state.allowlist", { n: 0 }));
+    await ex.getByTestId("rollout-exam_space-email").fill(listed.email.toUpperCase());
+    await ex.getByTestId("rollout-exam_space-add").click();
+    await expect(ex.getByTestId(`rollout-chip-${listed.profile.id}`)).toContainText(listed.email);
+    expect(await bootstrap(listed)).toBe(true);
+    expect(await bootstrap(other)).toBe(false);
+    await ex.getByRole("radio", { name: t("infra.rollout.mode.on") }).click();
+    await page.getByRole("alertdialog", { name: t("infra.rollout.confirmOn.title") })
+      .getByRole("button", { name: t("infra.rollout.confirmOn.confirm") }).click();
+    await expect(ex.getByTestId("rollout-exam_space-state")).toHaveText(t("infra.rollout.state.on"));
+    expect(await bootstrap(other)).toBe(true);
+    await expect(page.getByTestId("rollout").getByRole("alert")).toHaveCount(0);
+  } finally {
+    await api(admin, "PUT", "/admin/features/exam-space", { mode: "allowlist", user_ids: [] });
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  }
 });

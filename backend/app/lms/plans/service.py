@@ -408,7 +408,7 @@ def on_attempt_final(db: Session, attempt: Attempt) -> None:
     """`ATTEMPT_FINAL_HOOKS`: every final, non-preview attempt (diagnostic, check, test, mock, practice)."""
     if attempt.is_preview or attempt.status not in _FINAL:
         return
-    if gate.mode() == "off":
+    if gate.env_mode() == "off":  # the kill switch: no statement
         return
     exam = exam_of(db, attempt.course_id)
     if exam is None or not gate.enabled(db, attempt.user_id):
@@ -418,7 +418,7 @@ def on_attempt_final(db: Session, attempt: Attempt) -> None:
 
 def on_module_done(db: Session, enrollment_id, course_id) -> None:
     """`modules.evaluator.persist`: a module of a student's enrolment became completed."""
-    if gate.mode() == "off":
+    if gate.env_mode() == "off":  # the kill switch: no statement
         return
     exam = exam_of(db, course_id)
     if exam is None:
