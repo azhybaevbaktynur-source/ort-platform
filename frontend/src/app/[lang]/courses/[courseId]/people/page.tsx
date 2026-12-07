@@ -34,6 +34,7 @@ import { InvitationList } from "@/components/lms/people/InvitationList";
 // --- Phase 9 S3 end ---
 // --- Phase 9 S4: People → Applications ---
 import { ApplicationsInbox } from "@/components/lms/people/ApplicationsInbox";
+import { isExamPrepCourse } from "@/components/lms/exam/ExamSpaceContext"; // D5a
 import { listApplications } from "@/lib/lms/applications";
 // --- Phase 9 S4 end ---
 
@@ -252,6 +253,9 @@ function PeoplePageBody() {
           canRemove={(e) => canManage && e.state === "active" && !e.is_owner && e.user.id !== me?.id && (isOwner || e.role !== "teacher")}
           onChangeRole={onChangeRole}
           onRemove={(e) => { setRemoveError(null); setRemoving(e); }}
+          // D5a: in an exam course a student row opens the student's plan summary
+          personHref={isExamPrepCourse(course) ? (e) => (e.role === "student" && e.state === "active"
+            ? `/${lang}/courses/${course.id}/people/${e.user.id}?name=${encodeURIComponent(e.user.display_name || e.user.email.split("@")[0])}` : null) : undefined}
         />
       )}
 

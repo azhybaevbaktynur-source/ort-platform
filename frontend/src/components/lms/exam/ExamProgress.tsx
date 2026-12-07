@@ -29,6 +29,7 @@ import { ReviewTabs } from "@/components/lms/progress/SavedPage";
 import { Button, ErrorState, LinkButton, LoadingState, accuracyBand, cn } from "@/components/ui";
 import { ForecastHelp, ForecastSummary } from "./ExamForecast";
 import { PartAccuracy } from "./ExamToday";
+import { PlanTopicsSection } from "@/components/lms/plan/PlanTopics"; // D5a
 
 type T = (key: string, params?: Record<string, string | number>) => string;
 
@@ -193,6 +194,7 @@ export function ExamProgress() {
       ) : (
         <>
           <Overview data={shown} examId={course.id} onGoal={setGoal} />
+          <PlanTopicsSection examId={course.id} />
         </>
       )}
       <ReviewSection examId={course.id} />
