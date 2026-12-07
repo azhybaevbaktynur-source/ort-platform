@@ -32,9 +32,9 @@ automatic study plan; (c) ORT-specific vs general features systematized. Designs
   teacher person page; e2e `diagnostic-onboarding.spec.ts` at 375/1440; UX check 375/1440/1920 ru), then **E4** (hub,
   catalog, duplicates) and **E5** (flags on for owner + test accounts via admin allowlists, owner journey on phone, then
   everyone after the gate card is green). Then Finik, content protection audit, landing (owner order).
-- **Owner answers still open:** (1) module subjects: proposal = studio sets every subject via §6 contract, platform writes
-  no guesses, then remove title guessing (dry-run report: 9 agree, 24 fill, 5 neutral; guess wrong on ky «Аналогия…»,
-  «Сүйлөм толуктоо…»); (2) 8 ky phrases of form A v2 (studio file form_a_LANGUAGE.md «native check v2»).
+- **Owner answered 2026-12-08:** module subjects = studio stores every subject (no platform guess writes); when the
+  studio reports all modules have stored subjects, remove the title guessing (`modules/plan.py`) in a small slice. Ky
+  form A v2 phrases answered (studio applies, replaces q44 with a book question). Owner OK'd the studio's topic tags.
 - **Legal (owner 2026-12-08): the agent reviews `docs/legal/` itself** (no lawyer wait): review pass, then fix the live
   texts per README mismatches a–f (separate consent incl. cross-border, processors list, data list, 14+ withdrawal,
   paid access/refunds, backup period); do it after D4/D5 or in parallel as a separate slice.
