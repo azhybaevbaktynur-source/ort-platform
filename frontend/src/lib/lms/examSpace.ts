@@ -33,6 +33,15 @@ export interface SpaceStepOut {
   minutes: number | null;
   locked: boolean;
   last_at: string | null;
+  /** D5 polish: `next` from a module of the study plan (absent otherwise): why «Далее» names it */
+  plan?: SpaceStepPlanOut;
+}
+
+export interface SpaceStepPlanOut {
+  mark: "start_here" | "normal" | "review_first" | "known" | "optional";
+  module_title: LocalizedText | null;
+  /** the weak topics behind the mark (at most 3), titles to pick the reader's language from */
+  weak_topics: LocalizedText[];
 }
 
 export interface MockCardOut {

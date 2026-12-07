@@ -19,6 +19,18 @@ def _absent(value) -> bool:
     return value is None
 
 
+class SpaceStepPlanOut(BaseModel):
+    """D5 polish: why «Далее» names this step when it comes from a plan module: the module's `mark`, its title and
+    the weak topics behind the mark (`reason.weak` of the plan row, at most `STEP_WEAK_TOPICS_MAX`, LocalizedText
+    titles the reader's language is picked from; empty when the plan row names none)."""
+    mark: Literal["start_here", "normal", "review_first", "known", "optional"]
+    module_title: Optional[dict] = None
+    weak_topics: list[dict] = []
+
+
+STEP_WEAK_TOPICS_MAX = 3
+
+
 class SpaceStepOut(BaseModel):
     """One step of «Далее». `next.kind`: resume (an open attempt), lesson (the first not-done lesson of the path),
     pro (that lesson is in a Pro module the caller has no pass for; `locked`), mock (no lesson left: the Пробный ОРТ
@@ -40,6 +52,8 @@ class SpaceStepOut(BaseModel):
     minutes: Optional[int] = None  # lesson: its length; mock: the sum of the section limits
     locked: bool = False
     last_at: Optional[datetime] = None  # mock taken before: the newest attempt
+    # D5 polish: `next` from a plan module (flag on, a built plan); absent from the JSON otherwise
+    plan: Optional[SpaceStepPlanOut] = Field(default=None, exclude_if=_absent)
 
 
 class MockLastOut(BaseModel):
@@ -94,7 +108,9 @@ class SpacePlanOut(BaseModel):
     skipped, partial, done; computed as `GET /plan` does). `nudge`: blocks of the current form remain and the
     diagnostic is not done; a skipped diagnostic keeps the nudge (owner Q2: skippable, with a nudge on «Сегодня»).
     `next_part`: the first part (profile order) whose block is not final; `remaining_blocks` / `remaining_minutes`:
-    the blocks not final and their minutes (measured median when known, else the profile's estimate)."""
+    the blocks not final and their minutes (measured median when known, else the profile's estimate). D5 polish: a
+    student with no `study_plans` row yet on an exam with published diagnostic blocks gets the same summary (state
+    `none` with the nudge until a block is taken), so «Сегодня» needs no `GET /plan` to send them to the onboarding."""
     state: Literal["none", "skipped", "partial", "done"]
     nudge: bool = False
     next_part: Optional[str] = None
@@ -110,7 +126,8 @@ class ExamSpaceOut(BaseModel):
     parts: list[PartOut]  # ORT order, always five
     forecast: Optional[ForecastOut] = None
     forecast_stale: bool = False  # a usable mock exists, but none in the last 60 days
-    # D4: only with the diagnostic flag on for the caller and a built plan; absent from the JSON otherwise
+    # D4: only with the diagnostic flag on for the caller and a built plan (or no plan row yet and diagnostic blocks
+    # to take: D5 polish); absent from the JSON otherwise
     plan: Optional[SpacePlanOut] = Field(default=None, exclude_if=_absent)
 
 

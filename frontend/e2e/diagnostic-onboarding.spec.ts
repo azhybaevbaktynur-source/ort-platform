@@ -396,6 +396,19 @@ for (const [i, vp] of [VIEWPORTS.desktop, VIEWPORTS.phone].entries()) {
     const nudge = page.getByTestId("diag-nudge");
     await expect(nudge).toContainText(t("plan.today.nudgeBlocks_few", { count: 2 }));
     await expect(nudge.getByRole("link", { name: t("plan.today.continue") })).toHaveAttribute("href", `/ru/courses/${examId}/start/run`);
+    // D5 polish: «Далее» from a plan module says why in one plain line (the weak topics, else the mark and the module)
+    const space = await api(student, "GET", `/courses/${examId}/space`);
+    const reason = page.getByTestId("next-reason");
+    const why0 = space.next.plan as { mark: string; module_title: { ru?: string } | null; weak_topics: { ru?: string }[] } | undefined;
+    if (!why0) {
+      await expect(reason).toHaveCount(0);
+    } else if (why0.weak_topics.length === 1) {
+      await expect(reason).toHaveText(t("exam.next.reason.weakOne", { topic: why0.weak_topics[0].ru ?? "" }));
+    } else if (why0.weak_topics.length > 1) {
+      await expect(reason).toHaveText(t("exam.next.reason.weakMany", { topics: why0.weak_topics.map((x) => x.ru ?? "").join(", ") }));
+    } else {
+      await expect(reason).toContainText(why0.module_title?.ru ?? "");
+    }
     await shot(page, "today-nudge");
     await nudge.getByRole("button", { name: t("plan.today.hide") }).click();
     await expect(nudge).toHaveCount(0);
@@ -453,6 +466,10 @@ for (const [i, vp] of [VIEWPORTS.desktop, VIEWPORTS.phone].entries()) {
     await expect(reading).toContainText(TOPIC_TITLE.reading);
     await expect(reading).toContainText(bandWord(after));
     await expect(reading).not.toContainText(t("plan.band.unknown"));
+    // D5 polish: with the plan's «Темы» the parts drop their own topic lists (no second, contradicting wording)
+    const partsCard = page.getByRole("region", { name: t("exam.progress.partsTitle") });
+    await expect(partsCard).toBeVisible();
+    await expect(partsCard.getByRole("list", { name: t("exam.progress.topicsOf", { part: t("exam.parts.reading") }) })).toHaveCount(0);
     await shot(page, "progress-after-check");
     await page.goto(`/ru/courses/${examId}/tests`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

@@ -8059,6 +8059,13 @@
         "open_path": "Open Path",
         "practice": "Practise",
         "mistakes": "Review"
+      },
+      "reason": {
+        "weakOne": "Weak topic: {topic}",
+        "weakMany": "Weak topics: {topics}",
+        "startHere": "Start here: the «{module}» module",
+        "reviewFirst": "Check yourself first: the «{module}» module",
+        "plan": "In your plan: the «{module}» module"
       }
     },
     "mock": {
@@ -8098,7 +8105,8 @@
       "noAnswers": "No answers yet",
       "lessonsLine": "Lessons {done} of {total}",
       "meterLabel": "{part}: accuracy",
-      "moreIn": "More in the tab"
+      "moreIn": "More in the tab",
+      "subtitle": "The share of correct answers in checks and tests."
     },
     "forecast": {
       "stale": "The estimate is out of date: take a new mock test.",
@@ -8441,8 +8449,8 @@
         "start_here": "Your answers show weak topics in this module. Start with it.",
         "review_first": "You probably know this module's topics. Take the review to check.",
         "likely": "You probably know this module's topics. The module stays in the plan.",
-        "known": "Your answers show you know this module's topics. It is folded but always open.",
-        "knownByYou": "You marked this module as «I know it». It is folded but always open.",
+        "known": "Your answers show you know this module's topics. The module is folded in «Path», but its lessons are always available.",
+        "knownByYou": "You marked this module as «I know it». The module is folded in «Path», but its lessons are always available.",
         "optional": "Little time is left before the exam: this module is optional. The modules above come first.",
         "topics": "Topics: {topics}"
       }

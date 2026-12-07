@@ -367,3 +367,102 @@ async def test_statement_counts(db, api, flags, monkeypatch):
     plan_rows(db, w, s, [(paid, "start_here", None), (a, "normal", None)])
     assert await count(api, s, w) <= locked_off + 1
 
+
+# ------------------------------------------------------------------ D5 polish: no plan row yet, the reason of «Далее»
+
+def diag_world(db):
+    w = world(db)
+    topics = make_topics(db, ORT_PROFILE, {"math_1": 1, "math_2": 1, "analogies": 1, "reading": 1, "grammar": 1})
+    blocks = make_diagnostic_set(db, w.exam, w.admin, topics)
+    return w, topics, blocks
+
+
+async def test_no_plan_row_with_a_diagnostic_gives_state_none_and_the_nudge(db, api, flags, monkeypatch):
+    w, _topics, blocks = diag_world(db)
+    (_a, ia), = modules(db, w, 1)
+    s = await join(api, db, w)
+    drop_plan(db, w, s)
+    monkeypatch.setattr(settings, "LMS_DIAGNOSTIC", "off")
+    off = await space(api, s, w)
+    assert "plan" not in off and "plan" not in off["next"]
+    monkeypatch.setattr(settings, "LMS_DIAGNOSTIC", "on")
+    on = await space(api, s, w)
+    full = plan_svc.read_plan(db, w.exam, s.id).diagnostic.remaining_minutes
+    assert on["plan"] == {"state": "none", "nudge": True, "next_part": "math_1", "remaining_blocks": 5,
+                          "remaining_minutes": full}
+    assert {k: v for k, v in on.items() if k != "plan"} == off  # «Далее» stays the path's: no plan to walk
+    assert on["next"]["item_id"] == str(ia.id) and "plan" not in on["next"]
+    assert db.get(StudyPlan, (s.id, w.exam.id)) is None  # never builds
+    # a block taken: partial, still the nudge (no redirect on the frontend: the state is not `none`)
+    b = blocks["math_1"]
+    make_attempt(db, b, db.get(AssessmentVersion, b.published_version_id), s, status="graded",
+                 submitted_at=clock.now() - timedelta(minutes=1), attempt_no=1)
+    plan = (await space(api, s, w))["plan"]
+    assert plan["state"] == "partial" and plan["nudge"] is True and plan["remaining_blocks"] == 4
+    # the flag off: byte-identical to before
+    monkeypatch.setattr(settings, "LMS_DIAGNOSTIC", "off")
+    assert "plan" not in await space(api, s, w)
+
+
+async def test_no_plan_row_and_no_published_block_has_no_plan(db, api, flags):
+    w = world(db)
+    topics = make_topics(db, ORT_PROFILE, {"math_1": 1})
+    make_diagnostic_set(db, w.exam, w.admin, topics, publish=False)  # drafts only
+    modules(db, w, 1)
+    s = await join(api, db, w)
+    drop_plan(db, w, s)
+    assert "plan" not in await space(api, s, w)
+
+
+async def test_no_plan_row_statement_count(db, api, flags, monkeypatch):
+    w, _topics, _blocks = diag_world(db)
+    modules(db, w, 2)
+    s = await join(api, db, w)
+    monkeypatch.setattr(settings, "LMS_DIAGNOSTIC", "off")
+    await path(api, s, w)
+    drop_plan(db, w, s)
+    await space(api, s, w)  # warm (the first read after the join writes once)
+    off = await count(api, s, w)
+    monkeypatch.setattr(settings, "LMS_DIAGNOSTIC", "on")
+    assert await count(api, s, w) == off + 1
+    assert await count(api, s, w) == off + 1
+
+
+async def test_next_carries_the_plan_reason(db, api, flags, monkeypatch):
+    w = world(db)
+    topics = make_topics(db, ORT_PROFILE, {"math_1": 2})
+    (a, ia), = modules(db, w, 1)
+    weak = make_module(db, w.lc, w.admin, title={"ru": "Дроби", "ky": "Бөлчөктөр"}, subject="math")
+    pw = lesson(db, w, weak, "Дроби")
+    s = await join(api, db, w)
+    reason = {"weak": [str(topics[1].id), str(uuid.uuid4()), str(topics[0].id)], "first_item_id": str(pw.id)}
+    plan_rows(db, w, s, [(weak, "start_here", reason), (a, "normal", None)])
+    nxt = (await space(api, s, w))["next"]
+    assert nxt["item_id"] == str(pw.id)
+    assert nxt["plan"] == {"mark": "start_here", "module_title": {"ru": "Дроби", "ky": "Бөлчөктөр"},
+                           "weak_topics": [topics[1].title, topics[0].title]}  # reason order, unknown ids dropped
+    # an archived topic is left out
+    topics[1].archived_at = clock.now()
+    db.commit()
+    assert (await space(api, s, w))["next"]["plan"]["weak_topics"] == [topics[0].title]
+    # a module without weak topics: the mark and the module title only
+    record_fact(db, enr_of(db, w.lc, s), pw)
+    nxt = (await space(api, s, w))["next"]
+    assert nxt["item_id"] == str(ia.id)
+    assert nxt["plan"] == {"mark": "normal", "module_title": {"ru": "Модуль 0"}, "weak_topics": []}
+    # the flag off: no reason
+    monkeypatch.setattr(settings, "LMS_DIAGNOSTIC", "off")
+    assert "plan" not in (await space(api, s, w))["next"]
+
+
+async def test_a_module_the_plan_does_not_know_has_no_reason(db, api, flags):
+    w = world(db)
+    (a, _ia), = modules(db, w, 1)
+    other = make_module(db, w.lc, w.admin, title={"ru": "Новый"}, subject="math", position=0)
+    po = lesson(db, w, other, "Новый")
+    s = await join(api, db, w)
+    await path(api, s, w)
+    plan_rows(db, w, s, [(a, "known", None)])  # `other` is not in the stored plan
+    nxt = (await space(api, s, w))["next"]
+    assert nxt["item_id"] == str(po.id) and "plan" not in nxt
+

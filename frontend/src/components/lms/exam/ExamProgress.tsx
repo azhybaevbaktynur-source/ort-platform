@@ -7,7 +7,8 @@
 //   the score history chart with the target line (after the parts on phones, B.5 order).
 // - По частям: one row per `parts[]` entry in the server's order, named by `partLabel` (no part list here). The left
 //   half is «Сегодня»'s row (accuracy only, «Мало данных» under the server's threshold, lessons as a plain line); the
-//   right half the part's values in the last usable mocks, its topics (rated first, weakest first) and two actions:
+//   right half the part's values in the last usable mocks, its topics (rated first, weakest first; hidden while the
+//   plan's «Темы» card is drawn, D5 polish) and two actions:
 //   «Повторить ошибки» (the Повторение block below, mistakes of that section; only when the part has open ones) and
 //   «Тренировать» (the section's practice set, only when one exists).
 // - Повторение (`#review`): Отмеченные · Ошибки over all the exam's courses (`ReviewTabs` with the exam scope).
@@ -87,7 +88,7 @@ function Overview({ data, examId, onGoal, topics }: {
             headingClassName="text-heading" />
         </div>
         <div className="order-3 min-w-0 lg:col-start-2 lg:row-start-1">{topics}</div>
-        <PartsSection data={data} examId={examId} className="order-2 lg:col-span-2 lg:row-start-2" />
+        <PartsSection data={data} examId={examId} planTopics className="order-2 lg:col-span-2 lg:row-start-2" />
       </div>
     );
   }
@@ -113,15 +114,16 @@ function TopicRow({ topic, t }: { topic: PartTopicOut; t: T }) {
   );
 }
 
-function PartRow({ part, examId, t, profile, lang }: {
-  part: ProgressPartOut; examId: string; t: T; profile: ExamProfileOut | null; lang: string;
+function PartRow({ part, examId, t, profile, lang, showTopics }: {
+  part: ProgressPartOut; examId: string; t: T; profile: ExamProfileOut | null; lang: string; showTopics: boolean;
 }) {
   const openMistakes = part.open_mistakes > 0;
   const label = partLabel(t, profile, part.key);
   const mocks = part.mocks.map((m) => wholeNumber(m.value)).filter((v): v is number => v !== null);
   const base = `/${lang}/courses/${examId}`;
   const mistakesHref = `${base}/progress?tab=mistakes&section=${encodeURIComponent(part.key)}#review`;
-  const details = mocks.length > 0 || part.topics.length > 0 || openMistakes || !!part.practice_assessment_id;
+  const topics = showTopics ? part.topics : [];
+  const details = mocks.length > 0 || topics.length > 0 || openMistakes || !!part.practice_assessment_id;
   const [allTopics, setAllTopics] = useState(false);
   return (
     <li className="py-4 first:pt-0 last:pb-0 lg:grid lg:grid-cols-2 lg:gap-8">
@@ -135,16 +137,16 @@ function PartRow({ part, examId, t, profile, lang }: {
             <span className="font-medium tabular-nums text-slate-900">{mocks.join(" → ")}</span>
           </p>
         )}
-        {part.topics.length > 0 && (
+        {topics.length > 0 && (
           <div>
             <p className="text-meta font-semibold uppercase tracking-wide text-slate-500">{t("exam.progress.topicsTitle")}</p>
             <ul aria-label={t("exam.progress.topicsOf", { part: label })} className="mt-1 divide-y divide-slate-100">
-              {(allTopics ? part.topics : part.topics.slice(0, TOPICS_SHOWN)).map((tp) => <TopicRow key={tp.topic_id ?? `text:${tp.topic}`} topic={tp} t={t} />)}
+              {(allTopics ? topics : topics.slice(0, TOPICS_SHOWN)).map((tp) => <TopicRow key={tp.topic_id ?? `text:${tp.topic}`} topic={tp} t={t} />)}
             </ul>
             {/* D5b review (research §9): a list over 5 rows shows 5 and its count */}
-            {part.topics.length > TOPICS_SHOWN && (
+            {topics.length > TOPICS_SHOWN && (
               <Button variant="link" size="sm" aria-expanded={allTopics} onClick={() => setAllTopics((v) => !v)}>
-                {allTopics ? t("plan.path.hide") : t("plan.topics.showAll", { count: part.topics.length })}
+                {allTopics ? t("plan.path.hide") : t("plan.topics.showAll", { count: topics.length })}
               </Button>
             )}
           </div>
@@ -170,7 +172,11 @@ function PartRow({ part, examId, t, profile, lang }: {
   );
 }
 
-function PartsSection({ data, examId, className }: { data: ExamProgressOut; examId: string; className?: string }) {
+/** D5 polish: `planTopics` (the plan's «Темы» card is drawn) hides each part's own topic list, whose accuracy
+ * wording would contradict the plan's bands for the same topic; the part's actions stay. */
+function PartsSection({ data, examId, className, planTopics = false }: {
+  data: ExamProgressOut; examId: string; className?: string; planTopics?: boolean;
+}) {
   const { lang, t } = useTranslation();
   const profile = useProfile();
   if (data.parts.length === 0) return null;
@@ -180,7 +186,7 @@ function PartsSection({ data, examId, className }: { data: ExamProgressOut; exam
       <p className="mt-1 text-sm leading-5 text-slate-600">{t("exam.progress.partsHint")}</p>
       <ul className="mt-4 divide-y divide-slate-100">
         {data.parts.map((p) => (
-          <PartRow key={p.key} part={p} examId={examId} t={t} profile={profile} lang={lang} />
+          <PartRow key={p.key} part={p} examId={examId} t={t} profile={profile} lang={lang} showTopics={!planTopics} />
         ))}
       </ul>
     </section>

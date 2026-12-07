@@ -214,30 +214,6 @@ export function dismissOnboarding(examId: string): void {
   } catch { /* private mode: the redirect may show again */ }
 }
 
-/** «Сегодня» sends a new student to the onboarding: a form exists and no block was finished or the diagnostic skipped
- * (an open first block counts as «none»: the onboarding then offers to continue it). */
-export function wantsOnboarding(plan: PlanOut | null): boolean {
-  const d = plan?.diagnostic;
-  return !!d && d.state === "none" && d.form !== null && d.blocks.length > 0;
-}
-
-/** D5b: «Сегодня» reads the plan from `GET /space` (`plan`); only a student who joined in the last days and has no built
- * plan yet (`plan` absent: the flag may be off, or nothing built it) asks `GET /plan` once per tab, which builds it. */
-export const ONBOARDING_PROBE_DAYS = 14;
-const PROBE_KEY = (examId: string) => `plan-probe:${examId}`;
-export function probedThisTab(examId: string): boolean {
-  try {
-    return window.sessionStorage.getItem(PROBE_KEY(examId)) === "1";
-  } catch {
-    return true; // no storage: never probe (no request on every visit)
-  }
-}
-export function markProbed(examId: string): void {
-  try {
-    window.sessionStorage.setItem(PROBE_KEY(examId), "1");
-  } catch { /* see probedThisTab */ }
-}
-
 /** D5b (UX research §5.4): «×» on the «Сегодня» diagnostic nudge hides it for 7 days (this browser). */
 export const NUDGE_HIDE_DAYS = 7;
 const NUDGE_KEY = (examId: string) => `plan-nudge-hidden:${examId}`;

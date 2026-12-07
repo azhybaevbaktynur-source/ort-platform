@@ -10,7 +10,7 @@
 // - Parts strip (Q5): one row per `parts[]` entry in the server's order, named by `partLabel`; the bar and the number
 //   are accuracy only (bands < 60 / 60-84 / ≥ 85 plus the number); fewer than 10 graded answers: a grey dotted bar and
 //   «Мало данных: N ответов из 10» (none: «Ещё нет ответов»); lessons are a separate plain line, hidden without lessons.
-//   Above the rows the forecast (Q4 wording, `ForecastSummary`) or the hint to take a full mock.
+//   Above the rows the forecast (Q4 wording, `ForecastSummary`) or, without one, what the accuracy is (D5 polish).
 // Phones: Далее, mock, parts in one column (B.2); from 1024 px Далее full width, then mock and parts side by side.
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -20,9 +20,7 @@ import { useTranslation } from "@/lib/i18n/context";
 import { formatDateIntl, parseApiDate } from "@/lib/format";
 import { PART_RATED_MIN, useExamSpace, type ExamSpaceOut, type MockCardOut, type SpacePartOut, type SpacePlanOut, type SpaceStepOut } from "@/lib/lms/examSpace";
 import { pickLocalized } from "@/lib/lms/localized";
-import {
-  ONBOARDING_PROBE_DAYS, getPlan, hideNudge, markProbed, nudgeHidden, onboardingDismissed, probedThisTab, wantsOnboarding,
-} from "@/lib/lms/plan"; // D5a, D5b
+import { hideNudge, nudgeHidden, onboardingDismissed } from "@/lib/lms/plan"; // D5a, D5b
 import { partLabel, subjectLabel, useProfile, type ExamProfileOut } from "@/lib/lms/profile";
 import type { Lang } from "@/lib/lms/types";
 import { useCourse } from "@/components/lms/CourseContext";
@@ -92,6 +90,21 @@ function stepTitle(step: SpaceStepOut, lang: Lang, fallbackLang: Lang, t: T): st
   return t(`exam.next.title.${step.kind}`);
 }
 
+/** D5 polish: why «Далее» names a step of the study plan, one plain line under its title: the weak topics behind the
+ * module's mark, else the mark with the module («Начните здесь: модуль «…»»); nothing without `step.plan`. */
+function planReason(step: SpaceStepOut, lang: Lang, fallbackLang: Lang, t: T): string | null {
+  const p = step.plan;
+  if (!p) return null;
+  const topics = p.weak_topics.map((x) => pickLocalized(x, lang, fallbackLang)).filter(Boolean);
+  if (topics.length === 1) return t("exam.next.reason.weakOne", { topic: topics[0] });
+  if (topics.length > 1) return t("exam.next.reason.weakMany", { topics: topics.join(", ") });
+  const name = p.module_title ? pickLocalized(p.module_title, lang, fallbackLang) : "";
+  if (!name) return null;
+  if (p.mark === "start_here") return t("exam.next.reason.startHere", { module: name });
+  if (p.mark === "review_first") return t("exam.next.reason.reviewFirst", { module: name });
+  return t("exam.next.reason.plan", { module: name });
+}
+
 /** «Далее»: one card, one primary button; a Pro lesson adds the free step as a secondary action (Q3). */
 function NextCard({ data, examId }: { data: ExamSpaceOut; examId: string }) {
   const { lang, t } = useTranslation();
@@ -104,6 +117,7 @@ function NextCard({ data, examId }: { data: ExamSpaceOut; examId: string }) {
   const free = locked || step.kind === "open_path" ? data.free_next : null;
   const freeHref = free ? stepHref(free, lang, examId) : null;
   const primaryLabel = t(`exam.next.action.${step.kind}`);
+  const reason = planReason(step, lang, course.default_language, t);
   let action: React.ReactNode = null;
   if (locked) {
     action = <GoldPill href={`/${lang}/pro`} icon={<Lock />} className="w-full justify-center sm:w-auto sm:shrink-0">{t("access.unlockPro")}</GoldPill>;
@@ -123,6 +137,7 @@ function NextCard({ data, examId }: { data: ExamSpaceOut; examId: string }) {
             {title}
             {locked && <span className="ml-2 inline-flex align-middle"><ProChip /></span>}
           </h2>
+          {reason && <p data-testid="next-reason" className="mt-1 break-words text-sm leading-5 text-slate-700">{reason}</p>}
           {step.kind === "open_path" ? <p className="mt-1 text-sm leading-5 text-slate-600">{t("exam.next.openPathLine")}</p> : <StepMeta step={step} t={t} profile={profile} />}
         </div>
         {action}
@@ -234,7 +249,10 @@ function PartsCard({ data, examId, className }: { data: ExamSpaceOut; examId: st
   return (
     <section aria-labelledby="exam-parts-title" className={cn(CARD, className)}>
       <h2 id="exam-parts-title" className="break-words text-heading font-semibold text-slate-900">{t("exam.strip.title")}</h2>
-      <ForecastSummary forecast={data.forecast} stale={data.forecast_stale} className="mt-3" />
+      {/* D5 polish: the forecast's own hint («Пройдите пробный тест…») is not a subtitle of accuracy */}
+      {data.forecast
+        ? <ForecastSummary forecast={data.forecast} stale={data.forecast_stale} className="mt-3" />
+        : <p className="mt-1 text-sm leading-5 text-slate-600">{t("exam.strip.subtitle")}</p>}
       {data.parts.length > 0 && <ul className="mt-4 divide-y divide-slate-100">{data.parts.map((p) => <PartRow key={p.key} part={p} t={t} profile={profile} />)}</ul>}
       <p className="mt-4 text-sm leading-5 text-slate-600">
         {t("exam.strip.moreIn")}{" "}
@@ -246,34 +264,18 @@ function PartsCard({ data, examId, className }: { data: ExamSpaceOut; examId: st
 
 /**
  * D5a/D5b (DIAGNOSTIC_ONBOARDING_DESIGN C.6): a student whose plan says «nothing done or skipped yet» (`space.plan.state
- * = none` with blocks to take) goes to the onboarding once per tab («Позже» there comes back here). `plan` is absent
- * while the flag is off or no plan is built yet: then only a student who joined in the last `ONBOARDING_PROBE_DAYS`
- * days asks `GET /plan` once per tab (it builds the plan; the next `GET /space` carries it). No plan read per visit.
+ * = none` with blocks to take; the server sends it also before any plan is built) goes to the onboarding once per tab
+ * («Позже» there comes back here). `plan` is absent while the flag is off: nothing happens. No plan read here.
  */
 function useOnboardingRedirect(examId: string, data: ExamSpaceOut | null): boolean {
   const { lang } = useTranslation();
   const router = useRouter();
-  const { course } = useCourse();
-  const [probe, setProbe] = useState<"idle" | "asking" | "go" | "done">("idle");
   const sp = data?.plan;
-  const fromSpace = !!sp && sp.state === "none" && sp.remaining_blocks > 0;
-  const joined = parseApiDate(course.my_enrollment?.activated_at ?? null);
-  const recent = !!joined && Date.now() - joined.getTime() < ONBOARDING_PROBE_DAYS * 86_400_000;
-  const askServer = !!data && !sp && recent && course.my_enrollment?.role === "student" && probe === "idle";
-  useEffect(() => {
-    if (!askServer || probedThisTab(examId)) return;
-    markProbed(examId);
-    setProbe("asking");
-    getPlan(examId, lang).then(
-      (plan) => setProbe(wantsOnboarding(plan) ? "go" : "done"),
-      () => setProbe("done"), // flag off (404) or no exam profile: nothing new
-    );
-  }, [askServer, examId, lang]);
-  const go = (fromSpace || probe === "go") && !onboardingDismissed(examId);
+  const go = !!sp && sp.state === "none" && sp.remaining_blocks > 0 && !onboardingDismissed(examId);
   useEffect(() => {
     if (go) router.replace(`/${lang}/courses/${examId}/start`);
   }, [go, router, lang, examId]);
-  return go || probe === "asking";
+  return go;
 }
 
 /** D5b (UX research §5): the diagnostic nudge under «Далее» while blocks remain: one tinted line + one link; «×» hides
