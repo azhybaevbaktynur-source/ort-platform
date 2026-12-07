@@ -651,7 +651,8 @@ def _resume(db: Session, user, attempt_id, now: datetime) -> Optional[AttemptSta
 
 def start_attempt(db: Session, ctx: AuthzContext, course: Course, aid, data: StartIn, *, now: datetime,
                   version: Any = None, fresh: bool = False, ip_hash: Optional[str] = None,
-                  before_create: Optional[Callable[[Any], None]] = None) -> tuple[AttemptStateOut, bool]:
+                  before_create: Optional[Callable[[Any], None]] = None,
+                  diagnostic: bool = False) -> tuple[AttemptStateOut, bool]:
     """Returns (state, created). Authorization (load_course + require ASSESSMENT_TAKE) is done by the caller.
     `before_create(plan)` (STUDENT_STEP1 S2: the inline rules) runs after every gate, only when an attempt is created.
     Staff always get a preview attempt (P3-18). `version`/`fresh` serve the preview route of the builder."""
@@ -659,6 +660,10 @@ def start_attempt(db: Session, ctx: AuthzContext, course: Course, aid, data: Sta
     staff = ctx.role_for(course.id) in STAFF_ROLES
     assessment = _load_assessment(db, course, aid)
     if assessment is None or (not staff and (assessment.status != "published" or not assessment.published_version_id)):
+        raise NotFound("Assessment not found", code="assessment_not_found")
+    if not staff and not diagnostic and (assessment.placement or "tests") == "diagnostic":
+        # a diagnostic block starts only through `POST /courses/{exam}/plan/diagnostic/start` (`diagnostic=True`),
+        # which applies the rollout flag and the block order; the generic route never reveals or starts one
         raise NotFound("Assessment not found", code="assessment_not_found")
 
     if staff:

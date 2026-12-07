@@ -218,7 +218,8 @@ def start(db: Session, ctx, exam, *, now: datetime, ip_hash: Optional[str] = Non
         outs = view.out.blocks
         target = outs[0]
     resumed = target.status == "in_progress"
-    state, created = engine.start_attempt(db, ctx, exam, target.assessment_id, StartIn(), now=now, ip_hash=ip_hash)
+    state, created = engine.start_attempt(db, ctx, exam, target.assessment_id, StartIn(), now=now, ip_hash=ip_hash,
+                                          diagnostic=True)
     upsert_plan(db, user_id, exam.id, now, diagnostic_offered_at=now, diagnostic_form=view.out.form,
                 diagnostic_state=view.out.state)
     db.commit()

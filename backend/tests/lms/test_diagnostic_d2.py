@@ -268,6 +268,20 @@ async def test_import_refused_outside_an_exam_course_and_for_unknown_parts(db):
 
 # ------------------------------------------------------------------ the student's set
 
+async def test_generic_start_route_never_starts_a_diagnostic_block(api, db, monkeypatch):
+    w = world(db)
+    await imported(w)
+    blocks = blocks_of(db, w)
+    st = await join(api, db, w)
+    for mode in ("off", "on"):
+        monkeypatch.setattr(settings, "LMS_DIAGNOSTIC", mode)
+        r = await api.call(st, "POST", f"/courses/{w.exam.id}/assessments/{blocks['grammar'].id}/attempts")
+        assert r.status_code == 404 and r.json()["error"]["code"] == "assessment_not_found"
+        r = await api.call(st, "GET", f"/courses/{w.exam.id}/assessments/{blocks['grammar'].id}")  # no lobby either
+        assert r.status_code == 404
+    assert db.scalar(select(func.count()).select_from(Attempt).where(Attempt.user_id == st.id)) == 0
+
+
 async def test_continuous_start_resume_next_block_and_done(api, db):
     w = world(db)
     await imported(w)
@@ -348,9 +362,10 @@ async def test_continuous_start_resume_next_block_and_done(api, db):
                       .where(Attempt.user_id == st.id, AttemptItem.correctness == "incorrect"))
     assert wrong == 1  # only the one wrong answer; every blank item is `unanswered`
 
-    # no retake on the same form: the engine refuses a second attempt of a finished block
+    # no retake on the same form, and the generic start route never starts a diagnostic block (404, even with the flag
+    # on): only `/plan/diagnostic/start` does
     r = await api.call(st, "POST", f"/courses/{w.exam.id}/assessments/{blocks['math_1'].id}/attempts")
-    assert r.status_code == 409 and r.json()["error"]["code"] == "attempts_exhausted"
+    assert r.status_code == 404 and r.json()["error"]["code"] == "assessment_not_found"
 
 
 async def test_review_shows_keys_only_for_answered_items_and_no_grade_event(api, db):

@@ -71,6 +71,10 @@ def get_assessment(course_id: uuid.UUID, assessment_id: uuid.UUID, ctx: AuthzCon
     from app.lms.modules import gate
 
     a = repo.load_assessment(ctx.db, course.id, assessment_id)
+    if (a.placement or "tests") == "diagnostic":  # D2: a diagnostic block has no lobby; the plan routes serve it
+        from app.lms.core.errors import NotFound
+
+        raise NotFound("Assessment not found", code="assessment_not_found")
     # F5a (COURSE_LESSONS_DESIGN 3): a quiz only in Pro modules without a pass shows the lobby's existing S3 lock
     # (`locked`, `can_start` false, `reason = access_required`) instead of an error; start still answers 403
     from app.lms.core.errors import Forbidden
