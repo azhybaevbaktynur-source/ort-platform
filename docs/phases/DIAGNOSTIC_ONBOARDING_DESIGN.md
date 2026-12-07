@@ -492,6 +492,22 @@ run). Legal drafts (one session, C.12) between G1 and G2 as decided.
 Total D ≈ 8 sessions. Order D1 → D2 → D3 → D4 → D5; D2 and D3 can run in parallel worktrees after D1. Flag on for the
 owner and test accounts first; everyone only after C.11 shows four ✓ per language.
 
+**D4 built** (branch `diag-d4`, no migration; `exam_prep/space.py` plan section, `exam_prep/path.py`,
+`tests/lms/test_plan_d4.py`). Only with `plans.gate.enabled` and stored `study_plan_modules` rows; otherwise the JSON
+is byte-identical to before (`plan` keys are left out, not `null`). The space read never builds or refreshes the plan.
+`GET /space`: one statement reads the `study_plans` header LEFT JOIN the exam's published diagnostic blocks (with the
+caller's final/taken flags and stats medians) → `plan {state, nudge, next_part, remaining_blocks, remaining_minutes}`
+with `GET /plan`'s rules (state computed, not the stored column; `remaining_blocks` added for «Осталось N блоков»);
+`nudge` = blocks of the current form not final and state ≠ done, so a **skipped** diagnostic keeps the nudge (owner
+Q2). «Далее» (after the resume branches) uses one statement that joins the plan rows to the first not-done visible
+items of the lesson courses (continue item, review quiz by `build.py`'s rule, page lessons of `start_here` modules)
+and replaces `_path_step`'s 2–4 statements; `free_next` walks the same rows (free modules only). Walk: plan order,
+`known` left out (a module restored by `PUT /plan` is `normal`), modules the stored plan does not know yet in course
+order, then `optional`; a stored `locked` module state is passed over (prerequisites stay authoritative). Measured:
+space = flag off + 1 (14 → 15 with evaluated caches; flat in content); path = + 1 (the plan rows; inside a stage
+the slots are refilled in plan position order, unknown modules after the planned ones). Allow-list mode adds the
+gate's one primary-key read.
+
 **Studio deliverables** (`~/ort-content-studio`, no git remote; everything reaches the platform over the API). Facts
 from the studio: every question has `topic` = an exact `config/topics.json` string; lesson front matter has `topics`;
 `courses/ort_prep_ru/topic_map.json` (28 modules, 195 lessons) and `courses/ort_prep_ky/topic_map.json` (21 modules so

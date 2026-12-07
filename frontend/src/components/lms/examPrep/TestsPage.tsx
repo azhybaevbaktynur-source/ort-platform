@@ -189,6 +189,8 @@ function TestsLibrary() {
   const open = shown.filter((c) => !c.locked);
   const primaryId = (open.find((c) => c.status === "in_progress") ?? open.find((c) => c.status === "not_started"))?.id ?? null;
   const title = meta ? t("examPrep.tests.heading", { count: meta.library_total }) : t("examPrep.library.title");
+  // D5b review (research §9): no status chips over an empty library (drawn while it loads: no layout jump for the rest)
+  const filterable = loading || items.length > 0 || status !== null;
 
   return (
     <div className="space-y-6">
@@ -213,13 +215,14 @@ function TestsLibrary() {
               })}
             </div>
           )}
-          {sources.length > 1 && <span aria-hidden="true" className="hidden h-6 w-px bg-slate-200 sm:block" />}
-          <div role="group" aria-label={t("examPrep.tests.statusFilter")} className="flex min-w-0 flex-wrap gap-2">
+          {sources.length > 1 && filterable && <span aria-hidden="true" className="hidden h-6 w-px bg-slate-200 sm:block" />}
+          {/* D5b review (research §9): no status chips over an empty library (nothing to filter) */}
+          {filterable && <div role="group" aria-label={t("examPrep.tests.statusFilter")} className="flex min-w-0 flex-wrap gap-2">
             <Chip active={status === null} onClick={() => setStatus(null)}>{t("examPrep.tests.allStatuses")}</Chip>
             {STATUSES.map((s) => (
               <Chip key={s} active={status === s} onClick={() => setStatus(s)}>{t(`examPrep.library.status.${s}`)}</Chip>
             ))}
-          </div>
+          </div>}
         </div>
 
         {error && items.length === 0 ? <ErrorState message={errorText(error)} onRetry={() => void load()} retrying={loading} /> : null}

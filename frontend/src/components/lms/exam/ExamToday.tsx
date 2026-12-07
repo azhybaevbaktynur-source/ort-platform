@@ -10,15 +10,17 @@
 // - Parts strip (Q5): one row per `parts[]` entry in the server's order, named by `partLabel`; the bar and the number
 //   are accuracy only (bands < 60 / 60-84 / ≥ 85 plus the number); fewer than 10 graded answers: a grey dotted bar and
 //   «Мало данных: N ответов из 10» (none: «Ещё нет ответов»); lessons are a separate plain line, hidden without lessons.
-//   Above the rows the forecast (Q4 wording, `ForecastSummary`) or the hint to take a full mock.
+//   Above the rows the forecast (Q4 wording, `ForecastSummary`) or, without one, what the accuracy is (D5 polish).
 // Phones: Далее, mock, parts in one column (B.2); from 1024 px Далее full width, then mock and parts side by side.
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, Clock3, FileText, Lock, PlayCircle, RotateCcw } from "lucide-react";
+import { ArrowRight, Clock3, FileText, ListChecks, Lock, PlayCircle, RotateCcw, X } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { formatDateIntl, parseApiDate } from "@/lib/format";
-import { PART_RATED_MIN, useExamSpace, type ExamSpaceOut, type MockCardOut, type SpacePartOut, type SpaceStepOut } from "@/lib/lms/examSpace";
+import { PART_RATED_MIN, useExamSpace, type ExamSpaceOut, type MockCardOut, type SpacePartOut, type SpacePlanOut, type SpaceStepOut } from "@/lib/lms/examSpace";
 import { pickLocalized } from "@/lib/lms/localized";
+import { hideNudge, nudgeHidden, onboardingDismissed } from "@/lib/lms/plan"; // D5a, D5b
 import { partLabel, subjectLabel, useProfile, type ExamProfileOut } from "@/lib/lms/profile";
 import type { Lang } from "@/lib/lms/types";
 import { useCourse } from "@/components/lms/CourseContext";
@@ -28,7 +30,7 @@ import { LeaveCourseLink } from "@/components/lms/home/LeaveCourseLink";
 import { SubjectIcon } from "@/components/lms/modules/plan/SubjectChips";
 import { ForecastSummary } from "./ExamForecast";
 import { ProChip } from "@/components/lms/modules/ProLockCard";
-import { ErrorState, GoldPill, LinkButton, LoadingState, accuracyBand, cn, focusRing } from "@/components/ui";
+import { ErrorState, GoldPill, IconButton, LinkButton, LoadingState, accuracyBand, cn, focusRing } from "@/components/ui";
 
 type T = (key: string, params?: Record<string, string | number>) => string;
 
@@ -88,6 +90,21 @@ function stepTitle(step: SpaceStepOut, lang: Lang, fallbackLang: Lang, t: T): st
   return t(`exam.next.title.${step.kind}`);
 }
 
+/** D5 polish: why «Далее» names a step of the study plan, one plain line under its title: the weak topics behind the
+ * module's mark, else the mark with the module («Начните здесь: модуль «…»»); nothing without `step.plan`. */
+function planReason(step: SpaceStepOut, lang: Lang, fallbackLang: Lang, t: T): string | null {
+  const p = step.plan;
+  if (!p) return null;
+  const topics = p.weak_topics.map((x) => pickLocalized(x, lang, fallbackLang)).filter(Boolean);
+  if (topics.length === 1) return t("exam.next.reason.weakOne", { topic: topics[0] });
+  if (topics.length > 1) return t("exam.next.reason.weakMany", { topics: topics.join(", ") });
+  const name = p.module_title ? pickLocalized(p.module_title, lang, fallbackLang) : "";
+  if (!name) return null;
+  if (p.mark === "start_here") return t("exam.next.reason.startHere", { module: name });
+  if (p.mark === "review_first") return t("exam.next.reason.reviewFirst", { module: name });
+  return t("exam.next.reason.plan", { module: name });
+}
+
 /** «Далее»: one card, one primary button; a Pro lesson adds the free step as a secondary action (Q3). */
 function NextCard({ data, examId }: { data: ExamSpaceOut; examId: string }) {
   const { lang, t } = useTranslation();
@@ -100,6 +117,7 @@ function NextCard({ data, examId }: { data: ExamSpaceOut; examId: string }) {
   const free = locked || step.kind === "open_path" ? data.free_next : null;
   const freeHref = free ? stepHref(free, lang, examId) : null;
   const primaryLabel = t(`exam.next.action.${step.kind}`);
+  const reason = planReason(step, lang, course.default_language, t);
   let action: React.ReactNode = null;
   if (locked) {
     action = <GoldPill href={`/${lang}/pro`} icon={<Lock />} className="w-full justify-center sm:w-auto sm:shrink-0">{t("access.unlockPro")}</GoldPill>;
@@ -119,6 +137,7 @@ function NextCard({ data, examId }: { data: ExamSpaceOut; examId: string }) {
             {title}
             {locked && <span className="ml-2 inline-flex align-middle"><ProChip /></span>}
           </h2>
+          {reason && <p data-testid="next-reason" className="mt-1 break-words text-sm leading-5 text-slate-700">{reason}</p>}
           {step.kind === "open_path" ? <p className="mt-1 text-sm leading-5 text-slate-600">{t("exam.next.openPathLine")}</p> : <StepMeta step={step} t={t} profile={profile} />}
         </div>
         {action}
@@ -147,7 +166,8 @@ function MockCard({ mock, examId, className }: { mock: MockCardOut; examId: stri
   if (mock.status === "none") {
     note = t("exam.mock.empty");
   } else if (mock.status === "in_progress" && mock.attempt_id) {
-    action = <LinkButton href={`/${lang}/courses/${examId}/attempts/${mock.attempt_id}`} leftIcon={<PlayCircle aria-hidden="true" className="h-4 w-4" />} className="w-full sm:w-auto">{t("exam.mock.continue")}</LinkButton>;
+    // D5b review (research §9): «Далее» already resumes this attempt with the one filled button; here a secondary one
+    action = <LinkButton href={`/${lang}/courses/${examId}/attempts/${mock.attempt_id}`} variant="secondary" leftIcon={<PlayCircle aria-hidden="true" className="h-4 w-4" />} className="w-full sm:w-auto">{t("exam.mock.continue")}</LinkButton>;
   } else if (mock.locked) {
     action = <GoldPill href={`/${lang}/pro`} icon={<Lock />} className="w-full justify-center sm:w-auto">{t("access.unlockPro")}</GoldPill>;
   } else if (lobby && mock.available) {
@@ -229,7 +249,10 @@ function PartsCard({ data, examId, className }: { data: ExamSpaceOut; examId: st
   return (
     <section aria-labelledby="exam-parts-title" className={cn(CARD, className)}>
       <h2 id="exam-parts-title" className="break-words text-heading font-semibold text-slate-900">{t("exam.strip.title")}</h2>
-      <ForecastSummary forecast={data.forecast} stale={data.forecast_stale} className="mt-3" />
+      {/* D5 polish: the forecast's own hint («Пройдите пробный тест…») is not a subtitle of accuracy */}
+      {data.forecast
+        ? <ForecastSummary forecast={data.forecast} stale={data.forecast_stale} className="mt-3" />
+        : <p className="mt-1 text-sm leading-5 text-slate-600">{t("exam.strip.subtitle")}</p>}
       {data.parts.length > 0 && <ul className="mt-4 divide-y divide-slate-100">{data.parts.map((p) => <PartRow key={p.key} part={p} t={t} profile={profile} />)}</ul>}
       <p className="mt-4 text-sm leading-5 text-slate-600">
         {t("exam.strip.moreIn")}{" "}
@@ -239,11 +262,57 @@ function PartsCard({ data, examId, className }: { data: ExamSpaceOut; examId: st
   );
 }
 
+/**
+ * D5a/D5b (DIAGNOSTIC_ONBOARDING_DESIGN C.6): a student whose plan says «nothing done or skipped yet» (`space.plan.state
+ * = none` with blocks to take; the server sends it also before any plan is built) goes to the onboarding once per tab
+ * («Позже» there comes back here). `plan` is absent while the flag is off: nothing happens. No plan read here.
+ */
+function useOnboardingRedirect(examId: string, data: ExamSpaceOut | null): boolean {
+  const { lang } = useTranslation();
+  const router = useRouter();
+  const sp = data?.plan;
+  const go = !!sp && sp.state === "none" && sp.remaining_blocks > 0 && !onboardingDismissed(examId);
+  useEffect(() => {
+    if (go) router.replace(`/${lang}/courses/${examId}/start`);
+  }, [go, router, lang, examId]);
+  return go;
+}
+
+/** D5b (UX research §5): the diagnostic nudge under «Далее» while blocks remain: one tinted line + one link; «×» hides
+ * it for 7 days (this browser). Never a primary button, never a countdown. */
+function DiagnosticNudge({ plan, examId }: { plan: SpacePlanOut; examId: string }) {
+  const { lang, t } = useTranslation();
+  const [hidden, setHidden] = useState(true);
+  useEffect(() => { setHidden(nudgeHidden(examId)); }, [examId]);
+  if (!plan.nudge || plan.remaining_blocks <= 0 || hidden) return null;
+  const line = plan.remaining_minutes
+    ? t("plan.today.nudge", { count: plan.remaining_blocks, minutes: plan.remaining_minutes })
+    : t("plan.today.nudgeBlocks", { count: plan.remaining_blocks });
+  const action = plan.state === "partial" ? t("plan.today.continue") : t("plan.today.start");
+  return (
+    <section aria-label={t("plan.diag.kicker")} data-testid="diag-nudge"
+      className="flex items-start gap-2 rounded-card border border-brand-100 bg-brand-50/70 py-2 pl-card pr-2">
+      <ListChecks aria-hidden="true" className="mt-2.5 h-5 w-5 shrink-0 text-brand-700" />
+      <div className="flex min-w-0 flex-1 flex-col gap-x-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="min-w-0 break-words pt-2 text-ui text-slate-800 sm:pt-0">{line}</p>
+        <Link href={`/${lang}/courses/${examId}/start/run`}
+          className={cn("inline-flex min-h-11 shrink-0 items-center gap-1 self-start rounded text-ui font-semibold text-brand-700 hover:underline sm:self-auto", focusRing)}>
+          {action}<ArrowRight aria-hidden="true" className="h-4 w-4" />
+        </Link>
+      </div>
+      <IconButton aria-label={t("plan.today.hide")} title={t("plan.today.hide")} icon={<X aria-hidden="true" className="h-4 w-4" />}
+        className="shrink-0 text-slate-500" onClick={() => { hideNudge(examId); setHidden(true); }} />
+    </section>
+  );
+}
+
 export function ExamToday() {
   const { t } = useTranslation();
   const { course } = useCourse();
   const errorText = useErrorText();
   const { data, error, refresh } = useExamSpace(course.id);
+  const onboarding = useOnboardingRedirect(course.id, data);
+  if (onboarding) return <LoadingState rows={4} />;
   return (
     <div className="flex w-full flex-col gap-section">
       <h1 className="sr-only">{t("exam.tabs.today")}</h1>
@@ -254,6 +323,7 @@ export function ExamToday() {
       ) : (
         <>
           <NextCard data={data} examId={course.id} />
+          {data.plan && <DiagnosticNudge plan={data.plan} examId={course.id} />}
           <div className="grid gap-section lg:grid-cols-2 lg:items-start">
             <MockCard mock={data.mock} examId={course.id} />
             <PartsCard data={data} examId={course.id} />

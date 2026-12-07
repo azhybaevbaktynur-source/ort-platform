@@ -98,7 +98,8 @@ const TONE: Record<OptionTone, string> = {
   correct: "border-success-300 bg-white text-slate-900",
 };
 
-function OptionRow({ option, language, tone, answered, disabled, onPick }: {
+/** Exported for the diagnostic runner (D5a): the same option row, never with a verdict there. */
+export function OptionRow({ option, language, tone, answered, disabled, onPick }: {
   option: InlineOption; language: string; tone: OptionTone; answered: boolean; disabled: boolean; onPick: () => void;
 }) {
   const { t } = useTranslation();

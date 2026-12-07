@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { useTranslation } from "@/lib/i18n/context";
 import type { CourseRole, RosterEntryOut } from "@/lib/lms/types";
 import { fmtApiDate } from "@/lib/format";
@@ -24,6 +25,7 @@ export function RosterTable({
   busyId,
   countText,
   pagination,
+  personHref,
 }: {
   entries: RosterEntryOut[];
   canRemove: (e: RosterEntryOut) => boolean;
@@ -34,6 +36,8 @@ export function RosterTable({
   busyId?: string | null;
   countText?: string;
   pagination?: PaginationProps;
+  /** D5a: a student row links to its person page (the plan summary) when this returns a URL */
+  personHref?: (e: RosterEntryOut) => string | null;
 }) {
   const { t } = useTranslation();
   const fmt = (s: string | null) => fmtApiDate(s) || "—";
@@ -51,7 +55,9 @@ export function RosterTable({
           key: "name", header: t("courses.people.name"), primary: true,
           cell: (e) => (
             <span className="inline-flex flex-wrap items-center gap-2">
-              <span className="break-words">{name(e)}</span>
+              {personHref?.(e)
+                ? <Link href={personHref(e) ?? ""} className="break-words font-medium text-brand-700 hover:underline">{name(e)}</Link>
+                : <span className="break-words">{name(e)}</span>}
               {e.is_owner && <Badge tone="info" title={t("teaching.ownerStays")}>{t("courses.roles.owner")}</Badge>}
             </span>
           ),

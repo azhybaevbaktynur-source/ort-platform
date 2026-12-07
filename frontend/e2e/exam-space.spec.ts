@@ -230,7 +230,7 @@ for (const vp of [VIEWPORTS.desktop, VIEWPORTS.phone]) {
     await expect(next.getByRole("link", { name: t("exam.next.action.lesson") })).toHaveCount(1); // one primary button
     await expect(page.getByText(t("exam.mock.empty"))).toBeVisible(); // no mock published: no button
     await expect(page.getByRole("region", { name: t("exam.mock.title") }).getByRole("link")).toHaveCount(0);
-    await expect(page.getByText(t("exam.forecast.none"))).toBeVisible();
+    await expect(page.getByText(t("exam.strip.subtitle"))).toBeVisible();
     const parts = page.getByRole("region", { name: t("exam.strip.title") }).getByRole("listitem");
     await expect(parts).toHaveCount(5);
     await expect(parts.first()).toContainText(t("exam.parts.math_1"));

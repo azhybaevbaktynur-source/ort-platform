@@ -7,7 +7,8 @@
 //   the score history chart with the target line (after the parts on phones, B.5 order).
 // - По частям: one row per `parts[]` entry in the server's order, named by `partLabel` (no part list here). The left
 //   half is «Сегодня»'s row (accuracy only, «Мало данных» under the server's threshold, lessons as a plain line); the
-//   right half the part's values in the last usable mocks, its topics (rated first, weakest first) and two actions:
+//   right half the part's values in the last usable mocks, its topics (rated first, weakest first; hidden while the
+//   plan's «Темы» card is drawn, D5 polish) and two actions:
 //   «Повторить ошибки» (the Повторение block below, mistakes of that section; only when the part has open ones) and
 //   «Тренировать» (the section's practice set, only when one exists).
 // - Повторение (`#review`): Отмеченные · Ошибки over all the exam's courses (`ReviewTabs` with the exam scope).
@@ -29,11 +30,14 @@ import { ReviewTabs } from "@/components/lms/progress/SavedPage";
 import { Button, ErrorState, LinkButton, LoadingState, accuracyBand, cn } from "@/components/ui";
 import { ForecastHelp, ForecastSummary } from "./ExamForecast";
 import { PartAccuracy } from "./ExamToday";
+import { PlanTopicsSection } from "@/components/lms/plan/PlanTopics"; // D5a
+import { usePlan } from "@/lib/lms/plan";
 
 type T = (key: string, params?: Record<string, string | number>) => string;
 
 const CARD = "rounded-card border border-slate-200 bg-white p-card";
 const TEXT = { low: "text-acc-low-text", mid: "text-acc-mid-text", high: "text-acc-high-text" } as const;
+const TOPICS_SHOWN = 5;
 
 function Goal({ examId, goal, onChange }: { examId: string; goal: ExamGoalOut; onChange: (g: ExamGoalOut) => void }) {
   const { t } = useTranslation();
@@ -59,17 +63,38 @@ function Goal({ examId, goal, onChange }: { examId: string; goal: ExamGoalOut; o
   );
 }
 
-/** Phones (B.5 order): Оценка, По частям, the chart; from 1024 px Оценка and the chart side by side above the parts. */
-function Overview({ data, examId, onGoal }: { data: ExamProgressOut; examId: string; onGoal: (g: ExamGoalOut) => void }) {
+/** Phones (B.5 order): Оценка, По частям, the chart; from 1024 px Оценка and the chart side by side above the parts.
+ * D5b: with the plan's «Темы» it goes above «Мои баллы»: phones Оценка, По частям, Темы, the chart; from 1024 px Оценка
+ * and the chart in the left column, Темы in the right one, the parts below. */
+function Overview({ data, examId, onGoal, topics }: {
+  data: ExamProgressOut; examId: string; onGoal: (g: ExamGoalOut) => void; topics: React.ReactNode;
+}) {
   const { t } = useTranslation();
+  const estimate = (
+    <section aria-labelledby="exam-estimate-title" className={cn(CARD, "order-1")}>
+      <h2 id="exam-estimate-title" className="break-words text-heading font-semibold text-slate-900">{t("exam.forecast.title")}</h2>
+      <ForecastSummary forecast={data.forecast} stale={data.forecast_stale} detail className="mt-3" />
+      <ForecastHelp rules={data.forecast_rules} className="mt-2" />
+      <Goal examId={examId} goal={data.goal} onChange={onGoal} />
+    </section>
+  );
+  if (topics) {
+    // phones: the left column is `contents`, so its two cards take their own order in the one column
+    return (
+      <div className="grid gap-section lg:grid-cols-2 lg:items-start">
+        <div className="contents lg:col-start-1 lg:row-start-1 lg:flex lg:min-w-0 lg:flex-col lg:gap-section">
+          {estimate}
+          <ScoreHistory data={{ history: data.history, goal: data.goal }} className="order-4 rounded-card p-card shadow-none"
+            headingClassName="text-heading" />
+        </div>
+        <div className="order-3 min-w-0 lg:col-start-2 lg:row-start-1">{topics}</div>
+        <PartsSection data={data} examId={examId} planTopics className="order-2 lg:col-span-2 lg:row-start-2" />
+      </div>
+    );
+  }
   return (
     <div className="grid gap-section lg:grid-cols-2 lg:items-start">
-      <section aria-labelledby="exam-estimate-title" className={cn(CARD, "order-1")}>
-        <h2 id="exam-estimate-title" className="break-words text-heading font-semibold text-slate-900">{t("exam.forecast.title")}</h2>
-        <ForecastSummary forecast={data.forecast} stale={data.forecast_stale} detail className="mt-3" />
-        <ForecastHelp rules={data.forecast_rules} className="mt-2" />
-        <Goal examId={examId} goal={data.goal} onChange={onGoal} />
-      </section>
+      {estimate}
       <PartsSection data={data} examId={examId} className="order-2 lg:order-3 lg:col-span-2" />
       <ScoreHistory data={{ history: data.history, goal: data.goal }} className="order-3 rounded-card p-card shadow-none lg:order-2"
         headingClassName="text-heading" />
@@ -89,15 +114,17 @@ function TopicRow({ topic, t }: { topic: PartTopicOut; t: T }) {
   );
 }
 
-function PartRow({ part, examId, t, profile, lang }: {
-  part: ProgressPartOut; examId: string; t: T; profile: ExamProfileOut | null; lang: string;
+function PartRow({ part, examId, t, profile, lang, showTopics }: {
+  part: ProgressPartOut; examId: string; t: T; profile: ExamProfileOut | null; lang: string; showTopics: boolean;
 }) {
   const openMistakes = part.open_mistakes > 0;
   const label = partLabel(t, profile, part.key);
   const mocks = part.mocks.map((m) => wholeNumber(m.value)).filter((v): v is number => v !== null);
   const base = `/${lang}/courses/${examId}`;
   const mistakesHref = `${base}/progress?tab=mistakes&section=${encodeURIComponent(part.key)}#review`;
-  const details = mocks.length > 0 || part.topics.length > 0 || openMistakes || !!part.practice_assessment_id;
+  const topics = showTopics ? part.topics : [];
+  const details = mocks.length > 0 || topics.length > 0 || openMistakes || !!part.practice_assessment_id;
+  const [allTopics, setAllTopics] = useState(false);
   return (
     <li className="py-4 first:pt-0 last:pb-0 lg:grid lg:grid-cols-2 lg:gap-8">
       <div className="min-w-0">
@@ -110,12 +137,18 @@ function PartRow({ part, examId, t, profile, lang }: {
             <span className="font-medium tabular-nums text-slate-900">{mocks.join(" → ")}</span>
           </p>
         )}
-        {part.topics.length > 0 && (
+        {topics.length > 0 && (
           <div>
             <p className="text-meta font-semibold uppercase tracking-wide text-slate-500">{t("exam.progress.topicsTitle")}</p>
             <ul aria-label={t("exam.progress.topicsOf", { part: label })} className="mt-1 divide-y divide-slate-100">
-              {part.topics.map((tp) => <TopicRow key={tp.topic_id ?? `text:${tp.topic}`} topic={tp} t={t} />)}
+              {(allTopics ? topics : topics.slice(0, TOPICS_SHOWN)).map((tp) => <TopicRow key={tp.topic_id ?? `text:${tp.topic}`} topic={tp} t={t} />)}
             </ul>
+            {/* D5b review (research §9): a list over 5 rows shows 5 and its count */}
+            {topics.length > TOPICS_SHOWN && (
+              <Button variant="link" size="sm" aria-expanded={allTopics} onClick={() => setAllTopics((v) => !v)}>
+                {allTopics ? t("plan.path.hide") : t("plan.topics.showAll", { count: topics.length })}
+              </Button>
+            )}
           </div>
         )}
         {(openMistakes || part.practice_assessment_id) && (
@@ -139,7 +172,11 @@ function PartRow({ part, examId, t, profile, lang }: {
   );
 }
 
-function PartsSection({ data, examId, className }: { data: ExamProgressOut; examId: string; className?: string }) {
+/** D5 polish: `planTopics` (the plan's «Темы» card is drawn) hides each part's own topic list, whose accuracy
+ * wording would contradict the plan's bands for the same topic; the part's actions stay. */
+function PartsSection({ data, examId, className, planTopics = false }: {
+  data: ExamProgressOut; examId: string; className?: string; planTopics?: boolean;
+}) {
   const { lang, t } = useTranslation();
   const profile = useProfile();
   if (data.parts.length === 0) return null;
@@ -149,7 +186,7 @@ function PartsSection({ data, examId, className }: { data: ExamProgressOut; exam
       <p className="mt-1 text-sm leading-5 text-slate-600">{t("exam.progress.partsHint")}</p>
       <ul className="mt-4 divide-y divide-slate-100">
         {data.parts.map((p) => (
-          <PartRow key={p.key} part={p} examId={examId} t={t} profile={profile} lang={lang} />
+          <PartRow key={p.key} part={p} examId={examId} t={t} profile={profile} lang={lang} showTopics={!planTopics} />
         ))}
       </ul>
     </section>
@@ -181,6 +218,7 @@ export function ExamProgress() {
   const { course } = useCourse();
   const errorText = useErrorText();
   const { data, error, refresh } = useExamProgress(course.id, lang);
+  const { data: plan } = usePlan(course.id, lang); // D5a «Темы» (404 while the flag is off: nothing drawn)
   const [goal, setGoal] = useState<ExamGoalOut | null>(null);
   const shown = data && goal ? { ...data, goal } : data;
   return (
@@ -192,7 +230,8 @@ export function ExamProgress() {
         <LoadingState rows={4} />
       ) : (
         <>
-          <Overview data={shown} examId={course.id} onGoal={setGoal} />
+          <Overview data={shown} examId={course.id} onGoal={setGoal}
+            topics={plan && plan.topics.length > 0 ? <PlanTopicsSection examId={course.id} plan={plan} /> : null} />
         </>
       )}
       <ReviewSection examId={course.id} />
