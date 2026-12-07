@@ -55,7 +55,7 @@ def _tests_count():
             .where(Assessment.course_id == Course.id, Assessment.deleted_at.is_(None),
                    Assessment.status == "published", Assessment.is_practice.is_(False),
                    Assessment.published_version_id.isnot(None),
-                   Assessment.placement != "lesson")  # LESSON_COURSE_REQUESTS C2: a lesson quiz is not a test
+                   Assessment.placement == "tests")  # C2 + D2: a lesson quiz or a diagnostic block is no test
             .correlate(Course).scalar_subquery())
 
 
@@ -67,7 +67,7 @@ def _has_paid_tests():
             .where(Assessment.course_id == Course.id, Assessment.deleted_at.is_(None),
                    Assessment.status == "published", Assessment.is_practice.is_(False),
                    Assessment.published_version_id.isnot(None), Assessment.access_tier == "paid",
-                   Assessment.placement != "lesson")  # C2
+                   Assessment.placement == "tests")  # C2 + D2
             .correlate(Course).exists())
 
 

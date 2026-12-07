@@ -367,7 +367,11 @@
       "listing_blocked": "The platform administrator removed this course from the catalog; it cannot be suggested again.",
       "listing_rate_limited": "Too many catalog requests in one day. Try again tomorrow.",
       "listing_note_required": "Write a comment for the teacher.",
-      "listing_not_allowed": "The platform manages the catalog for this course."
+      "listing_not_allowed": "The platform manages the catalog for this course.",
+      "diagnostic_exists": "This diagnostic form already has blocks. Name their ids in manifest.json \"assessments\" to replace them.",
+      "diagnostic_missing": "There is no diagnostic for this course yet.",
+      "diagnostic_done": "You have finished every block of the diagnostic.",
+      "diagnostic_fixed": "A diagnostic block cannot be turned into another kind of quiz."
     },
     "lessonCourses": {
       "joinFailedTitle": "Couldn't enroll",
@@ -1699,7 +1703,21 @@
         "external_id_missing": "{count} rows have no external_id: they are added again on every re-import.",
         "passage_ref_unknown": "passage_ref \"{passage_ref}\" does not name a row with passage_text.",
         "type_unknown": "Unknown question type \"{type}\".",
-        "attach_skipped": "Some questions were saved to the bank but not added to the exam (see the reasons above)."
+        "attach_skipped": "Some questions were saved to the bank but not added to the exam (see the reasons above).",
+        "diagnostic_not_supported": "This course has no diagnostic. Upload the diagnostic bundle to an exam course.",
+        "diagnostic_single_bundle": "A diagnostic upload must hold exactly one form of one language.",
+        "diagnostic_options_invalid": "A diagnostic bundle creates its own blocks: do not choose a bank or a test to attach to.",
+        "diagnostic_part_unknown": "Section \"{section}\" is not a part of this exam.",
+        "diagnostic_assessment_mismatch": "manifest.json names a block for part \"{part}\" that is not this course's block of form {form}.",
+        "diagnostic_form_invalid": "manifest.json \"form\" must be a whole number from 1 to {max}.",
+        "diagnostic_items_skipped": "{count} questions could not be added to the \"{part}\" block.",
+        "topic_unmatched": "{count} questions match no topic of the list; they count only for their part.",
+        "topic_other_part": "{count} questions sit in a block other than their topic's part.",
+        "diag_under_covered": "Topic \"{topic}\" has {items} of {planned} planned questions.",
+        "part_missing": "Part \"{part}\" has no block in this form.",
+        "questions_file_unsupported": "A JSONL questions file is accepted only in a diagnostic bundle.",
+        "jsonl_invalid": "This line is not a JSON object.",
+        "diagnostic_slot_missing": "The row has no slot (its stable id), or the slot is too long."
       }
     },
     "quizBanks": {

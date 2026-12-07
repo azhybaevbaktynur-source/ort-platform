@@ -186,6 +186,12 @@ def _find_bank(db: Session, c: _Ctx, b: ParsedBundle, lock: bool) -> tuple[Optio
     from app.lms.content import repository as repo
 
     course = c.course
+    if b.diagnostic is not None:  # D2: the block's quiz bank (created by the diagnostic writer before this runs)
+        bank = b.fixed_bank
+        if bank is not None and lock:
+            bank = db.execute(select(QuestionBank).where(QuestionBank.id == bank.id).with_for_update()
+                              .execution_options(populate_existing=True)).scalar_one()
+        return bank, False
     if b.has_manifest:
         stmt = select(QuestionBank).where(QuestionBank.course_id == course.id, QuestionBank.source_id == b.source_id,
                                           QuestionBank.deleted_at.is_(None))
@@ -224,10 +230,12 @@ def _apply_meta(q: BankQuestion, it: ParsedItem, meta: Optional[dict], base: int
     q.source_meta = meta   # tags are never refreshed: the teacher owns them after the first import
 
 
-def _link_topic(c: _Ctx, q: BankQuestion) -> None:
-    """G2: `topic_id` follows `topic` in a course with an exam profile (the import format does not change)."""
+def _link_topic(c: _Ctx, q: BankQuestion, it: Optional[ParsedItem] = None) -> None:
+    """G2: `topic_id` follows `topic` in a course with an exam profile (the import format does not change). D2: a
+    diagnostic row's `diag_topic_id` (a topic key) wins over its topic text."""
     if c.topics is not None:
-        tid = c.topics.match(q.topic)
+        tid = c.topics.match(it.diag_topic) if it is not None and it.diag_topic else None
+        tid = tid or c.topics.match(q.topic)
         if q.topic_id != tid:
             q.topic_id = tid
 
@@ -358,7 +366,7 @@ def _process_bundle(c: _Ctx, b: ParsedBundle) -> ImportBankSummary:
                     search_text="",
                 )
                 _apply_meta(q, it, meta, base)
-                _link_topic(c, q)
+                _link_topic(c, q, it)
                 db.add(q)
                 db.flush()
                 v = csvc.new_question_version(db, q, _question_content(c, it, None), actor_id=c.actor_id,
@@ -395,7 +403,7 @@ def _process_bundle(c: _Ctx, b: ParsedBundle) -> ImportBankSummary:
                 cv = qver.get(ex.current_version_id) if action == "unchanged" else None
                 ver = cv or db.get(QuestionVersion, ex.current_version_id)
                 ex.search_text = csvc.build_search_text(ver.stem, ver.type, ver.data, ex.topic, ex.q_num)
-            _link_topic(c, ex)  # G2: also links rows imported before their topic existed
+            _link_topic(c, ex, it)  # G2: also links rows imported before their topic existed
     if edited_rows:
         c.issues.warning("question_edited_locally",
                          f"{len(edited_rows)} question(s) were edited in the platform since the last import and were kept.",
@@ -510,6 +518,16 @@ def _run(db: Session, actor_id: str, course: Any, raw: Any, filename: str, opts:
         del raw
         if up.issues.errors:
             return build_report(up)
+        # --- D2 begin --- (a `kind: diagnostic` bundle: one block per part, DIAGNOSTIC_ONBOARDING_DESIGN C.3)
+        diag = None
+        if any(b.diagnostic is not None for b in up.bundles):
+            from app.lms.diagnostic import importer as dimp
+
+            diag = dimp.plan(db, course, up, opts)  # splits up.bundles per part; 409 diagnostic_exists
+            up.issues.finalize()
+            if up.issues.errors or diag is None:
+                return build_report(up)
+        # --- D2 end ---
         images = prepare_images(db, actor_id, up, encode=write)
         up.issues.finalize()
         if up.issues.errors:
@@ -540,11 +558,15 @@ def _run(db: Session, actor_id: str, course: Any, raw: Any, filename: str, opts:
         try:
             if write:
                 _ingest_all(db, actor_id, course, images)
+            if diag is not None and write:  # D2: the blocks and their quiz banks exist before the questions
+                dimp.ensure_blocks(db, actor_id, course, diag)
             # --- Phase 7b S3 begin ---
             bases = ifmt.position_bases(db, up, opts) if attach else {}
             with (ifmt.capture_new_questions(db) if attach else nullcontext([])) as created:
                 for b in up.bundles:
                     summaries.append(_process_bundle(c, b))
+            if diag is not None:  # D2: block items + publish (commit), the coverage report (both)
+                dimp.finish(db, actor_id, course, diag, up.issues, write=write)
             if attach:
                 attached = ifmt.attach_imported(db, target, up, summaries, bases, created)
                 if attached.skipped:
@@ -569,6 +591,8 @@ def _run(db: Session, actor_id: str, course: Any, raw: Any, filename: str, opts:
         rep.banks = summaries
         new = sum(1 for i in images.values() if i.existing is None)
         rep.images_total, rep.images_new, rep.images_existing = len(images), new, len(images) - new
+        if diag is not None:  # D2
+            rep.diagnostic = diag.out
         # --- Phase 7b S3 begin ---
         if attached is not None:
             from .schemas import ImportResult

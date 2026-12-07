@@ -97,6 +97,7 @@ class ParsedItem:
     options: dict[str, str] = field(default_factory=dict)     # raw A..E (empty for comparison)
     column_a: str = ""
     column_b: str = ""
+    diag_topic: Optional[str] = None  # D2 diagnostic bundle: the row's `diag_topic_id` (a profile topic key)
 
 
 ImportRow = ParsedItem
@@ -113,6 +114,11 @@ class ParsedBundle:
     items: list[ParsedItem] = field(default_factory=list)
     passages: list[ParsedPassage] = field(default_factory=list)
     images: dict[str, ParsedImage] = field(default_factory=dict)   # path -> image used by rows
+    # D2 (DIAGNOSTIC_ONBOARDING_DESIGN C.3): a `kind: diagnostic` manifest -> {"form", "assessments", "titles"};
+    # the writer splits such a bundle into one bundle per part (`part`) whose bank is the block's quiz bank
+    diagnostic: Optional[dict] = None
+    part: Optional[str] = None
+    fixed_bank: Any = None
 
 
 @dataclass

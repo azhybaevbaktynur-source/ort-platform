@@ -60,6 +60,68 @@ def is_external_image(value: str) -> bool:
     return bool(re.match(r"^https?://", value, re.IGNORECASE)) or value.startswith("/uploads/")
 
 
+# ----- diagnostic (D2) --------------------------------------------------------------------------
+
+DIAGNOSTIC_KIND = "diagnostic"
+DIAGNOSTIC_FORM_MAX = 99
+
+
+def diagnostic_of(manifest: dict, issues: Issues, bd: str, path: str):
+    """None for an ordinary bundle; {"form", "assessments", "titles"} for `kind: diagnostic`; False after an error.
+    `assessments` ({part: stored assessment id}) makes a re-upload replace those blocks; `titles` ({part: title})
+    names the blocks (staff-facing; the student UI names a block by its part)."""
+    kind = manifest.get("kind")
+    if kind in (None, "", "questions"):
+        return None
+    if kind != DIAGNOSTIC_KIND:
+        issues.error("manifest_invalid", f"manifest.json kind must be '{DIAGNOSTIC_KIND}' (got {str(kind)[:40]!r}).",
+                     bundle=bd, file=path)
+        return False
+    form = manifest.get("form")
+    if not isinstance(form, int) or isinstance(form, bool) or not 1 <= form <= DIAGNOSTIC_FORM_MAX:
+        issues.error("diagnostic_form_invalid", f"manifest.json form must be a whole number 1..{DIAGNOSTIC_FORM_MAX}.",
+                     bundle=bd, file=path, params={"max": DIAGNOSTIC_FORM_MAX})
+        return False
+    out: dict = {"form": form, "assessments": {}, "titles": {}}
+    for name in ("assessments", "titles"):
+        value = manifest.get(name)
+        if value is None:
+            continue
+        if not isinstance(value, dict) or len(value) > 20 or not all(
+                isinstance(k, str) and isinstance(v, str) and 0 < len(v.strip()) <= 200 for k, v in value.items()):
+            issues.error("manifest_invalid", f"manifest.json {name} must map a part key to a string.",
+                         bundle=bd, file=path)
+            return False
+        out[name] = {k.strip(): v.strip() for k, v in value.items()}
+    return out
+
+
+def _cell(value: Any) -> str:
+    if value is None or isinstance(value, bool):
+        return ""
+    return str(value) if isinstance(value, (str, int, float)) else ""
+
+
+def read_jsonl(text: str, cap: int, issues: Issues, ctx: dict) -> tuple[list[dict], bool]:
+    """Non-blank lines as JSON objects (the studio's quiz JSONL: the 15 columns plus `diag_topic_id`, `slot`,
+    `q_num`). Returns (rows, truncated); a line that is not an object is an error on that row."""
+    rows: list[dict] = []
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        if len(rows) >= cap:
+            return rows, True
+        try:
+            obj = json.loads(line)
+        except (ValueError, RecursionError):
+            obj = None
+        if not isinstance(obj, dict):
+            issues.error("jsonl_invalid", "This line is not a JSON object.", row=len(rows) + 1, **ctx)
+            obj = {}
+        rows.append(obj)
+    return rows, False
+
+
 # ----- discovery ------------------------------------------------------------------------------
 
 def find_bundles(zf: SafeZip, issues: Issues, opts: ImportOptions) -> list[tuple[ParsedBundle, Optional[dict]]]:
@@ -109,14 +171,30 @@ def find_bundles(zf: SafeZip, issues: Issues, opts: ImportOptions) -> list[tuple
             issues.error("language_not_in_course", f"Language '{language}' is not enabled for this course.",
                          bundle=bd, file=path, params={"language": language})
             continue
-        qpath = join(root, manifest.get("questions_file") or "questions.csv")
+        # --- D2 begin --- (DIAGNOSTIC_ONBOARDING_DESIGN C.3: `kind: diagnostic`, `form`; JSONL rows only there)
+        diagnostic = diagnostic_of(manifest, issues, bd, path)
+        if diagnostic is False:
+            continue
+        default_q = "questions.csv"
+        if diagnostic is not None and not manifest.get("questions_file") and join(root, "questions.jsonl") in zf.entries:
+            default_q = "questions.jsonl"
+        qname = manifest.get("questions_file") or default_q
+        if not isinstance(qname, str):
+            issues.error("manifest_invalid", "manifest.json questions_file must be a path.", bundle=bd, file=path)
+            continue
+        if qname.lower().endswith(".jsonl") and diagnostic is None:
+            issues.error("questions_file_unsupported", "A JSONL questions file is accepted only in a diagnostic bundle "
+                         "(manifest kind: diagnostic).", bundle=bd, file=path)
+            continue
+        qpath = join(root, qname)
+        # --- D2 end ---
         if not qpath or qpath not in zf.entries:
             issues.error("questions_file_missing",
                          f"Questions file '{manifest.get('questions_file') or 'questions.csv'}' named in manifest.json was not found.",
                          bundle=bd, file=path)
             continue
         found.append((ParsedBundle(root=root, has_manifest=True, source_id=source_id.strip(), language=language,
-                                   questions_path=qpath, title=source_id.strip()), manifest))
+                                   questions_path=qpath, title=source_id.strip(), diagnostic=diagnostic), manifest))
 
     if found or issues.errors:
         seen: dict[str, str] = {}
@@ -247,11 +325,17 @@ def parse_bundle(zf: SafeZip, bundle: ParsedBundle, manifest: Optional[dict], is
         issues.error("csv_not_utf8", "The questions CSV is not UTF-8 text.", bundle=broot, file=qfile)
         return True
     limit = settings.IMPORT_MAX_ROWS if row_limit is None else row_limit
-    try:
-        header, data_rows, truncated = read_records(text, limit, plain=False)
-    except csv.Error as e:
-        issues.error("csv_unreadable", f"The questions CSV could not be parsed ({e}).", bundle=broot, file=qfile)
-        return True
+    # D2: a diagnostic bundle may ship the studio's quiz JSONL (one object per line) instead of the CSV
+    jsonl = bundle.diagnostic is not None and qfile.lower().endswith(".jsonl")
+    if jsonl:
+        data_rows, truncated = read_jsonl(text, limit, issues, {"bundle": broot, "file": qfile})
+        header = BUNDLE_COLUMNS
+    else:
+        try:
+            header, data_rows, truncated = read_records(text, limit, plain=False)
+        except csv.Error as e:
+            issues.error("csv_unreadable", f"The questions CSV could not be parsed ({e}).", bundle=broot, file=qfile)
+            return True
     del text
     if header != BUNDLE_COLUMNS:
         got = [str(c)[:40] for c in (header or [])[:20]]
@@ -273,7 +357,7 @@ def parse_bundle(zf: SafeZip, bundle: ParsedBundle, manifest: Optional[dict], is
         for pos, mq in enumerate(manifest.get("questions") or [], start=1):
             if isinstance(mq, dict):
                 m_questions[mq.get("row") if isinstance(mq.get("row"), int) else pos] = mq
-        if manifest.get("question_count") != len(data_rows):
+        if (not jsonl or "question_count" in manifest) and manifest.get("question_count") != len(data_rows):
             issues.error("manifest_count_mismatch",
                          f"manifest.json says {manifest.get('question_count')} questions, the CSV has {len(data_rows)}.",
                          bundle=broot, file=qfile, params={"expected": manifest.get("question_count"), "got": len(data_rows)})
@@ -282,17 +366,41 @@ def parse_bundle(zf: SafeZip, bundle: ParsedBundle, manifest: Optional[dict], is
     passage_index: dict[str, ParsedPassage] = {}
     for n, record in enumerate(data_rows, start=1):
         ctx = {"bundle": broot, "row": n}
-        if len(record) != len(BUNDLE_COLUMNS):
-            issues.error("csv_field_count", f"Row has {len(record)} fields, expected {len(BUNDLE_COLUMNS)}.",
-                         file=qfile, params={"got": len(record)}, **ctx)
-            continue
-        raw = dict(zip(BUNDLE_COLUMNS, record))
-        item, row_errors, image_value = parse_row(raw, n, bundle.language, opts.ort)
+        obj: Optional[dict] = None
+        if jsonl:  # D2
+            obj = record
+            raw = {c: _cell(obj.get(c)) for c in BUNDLE_COLUMNS}
+        else:
+            if len(record) != len(BUNDLE_COLUMNS):
+                issues.error("csv_field_count", f"Row has {len(record)} fields, expected {len(BUNDLE_COLUMNS)}.",
+                             file=qfile, params={"got": len(record)}, **ctx)
+                continue
+            raw = dict(zip(BUNDLE_COLUMNS, record))
+        # D2: a diagnostic bundle is always the ORT format (its parts are the profile's ORT sections)
+        item, row_errors, image_value = parse_row(raw, n, bundle.language, opts.ort or bundle.diagnostic is not None)
         for err in row_errors:
             issues.add_error(err.model_copy(update={"bundle": broot, "file": qfile}))
 
         ext_id: Optional[str] = None
-        if manifest is not None:
+        if jsonl and not m_questions:  # D2: the row carries its own stable id (`slot`, else `external_id`)
+            ref = _cell(obj.get("slot")).strip()
+            eid = f"{bundle.source_id}:{ref}" if ref else _cell(obj.get("external_id")).strip()
+            if not eid:
+                issues.error("diagnostic_slot_missing", "The row has no slot (its stable id).", file=qfile, column="slot",
+                             **ctx)
+            elif len(eid) > 190:  # the passage ref adds "#passage" (200 max)
+                issues.error("diagnostic_slot_missing", "The row's slot is too long.", file=qfile, column="slot", **ctx)
+            elif eid in seen_external:
+                issues.error("duplicate_external_id", f"external_id '{eid}' is used by rows {seen_external[eid]} and {n}.",
+                             file=qfile, params={"external_id": eid}, **ctx)
+            else:
+                seen_external[eid] = n
+                ext_id = eid
+                if item is not None:
+                    item.source_ref = eid
+                    q_num = _cell(obj.get("q_num")).strip()
+                    item.q_num = q_num or None
+        elif manifest is not None:
             mq = m_questions.get(n)
             if mq is None:
                 issues.error("manifest_row_missing", "manifest.json has no entry for this row.", file=qfile, **ctx)
@@ -321,6 +429,10 @@ def parse_bundle(zf: SafeZip, bundle: ParsedBundle, manifest: Optional[dict], is
                         item.fixed = bool(mq.get("fixed"))
                         sp = mq.get("source_page")
                         item.source_page = sp if isinstance(sp, int) and not isinstance(sp, bool) else None
+                        if bundle.diagnostic is not None:  # D2: the CSV form names the topic key in the manifest
+                            item.diag_topic = _cell(mq.get("diag_topic_id")).strip() or None
+        if item is not None and obj is not None:
+            item.diag_topic = _cell(obj.get("diag_topic_id")).strip() or item.diag_topic
 
         if image_value:
             if is_external_image(image_value):

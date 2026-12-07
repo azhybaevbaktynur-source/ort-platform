@@ -75,7 +75,10 @@ def visible_assessments_in(db: Session, course_ids: list, user_id: str, now: dat
     ids = select(Attempt.assessment_id).where(
         Attempt.user_id == user_id, _in_courses(Attempt.course_id, course_ids),
         Attempt.status.in_(("graded", "needs_review")), Attempt.is_preview.is_(False)).distinct()
-    rows = db.execute(select(Assessment).where(Assessment.id.in_(ids))).scalars().all()
+    # D2 (DIAGNOSTIC_ONBOARDING_DESIGN C.4): diagnostic blocks feed the plan only, never the mistakes, the saved list,
+    # progress, activity or accuracy (their review is the block's own `/review`)
+    rows = db.execute(select(Assessment).where(Assessment.id.in_(ids),
+                                               Assessment.placement != "diagnostic")).scalars().all()
     return {a.id: a for a in rows if results.assessment_results_visible(db, a, now)}
 
 

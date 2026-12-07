@@ -247,7 +247,11 @@ def delete_set(db: Session, ctx: AuthzContext, course: Course, aid: uuid.UUID) -
 
 def facets(db: Session, ctx: AuthzContext, course: Course, bank_id: uuid.UUID) -> sch.PracticeFacetsOut:
     require_course(ctx, A.CONTENT_MANAGE, course)
-    content_repo.load_bank(db, course.id, bank_id)
+    bank = content_repo.load_bank(db, course.id, bank_id)
+    if bank.assessment_id is not None:  # D2: a diagnostic block's quiz bank never feeds practice (C.4 leakage)
+        owner = db.get(Assessment, bank.assessment_id)
+        if owner is not None and (owner.placement or "tests") == "diagnostic":
+            raise NotFound("Bank not found", code="bank_not_found")
 
     def distinct(col) -> list[str]:
         return list(db.execute(

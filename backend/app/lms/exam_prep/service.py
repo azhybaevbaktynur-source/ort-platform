@@ -61,7 +61,7 @@ def _visible_test(course_id: uuid.UUID):
     quiz (`placement = 'lesson'`, LESSON_COURSE_REQUESTS C2) lives in its lesson and is never a test."""
     return and_(Assessment.course_id == course_id, Assessment.deleted_at.is_(None), Assessment.is_practice.is_(False),
                 Assessment.status == "published", Assessment.published_version_id.isnot(None),
-                Assessment.placement != "lesson")
+                Assessment.placement == "tests")  # D2: a diagnostic block is not a test either
 
 
 def _window_open(now: datetime):
@@ -215,7 +215,7 @@ def _open_attempt(db: Session, course: Course, user_id: str, gate: Gate = OPEN_G
                gate.locked_sql(Assessment).label("locked"))
         .select_from(Attempt).join(Assessment, Assessment.id == Attempt.assessment_id)
         .where(_mine(user_id, course.id), Attempt.status == "in_progress", Assessment.deleted_at.is_(None),
-               Assessment.placement != "lesson")  # C2: a lesson quiz is resumed from its lesson
+               Assessment.placement == "tests")  # C2: a lesson quiz is resumed from its lesson; D2 diagnostic
         .order_by(Attempt.started_at.desc(), Attempt.id.desc()).limit(OPEN_SCAN_MAX)
     ).all()
     for row in rows:

@@ -68,6 +68,37 @@ class ImportReport(BaseModel):
     images_total: int = 0
     images_new: int = 0
     images_existing: int = 0
+    # D2 (DIAGNOSTIC_ONBOARDING_DESIGN C.3): a `kind: diagnostic` bundle's blocks and topic coverage (null otherwise)
+    diagnostic: Optional["DiagnosticImportOut"] = None
+
+
+# --- D2 begin --- (DIAGNOSTIC_ONBOARDING_DESIGN C.3: the diagnostic bundle's report)
+class DiagnosticBlockImportOut(BaseModel):
+    part: str
+    items: int                                  # questions of the bundle in this block
+    assessment_id: Optional[str] = None         # null in a preview of a new block
+    replaces: bool = False                      # the manifest named this stored block (re-upload)
+    version_no: Optional[int] = None            # commit: the block's published version after the import
+
+
+class DiagnosticCoverageOut(BaseModel):
+    topic_id: str
+    key: str
+    part: str
+    items: int                                  # questions of the bundle linked to this topic
+    planned: int                                # the topic's `diag_items`
+
+
+class DiagnosticImportOut(BaseModel):
+    form: int
+    blocks: list[DiagnosticBlockImportOut] = Field(default_factory=list)
+    coverage: list[DiagnosticCoverageOut] = Field(default_factory=list)
+    parts_missing: list[str] = Field(default_factory=list)
+    items_without_topic: int = 0
+
+
+ImportReport.model_rebuild()
+# --- D2 end ---
 
 
 # --- Phase 7b S3 begin --- (attach step result, PHASE_7B_DESIGN 8; the route returns ImportResult)

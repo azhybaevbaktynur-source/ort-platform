@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import uuid
 from decimal import Decimal
+from typing import Optional
 
 from sqlalchemy import Text, case, cast, func, select
 from sqlalchemy.orm import Session
@@ -53,8 +54,29 @@ def _slot_points(db: Session, version_id: uuid.UUID) -> dict[int, Decimal]:
     return out
 
 
-def compute(db: Session, version_id: uuid.UUID) -> dict:
-    """Returns `{"summary": {...}, "items": [...]}`. Reads only."""
+WORK_GAP_CAP_S = 300  # D2 (DIAGNOSTIC_ONBOARDING_DESIGN C.4): a longer gap is a pause (save and exit), not work
+
+
+def median_working_seconds(db: Session, first, dialect: str) -> Optional[int]:
+    """D2: the median over the first attempts of the working time = the sum over answered items of
+    `min(gap, WORK_GAP_CAP_S)`, `gap` = seconds since the previous answer (the first from `started_at`). One
+    statement; attempts without an answer are left out."""
+    lag = func.lag(AI.c.answered_at).over(partition_by=AI.c.attempt_id, order_by=AI.c.answered_at)
+    secs = seconds_between(dialect, AI.c.answered_at, func.coalesce(lag, first.c.started_at))
+    gaps = (select(AI.c.attempt_id.label("aid"), secs.label("secs"))
+            .select_from(first.join(AI, AI.c.attempt_id == first.c.id))
+            .where(AI.c.answered_at.is_not(None)).subquery())
+    capped = case((gaps.c.secs > WORK_GAP_CAP_S, WORK_GAP_CAP_S), (gaps.c.secs < 0, 0), else_=gaps.c.secs)
+    totals = sorted(float(t or 0) for (t,) in db.execute(select(func.sum(capped)).group_by(gaps.c.aid)).all())
+    if not totals:
+        return None
+    mid = len(totals) // 2
+    value = totals[mid] if len(totals) % 2 else (totals[mid - 1] + totals[mid]) / 2
+    return int(round(value))
+
+
+def compute(db: Session, version_id: uuid.UUID, *, working_time: bool = False) -> dict:
+    """Returns `{"summary": {...}, "items": [...]}` (+ `median_seconds` with `working_time`, D2). Reads only."""
     dialect = db.get_bind().dialect.name
     first = first_attempts(version_id)
 
@@ -119,4 +141,7 @@ def compute(db: Session, version_id: uuid.UUID) -> dict:
             "unanswered": int(c_none or 0),
             "distractors": dis.tally(qtype, grouped.get((slot, qv), [])) if qtype else None,
         })
-    return {"summary": summary, "items": items}
+    out = {"summary": summary, "items": items}
+    if working_time:  # D2: a diagnostic block's measured minutes
+        out["median_seconds"] = median_working_seconds(db, first, dialect)
+    return out

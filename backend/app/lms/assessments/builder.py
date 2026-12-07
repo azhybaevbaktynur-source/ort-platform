@@ -178,6 +178,8 @@ def update_assessment(db: Session, ctx: AuthzContext, course: Course, aid: uuid.
         raise Conflict("The assessment was changed by someone else", code="draft_conflict",
                        details={"draft_rev": a.draft_rev})
     fields = data.model_fields_set - {"draft_rev"}
+    if "placement" in fields and (a.placement or "tests") == "diagnostic" and data.placement != "diagnostic":
+        raise Conflict("A diagnostic block stays a diagnostic block", code="diagnostic_fixed")  # D2
     # --- LESSON_COURSE_REQUESTS C1 --- (`lesson` only on a plain quiz; not snapshot content, no new version)
     if "placement" in fields and data.placement == "lesson" and (a.is_practice or (a.preset or "none") != "none"):
         raise _placement_not_allowed()
@@ -1166,6 +1168,7 @@ def list_student(db: Session, ctx: AuthzContext, course: Course, *, cursor: Opti
             .join(AssessmentVersion, AssessmentVersion.id == Assessment.published_version_id)
             .where(Assessment.course_id == course.id, Assessment.deleted_at.is_(None),
                    Assessment.is_practice.is_(False),  # Phase 10 S2
+                   Assessment.placement != "diagnostic",  # D2: the diagnostic lives in the plan, never a list
                    (Assessment.status == "published") | own))
     rows, nxt = paginate_rows(db, stmt, sort_col=Assessment.position, id_col=Assessment.id,
                               entity_of=lambda r: r[0], cursor=cursor, limit=limit, descending=False)

@@ -367,7 +367,11 @@
       "listing_blocked": "Администратор платформы снял этот курс с каталога; предложить его снова нельзя.",
       "listing_rate_limited": "Слишком много заявок в каталог за сутки. Попробуйте завтра.",
       "listing_note_required": "Напишите комментарий для преподавателя.",
-      "listing_not_allowed": "Каталогом для этого курса управляет платформа."
+      "listing_not_allowed": "Каталогом для этого курса управляет платформа.",
+      "diagnostic_exists": "У этой формы диагностики уже есть блоки. Чтобы заменить их, укажите их id в manifest.json «assessments».",
+      "diagnostic_missing": "Для этого курса диагностики пока нет.",
+      "diagnostic_done": "Вы прошли все блоки диагностики.",
+      "diagnostic_fixed": "Блок диагностики нельзя превратить в другой тип теста."
     },
     "lessonCourses": {
       "joinFailedTitle": "Не удалось записаться",
@@ -1699,7 +1703,21 @@
         "external_id_missing": "В {count} строках нет external_id: при каждом повторном импорте они добавятся снова.",
         "passage_ref_unknown": "passage_ref \"{passage_ref}\" не указывает на строку с passage_text.",
         "type_unknown": "Неизвестный тип вопроса \"{type}\".",
-        "attach_skipped": "Некоторые вопросы сохранены в банке, но не добавлены в задание (причины указаны выше)."
+        "attach_skipped": "Некоторые вопросы сохранены в банке, но не добавлены в задание (причины указаны выше).",
+        "diagnostic_not_supported": "В этом курсе нет диагностики. Загрузите пакет диагностики в курс экзамена.",
+        "diagnostic_single_bundle": "В загрузке диагностики должна быть ровно одна форма на одном языке.",
+        "diagnostic_options_invalid": "Пакет диагностики сам создаёт блоки: не выбирайте банк или тест для добавления.",
+        "diagnostic_part_unknown": "Раздел «{section}» не входит в этот экзамен.",
+        "diagnostic_assessment_mismatch": "manifest.json указывает для части «{part}» блок, который не является блоком формы {form} этого курса.",
+        "diagnostic_form_invalid": "Поле «form» в manifest.json должно быть целым числом от 1 до {max}.",
+        "diagnostic_items_skipped": "Не удалось добавить вопросы в блок «{part}»: {count}.",
+        "topic_unmatched": "Вопросов без темы из списка: {count}. Они учитываются только в своей части.",
+        "topic_other_part": "Вопросов в блоке не своей части (по теме): {count}.",
+        "diag_under_covered": "В теме «{topic}» {items} из {planned} запланированных вопросов.",
+        "part_missing": "У части «{part}» нет блока в этой форме.",
+        "questions_file_unsupported": "Файл вопросов JSONL принимается только в пакете диагностики.",
+        "jsonl_invalid": "Эта строка не является объектом JSON.",
+        "diagnostic_slot_missing": "У строки нет slot (её постоянного id) или он слишком длинный."
       }
     },
     "quizBanks": {

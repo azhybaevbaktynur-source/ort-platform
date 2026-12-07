@@ -164,7 +164,7 @@ def _try_compute(db: Session, a: Assessment, vid: uuid.UUID, fp: str, count: int
             return False
         try:
             set_statement_timeout(db, COMPUTE_TIMEOUT_S)
-            result = comp.compute(db, vid)
+            result = comp.compute(db, vid, working_time=(a.placement or "tests") == "diagnostic")  # D2
             _store(db, a, vid, fp, result, now)
             db.commit()
             return True
@@ -191,7 +191,27 @@ def _store(db: Session, a: Assessment, vid: uuid.UUID, fp: str, result: dict, no
     db.execute(update(AssessmentVersionStats).where(AssessmentVersionStats.assessment_version_id == vid).values(
         computed_at=now, refreshing_since=None, fingerprint=fp, attempts_counted=s["n"], mean_percent=dec(s["mean"]),
         median_percent=dec(s["median"]), stddev_percent=dec(s["stddev"]), min_percent=dec(s["min"]),
-        max_percent=dec(s["max"]), distribution=s["distribution"]).execution_options(synchronize_session=False))
+        max_percent=dec(s["max"]), distribution=s["distribution"],
+        median_seconds=result.get("median_seconds")).execution_options(synchronize_session=False))  # D2
+
+
+def refresh_if_stale(db: Session, a: Assessment, vid: uuid.UUID, *, min_age_s: int) -> bool:
+    """D2 (DIAGNOSTIC_ONBOARDING_DESIGN C.4): recompute the version's statistics (and a diagnostic block's
+    `median_seconds`) when they changed and the cached row is older than `min_age_s`; the single-flight compute of the
+    staff read. Never raises; True when it computed."""
+    try:
+        count, fp = comp.fingerprint(db, vid)
+        if count == 0:
+            return False
+        row = db.get(AssessmentVersionStats, vid)
+        if row is not None and row.computed_at is not None:
+            if row.fingerprint == fp or (clock.now() - _aware(row.computed_at)).total_seconds() < min_age_s:
+                return False
+        return _try_compute(db, a, vid, fp, count)
+    except Exception:
+        log.exception("statistics refresh failed for %s", vid)
+        db.rollback()
+        return False
 
 
 # --------------------------------------------------------------------------- items page

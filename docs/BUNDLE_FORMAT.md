@@ -222,3 +222,69 @@ Use `output/tsoomo19/upload/tsoomo19.zip`:
 10. Put two bundle folders in one zip (e.g. `tsoomo19/` and a copy with a different `source_id`) → both imported.
 11. Upload a plain `questions.csv` → works as before.
 12. Open a reading question and a grammar question with `<u>` → line breaks, `[5]` markers, underline and LaTeX render correctly.
+
+## 9. Diagnostic bundles (`kind: diagnostic`, slice D2)
+
+Design: `docs/phases/DIAGNOSTIC_ONBOARDING_DESIGN.md` C.0 (b), C.3, C.8. Code: `backend/app/lms/diagnostic/importer.py`
+(on top of the importer above). A diagnostic bundle is an ORT bundle whose manifest adds `kind` and `form`; it goes
+through the same routes (`POST /courses/{exam}/imports/preview`, then `POST /courses/{exam}/imports`, multipart
+`file` + `language`; `exam_type` may be omitted or `full_main`) into the **exam course** (an ORT course, ru or ky), and
+becomes **one published block per part** present in it instead of a question bank of the teacher.
+
+```
+diag_ru_form1.zip
+├── manifest.json        ← {"kind": "diagnostic", "form": 1, ...}
+├── questions.jsonl      ← the studio's form file as it is (one JSON object per line), or questions.csv + manifest questions[]
+└── figures/
+    └── fa_parabola.png  ← `image_url` = "figures/fa_parabola.png" (resolved by base name, §5 step 4)
+```
+
+```json
+{
+  "format": "ort-question-bundle", "format_version": 1,
+  "kind": "diagnostic", "form": 1,
+  "source_id": "diag_ort_ru_f1", "language": "ru",
+  "questions_file": "questions.jsonl", "images_dir": "figures",
+  "titles": {"math_1": "Диагностика: Математика 1"},
+  "assessments": {"math_1": "<stored block id>", "...": "..."}
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `kind` | `diagnostic` (absent or `questions` = an ordinary bundle). Any other value is an error. |
+| `form` | 1..99. Form 1 is the first diagnostic; form 2 (later) enables retakes. |
+| `questions_file` | `questions.jsonl` (default when present) or `questions.csv`. JSONL is accepted only in a diagnostic bundle. |
+| `titles` | optional `{part: title}`: the staff-facing block titles (students see the part's name). |
+| `assessments` | `{part: assessment id}` of the blocks stored by an earlier upload of this form (the ids come back in the response). Required to replace a block: without it a second upload of a (form, part) is **409 `diagnostic_exists`** (`details.blocks` lists the stored ids). A wrong id is the error `diagnostic_assessment_mismatch`. |
+| `question_count` | optional for JSONL (checked when present). |
+
+JSONL rows: the 15 columns of §3.1 as keys (`section`, `topic`, `difficulty`, `stem`, `column_a`, `column_b`,
+`option_a`…`option_e`, `correct_option`, `passage_text`, `image_url`, `explanation`) plus `diag_topic_id` (the topic
+**key** of `GET /taxonomy/ort/topics`, e.g. `math_1.numbers`), `slot` (stable id inside the form, e.g.
+`math_1.numbers#2`; the question's `source_ref` becomes `<source_id>:<slot>`), `q_num`; other keys (`origin`) are
+ignored. The ORT row rules always apply (math_1 = comparison A–D; others 4 or 5 options). With `questions.csv` the
+manifest's `questions[]` entries carry `external_id` and `diag_topic_id`.
+
+What the import does (nothing is written on any error; the preview writes nothing at all):
+- Every row's `section` must be a part of the exam's profile (`diagnostic_part_unknown` otherwise); rows are grouped by
+  `section` into blocks in the profile's part order (math_1, math_2, analogies, reading, grammar); a row's block is
+  its `section`, whatever its topic's part (a different part is the warning `topic_other_part`).
+- Each block = an assessment with `placement = diagnostic`, `diagnostic_part`, `diagnostic_form`, untimed, free
+  navigation, `allowed_attempts = 1`, results after submit with keys for answered items only, shuffled choices,
+  `access_tier = free`, preset none, no quiz assignment (never in a list or the gradebook). Its questions live in the
+  block's own quiz bank (never usable by another quiz or a practice set), upserted by `source_ref`; reading rows of one
+  passage are grouped under it; figures become images as in §5.
+- `topic_id` of every question = the topic of `diag_topic_id`, else of its `topic` text (title or alias).
+- A re-upload with `assessments` keeps the block ids, upserts the questions, sets the block's items to the file's
+  order and publishes a new version only when the content changed (attempts keep their version).
+
+Response (`ImportReport` + `diagnostic`): `banks` (one per block), `errors`, `warnings`, and
+`diagnostic: {form, blocks: [{part, items, assessment_id, replaces, version_no}], coverage: [{topic_id, key, part,
+items, planned}], parts_missing, items_without_topic}`. Coverage warnings never refuse the import:
+`diag_under_covered` (a topic of a part in the file has fewer items than its `diag_items`), `topic_unmatched` (rows
+whose `diag_topic_id` and topic text match no topic; they feed their part only), `part_missing` (a part with no block
+in this form), `topic_other_part`.
+
+Diagnostic items never enter the public repository (C.8): tests build synthetic rows in code
+(`backend/tests/lms/diag_fixtures.py`: `diagnostic_rows`, `make_diagnostic_zip`).

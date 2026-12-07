@@ -213,11 +213,15 @@ def _privacy_setup() -> None:
 def _phase4_setup() -> None:
     """Re-seed the system grading schemes, reset the version cache and re-register the Phase 4 hook
     (some Phase 3 tests clear ATTEMPT_SCORED_HOOKS)."""
+    from app.lms.diagnostic.hooks import register_hooks as register_diagnostic_hooks
+    from app.lms.diagnostic.router import reset_refresh_state
     from app.lms.grading import register_hooks
     from app.lms.grading.schemes import reset_version_cache
     from app.lms.grading.seeds import ensure_system_schemes
 
     register_hooks()
+    register_diagnostic_hooks()  # D2: the diagnostic's scored hook (some tests clear ATTEMPT_SCORED_HOOKS)
+    reset_refresh_state()
     reset_version_cache()
     db = db_session.SessionLocal()
     try:

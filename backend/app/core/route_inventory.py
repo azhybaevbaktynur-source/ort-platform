@@ -256,6 +256,9 @@ ROUTE_POLICIES.update(TAXONOMY_POLICIES)
 from app.lms.plans.router import PLANS_POLICIES  # noqa: E402  (D1: plan coverage, the diagnostic gate)
 
 ROUTE_POLICIES.update(PLANS_POLICIES)
+from app.lms.diagnostic.router import DIAGNOSTIC_POLICIES  # noqa: E402  (D2: the student's diagnostic set)
+
+ROUTE_POLICIES.update(DIAGNOSTIC_POLICIES)
 
 # --- STUDENT_IA_DESIGN 6.3 begin --- (step 3a S1: the choose step; `GET /catalog/courses?exam=` keeps its row above)
 ROUTE_POLICIES.update({

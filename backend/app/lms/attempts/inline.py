@@ -82,8 +82,9 @@ def _item_count(plan) -> int:
 
 def item_keys_allowed(assessment, correctness: Optional[str]) -> bool:
     """A lesson check shows a key or an explanation only for an item the student answered: a blank item of a submitted
-    check keeps them hidden in the review, the mistakes list and the saved list (a later attempt could read them)."""
-    return (assessment.placement or "tests") != "lesson" or correctness not in (None, _UNANSWERED)
+    check keeps them hidden in the review, the mistakes list and the saved list (a later attempt could read them).
+    D2: a diagnostic block follows the same rule (DIAGNOSTIC_ONBOARDING_DESIGN C.2)."""
+    return (assessment.placement or "tests") not in ("lesson", "diagnostic") or correctness not in (None, _UNANSWERED)
 
 
 # ------------------------------------------------------------------ state

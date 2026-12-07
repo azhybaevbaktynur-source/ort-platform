@@ -190,7 +190,7 @@ def _mocks(db: Session, exam: Course, profile: ExamProfile) -> int:
 
 
 def _minutes(seconds: Optional[int]) -> Optional[int]:
-    return max(2, math.ceil(seconds / 60)) if seconds else None
+    return max(2, math.ceil(seconds / 60)) if seconds is not None else None  # D2: 0 s is a measure
 
 
 def block_outs(db: Session, blocks: list[Assessment], items: dict) -> list[sch.DiagnosticBlockOut]:
@@ -219,6 +219,8 @@ def plan_coverage(db: Session, exam: Course) -> sch.PlanCoverageOut:
     mod_counts, item_counts = _topic_links(db, course_ids)
 
     blocks = _blocks(db, exam)
+    order = {k: i for i, k in enumerate(profile.part_keys)}  # D2: blocks in the profile's part order (the funnel)
+    blocks.sort(key=lambda a: (a.diagnostic_form, order.get(a.diagnostic_part, len(order)), a.diagnostic_part))
     published = [a for a in blocks if _published(a)]
     items = _block_items(db, [a.id for a in published])
     block_rows = block_outs(db, blocks, items)

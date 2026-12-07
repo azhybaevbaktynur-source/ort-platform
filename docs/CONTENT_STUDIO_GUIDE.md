@@ -164,8 +164,30 @@ Exact requests (all JSON; `{c}` course id, `{m}` module id, `{i}` item id, `{t}`
 | Coverage checklist (staff of the exam course) | `GET /api/v1/courses/{exam}/plan-coverage` | Per exam course (= language) over the exam and its lesson courses: per topic `weight` (this language), `diag_items`, primary/secondary modules and lessons, diagnostic items per form; `topics_without_primary_module`; `modules_without_primary_topic` (drafts listed with `published: false`); `neutral_modules_with_primary`; `forms` (blocks per part, `parts_missing`, `items_without_topic`, `topics_under_covered`); `lessons_without_video(_items)`; `mocks_published`; the block funnel (counts only). |
 | Question topic backfill (platform admin) | `POST /api/v1/admin/taxonomy/ort/backfill?dry_run=true` then `?dry_run=false` | Sets `bank_questions.topic_id` from the question's topic text (key, title or alias; case-folded, «ё» = «е») in the ORT courses and their lesson courses only; never clears a link; a second run changes nothing. Answer `{totals: {questions, with_topic, matched, unmatched, already_linked, changed}, courses: [...], unmatched_texts: [{text, questions}]}`. Fix the unmatched texts by adding aliases, then run again. |
 
-The diagnostic bundle itself (`manifest.kind: diagnostic, form: N`, one block per part) arrives with slice D2; its
-items never go into the public repo (C.8).
+**The diagnostic form upload (D2; format: `docs/BUNDLE_FORMAT.md` §9).** One zip per exam language and form, uploaded
+into the **exam course** (ru `f2a2186b-f8b4-5c06-af1f-7205b865c48f`, ky `faf4c969-a1a6-54dc-a279-060bcc005618`) as a
+staff user of it. The zip holds `manifest.json`, the form file **as it is** renamed to `questions.jsonl`
+(`work/diagnostic/form_a_<lang>_final.jsonl`: the 15 columns + `diag_topic_id`, `slot`, `q_num`; `origin` is ignored)
+and that language's figures folder **as `figures/`** (ru `figures_ru/`, ky `figures_ky/`; never mix them).
+
+```
+manifest.json = {"format": "ort-question-bundle", "format_version": 1, "kind": "diagnostic", "form": 1,
+                 "source_id": "diag_ort_<lang>_f1", "language": "<lang>", "questions_file": "questions.jsonl",
+                 "images_dir": "figures", "question_count": 50,
+                 "titles": {"math_1": "Диагностика: Математика 1", ...}}          # titles optional (staff only)
+```
+
+| Step | Request | Notes |
+|---|---|---|
+| 1. Check | `POST /api/v1/courses/{exam}/imports/preview` multipart `file=@diag_ort_<lang>_f1.zip`, `language=<lang>` (send Content-Length) | Nothing is saved. Fix every `errors` entry. Read `diagnostic.coverage` (`items` vs `planned` = `diag_items` per topic) and the warnings `diag_under_covered`, `topic_unmatched` (the row's `diag_topic_id` and `topic` match no topic: fix the key or ask the admin for an alias), `topic_other_part`, `part_missing`. Coverage must be clean before production (gate check 1). |
+| 2. Import | `POST /api/v1/courses/{exam}/imports` with the same body | Creates the five blocks (published, untimed, one attempt each, free). Store `diagnostic.blocks[].assessment_id` per part in `platform.json`. |
+| 3. Re-upload (corrections) | the same two calls with `"assessments": {"math_1": "<id>", "math_2": "<id>", "analogies": "<id>", "reading": "<id>", "grammar": "<id>"}` added to `manifest.json` | Without the ids the import answers **409 `diagnostic_exists`** (`error.details.blocks` lists them). Same block ids; questions upserted by `slot`; a new block version only when content changed (students who already started keep theirs). |
+| 4. Verify | `GET /api/v1/courses/{exam}/plan-coverage` | `forms[0].complete`, `parts_missing = []`, `topics_under_covered = 0`, `items_without_topic = 0`. |
+
+Errors to handle: `diagnostic_not_supported` (not an exam course), `diagnostic_part_unknown` (a `section` outside the
+five parts), `diagnostic_slot_missing`, `duplicate_external_id` (two rows with one `slot`), `diagnostic_assessment_mismatch`
+(a wrong id in `assessments`), the usual row and image errors of the bundle import. Form 2 later: the same calls with
+`"form": 2` (a new `source_id`), 0 overlap with form 1, checks and mocks. Its items never go into the public repo (C.8).
 
 ## 7. Checklist before publishing a module
 

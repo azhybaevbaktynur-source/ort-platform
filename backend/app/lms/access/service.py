@@ -222,6 +222,8 @@ def require_start(db: Session, course, assessment, user_id: str, *, test_student
     test; one for a paid test or a practice set (organization path and pass together)."""
     if test_student:
         return
+    if (getattr(assessment, "placement", None) or "tests") == "diagnostic":
+        return  # D2 (DIAGNOSTIC_ONBOARDING_DESIGN C.2): the diagnostic is free for every member of the exam
     if is_lesson_check(assessment):
         # its module decides (the module gate runs just before this); no module holding it: its own tier
         path, has_pass, locked = db.execute(select(

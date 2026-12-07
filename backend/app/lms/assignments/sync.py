@@ -66,10 +66,13 @@ def ensure_quiz_assignment(db: Session, assessment: Assessment, actor_id: Option
     return row
 
 
-def mirror_from_assessment(db: Session, assessment: Assessment) -> Assignment:
-    """Copy the mirrored columns onto the quiz assignment (creates it if missing). The caller commits."""
+def mirror_from_assessment(db: Session, assessment: Assessment) -> Optional[Assignment]:
+    """Copy the mirrored columns onto the quiz assignment (creates it if missing). The caller commits. D2: a
+    diagnostic block never gets one (no gradebook row, no assignment list), as a practice set."""
     row = db.get(Assignment, assignment_id_for(assessment.id))
     if row is None:
+        if (assessment.placement or "tests") == "diagnostic":
+            return None
         return ensure_quiz_assignment(db, assessment)
     _apply(row, mirrored_values(db, assessment))
     return row

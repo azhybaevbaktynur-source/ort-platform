@@ -431,7 +431,7 @@ def usable_mock_rows(db: Session, exam: Course, uid: str, now: datetime, profile
         .where(Attempt.user_id == uid, Attempt.course_id == exam.id, Attempt.is_preview.is_(False),
                Attempt.is_practice.is_(False), Attempt.status == "graded", Assessment.deleted_at.is_(None),
                Assessment.preset == profile.mock_preset, Assessment.is_practice.is_(False),
-               func.coalesce(Assessment.placement, "tests") != "lesson", AttemptGrade.display_value.isnot(None),
+               func.coalesce(Assessment.placement, "tests") == "tests", AttemptGrade.display_value.isnot(None),
                _released(now), closed >= len(keys), ~open_section)
         .order_by(Attempt.submitted_at.desc(), Attempt.id.desc()).limit(FORECAST_SCAN_MAX)
     ).all()
