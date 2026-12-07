@@ -19,7 +19,7 @@ from app.lms.modules import plan
 from app.lms.modules.models import CourseModule, ModuleItem
 from tests.lms.factories import make_submission
 from tests.lms.modules_support import (
-    C, I, M, lesson_quiz, make_item, make_module, make_page, make_stage, make_video, published_quiz, record_fact,
+    C, I, M, lesson_quiz, link_to_ort_exam, make_item, make_module, make_page, make_stage, make_video, published_quiz, record_fact,
     structure_world,
 )
 from tests.lms.s3_support import api, clean_rate_limits, db  # noqa: F401
@@ -58,6 +58,9 @@ def test_display_title_strips_only_in_fallback_mode():
     assert plan.display_title_of({"ru": "2024. Год"}, None) == {"ru": "2024. Год"}  # 4 digits: not a number prefix
     assert plan.subject_of("reading", {"ru": "Математика"}, "ru") == ("reading", "stored")
     assert plan.subject_of(None, {"ru": "Математика"}, "ru") == ("math", "title")
+    # G0: a course without a subject profile has no subject, stored or guessed
+    assert plan.subject_of("reading", {"ru": "Математика"}, "ru", profile=None) == (None, None)
+    assert plan.subject_of(None, {"ru": "Математика"}, "ru", profile=None) == (None, None)
 
 
 # ------------------------------------------------------------------ worlds
@@ -220,6 +223,7 @@ async def test_student_lesson_unit_payload(db, api):
     w = x.w
     _link(db, x.vid, x.p1)
     _link(db, x.chk, x.p1)
+    link_to_ort_exam(db, w.course, w.O)  # G0: subjects only in an ORT-resolved course
     body = await _outline(api, w)
     rows = _rows(body)
     mod = body["modules"][0]
@@ -290,6 +294,7 @@ async def test_locked_owner_carries_no_lesson_details(db, api):
 
 async def test_stages_subjects_and_title_fallback(db, api):
     w = structure_world(db)
+    link_to_ort_exam(db, w.course, w.O)  # G0: an ORT lesson course keeps the title fallback
     s1, s2, empty = make_stage(db, w.course, title={"ru": "Старт"}), make_stage(db, w.course), make_stage(db, w.course)
     intro = make_module(db, w.course, w.O, title={"ru": "01. Как устроен ОРТ"}, stage_id=s1.id)
     strat = make_module(db, w.course, w.O, title={"ru": "02. Стратегия: математика"}, stage_id=s1.id)
@@ -339,7 +344,8 @@ async def test_legacy_course_progress_unchanged(db, api):
     record_fact(db, w.enr, p)
     body = await _outline(api, w)
     assert body["progress"] == {"done": 1, "total": 3, "duration_s": 720, "checks_done": 0, "checks_total": 0}
-    assert body["stages"] == [] and body["modules"][0]["subject"] == "general"
+    # G0: a general course has no subject (no title guess)
+    assert body["stages"] == [] and body["modules"][0]["subject"] is None
     assert all(i["lesson_item_id"] is None and i["lesson"] is None for i in body["modules"][0]["items"])
     assert db.execute(select(func.count()).select_from(ModuleItem)
                       .where(ModuleItem.lesson_item_id.isnot(None))).scalar() == 0

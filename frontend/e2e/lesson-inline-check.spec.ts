@@ -5,7 +5,7 @@ import { api, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpe
 
 /**
  * Student step 1 S4 (docs/phases/STUDENT_STEP1_DESIGN.md §6.3, §5.1, mock_lesson_*), integration walk in ru. An approved
- * teacher builds a course through the API: module 1 («Математика») = lesson 1 (a page with an attached video and an
+ * teacher builds a course through the API (a general course: no module subject, G0): module 1 = lesson 1 (a page with an attached video and an
  * attached lesson check of three single-choice questions with explanations) and lesson 2 (a page with an attached
  * check of eleven questions: too long to play inline). The student: the lesson page shows the video with our control
  * bar on top, the title with «Урок 1 из 2 в модуле», the text, «Проверь себя»; «Начать» starts the inline attempt; no
@@ -77,12 +77,12 @@ test.describe("lesson page: inline check (ru)", () => {
     const s = seed();
     const { teacher, student } = s.lesson_video;
 
-    // ---- the course: module 1 (math) = lesson 1 (page + video + 3-question check), lesson 2 (page + 11-question check)
+    // ---- the course: module 1 = lesson 1 (page + video + 3-question check), lesson 2 (page + 11-question check)
     const c = await api(teacher, "POST", "/courses", { title: { ru: COURSE }, languages: ["ru"], default_language: "ru" });
     const cid = c.id as string;
     await api(teacher, "POST", `/courses/${cid}/publish`, {});
     await api(student, "POST", "/courses/join", { code: c.join_code });
-    const m1 = (await api(teacher, "POST", `/courses/${cid}/modules`, { title: { ru: M1 }, published: true, subject: "math" })).id as string;
+    const m1 = (await api(teacher, "POST", `/courses/${cid}/modules`, { title: { ru: M1 }, published: true })).id as string;
     const pageItem = async (title: string, body: string) => {
       const pg = await api(teacher, "POST", `/courses/${cid}/pages`, { title, language: "ru", body_md: body, published: true });
       return (await api(teacher, "POST", `/courses/${cid}/modules/${m1}/items`, { kind: "page", page_id: pg.id, published: true, duration_s: 600 })).id as string;
@@ -289,7 +289,7 @@ test.describe("lesson page: inline check (ru)", () => {
     await noHorizontalScroll(page);
 
     // ---- a check that does not show correct answers: the verdict only (no key, no explanation)
-    const m2 = (await api(teacher, "POST", `/courses/${cid}/modules`, { title: { ru: `${M1} 2` }, published: true, subject: "math" })).id as string;
+    const m2 = (await api(teacher, "POST", `/courses/${cid}/modules`, { title: { ru: `${M1} 2` }, published: true })).id as string;
     const pg3 = await api(teacher, "POST", `/courses/${cid}/pages`, { title: "Без ответов", language: "ru", body_md: "Текст.", published: true });
     const p3 = (await api(teacher, "POST", `/courses/${cid}/modules/${m2}/items`, { kind: "page", page_id: pg3.id, published: true })).id as string;
     const check3 = await attachedCheck(teacher, cid, m2, p3, 2, "3", false);

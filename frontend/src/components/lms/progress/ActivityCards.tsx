@@ -5,12 +5,13 @@ import { Button, accuracyBand, cn } from "@/components/ui";
 import { fmtDuration } from "@/components/lms/home/format";
 import { parseApiDate } from "@/lib/format";
 import { useTranslation } from "@/lib/i18n/context";
+import { sectionLabel } from "@/lib/i18n/sectionLabel";
 import type { ActivityDays, ActivityOut } from "@/lib/lms/progress";
 import { AnalyticsCard, CardEmpty, ChartScroll, Legend, type LegendItem } from "./AnalyticsCard";
 import { MonthHeatmap } from "./MonthHeatmap";
 import {
-  CORRECT_FILL, OTHER_FILL, SECTION_FILL, SECTION_ORDER, TOPIC_MIN_GRADED, WRONG_STYLE,
-  bucketize, dayMs, niceCount, niceMax, type Bucket,
+  CORRECT_FILL, OTHER_KEY, TOPIC_MIN_GRADED, WRONG_STYLE,
+  bucketize, dayMs, niceCount, niceMax, timeSeries, type Bucket,
 } from "./analyticsData";
 import { formatDateIntl } from "@/lib/format";
 
@@ -136,24 +137,23 @@ export function StudyTime({ data, period }: { data: ActivityOut; period: Activit
   const avg = active.length ? total / active.length : 0;
   const topMin = niceMax(Math.max(0, ...buckets.map((b) => b.seconds)) / 60, 10);
   const top = topMin * 60;
-  const keys = useMemo(() => {
-    const seen = new Set<string>();
-    for (const b of buckets) for (const [k, v] of Object.entries(b.sections)) if (v > 0) seen.add(k);
-    const known = SECTION_ORDER.filter((k) => seen.has(k));
-    const other = [...seen].filter((k) => !SECTION_FILL[k]);
-    return { known: known as string[], other: other.length > 0 };
+  // G0: ORT sections in their colours, a teacher's own sections in their own (timeSeries), the rest «Другое»
+  const series = useMemo(() => {
+    const seen: string[] = [];
+    for (const b of buckets) for (const [k, v] of Object.entries(b.sections)) if (v > 0) seen.push(k);
+    return timeSeries(seen);
   }, [buckets]);
-  const sectionName = (k: string) => (k && SECTION_FILL[k] ? t(`sections.${k}`) : t("progress.analytics.time.other"));
+  const sectionName = (k: string) => (k === OTHER_KEY ? t("progress.analytics.time.other") : sectionLabel(t, k));
   const legend: LegendItem[] = [
-    ...keys.known.map((k) => ({ key: k, color: SECTION_FILL[k], label: sectionName(k) })),
-    ...(keys.other ? [{ key: "other", color: OTHER_FILL, label: t("progress.analytics.time.other") }] : []),
+    ...series.map((x) => ({ key: x.key, color: x.fill, label: sectionName(x.key) })),
     { key: "avg", line: true, label: t("progress.analytics.time.avg", { value: fmtDuration(avg, t) }) },
   ];
   const segs = (b: Bucket) => {
     const out: { key: string; s: number; color: string }[] = [];
-    for (const k of keys.known) if (b.sections[k]) out.push({ key: k, s: b.sections[k], color: SECTION_FILL[k] });
-    const rest = Object.entries(b.sections).filter(([k]) => !SECTION_FILL[k]).reduce((s, [, v]) => s + v, 0);
-    if (rest > 0) out.push({ key: "other", s: rest, color: OTHER_FILL });
+    for (const x of series) {
+      const sum = x.members.reduce((acc, k) => acc + (b.sections[k] ?? 0), 0);
+      if (sum > 0) out.push({ key: x.key, s: sum, color: x.fill });
+    }
     return out.reverse(); // top first; the first section sits on the baseline
   };
   return (
@@ -169,7 +169,7 @@ export function StudyTime({ data, period }: { data: ActivityOut; period: Activit
             overlay={avg > 0 ? <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-slate-700" style={{ bottom: `${(avg / top) * 100}%` }} /> : undefined}>
             {buckets.map((b) => {
               const s = segs(b);
-              const parts = s.slice().reverse().map((x) => `${sectionName(x.key === "other" ? "" : x.key)} ${fmtDuration(x.s, t)}`).join(", ");
+              const parts = s.slice().reverse().map((x) => `${sectionName(x.key)} ${fmtDuration(x.s, t)}`).join(", ");
               return (
                 <Column key={b.start} title={`${fmtRange(b, lang)}: ${fmtDuration(b.seconds, t) || "0"}${parts ? ` (${parts})` : ""}`}>
                   {s.map((x, i) => (

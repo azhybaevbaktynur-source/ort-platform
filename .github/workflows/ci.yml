@@ -193,6 +193,7 @@ jobs:
         with:
           python-version: "3.11"
       - run: python scripts/check_i18n_parity.py
+      - run: python scripts/check_ort_constants.py  # G0: no ORT keys outside the ORT rules (COURSE_GENERALITY_AUDIT 5)
 
   # ORT browser e2e + screenshot baselines (PHASE_6_DESIGN section 6, docs/phases/ORT_BASELINE/README.md)
   ort-e2e:

@@ -7,7 +7,7 @@
   `make_module`, `make_item` (any kind; `requirement=("min_percent", 80)` adds the requirement), `set_requirement`,
   `add_prerequisite`, `record_fact`. Positions are appended (dense) when not given.
 - STUDENT_STEP1 S1: `make_stage`, `make_video` (a course video row, no blob), `lesson_quiz` (a published quiz with
-  `placement = lesson` and a given question count).
+  `placement = lesson` and a given question count). G0: `link_to_ort_exam` (an ORT lesson course: subjects apply).
 - Route helpers `C(w)`, `M(w, m)`, `I(w, m, i)` for the 7.1/7.2 paths (relative to /api/v1, as `api.call` expects).
 
 Fixtures `api`, `db`, `clean_rate_limits` come from `s3_support` via `assignment_support` (import them in the test
@@ -154,6 +154,18 @@ def record_fact(db, enrollment: Enrollment, item: ModuleItem, event: str = "view
 
 
 # ------------------------------------------------------------------ STUDENT_STEP1 S1: stages, videos, lesson checks
+
+def link_to_ort_exam(db, course: Course, owner: User) -> Course:
+    """G0 (COURSE_GENERALITY_AUDIT 4.2): make `course` an ORT lesson course (linked to a new ORT exam course), so it
+    resolves to the ORT subject profile (module subjects and the title fallback). Returns the exam course."""
+    from tests.lms.factories import make_course
+
+    exam = make_course(db, owner, status="published", template_key="ort", template_version=1, template_locked=True,
+                       template_settings={"language": "en"})
+    db.get(Course, course.id).exam_course_id = exam.id
+    db.commit()
+    return exam
+
 
 def make_stage(db, course: Course, *, title: Optional[dict] = None, position: Optional[int] = None):
     """A `course_stages` row (appended when `position` is None)."""

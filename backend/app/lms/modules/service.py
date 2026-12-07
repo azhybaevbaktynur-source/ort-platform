@@ -15,7 +15,7 @@ from typing import Iterable, Optional
 from urllib.parse import urlparse
 
 from sqlalchemy import and_, delete, func, or_, select, true, union, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app.core.authz import A, AuthzContext
 from app.lms.core import clock, ratelimit
@@ -26,7 +26,7 @@ from app.lms.enrollments.models import not_test_enrollment
 from app.lms.modules import evaluator as ev_mod
 from app.lms.modules import ids
 from app.lms.modules import schemas as sch
-from app.lms.modules.plan import display_title, subject_of
+from app.lms.modules.plan import display_title, subject_of, subject_profile
 from app.lms.modules.video import parse_video
 from app.lms.modules.models import (
     CourseModule, CourseStage, ItemCompletionRequirement, ItemRequirementStatus, ModuleItem, ModulePrerequisite,
@@ -341,6 +341,14 @@ def _check_stage(db: Session, course: Course, stage_id: Optional[uuid.UUID]) -> 
                        [{"loc": ["stage_id"], "msg": "stage of another course"}])
 
 
+def _check_subject(db: Session, course: Course, subject: Optional[str]) -> None:
+    """G0 (COURSE_GENERALITY_AUDIT 4.4): a module subject only in a course with a subject profile (ORT and the lesson
+    courses linked to it); elsewhere a non-null subject is 422 `subject_not_available` (null always clears)."""
+    if subject is not None and subject_profile(db, course) is None:
+        raise _invalid("This course has no lesson subjects", ids.E_SUBJECT_NOT_AVAILABLE,
+                       [{"loc": ["subject"], "msg": "subjects are not available in this course"}])
+
+
 def _stages(db: Session, course: Course) -> list[CourseStage]:
     return list(db.execute(select(CourseStage).where(CourseStage.course_id == course.id)
                            .order_by(CourseStage.position, CourseStage.id)
@@ -486,6 +494,7 @@ def create_module(db: Session, ctx: AuthzContext, course: Course, data: sch.Modu
     _manage(db, ctx, course)
     _check_tier(db, course, data.access_tier)
     _check_stage(db, course, data.stage_id)  # STUDENT_STEP1
+    _check_subject(db, course, data.subject)  # G0
     live = _live_modules(db, course)
     if len(live) >= ids.MODULES_PER_COURSE_MAX:
         raise _limit("modules", ids.MODULES_PER_COURSE_MAX)
@@ -507,6 +516,8 @@ def update_module(db: Session, ctx: AuthzContext, course: Course, module_id: uui
         _check_tier(db, course, data.access_tier)
     if "stage_id" in fields:
         _check_stage(db, course, data.stage_id)  # STUDENT_STEP1
+    if "subject" in fields and data.subject != m.subject:
+        _check_subject(db, course, data.subject)  # G0: resending the stored value is a no-op
     published_changed = "published" in fields and bool(data.published) != bool(m.published)
     for f in fields:
         v = getattr(data, f)
@@ -1026,6 +1037,14 @@ def _item_student_out(course: Course, ie: ev_mod.ItemEval, *, evaluated: bool,
                               video_file=video_file)
 
 
+def _subject_profile_of(st: ev_mod.Structure) -> Optional[str]:
+    """G0: the course's subject profile (`plan.subject_profile`), resolved once per structure."""
+    cache = st.__dict__
+    if "_subject_profile" not in cache:
+        cache["_subject_profile"] = subject_profile(object_session(st.course), st.course)
+    return cache["_subject_profile"]
+
+
 def module_student_out(st: ev_mod.Structure, me: ev_mod.ModuleEval, *, evaluated: bool = True,
                        due_overrides: Optional[dict] = None, mem: Optional[ev_mod.Memory] = None,
                        gated: bool = False) -> sch.ModuleStudentOut:
@@ -1044,7 +1063,7 @@ def module_student_out(st: ev_mod.Structure, me: ev_mod.ModuleEval, *, evaluated
     rows = [i for i in items if i.kind != "header"]
     own = [io for ie, io in pairs if io.lesson_item_id is None and not ie.row.is_lesson_check]  # 1.6
     checks = [io for ie, io in pairs if ie.row.is_lesson_check]
-    subject, source = subject_of(m.subject, m.title, st.course.default_language)
+    subject, source = subject_of(m.subject, m.title, st.course.default_language, profile=_subject_profile_of(st))
     out = sch.ModuleStudentOut(
         id=m.id, title=display_title(m), state=me.state if evaluated else None, unlock_at=_utc(m.unlock_at),
         sequential=bool(m.sequential), completion_mode=m.completion_mode,
