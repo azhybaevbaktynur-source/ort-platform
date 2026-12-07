@@ -1026,3 +1026,9 @@ course's lesson videos uploaded; ≥ 1 full `ort_main` mock in production; owner
   language `{ru, ky}`; diagnostic items in the topic's own part format; form A = 50 items (analogies 4, completion 2,
   others 2). Agent review: topic→lesson links carry `role: primary|secondary`; the plan points only to primary
   lessons; strategy/method modules are never primary; plan-coverage = ≥ 1 primary lesson per topic per course.
+- Diagnostic follow-up (owner 2026-12-07, on design v2 C.0): (a) five per-part blocks, but easy and continuous: one
+  «Начать диагностику» runs block after block without returning to a list; between blocks the student may stop
+  («Закончить сейчас» / «Сохранить и выйти») and resume from the next block; (b) ≈ 73 min total shown per block;
+  (c) form A 50 items weighted by exam frequency: solids, systems, Pythagoras 1 item each; expressions/powers,
+  equations/inequalities, numbers 3 each; others 2. The diagnostic must resemble the official ORT (official formats,
+  part order, item style) while mapping to our course's lessons to build the path.
