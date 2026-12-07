@@ -281,7 +281,7 @@ export interface ModuleStudentOut {
    * `number` = position (the UI prints it, the display title carries no «NN.»). G0: both null in a course without
    * lesson subjects (not ORT, not linked to an exam) */
   subject?: Subject | null;
-  subject_source?: "stored" | "title" | null;
+  subject_source?: "stored" | null;
   stage_id?: string | null;
   number?: number;
 }

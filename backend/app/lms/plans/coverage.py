@@ -89,21 +89,26 @@ def _modules(db: Session, profile: ExamProfile, course_ids: list, languages: dic
 
 
 def _topic_links(db: Session, course_ids: list) -> tuple[dict, dict]:
-    """({(topic, role): published live modules}, {(topic, role): published live page items}) (two statements)."""
-    mod_counts = {(tid, role): n for tid, role, n in db.execute(
-        select(ModuleTopic.topic_id, ModuleTopic.role, func.count())
+    """({(topic, role): (published, draft) live modules}, {(topic, role): (published, draft) live page items})
+    (two statements). Published = the module (and item) published; draft = live but the module or the item is not."""
+    def pair(rows) -> dict:
+        return {(tid, role): (int(p or 0), int(n) - int(p or 0)) for tid, role, p, n in rows}
+
+    mod_counts = pair(db.execute(
+        select(ModuleTopic.topic_id, ModuleTopic.role, func.sum(case((CourseModule.published.is_(True), 1), else_=0)),
+               func.count())
         .join(CourseModule, CourseModule.id == ModuleTopic.module_id)
-        .where(CourseModule.course_id.in_(course_ids), CourseModule.deleted_at.is_(None),
-               CourseModule.published.is_(True))
-        .group_by(ModuleTopic.topic_id, ModuleTopic.role))}
-    item_counts = {(tid, role): n for tid, role, n in db.execute(
-        select(ModuleItemTopic.topic_id, ModuleItemTopic.role, func.count())
+        .where(CourseModule.course_id.in_(course_ids), CourseModule.deleted_at.is_(None))
+        .group_by(ModuleTopic.topic_id, ModuleTopic.role)))
+    item_counts = pair(db.execute(
+        select(ModuleItemTopic.topic_id, ModuleItemTopic.role,
+               func.sum(case((and_(CourseModule.published.is_(True), ModuleItem.published.is_(True)), 1), else_=0)),
+               func.count())
         .join(ModuleItem, ModuleItem.id == ModuleItemTopic.item_id)
         .join(CourseModule, CourseModule.id == ModuleItem.module_id)
         .where(CourseModule.course_id.in_(course_ids), CourseModule.deleted_at.is_(None),
-               CourseModule.published.is_(True), ModuleItem.deleted_at.is_(None), ModuleItem.published.is_(True),
-               ModuleItem.kind == "page")
-        .group_by(ModuleItemTopic.topic_id, ModuleItemTopic.role))}
+               ModuleItem.deleted_at.is_(None), ModuleItem.kind == "page")
+        .group_by(ModuleItemTopic.topic_id, ModuleItemTopic.role)))
     return mod_counts, item_counts
 
 
@@ -234,10 +239,14 @@ def plan_coverage(db: Session, exam: Course) -> sch.PlanCoverageOut:
     for t in topics:
         topic_outs.append(sch.CoverageTopicOut(
             topic_id=t.id, key=t.key, part_key=t.part_key, title=t.title or {}, weight=weight_for(t.weight, language),
-            diag_items=t.diag_items, primary_modules=mod_counts.get((t.id, "primary"), 0),
-            secondary_modules=mod_counts.get((t.id, "secondary"), 0),
-            primary_lessons=item_counts.get((t.id, "primary"), 0),
-            secondary_lessons=item_counts.get((t.id, "secondary"), 0),
+            diag_items=t.diag_items, primary_modules=mod_counts.get((t.id, "primary"), (0, 0))[0],
+            secondary_modules=mod_counts.get((t.id, "secondary"), (0, 0))[0],
+            primary_lessons=item_counts.get((t.id, "primary"), (0, 0))[0],
+            secondary_lessons=item_counts.get((t.id, "secondary"), (0, 0))[0],
+            primary_modules_draft=mod_counts.get((t.id, "primary"), (0, 0))[1],
+            secondary_modules_draft=mod_counts.get((t.id, "secondary"), (0, 0))[1],
+            primary_lessons_draft=item_counts.get((t.id, "primary"), (0, 0))[1],
+            secondary_lessons_draft=item_counts.get((t.id, "secondary"), (0, 0))[1],
             diagnostic_items={f: n for (f, tid), n in sorted(per_form_topic.items(), key=lambda kv: kv[0][0])
                               if tid == t.id}))
 

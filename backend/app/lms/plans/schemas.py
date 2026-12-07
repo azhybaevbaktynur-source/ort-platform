@@ -23,6 +23,10 @@ class CoverageTopicOut(BaseModel):
     secondary_modules: int = 0
     primary_lessons: int = 0         # live, published page items that teach it
     secondary_lessons: int = 0
+    primary_modules_draft: int = 0   # live but unpublished (the module, or for lessons the item or its module); the gate ignores
+    secondary_modules_draft: int = 0
+    primary_lessons_draft: int = 0
+    secondary_lessons_draft: int = 0
     diagnostic_items: dict[int, int] = {}  # {form: items of this topic in the form's published blocks}
 
 
@@ -31,7 +35,7 @@ class CoverageModuleOut(BaseModel):
     course_id: uuid.UUID
     title: dict
     published: bool
-    subject: Optional[str] = None    # the resolved subject (stored, else the title fallback)
+    subject: Optional[str] = None    # the stored subject (null when none)
     primary: int = 0                 # primary topic links
     secondary: int = 0
 

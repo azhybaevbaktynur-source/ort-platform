@@ -1040,5 +1040,7 @@ course's lesson videos uploaded; ≥ 1 full `ort_main` mock in production; owner
 - Module subjects (owner 2026-12-08, generality Q3 after the dry run): the platform writes no title guesses; the studio
   stores `subject` on every module of both lesson courses via the §6 contract; once every ORT/ORT-linked module has a
   stored subject, the title guessing is removed from the code.
+  Done 2026-12-08: every live module has a stored subject; title guessing removed (`modules/plan.py`), a module without
+  one has no subject; `scripts/subject_backfill_report.py` deleted.
 - Ky form A v2 (owner 2026-12-08): «өсүп жетилгенден»; q44 replaced by a ready book punctuation question; the «ыкта-»
   sentence rewritten in plainer Kyrgyz; other phrases kept.

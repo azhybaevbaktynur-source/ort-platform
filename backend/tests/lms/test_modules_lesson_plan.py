@@ -28,28 +28,13 @@ from tests.lms.s3_support import api, clean_rate_limits, db  # noqa: F401
 
 # ------------------------------------------------------------------ pure fallback (4.2)
 
-@pytest.mark.parametrize("title,lang,expected", [
-    ({"ru": "01. Математика: дроби"}, "ru", "math"),
-    ({"ru": "Математика"}, "ru", "math"),
-    ({"en": "Mathematics basics"}, "en", "math"),
-    ({"en": "math"}, "en", "math"),
-    ({"ru": "12. Аналогии"}, "ru", "analogies"),
-    ({"ky": "Аналогиялар"}, "ky", "analogies"),
-    ({"ru": "Чтение и понимание"}, "ru", "reading"),
-    ({"ky": "3. Окуу"}, "ky", "reading"),
-    ({"ru": "Грамматика"}, "ru", "grammar"),
-    ({"en": "Grammar"}, "en", "grammar"),
-    ({"ru": "Стратегия: математика"}, "ru", "general"),
-    ({"ru": "05. Стратегия решения задач по математике"}, "ru", "general"),
-    ({"ru": "Как устроен ОРТ"}, "ru", "general"),
-    ({"ru": "ОРТ"}, "ru", "general"),
-    ({"ru": ""}, "ru", "general"),
-    ({}, "ru", "general"),
-    ({"en": "Math"}, "ru", "math"),                       # no default-language value: any language
-    ({"ru": "Чтение", "en": "Math"}, "en", "math"),        # the default language wins
-])
-def test_fallback_subject_table(title, lang, expected):
-    assert plan.fallback_subject(title, lang, ORT_PROFILE) == expected
+@pytest.mark.parametrize("title", [{"ru": "01. Математика: дроби"}, {"en": "Grammar"}, {"ru": "Как устроен ОРТ"}, {}])
+def test_no_stored_subject_means_no_subject(title):
+    """2026-12-08: no title guessing; the studio stores every subject."""
+    assert plan.subject_of(None, title, "ru", profile=ORT_PROFILE) == (None, None)
+    assert plan.subject_of("", title, "ru", profile=ORT_PROFILE) == (None, None)
+    assert plan.subject_of("math", title, "ru", profile=ORT_PROFILE) == ("math", "stored")
+    assert plan.subject_of("math", title, "ru", profile=None) == (None, None)
 
 
 def test_display_title_strips_only_in_fallback_mode():
@@ -58,7 +43,7 @@ def test_display_title_strips_only_in_fallback_mode():
     assert plan.display_title_of({"ru": "01. Математика"}, "math") == {"ru": "01. Математика"}
     assert plan.display_title_of({"ru": "2024. Год"}, None) == {"ru": "2024. Год"}  # 4 digits: not a number prefix
     assert plan.subject_of("reading", {"ru": "Математика"}, "ru", profile=ORT_PROFILE) == ("reading", "stored")
-    assert plan.subject_of(None, {"ru": "Математика"}, "ru", profile=ORT_PROFILE) == ("math", "title")
+    assert plan.subject_of(None, {"ru": "Математика"}, "ru", profile=ORT_PROFILE) == (None, None)
     # G1: a stored value outside the profile reads as null
     assert plan.subject_of("chemistry", {"ru": "Математика"}, "ru", profile=ORT_PROFILE) == (None, None)
     # G0: a course without a subject profile has no subject, stored or guessed
@@ -312,9 +297,9 @@ async def test_stages_subjects_and_title_fallback(db, api):
     record_fact(db, w.enr, p)
     body = await _outline(api, w)
     mods = {m["id"]: m for m in body["modules"]}
-    assert (mods[str(intro.id)]["subject"], mods[str(intro.id)]["subject_source"]) == ("general", "title")
-    assert mods[str(strat.id)]["subject"] == "general"  # never «math»: the word must come first
-    assert mods[str(mathm.id)]["subject"] == "math"
+    assert (mods[str(intro.id)]["subject"], mods[str(intro.id)]["subject_source"]) == (None, None)
+    assert mods[str(strat.id)]["subject"] is None  # no title guessing
+    assert mods[str(mathm.id)]["subject"] is None
     assert mods[str(stored.id)]["subject"] == "grammar" and mods[str(stored.id)]["subject_source"] == "stored"
     assert mods[str(intro.id)]["title"] == {"ru": "Как устроен ОРТ"}
     assert mods[str(mathm.id)]["title"] == {"ru": "Математика: дроби", "en": "Math"}

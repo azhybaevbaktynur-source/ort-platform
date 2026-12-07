@@ -1,4 +1,4 @@
-"""G2 dry-run scripts (`scripts/backfill_topic_ids.py`, `scripts/subject_backfill_report.py`) on a synthetic list: the
+"""G2 dry-run scripts (`scripts/backfill_topic_ids.py`) on a synthetic list: the
 dry runs write nothing, count matched / unmatched per profile course, and never read a teacher course."""
 from __future__ import annotations
 
@@ -74,24 +74,3 @@ def test_backfill_apply_from_database(db):
     assert sorted(linked) == ["Дроби", "бөлчөктөр"]  # the general course's «Дроби» stays unlinked
     again = bf.run(db, profile, bf.db_index(db, profile), apply=False, from_file=False)
     assert sum(c["would_change"] for c in again["courses"]) == 0
-
-
-def test_subject_report_writes_nothing(db):
-    sr = _load("subject_backfill_report")
-    t, lesson, _, general = _world(db)
-    make_module(db, lesson, t, title={"ru": "01. Математика: дроби"})
-    make_module(db, lesson, t, title={"ru": "Как устроен тест"})
-    make_module(db, lesson, t, title={"ru": "Чтение"}, subject="grammar")
-    make_module(db, general, t, title={"ru": "Математика"})
-    before = db.execute(select(CourseModule.id, CourseModule.subject)).all()
-    report = sr.run(db, topics_svc.get_profile("ort"))
-    rows = {r["title"]: r for c in report["courses"] for r in c["rows"]}
-    assert set(rows) == {"01. Математика: дроби", "Как устроен тест", "Чтение"}
-    assert (rows["01. Математика: дроби"]["status"], rows["01. Математика: дроби"]["proposed"]) == \
-        ("fill_from_guess", "math")
-    assert rows["Как устроен тест"]["status"] == "fill_neutral"
-    assert (rows["Чтение"]["status"], rows["Чтение"]["guess"], rows["Чтение"]["proposed"]) == \
-        ("stored_differs", "reading", "grammar")
-    assert "stored_differs 1" in sr.markdown(report)
-    db.expire_all()
-    assert db.execute(select(CourseModule.id, CourseModule.subject)).all() == before
