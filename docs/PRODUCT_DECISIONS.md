@@ -1032,3 +1032,8 @@ course's lesson videos uploaded; ≥ 1 full `ort_main` mock in production; owner
   (c) form A 50 items weighted by exam frequency: solids, systems, Pythagoras 1 item each; expressions/powers,
   equations/inequalities, numbers 3 each; others 2. The diagnostic must resemble the official ORT (official formats,
   part order, item style) while mapping to our course's lessons to build the path.
+- Legal (owner 2026-12-08): the platform agent reviews the legal drafts in `docs/legal/` instead of waiting for a
+  lawyer for now: a review pass against the Digital Code and the code facts, then fixes to the live texts (README
+  mismatches a–f: missing processors/data, one checkbox for policy+terms and no separate cross-border consent, 14+
+  withdrawal only by deletion, no paid-access/refund terms, backup period). Drafts stay marked as not legal advice; a
+  lawyer can still check later.

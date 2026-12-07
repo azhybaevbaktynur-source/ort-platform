@@ -35,6 +35,9 @@ automatic study plan; (c) ORT-specific vs general features systematized. Designs
 - **Owner answers still open:** (1) module subjects: proposal = studio sets every subject via §6 contract, platform writes
   no guesses, then remove title guessing (dry-run report: 9 agree, 24 fill, 5 neutral; guess wrong on ky «Аналогия…»,
   «Сүйлөм толуктоо…»); (2) 8 ky phrases of form A v2 (studio file form_a_LANGUAGE.md «native check v2»).
+- **Legal (owner 2026-12-08): the agent reviews `docs/legal/` itself** (no lawyer wait): review pass, then fix the live
+  texts per README mismatches a–f (separate consent incl. cross-border, processors list, data list, 14+ withdrawal,
+  paid access/refunds, backup period); do it after D4/D5 or in parallel as a separate slice.
 - Studio timeline: ru lesson course 8.1 ≈ Dec 10 (then the platform agent checks 375/1440, then 8.2 open), ky ≈ Dec 13;
   ru mocks №1 free + №2 paid; render safety gates + TTS budget agreed; new video palette applied.
 - Known: PG test `test_platform_overview::test_database_line_remeasures_when_older_than_an_hour` fails on local PG only
