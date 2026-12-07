@@ -1021,3 +1021,8 @@ Gate before the diagnostic is on for everyone (in the design; on Admin → Servi
 plan-coverage clean (no topic without a module, no module without topics, diagnostic coverage complete); that
 course's lesson videos uploaded; ≥ 1 full `ort_main` mock in production; owner completed the journey on a phone at
 360–412 px.
+- Topic list (owner 2026-12-07): the studio's draft (`~/ort-content-studio/work/diagnostic/topic_list_draft.*`, 24
+  topics 1:1 with the official classifier, 9 ky titles as drafted) is approved. `weight` = expected items per test per
+  language `{ru, ky}`; diagnostic items in the topic's own part format; form A = 50 items (analogies 4, completion 2,
+  others 2). Agent review: topic→lesson links carry `role: primary|secondary`; the plan points only to primary
+  lessons; strategy/method modules are never primary; plan-coverage = ≥ 1 primary lesson per topic per course.
