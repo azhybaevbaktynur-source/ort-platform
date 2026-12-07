@@ -985,3 +985,39 @@ live videos per course, the R2 free-tier guard for everything. Possible future c
   page, lesson list, announcements); a hand join turns such a row into a normal one. Staff counts and rosters include
   implicit rows.
 - Flag `LMS_EXAM_SPACE` off / allowlist / on; allowlist in `platform_settings`, edited by a platform admin, audited.
+
+## Owner 2026-12-07: diagnostic onboarding and course generality (both designs approved)
+Designs: `docs/phases/DIAGNOSTIC_ONBOARDING_DESIGN.md` (Part E), `docs/phases/COURSE_GENERALITY_AUDIT.md` (§8).
+
+Diagnostic (Part E):
+- Q1 48 questions, 2 per topic, presented as **5 short blocks with minutes per block**, not one 45-minute test; the
+  first screen offers «start with block 1 now». A student who stops after any block gets a useful partial plan at once,
+  other parts «не измерено». The agent proposes the cleanest way with the existing attempt engine and tells the owner
+  before building if a better option exists. Minutes shown must be honest: per-part estimates now (55 s per item is too
+  optimistic for Чтение), replaced by real median times once 50 students finished a block. Log block-level
+  started/finished to see drop-off (decides later whether a 24-question form is needed).
+- Q2 skippable with a nudge on «Сегодня»: yes.
+- Q3 retire m00 l04/l05 as lessons, reuse their 40 items. **Diagnostic items are never stored in the public repo**
+  (tests use synthetic items).
+- Q4 time-budget demotion to «если останется время» (never weak/unmeasured): yes.
+- Q5 «Уже знаешь» only on strong evidence: yes, plus: a module never becomes `known` from its own lesson checks alone;
+  evidence must include the diagnostic, a review quiz, practice or a mock (unit test).
+- Q6 teacher view per student only in v1; Q7 ask exam date + weekly hours; Q8 forecast untouched: yes.
+- Q9 **changed**: no retake on the same form (after «Разбор» the answers are known). «Пройти диагностику заново» only
+  when a second form exists (forms ≥ 2), then 30 days / 50 % of the plan; until then no retake button.
+- Q10 one shared ORT topic list, studio drafts, admin approves: yes. Q11 source weights 1.0/1.0/0.8/0.5 in one file,
+  reviewed after the first 200 students.
+
+Generality (§8): Q1 hide subjects in ordinary courses now, teacher-defined parts (G3) later; Q2 one shared ORT topic
+list, studio drafts, admin approves; Q3 store subjects then remove title guessing, **dry run first, report to the owner
+before writing**; Q4 exam family = profile; Q5 keep ORT section keys already used in ordinary courses, no data change.
+
+Order: (1) G0 now, coordinated with E2 (shared plan components; E2 accepts `subject: null`); (2) G1 before E3 (E3 reads
+the profile, no new ORT constants); (3) legal drafts (one session) before G2, listing the new personal data (topic
+estimates, study plans; users mostly minors); (4) G2, then D1 → D5 behind `LMS_DIAGNOSTIC` (owner + test accounts
+first); (5) then Finik, content protection audit, landing page.
+
+Gate before the diagnostic is on for everyone (in the design; on Admin → Services if cheap), per exam language:
+plan-coverage clean (no topic without a module, no module without topics, diagnostic coverage complete); that
+course's lesson videos uploaded; ≥ 1 full `ort_main` mock in production; owner completed the journey on a phone at
+360–412 px.
