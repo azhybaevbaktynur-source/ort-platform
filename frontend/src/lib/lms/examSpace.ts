@@ -11,7 +11,7 @@
 import { useEffect } from "react";
 import { lmsFetch } from "./client";
 import type { ExamGoalOut, ScorePoint } from "./examPrep";
-import type { ItemLinkOut, ModulesStudentOut } from "./modulesTypes";
+import type { ItemLinkOut, ModuleStudentOut, ModulesStudentOut } from "./modulesTypes";
 import { put, revalidate, useCached, type SwrOptions } from "./swr";
 import type { LocalizedText } from "./types";
 
@@ -69,6 +69,24 @@ export interface ExamSpaceOut {
   parts: SpacePartOut[];
   forecast: ForecastOut | null;
   forecast_stale: boolean;
+  /** D4: present only with the diagnostic flag on for the caller and a built study plan */
+  plan?: SpacePlanOut;
+}
+
+/** D4: the study plan on «Сегодня» (the nudge while diagnostic blocks remain; a skipped diagnostic keeps it). */
+export interface SpacePlanOut {
+  state: "none" | "skipped" | "partial" | "done";
+  nudge: boolean;
+  next_part: string | null;
+  remaining_blocks: number;
+  remaining_minutes: number | null;
+}
+
+export type PlanMark = "start_here" | "normal" | "review_first" | "known" | "optional";
+
+/** D4: a module of «Путь» with its mark in the caller's study plan (absent without a plan). */
+export interface PathModuleOut extends ModuleStudentOut {
+  plan?: { mark: PlanMark; reason: Record<string, unknown> };
 }
 
 /** One lesson course of «Путь»: step 1's student plan for the caller's own enrolment, plus the block header. */
@@ -80,6 +98,8 @@ export interface PathCourseOut extends ModulesStudentOut {
   pro: boolean;
   /** Student view (Q7): the course by title only */
   listing: boolean;
+  /** D4: inside a stage in plan order when the caller has a plan */
+  modules: PathModuleOut[];
 }
 
 export interface PathOut {
