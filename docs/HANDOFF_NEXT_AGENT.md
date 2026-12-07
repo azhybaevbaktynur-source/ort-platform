@@ -4,7 +4,43 @@
 
 ## 0. NEXT SESSION PLAN (owner 2026-12-04, items 9 and 10; read this first)
 
-**>>> RESUME HERE (2026-12-07, session 2: owner jobs 1 + 2) <<<** Owner brief 2026-12-07 (in the chat): job 1 mobile,
+**>>> RESUME HERE (2026-12-08, session 3: diagnostic onboarding + course generality) <<<**
+Owner brief 2026-12-07: (a) orchestrate ~/ort-content-studio (session `ort-content-studio-22` leads the studio; message it
+with SendMessage; production writes it makes need the owner's OK typed in ITS window); (b) smart diagnostic onboarding →
+automatic study plan; (c) ORT-specific vs general features systematized. Designs (approved, owner answers recorded):
+`docs/phases/DIAGNOSTIC_ONBOARDING_DESIGN.md` (v2), `docs/phases/COURSE_GENERALITY_AUDIT.md`; decisions
+`docs/PRODUCT_DECISIONS.md` «Owner 2026-12-07: diagnostic onboarding and course generality» (+ «Diagnostic follow-up»,
+«Topic list»). Legal drafts for the owner's lawyer: `docs/legal/` (README has 21 lawyer questions + live-text gaps).
+- **Deployed** (production `main`): E2+E3 exam space (frame, Сегодня, Путь, Прогресс; flag `LMS_EXAM_SPACE` allowlist,
+  EMPTY = off), G0 (no ORT subjects/sections leak into ordinary courses; leak guards `scripts/check_ort_constants.py`,
+  `tests/test_no_ort_constants.py`), G1 (`app/lms/taxonomy/` ExamProfile + `profile_for()`), G2 (topics, migration
+  0041), D1 (migration 0042: topic weight {ru,ky} + diag_items, topic roles primary|secondary, plan tables, gate card on
+  Admin → Services, admin backfill `POST /admin/taxonomy/ort/backfill`). Neon backups `backup-2026-12-08-before-topics-0041`
+  (br-aged-morning-b2t5k9oq), `backup-2026-12-07-before-diagnostic-0042` (br-winter-lake-b29bawo4); Neon 8/10.
+- **On lms, deploying when CI is green:** D3 (`app/lms/plans/`: estimates, plan builder, `refresh` via
+  `attempts.hooks.ATTEMPT_FINAL_HOOKS`, `GET/PUT /courses/{exam}/plan`, staff plan read, `scripts/rebuild_plans.py`) and
+  D2 (`app/lms/diagnostic/`: bundle `kind: diagnostic` → 5 per-part blocks, `GET .../plan/diagnostic`, `POST .../start`
+  (continuous next block), `.../skip`; excluded from every list/forecast; BUNDLE_FORMAT §9, studio guide §6.1). Flag
+  `LMS_DIAGNOSTIC` (allowlist, empty). No migration in D2/D3.
+- **Production data done by the studio (owner OK):** 24 ORT topics imported (ids in the studio's
+  work/diagnostic/topic_ids_platform.json). **Waiting on the owner's OK in the studio window:** module + lesson topics with
+  roles, then `GET /courses/{exam}/plan-coverage`. After that: admin topic backfill of 3,057 questions (dry run first;
+  owner OK) and the diagnostic form A upload (ru + ky, 50 items each, files ready in ~/ort-content-studio/work/diagnostic/).
+- **Next (new chat): D4** (Сегодня «Далее»/`free_next` walk the plan, skip `known`, `path.modules[].plan`, nudge; Part D
+  row D4), **D5** (frontend: onboarding with exam date + weekly hours, CONTINUOUS block runner (owner: one «Начать
+  диагностику», block after block, stop/resume between), «Твой план» result page, Путь marks/folds, Прогресс topics,
+  teacher person page; e2e `diagnostic-onboarding.spec.ts` at 375/1440; UX check 375/1440/1920 ru), then **E4** (hub,
+  catalog, duplicates) and **E5** (flags on for owner + test accounts via admin allowlists, owner journey on phone, then
+  everyone after the gate card is green). Then Finik, content protection audit, landing (owner order).
+- **Owner answers still open:** (1) module subjects: proposal = studio sets every subject via §6 contract, platform writes
+  no guesses, then remove title guessing (dry-run report: 9 agree, 24 fill, 5 neutral; guess wrong on ky «Аналогия…»,
+  «Сүйлөм толуктоо…»); (2) 8 ky phrases of form A v2 (studio file form_a_LANGUAGE.md «native check v2»).
+- Studio timeline: ru lesson course 8.1 ≈ Dec 10 (then the platform agent checks 375/1440, then 8.2 open), ky ≈ Dec 13;
+  ru mocks №1 free + №2 paid; render safety gates + TTS budget agreed; new video palette applied.
+- Known: PG test `test_platform_overview::test_database_line_remeasures_when_older_than_an_hour` fails on local PG only
+  (CI green); CI flake student-home P2. Worktree cleanup: remove a subagent worktree after merge.
+
+**Previous resume note (2026-12-07, session 2, done):** **>>> RESUME HERE (2026-12-07, session 2: owner jobs 1 + 2) <<<** Owner brief 2026-12-07 (in the chat): job 1 mobile,
 job 2 exam space step 2 with answers to `EXAM_SPACE_DESIGN.md` Part D (recorded in its **Part E**).
 - **Job 1 mobile: DONE and DEPLOYED** (`main` def11d6, Worker `SW_VERSION` def11d6; frontend only). Doc
   `docs/MOBILE_REVIEW_2026-12.md` (audit, rules §3, fixes §4, speed), before/after composites
