@@ -9,6 +9,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel
 
+from app.lms.exam_prep.schemas import GoalOut, ScorePoint
 from app.lms.modules.schemas import ItemLinkOut, ModulesStudentOut
 
 
@@ -115,3 +116,59 @@ class PathOut(BaseModel):
 PATH_KEYS = frozenset(PathOut.model_fields)
 PATH_COURSE_KEYS = frozenset(PathCourseOut.model_fields)
 # --- Exam space E2 end ---
+
+
+# --- Exam space E3 begin --- (EXAM_SPACE_DESIGN B.5 with the owner's answers Q4, Q5, Q9: «Прогресс»)
+class MockSectionOut(BaseModel):
+    """The part's value in one usable full mock (the scheme's per-section scaled value; null when the scheme has
+    none)."""
+    attempt_id: uuid.UUID
+    at: Optional[datetime] = None
+    value: Optional[Decimal] = None
+
+
+class PartTopicOut(BaseModel):
+    """A topic of the part (B.5 weak topics; `progress.service.TopicStat` over the 90-day window): `rated` from
+    `TOPIC_MIN_GRADED` graded answers. `topic` is today's free-text bank topic (G2 switches it to a topic id)."""
+    topic: str
+    correct: float = 0.0
+    graded: int = 0
+    accuracy: Optional[float] = None
+    rated: bool = False
+
+
+class ProgressPartOut(PartOut):
+    """One part of «Прогресс»: `accuracy` and `lessons` as on «Сегодня» (Q5: no blended mastery), the part's value in
+    the last usable mocks (oldest first, at most `MOCK_SECTIONS_MAX`), its topics (rated first, weakest first; at
+    most `PART_TOPICS_MAX`), its open mistakes (questions of the part's section: the list «Повторить ошибки» opens)
+    and the practice set «Тренировать» opens (null without one)."""
+    mocks: list[MockSectionOut] = []
+    topics: list[PartTopicOut] = []
+    practice_assessment_id: Optional[uuid.UUID] = None
+    open_mistakes: int = 0
+
+
+class ForecastRulesOut(BaseModel):
+    """The forecast's parameters (`exam_prep.forecast`), so the help text names them without copies (Q4)."""
+    window_days: int
+    max_mocks: int
+    single_half_width: int
+    min_half_width: int
+
+
+class ExamProgressOut(BaseModel):
+    """`GET /courses/{exam}/progress`. `history`: the released mock results (oldest first, at most HISTORY_MAX), the
+    score scale and the target in `goal`; `open_mistakes`: over all the exam's courses."""
+    exam_course_id: uuid.UUID
+    parts: list[ProgressPartOut]
+    forecast: Optional[ForecastOut] = None
+    forecast_stale: bool = False
+    forecast_rules: ForecastRulesOut
+    history: list[ScorePoint] = []
+    goal: GoalOut
+    open_mistakes: int = 0
+
+
+EXAM_PROGRESS_KEYS = frozenset(ExamProgressOut.model_fields)
+PROGRESS_PART_KEYS = frozenset(ProgressPartOut.model_fields)
+# --- Exam space E3 end ---

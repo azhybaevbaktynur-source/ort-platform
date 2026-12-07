@@ -9,10 +9,11 @@ import { useErrorText } from "@/components/lms/home/useErrorText";
 import { fmtShortDateTime } from "@/components/lms/home/format";
 import { useTranslation } from "@/lib/i18n/context";
 import { pickLocalized } from "@/lib/lms/localized";
-import { listMistakes, type MistakeOut, type MistakeStatus } from "@/lib/lms/progress";
+import { listMistakes, type MistakeOut, type MistakeStatus, type ReviewScope } from "@/lib/lms/progress";
 
-/** Mistakes notebook: open (latest answer wrong) or fixed (answered right since), a card per question. */
-export function MistakesList({ courseId }: { courseId: string }) {
+/** Mistakes notebook: open (latest answer wrong) or fixed (answered right since), a card per question. `review` (exam
+ * space E3): the exam scope and a section filter; each row links to its own course's result. */
+export function MistakesList({ courseId, review }: { courseId: string; review?: ReviewScope }) {
   const { lang, t } = useTranslation();
   const errorText = useErrorText();
   const [status, setStatus] = useState<MistakeStatus>("open");
@@ -20,12 +21,14 @@ export function MistakesList({ courseId }: { courseId: string }) {
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const scope = review?.scope;
+  const section = review?.section ?? null;
 
   const load = useCallback(async (next?: string | null) => {
     setLoading(true);
     setError(null);
     try {
-      const page = await listMistakes(courseId, status, next);
+      const page = await listMistakes(courseId, status, next, undefined, { scope, section });
       setItems((prev) => (next && prev ? [...prev, ...page.items] : page.items));
       setCursor(page.next_cursor);
     } catch (e) {
@@ -33,7 +36,7 @@ export function MistakesList({ courseId }: { courseId: string }) {
     } finally {
       setLoading(false);
     }
-  }, [courseId, status]);
+  }, [courseId, status, scope, section]);
   useEffect(() => { setItems(null); void load(); }, [load]);
 
   const tabsId = "mistakes-filter";
@@ -59,7 +62,7 @@ export function MistakesList({ courseId }: { courseId: string }) {
                   {m.topic && <span className="min-w-0 break-words">· {m.topic}</span>}
                   {m.submitted_at && <span>· {fmtShortDateTime(m.submitted_at, lang)}</span>}
                 </p>
-                <Link href={`/${lang}/courses/${courseId}/attempts/${m.attempt_id}/result#item-${m.item.position}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline sm:min-h-0">
+                <Link href={`/${lang}/courses/${m.course_id || courseId}/attempts/${m.attempt_id}/result#item-${m.item.position}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline sm:min-h-0">
                   {t("progress.mistakes.viewAttempt")}
                 </Link>
               </div>

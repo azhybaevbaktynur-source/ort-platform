@@ -12,12 +12,18 @@ import { api, E2E_DIR, seed, settle, tr, VIEWPORTS, type Lang, type SeedUser } f
  * The sidebar shows «Мои экзамены» above «Мои курсы», without the lesson course. Old addresses redirect: the exam's
  * `/lessons` → `/path`, the lesson course's Обзор and `/lessons` → `/courses/{exam}/path#c-{lc}` (query kept).
  *
+ * E3 «Прогресс» (B.4, B.5, Q4, Q5, Q9): after the student answers a lesson check of the analogies module (12 questions,
+ * 8 right, two topics) through the API: the tab with five part rows in the server's order (Аналогии 67 %, its topics
+ * weakest first), the forecast hint, «Повторить ошибки» of a part → the Повторение block with the mistakes of that
+ * section; `/analytics` → `/progress`, `/saved?tab=mistakes` → `/progress?tab=mistakes#review`.
+ *
  * Flag off (a student who joined the same exam, not on the list): today's course frame («Обзор» tab, no exam tabs),
- * `/path` leads to the old Уроки, the space and path reads answer 404.
+ * `/path` leads to the old Уроки, `/progress` to the old Аналитика, `/saved` stays; the space, path and progress reads
+ * answer 404.
  *
  * The exam (a platform ORT-template course) and its lesson course are made here and deleted afterwards; the allow-list
- * is emptied, so every other spec sees the seed's data with the flag off. Screens (ru: Сегодня and Путь at 375, 1440,
- * 1920; ky: Сегодня at 375) into $EXAM_SPACE_SHOTS when set.
+ * is emptied, so every other spec sees the seed's data with the flag off. Screens (ru: Сегодня, Путь and Прогресс at 375,
+ * 1440, 1920; ky: Сегодня and Прогресс at 375) into $EXAM_SPACE_SHOTS when set.
  */
 
 const L: Lang = "ru";
@@ -34,9 +40,29 @@ const MOD_B = "Чтение: главная мысль E2E";
 const LESSON_1 = "Синонимы и антонимы в парах";
 const LESSON_2 = "Пять типов связей";
 const LESSON_3 = "Главная мысль текста";
+const CHECK = "Проверка: аналогии E2E";
+const CHECK_RIGHT = 8; // of CHECK_ITEMS answered right
+const CHECK_ITEMS = 12;
+const TOPIC_SYN = "Синонимы E2E";
+const TOPIC_ANT = "Антонимы E2E";
 
 let examId = "";
 let lcId = "";
+let checkBase = ""; // the lesson check's assessment path (E3)
+
+type Started = { id: string; items: { position: number }[] };
+
+/** E3: the student answers the analogies lesson check through the API (the first `CHECK_RIGHT` right). */
+async function answerCheck(student: SeedUser) {
+  const st = (await api(student, "POST", `${checkBase}/attempts`, { language: "ru" })) as Started;
+  let ts = 1000;
+  const answers = st.items.map((it) => ({
+    position: it.position, response: { choice_id: it.position <= CHECK_RIGHT ? "A" : "B" }, flagged: it.position === CHECK_ITEMS,
+    client_ts: (ts += 1),
+  }));
+  await api(student, "PUT", `/attempts/${st.id}/answers`, { answers });
+  await api(student, "POST", `/attempts/${st.id}/submit`, {});
+}
 const made: string[] = [];
 const listed: string[] = [];
 
@@ -153,6 +179,23 @@ test.beforeAll(async () => {
   await lesson(a, LESSON_2, 12);
   const b = await mod(MOD_B, "reading");
   await lesson(b, LESSON_3, 9);
+  // E3: a lesson check at the end of the analogies module (questions of the analogies section, two topics)
+  const quiz = await api(admin, "POST", `/courses/${lcId}/modules/${a}/quiz`, { kind: "quiz", title: { ru: CHECK }, quiz: { languages: ["ru"] } });
+  const bank = await api(admin, "POST", `/courses/${lcId}/banks`, { title: "Банк E2E", default_language: "ru" });
+  const qids: string[] = [];
+  for (let n = 1; n <= CHECK_ITEMS; n += 1) {
+    qids.push((await api(admin, "POST", `/courses/${lcId}/banks/${bank.id}/questions`, {
+      type: "single_choice", language: "ru", stem: `Подберите пару к слову ${n}`, section: "analogies",
+      topic: n <= CHECK_ITEMS / 2 ? TOPIC_SYN : TOPIC_ANT, // the first half right, the second mostly wrong
+      data: { choices: [{ id: "A", text: `верно ${n}` }, { id: "B", text: `неверно ${n}` }], correct: "A" },
+    })).id);
+  }
+  checkBase = `/courses/${lcId}/assessments/${quiz.assessment_id}`;
+  const sec = await api(admin, "POST", `${checkBase}/sections`, { title: { ru: "Часть 1" } });
+  await api(admin, "POST", `${checkBase}/sections/${sec.id}/items/bulk`, { question_ids: qids });
+  const draft = await api(admin, "GET", checkBase);
+  await api(admin, "PATCH", checkBase, { draft_rev: draft.draft_rev, results_policy: "after_submit", show_correct_answers: true, placement: "lesson" });
+  await api(admin, "POST", `${checkBase}/publish`, {});
   await api(admin, "POST", `/courses/${lcId}/publish`);
   await api(admin, "PATCH", `/courses/${lcId}`, { enrollment_mode: "open", visibility: "catalog" });
 });
@@ -230,11 +273,68 @@ for (const vp of [VIEWPORTS.desktop, VIEWPORTS.phone]) {
     await page.goto(`/${L}/courses/${lcId}/lessons`);
     await page.waitForURL(new RegExp(`/${L}/courses/${examId}/path#c-${lcId}$`));
 
+    // «Прогресс» (E3): the student answers the lesson check, then opens the tab
+    await answerCheck(me);
+    await page.goto(`/${L}/courses/${examId}`);
+    await tab(page, "progress").click();
+    await page.waitForURL(new RegExp(`/${L}/courses/${examId}/progress$`));
+    await expect(tab(page, "progress")).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("heading", { level: 1, name: t("exam.tabs.progress") })).toBeAttached();
+    const rows = page.getByRole("region", { name: t("exam.progress.partsTitle") }).locator(":scope > ul > li");
+    await expect(rows).toHaveCount(5);
+    await expect(rows.first()).toContainText(t("exam.parts.math_1"));
+    const analogies = rows.filter({ hasText: t("exam.parts.analogies") });
+    await expect(analogies).toContainText(`${Math.round((CHECK_RIGHT / CHECK_ITEMS) * 100)} %`);
+    await expect(analogies.getByRole("list", { name: t("exam.progress.topicsOf", { part: t("exam.parts.analogies") }) })
+      .getByRole("listitem")).toHaveText([new RegExp(TOPIC_ANT), new RegExp(TOPIC_SYN)]); // weakest first
+    await expect(page.getByText(t("exam.forecast.none"))).toBeVisible();
+    const review = page.getByRole("region", { name: t("student.saved.title") });
+    await expect(review.getByRole("tab", { name: t("student.saved.tabs.saved") })).toHaveAttribute("aria-selected", "true");
+    await noSideScroll(page);
+    await shot(page, "progress", vp.width >= 1024 ? [1440, 1920] : [375]);
+    if (vp.width < 1024) await page.setViewportSize(vp);
+    // «Повторить ошибки» only where the part has open mistakes
+    await expect(page.getByRole("link", { name: new RegExp(t("exam.progress.repeatMistakes")) })).toHaveCount(1);
+    await analogies.getByRole("link", { name: new RegExp(t("exam.progress.repeatMistakes")) }).click();
+    await page.waitForURL(new RegExp(`/${L}/courses/${examId}/progress\\?tab=mistakes&section=analogies#review$`));
+    await expect(review.getByRole("tab", { name: t("student.saved.tabs.mistakes") })).toHaveAttribute("aria-selected", "true");
+    await expect(review.getByText(t("sections.analogies")).first()).toBeVisible(); // the filter chip
+    await expect(review.getByRole("link", { name: t("progress.mistakes.viewAttempt") })).toHaveCount(CHECK_ITEMS - CHECK_RIGHT);
+    await noSideScroll(page);
+    // the forecast state (Q4 label and its basis): the read answered with a band and two released mocks (screens only
+    // need a full mock, which this spec does not take)
+    await page.route(`**/api/v1/courses/${examId}/progress`, async (route) => {
+      const res = await route.fetch();
+      const body = await res.json();
+      const at = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
+      const point = (d: number, value: number) => ({ attempt_id: `${d}`, assessment_id: "x", title: { ru: "Пробный ОРТ" }, at: at(d), value });
+      await route.fulfill({ response: res, json: { ...body, forecast: { low: 150, high: 180, based_on: 2, newest_at: at(3) },
+        history: [point(20, 148), point(3, 171)], goal: { ...body.goal, target_score: 190 } } });
+    });
+    await page.goto(`/${L}/courses/${examId}/progress`);
+    await expect(page.getByText(t("exam.forecast.label", { low: 150, high: 180 }))).toBeVisible();
+    await page.getByRole("button", { name: t("exam.forecast.howTitle") }).click();
+    await expect(page.getByText(t("exam.forecast.help", { mocks: 3, days: 60, one: 15, min: 10 }))).toBeVisible();
+    await noSideScroll(page);
+    await shot(page, "progress-forecast", vp.width >= 1024 ? [1440] : [375]);
+    if (vp.width < 1024) await page.setViewportSize(vp);
+    await page.unroute(`**/api/v1/courses/${examId}/progress`);
+
+    // old addresses of Прогресс (query kept)
+    await page.goto(`/${L}/courses/${examId}/analytics`);
+    await page.waitForURL(new RegExp(`/${L}/courses/${examId}/progress$`));
+    await page.goto(`/${L}/courses/${examId}/saved?tab=mistakes`);
+    await page.waitForURL(new RegExp(`/${L}/courses/${examId}/progress\\?tab=mistakes#review$`));
+    await expect(review.getByRole("tab", { name: t("student.saved.tabs.mistakes") })).toHaveAttribute("aria-selected", "true");
+
     if (vp.width < 1024 && SHOTS) {
       await page.goto(`/ky/courses/${examId}`);
       await expect(page.getByRole("navigation", { name: tr("ky", "exam.tabs.label") })
         .getByRole("link", { name: tr("ky", "exam.tabs.today"), exact: true })).toHaveAttribute("aria-current", "page");
       await shot(page, "today", [375], "ky");
+      await page.goto(`/ky/courses/${examId}/progress`);
+      await expect(page.getByRole("region", { name: tr("ky", "exam.progress.partsTitle") })).toBeVisible();
+      await shot(page, "progress", [375], "ky");
     }
     await page.context().close();
   });
@@ -246,6 +346,8 @@ test("flag off: today's course frame, no exam tabs, /path → Уроки, the re
   await api(student, "POST", `/courses/${examId}/join`, {});
   await api(student, "GET", `/courses/${examId}/space`, undefined, [404]);
   await api(student, "GET", `/courses/${examId}/path`, undefined, [404]);
+  await api(student, "GET", `/courses/${examId}/progress`, undefined, [404]);
+  await api(student, "GET", `/courses/${examId}/my/mistakes?scope=exam`, undefined, [404]);
   const page = await fresh(browser, VIEWPORTS.desktop);
   await page.addInitScript((token) => { try { localStorage.setItem("ort_token", token); } catch { /* none */ } }, student.token);
   await page.goto(`/${L}/courses/${examId}`);
@@ -256,6 +358,16 @@ test("flag off: today's course frame, no exam tabs, /path → Уроки, the re
   await expect(side.getByText(t("student.nav.myExams"), { exact: true })).toHaveCount(0);
   await page.goto(`/${L}/courses/${examId}/path`);
   await page.waitForURL(new RegExp(`/${L}/courses/${examId}/lessons$`));
+  await expect(examNav(page)).toHaveCount(0);
+  // E3: Прогресс stays today's redirect to Аналитика; Аналитика and Сохранённые stay where they are
+  await page.goto(`/${L}/courses/${examId}/progress`);
+  await page.waitForURL(new RegExp(`/${L}/courses/${examId}/analytics$`));
+  await expect(page.getByRole("navigation", { name: t("course.tabs.label") })).toBeVisible(); // today's course frame
+  await expect(examNav(page)).toHaveCount(0);
+  await page.goto(`/${L}/courses/${examId}/saved?tab=mistakes`);
+  await expect(page.getByRole("navigation", { name: t("course.tabs.label") })).toBeVisible();
+  await page.waitForTimeout(500); // no client redirect follows
+  expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(`/${L}/courses/${examId}/saved?tab=mistakes`);
   await expect(examNav(page)).toHaveCount(0);
   await page.context().close();
 });

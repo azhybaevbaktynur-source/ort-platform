@@ -3,6 +3,8 @@
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCourse } from "@/components/lms/CourseContext";
+import { ExamProgress } from "@/components/lms/exam/ExamProgress";
+import { useExamSpaceContext } from "@/components/lms/exam/ExamSpaceContext";
 import { AnalyticsOverview, PeriodPicker } from "@/components/lms/progress/AnalyticsOverview";
 import { LoadingState } from "@/components/ui";
 import { StudentPageHeader } from "@/components/lms/student/StudentPageHeader";
@@ -12,6 +14,14 @@ import { inCourseSpace, templateUi } from "@/lib/lms/templates";
 import type { ActivityDays } from "@/lib/lms/progress";
 
 function Analytics() {
+  const space = useExamSpaceContext();
+  // Exam space E3 (EXAM_SPACE_DESIGN B.5, C.3): the exam's Прогресс tab for a flag-on exam student
+  if (space && !space.lessonCourseId) return <ExamProgress />;
+  return <CourseProgress />;
+}
+
+/** Flag off / any other course: today's redirects (students to the Аналитика tab, `?tab=mistakes` to Сохранённые). */
+function CourseProgress() {
   const { lang, t } = useTranslation();
   const { course } = useCourse();
   const router = useRouter();
@@ -35,7 +45,8 @@ function Analytics() {
   );
 }
 
-/** `/progress`: students go to the Аналитика tab, `?tab=mistakes` to Сохранённые (U8). The server answers 404 for staff. */
+/** `/progress`: exam space E3: «Прогресс» of a flag-on exam student; else students go to the Аналитика tab,
+ * `?tab=mistakes` to Сохранённые (U8). The server answers 404 for staff. */
 export default function ProgressPage() {
   return (
     <Suspense fallback={null}>

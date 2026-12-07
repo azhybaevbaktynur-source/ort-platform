@@ -10,11 +10,11 @@
 // - Parts strip (Q5): one row per `parts[]` entry in the server's order, named by `partLabel`; the bar and the number
 //   are accuracy only (bands < 60 / 60-84 / ≥ 85 plus the number); fewer than 10 graded answers: a grey dotted bar and
 //   «Мало данных: N ответов из 10» (none: «Ещё нет ответов»); lessons are a separate plain line, hidden without lessons.
-//   Above the rows the forecast (E3 owns its final wording) or the hint to take a full mock.
+//   Above the rows the forecast (Q4 wording, `ForecastSummary`) or the hint to take a full mock.
 // Phones: Далее, mock, parts in one column (B.2); from 1024 px Далее full width, then mock and parts side by side.
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Clock3, FileText, Lock, PlayCircle, RotateCcw, Star } from "lucide-react";
+import { ArrowRight, Clock3, FileText, Lock, PlayCircle, RotateCcw } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { formatDateIntl, parseApiDate } from "@/lib/format";
 import { PART_RATED_MIN, useExamSpace, type ExamSpaceOut, type MockCardOut, type SpacePartOut, type SpaceStepOut } from "@/lib/lms/examSpace";
@@ -26,6 +26,7 @@ import { fmtDuration } from "@/components/lms/home/format";
 import { useErrorText } from "@/components/lms/home/useErrorText";
 import { LeaveCourseLink } from "@/components/lms/home/LeaveCourseLink";
 import { SubjectIcon } from "@/components/lms/modules/plan/SubjectChips";
+import { ForecastSummary } from "./ExamForecast";
 import { ProChip } from "@/components/lms/modules/ProLockCard";
 import { ErrorState, GoldPill, LinkButton, LoadingState, accuracyBand, cn, focusRing } from "@/components/ui";
 
@@ -51,7 +52,7 @@ function stepHref(step: SpaceStepOut, lang: string, examId: string): string | nu
     case "practice":
       return c && step.assessment_id ? `${c}/assessments/${step.assessment_id}` : null;
     case "mistakes":
-      return `/${lang}/courses/${examId}/saved?tab=mistakes`;
+      return `/${lang}/courses/${examId}/progress?tab=mistakes#review`; // E3: Повторение is a block of Прогресс
     case "open_path":
       return `/${lang}/courses/${examId}/path`;
   }
@@ -180,8 +181,15 @@ function MockCard({ mock, examId, className }: { mock: MockCardOut; examId: stri
 const FILL = { low: "bg-acc-low", mid: "bg-acc-mid", high: "bg-acc-high" } as const;
 const TEXT = { low: "text-acc-low-text", mid: "text-acc-mid-text", high: "text-acc-high-text" } as const;
 
-/** One part (Q5): label and number (or «Ещё нет ответов»), the bar, then the answers line and the lessons line. */
+/** One part (Q5): label and number (or «Ещё нет ответов»), the bar, then the answers line and the lessons line.
+ * E3: «Прогресс» draws the same lines (`PartAccuracy`) with the part's details beside them. */
 function PartRow({ part, t, profile }: { part: SpacePartOut; t: T; profile: ExamProfileOut | null }) {
+  return <li className="py-2.5 first:pt-0 last:pb-0"><PartAccuracy part={part} t={t} profile={profile} /></li>;
+}
+
+export function PartAccuracy({ part, t, profile, as: Label = "span" }: {
+  part: SpacePartOut; t: T; profile: ExamProfileOut | null; as?: "span" | "h3";
+}) {
   const label = partLabel(t, profile, part.key);
   const a = part.accuracy;
   const rated = a.rated && a.value !== null;
@@ -192,9 +200,9 @@ function PartRow({ part, t, profile }: { part: SpacePartOut; t: T; profile: Exam
     ? t("exam.strip.accuracyLine", { count: answers })
     : answers > 0 ? t("exam.strip.fewData", { n: answers, min: PART_RATED_MIN }) : null;
   return (
-    <li className="py-2.5 first:pt-0 last:pb-0">
+    <>
       <div className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 break-words text-ui font-medium text-slate-900">{label}</span>
+        <Label className="min-w-0 break-words text-ui font-medium text-slate-900">{label}</Label>
         {pct !== null && band
           ? <span className={cn("shrink-0 text-ui font-semibold tabular-nums", TEXT[band])}>{pct} %</span>
           : answers === 0 ? <span className="shrink-0 text-meta text-slate-500">{t("exam.strip.noAnswers")}</span> : null}
@@ -211,29 +219,17 @@ function PartRow({ part, t, profile }: { part: SpacePartOut; t: T; profile: Exam
       {part.lessons.total > 0 && (
         <p className={cn("text-meta text-slate-600", !meta && "mt-1")}>{t("exam.strip.lessonsLine", { done: part.lessons.done, total: part.lessons.total })}</p>
       )}
-    </li>
+    </>
   );
 }
 
 function PartsCard({ data, examId, className }: { data: ExamSpaceOut; examId: string; className?: string }) {
   const { lang, t } = useTranslation();
   const profile = useProfile();
-  const f = data.forecast;
-  const forecast = f
-    ? (
-      <p className="inline-flex items-center gap-1.5 rounded-full border border-gold-300 bg-gold-50 px-3 py-1 text-sm font-medium text-gold-900"
-        aria-label={t("exam.forecast.rangeFull", { low: f.low, high: f.high, n: f.based_on })}>
-        <Star aria-hidden="true" className="h-4 w-4 shrink-0" />{t("exam.forecast.range", { low: f.low, high: f.high })}
-      </p>
-    )
-    : <p className="text-sm leading-5 text-slate-600">{data.forecast_stale ? t("exam.forecast.stale") : t("exam.forecast.none")}</p>;
   return (
     <section aria-labelledby="exam-parts-title" className={cn(CARD, className)}>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 id="exam-parts-title" className="break-words text-heading font-semibold text-slate-900">{t("exam.strip.title")}</h2>
-        {f ? forecast : null}
-      </div>
-      {!f && <div className="mt-2">{forecast}</div>}
+      <h2 id="exam-parts-title" className="break-words text-heading font-semibold text-slate-900">{t("exam.strip.title")}</h2>
+      <ForecastSummary forecast={data.forecast} stale={data.forecast_stale} className="mt-3" />
       {data.parts.length > 0 && <ul className="mt-4 divide-y divide-slate-100">{data.parts.map((p) => <PartRow key={p.key} part={p} t={t} profile={profile} />)}</ul>}
       <p className="mt-4 text-sm leading-5 text-slate-600">
         {t("exam.strip.moreIn")}{" "}

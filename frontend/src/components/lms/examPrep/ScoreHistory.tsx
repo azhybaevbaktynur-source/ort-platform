@@ -2,7 +2,7 @@
 
 // Exam prep S2: the student's released exam scores over time, a plain inline SVG (no chart library). One series, so no
 // legend; the y axis is the exam's scale (ORT 60..245); the target is a dashed gold line; the latest point carries its
-// number. Hovering or focusing a point shows its test, score and date; the same values are in a list for screen readers.
+// number (the target label sits at the left end, clear of it). Hovering or focusing a point shows its test, score and date; the same values are in a list for screen readers.
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/lib/i18n/context";
 import { pickLocalized } from "@/lib/lms/localized";
@@ -13,7 +13,9 @@ import { cn } from "@/components/ui";
 const DEFAULT_W = 600;
 const PAD = { left: 40, right: 20, top: 18, bottom: 18 };
 
-export function ScoreHistory({ data, className }: { data: ExamPrepOut; className?: string }) {
+export function ScoreHistory({ data, className, headingClassName }: {
+  data: Pick<ExamPrepOut, "history" | "goal">; className?: string; headingClassName?: string;
+}) {
   const { lang, t } = useTranslation();
   const [active, setActive] = useState<number | null>(null);
   // the drawing is as wide as its box, so its text keeps its real size on a phone
@@ -48,7 +50,7 @@ export function ScoreHistory({ data, className }: { data: ExamPrepOut; className
 
   return (
     <section aria-labelledby="exam-history" className={cn("min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm", className)}>
-      <h2 id="exam-history" className="text-base font-semibold leading-6 text-slate-900">{t("examPrep.history.title")}</h2>
+      <h2 id="exam-history" className={cn("text-base font-semibold leading-6 text-slate-900", headingClassName)}>{t("examPrep.history.title")}</h2>
       {points.length === 0 ? (
         <p className="mt-2 text-sm leading-6 text-slate-600">{t("examPrep.history.empty")}</p>
       ) : (
@@ -65,7 +67,7 @@ export function ScoreHistory({ data, className }: { data: ExamPrepOut; className
               {target !== null && (
                 <g>
                   <line x1={PAD.left} x2={W - PAD.right} y1={y(target)} y2={y(target)} className="stroke-gold-500" strokeWidth={2} strokeDasharray="6 5" />
-                  <text x={W - PAD.right} y={y(target) - 6} textAnchor="end" className="fill-gold-900 text-[13px] font-semibold">
+                  <text x={PAD.left + 4} y={y(target) - 6} textAnchor="start" className="fill-gold-900 text-[13px] font-semibold">
                     {t("examPrep.history.target", { value: target })}
                   </text>
                 </g>

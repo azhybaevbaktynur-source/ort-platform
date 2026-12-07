@@ -57,6 +57,7 @@ class ProgressOut(BaseModel):
 
 class MistakeOut(BaseModel):
     attempt_id: uuid.UUID
+    course_id: Optional[uuid.UUID] = None  # exam space E3: the attempt's course (`?scope=exam` reads several)
     submitted_at: Optional[datetime] = None
     assessment_title: Optional[Any] = None
     topic: Optional[str] = None
@@ -68,6 +69,7 @@ class SavedOut(BaseModel):
     """A question the student flagged in a submitted attempt (STUDENT_UI_DESIGN 4.3). `item` is None (metadata only)
     and `released` False when the results are not visible; the list holds only visible assessments today."""
     attempt_id: uuid.UUID
+    course_id: Optional[uuid.UUID] = None  # exam space E3: the attempt's course (`?scope=exam` reads several)
     submitted_at: Optional[datetime] = None
     assessment_title: Optional[Any] = None
     topic: Optional[str] = None

@@ -26,6 +26,8 @@ export interface ProgressOut {
 }
 export interface MistakeOut {
   attempt_id: string;
+  /** the attempt's course (exam space E3: an exam-scope list holds several courses) */
+  course_id?: string | null;
   submitted_at: string | null;
   assessment_title: LocalizedText | null;
   topic: string | null;
@@ -40,8 +42,13 @@ const base = (courseId: string) => `/courses/${encodeURIComponent(courseId)}/my`
 /** `days`: the same window as `getActivity` (analytics page); absent: all time (home, goal). */
 export const getProgress = (courseId: string, opts: { signal?: AbortSignal; days?: ActivityDays } = {}) =>
   lmsFetch<ProgressOut>(`${base(courseId)}/progress`, { params: { days: opts.days }, signal: opts.signal });
-export const listMistakes = (courseId: string, status: MistakeStatus, cursor?: string | null, signal?: AbortSignal) =>
-  lmsFetch<MistakePage>(`${base(courseId)}/mistakes`, { params: { status, cursor, limit: 25 }, signal });
+/** Exam space E3: `scope: "exam"` lists over the exam and its lesson courses (flag-on exam students); `section`: one
+ * bank section, any string. */
+export interface ReviewScope { scope?: "course" | "exam"; section?: string | null }
+const scopeParams = (o?: ReviewScope) => ({ scope: o?.scope === "exam" ? "exam" : undefined, section: o?.section || undefined });
+
+export const listMistakes = (courseId: string, status: MistakeStatus, cursor?: string | null, signal?: AbortSignal, opts?: ReviewScope) =>
+  lmsFetch<MistakePage>(`${base(courseId)}/mistakes`, { params: { status, cursor, limit: 25, ...scopeParams(opts) }, signal });
 
 // Student UI U5 (STUDENT_UI_DESIGN 4.2, 4.3): activity and saved (flagged) questions.
 export type ActivityDays = 7 | 30 | 90 | 365;
@@ -73,8 +80,8 @@ export interface SavedPage { items: SavedOut[]; next_cursor: string | null }
 
 export const getActivity = (courseId: string, days: ActivityDays = 30, signal?: AbortSignal) =>
   lmsFetch<ActivityOut>(`${base(courseId)}/activity`, { params: { days }, signal });
-export const listSaved = (courseId: string, cursor?: string | null, signal?: AbortSignal, limit = 25) =>
-  lmsFetch<SavedPage>(`${base(courseId)}/saved`, { params: { cursor, limit }, signal });
+export const listSaved = (courseId: string, cursor?: string | null, signal?: AbortSignal, limit = 25, opts?: ReviewScope) =>
+  lmsFetch<SavedPage>(`${base(courseId)}/saved`, { params: { cursor, limit, ...scopeParams(opts) }, signal });
 export const putGoal =(courseId: string, percent: number) =>
   lmsFetch<{ goal_percent: number }>(`${base(courseId)}/goal`, { method: "PUT", body: { percent } });
 export const deleteGoal = (courseId: string) => lmsFetch<void>(`${base(courseId)}/goal`, { method: "DELETE" });

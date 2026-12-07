@@ -75,6 +75,9 @@ def _linked(db: Session, exam: Course, uid: str) -> list:
     ).scalars())
 
 
+linked_courses = _linked  # E3: the mistakes / saved `?scope=exam` and «Прогресс» read the same course list
+
+
 # ------------------------------------------------------------------ lessons of the path
 
 def _org_path():
@@ -308,26 +311,41 @@ def _lessons_by_part(db: Session, uid: str, course_ids: list, profile: ExamProfi
     return out
 
 
+def topic_col():
+    """The topic an answer is grouped under on «Прогресс» (B.5 weak topics): today the bank question's free-text
+    topic. The one place G2 switches to `bank_questions.topic_id`."""
+    return BankQuestion.topic
+
+
 def _accuracy_by_part(db: Session, uid: str, course_ids: list, visible: dict, now: datetime,
                       profile: ExamProfile) -> dict:
-    """part -> [correct, graded] over the caller's answers of the last 90 days (the one answer definition of
-    `progress.service`: final, non-preview attempts on assessments whose results are visible; blank never counts).
-    Two statements: answers grouped by (assessment, section, question type); the module subject of the assessments
-    whose questions carry no part key. The part of an answer: `profile.part_of_answer` (B.5)."""
+    """part -> [correct, graded]: `answers_by_part` without topics."""
+    return answers_by_part(db, uid, course_ids, visible, now, profile)[0]
+
+
+def answers_by_part(db: Session, uid: str, course_ids: list, visible: dict, now: datetime, profile: ExamProfile,
+                    *, with_topics: bool = False) -> tuple[dict, dict]:
+    """(part -> [correct, graded], (part, topic) -> [correct, graded]) over the caller's answers of the last 90 days
+    (the one answer definition of `progress.service`: final, non-preview attempts on assessments whose results are
+    visible; blank never counts). Two statements: answers grouped by (assessment, section, question type[, topic]);
+    the module subject of the assessments whose questions carry no part key. The part of an answer:
+    `profile.part_of_answer` (B.5). Topics (`with_topics`): named ones only (`topic_col`)."""
     out = {k: [0.0, 0] for k in profile.part_keys}
+    topics: dict = {}
     if not visible:
-        return out
+        return out, topics
     progress._prefer_item_index(db)
     start = progress.window(ACCURACY_DAYS, now)[2]
     i, qv, bq, a = AttemptItem, QuestionVersion, BankQuestion, Attempt.__table__
     graded = case((i.correctness != "pending", 1), else_=0)
+    keys = [a.c.assessment_id, bq.section, qv.type] + ([topic_col()] if with_topics else [])
     rows = db.execute(
-        select(a.c.assessment_id, bq.section, qv.type, func.sum(progress._weight(i)), func.sum(graded))
+        select(*keys, func.sum(progress._weight(i)), func.sum(graded))
         .select_from(a).join(i, i.attempt_id == a.c.id).join(qv, qv.id == i.question_version_id)
         .join(bq, bq.id == qv.question_id)
         .where(a.c.user_id == uid, progress._in_courses(a.c.course_id, course_ids), final_attempt(a),
                a.c.assessment_id.in_(list(visible)), progress._answer(i), i.answered_at >= start)
-        .group_by(a.c.assessment_id, bq.section, qv.type)
+        .group_by(*keys)
     ).all()
     unresolved = {r[0] for r in rows if r[1] not in out}
     subjects: dict = {}
@@ -343,13 +361,20 @@ def _accuracy_by_part(db: Session, uid: str, course_ids: list, visible: dict, no
                 .order_by(CourseModule.position, CourseModule.id, ModuleItem.position, ModuleItem.id)
                 .limit(len(unresolved) * 4)).all():
             subjects.setdefault(aid, subject_of(subject, title, lang, profile=profile)[0])
-    for aid, section, qtype, correct, n_graded in rows:
+    for row in rows:
+        aid, section, qtype = row[0], row[1], row[2]
+        correct, n_graded = float(row[-2] or 0), int(row[-1] or 0)
         key = profile.part_of_answer(section, subjects.get(aid), qtype)
         if key is None:
             continue
-        out[key][0] += float(correct or 0)
-        out[key][1] += int(n_graded or 0)
-    return out
+        out[key][0] += correct
+        out[key][1] += n_graded
+        topic = row[3] if with_topics else None
+        if topic:
+            t = topics.setdefault((key, topic), [0.0, 0])
+            t[0] += correct
+            t[1] += n_graded
+    return out, topics
 
 
 def _parts(lessons: dict, accuracy: dict, profile: ExamProfile) -> list[sch.PartOut]:
@@ -366,10 +391,31 @@ def _parts(lessons: dict, accuracy: dict, profile: ExamProfile) -> list[sch.Part
 # ------------------------------------------------------------------ forecast (B.4, Q4)
 
 def _usable_mocks(db: Session, exam: Course, uid: str, now: datetime, profile: ExamProfile) -> list[tuple]:
-    """(scaled score, submitted_at) of the caller's usable full mocks, newest first: the profile's mock preset, tests
-    placement, not practice, in the exam course, `graded` (never void), not a preview, every section closed, each part
-    with at least `SECTION_MIN_GRADED` answers, released and visible. One statement (at most `FORECAST_SCAN_MAX`
-    rows)."""
+    """(scaled score, submitted_at) of the caller's usable full mocks, newest first (`usable_mock_rows`)."""
+    return [(r[1], r[2]) for r in usable_mock_rows(db, exam, uid, now, profile)]
+
+
+def section_values(result: Optional[dict], grade_sections: Optional[list]) -> dict:
+    """part key -> the scheme's per-section scaled value of one attempt (`attempt_grades.sections` is keyed by the
+    section position, `attempts.result.sections` names the position's key); absent when the scheme has none."""
+    keys = {int(s["pos"]): s.get("key") for s in (result or {}).get("sections", [])
+            if isinstance(s, dict) and s.get("pos") is not None}
+    out = {}
+    for s in grade_sections or []:
+        try:
+            key = keys.get(int(s.get("pos")))
+        except (TypeError, ValueError):
+            continue
+        if key is not None and s.get("display_value") is not None:
+            out[key] = s["display_value"]
+    return out
+
+
+def usable_mock_rows(db: Session, exam: Course, uid: str, now: datetime, profile: ExamProfile) -> list[tuple]:
+    """(attempt id, scaled score, submitted_at, result, grade sections) of the caller's usable full mocks, newest
+    first: the profile's mock preset, tests placement, not practice, in the exam course, `graded` (never void), not a
+    preview, every section closed, each part with at least `SECTION_MIN_GRADED` answers, released and visible. One
+    statement (at most `FORECAST_SCAN_MAX` rows)."""
     keys = profile.part_keys
     if not keys or not profile.mock_preset:
         return []
@@ -377,7 +423,7 @@ def _usable_mocks(db: Session, exam: Course, uid: str, now: datetime, profile: E
               .scalar_subquery())
     open_section = exists().where(AttemptSection.attempt_id == Attempt.id, AttemptSection.closed_at.is_(None))
     rows = db.execute(
-        select(AttemptGrade.display_value, Attempt.submitted_at, Attempt.result)
+        select(Attempt.id, AttemptGrade.display_value, Attempt.submitted_at, Attempt.result, AttemptGrade.sections)
         .select_from(Attempt).join(Assessment, Assessment.id == Attempt.assessment_id)
         .join(Submission, _submission_join())
         .join(AttemptGrade, AttemptGrade.attempt_id == Attempt.id)
@@ -389,10 +435,10 @@ def _usable_mocks(db: Session, exam: Course, uid: str, now: datetime, profile: E
         .order_by(Attempt.submitted_at.desc(), Attempt.id.desc()).limit(FORECAST_SCAN_MAX)
     ).all()
     out = []
-    for value, at, result in rows:
+    for aid, value, at, result, grade_sections in rows:
         stored = {s.get("key"): s for s in (result or {}).get("sections", []) if isinstance(s, dict)}
         if all(int((stored.get(k) or {}).get("answered") or 0) >= SECTION_MIN_GRADED for k in keys):
-            out.append((value, at))
+            out.append((aid, value, at, result, grade_sections))
     return out
 
 

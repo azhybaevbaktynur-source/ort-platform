@@ -90,27 +90,36 @@ def _prefer_item_index(db: Session) -> None:
 
 # ------------------------------------------------------------------ mistakes
 
-def _final_attempts(user_id: str, course_id: uuid.UUID, visible: list[uuid.UUID]):
+def _course_list(course_ids) -> list:
+    """One course id or several (exam space E3: the exam and its lesson courses)."""
+    return list(course_ids) if isinstance(course_ids, (list, tuple)) else [course_ids]
+
+
+def _final_attempts(user_id: str, course_ids, visible: list[uuid.UUID]):
     """The student's final attempts on the visible assessments, read first through `ix_attempts_user_course_final`.
-    Materialized so one student's page never turns into a parallel scan of `attempts` (PHASE_11_EXPLAIN.md)."""
-    return (select(_A.c.id, _A.c.submitted_at, _A.c.assessment_id, _A.c.assessment_version_id, _A.c.language)
-            .where(_A.c.user_id == user_id, _A.c.course_id == course_id, final_attempt(_A),
+    Materialized so one student's page never turns into a parallel scan of `attempts` (PHASE_11_EXPLAIN.md).
+    `course_ids`: one course id or a list (exam space E3)."""
+    return (select(_A.c.id, _A.c.course_id, _A.c.submitted_at, _A.c.assessment_id, _A.c.assessment_version_id,
+                   _A.c.language)
+            .where(_A.c.user_id == user_id, _in_courses(_A.c.course_id, _course_list(course_ids)), final_attempt(_A),
                    _A.c.assessment_id.in_(visible))
             .cte("final_attempts").prefix_with("MATERIALIZED", dialect="postgresql"))
 
 
-def _latest_rows(user_id: str, course_id: uuid.UUID, visible: list[uuid.UUID]):
-    """One row per bank question: the student's latest answer (window functions: PG and SQLite)."""
-    a, i, qv, bq = _final_attempts(user_id, course_id, visible), AttemptItem, QuestionVersion, BankQuestion
+def _latest_rows(user_id: str, course_ids, visible: list[uuid.UUID]):
+    """One row per bank question of each course: the student's latest answer (window functions: PG and SQLite). The
+    partition includes the course, so a read over several courses is the sum of the per-course reads (E3)."""
+    a, i, qv, bq = _final_attempts(user_id, course_ids, visible), AttemptItem, QuestionVersion, BankQuestion
     wrong = case((i.correctness.in_(_WRONG), 1), else_=0)
+    part = (a.c.course_id, qv.question_id)
     return select(
         i.attempt_id.label("attempt_id"), i.position.label("position"), i.correctness.label("correctness"),
         a.c.submitted_at.label("submitted_at"), a.c.assessment_id.label("assessment_id"),
         a.c.assessment_version_id.label("version_id"), a.c.language.label("language"),
         bq.topic.label("topic"), bq.section.label("section"),
-        func.row_number().over(partition_by=qv.question_id,
+        func.row_number().over(partition_by=part,
                                order_by=(a.c.submitted_at.desc(), i.attempt_id.desc(), i.position.desc())).label("rn"),
-        func.max(wrong).over(partition_by=qv.question_id).label("ever_wrong"),
+        func.max(wrong).over(partition_by=part).label("ever_wrong"),
     ).select_from(a).join(i, i.attempt_id == a.c.id).join(qv, qv.id == i.question_version_id) \
         .join(bq, bq.id == qv.question_id)
 
@@ -121,23 +130,40 @@ def _kind_filter(r, status: str):
     return and_(r.c.correctness == "correct", r.c.ever_wrong == 1)
 
 
-def count_open(db: Session, user_id: str, course_id: uuid.UUID, visible: list[uuid.UUID]) -> int:
+def count_open(db: Session, user_id: str, course_id, visible: list[uuid.UUID]) -> int:
+    """Open mistakes in one course or (a list of ids, E3) several, one statement."""
     if not visible:
         return 0
     r = _latest_rows(user_id, course_id, visible).cte("r")
     return int(db.execute(select(func.count()).select_from(r).where(r.c.rn == 1, _kind_filter(r, "open"))).scalar() or 0)
 
 
+def count_open_by_section(db: Session, user_id: str, course_ids, visible: list[uuid.UUID]) -> dict:
+    """`count_open` grouped by the bank section (None: questions without one); one statement (exam space E3: the
+    «Повторить ошибки» of a part filters the list by the same section)."""
+    if not visible:
+        return {}
+    r = _latest_rows(user_id, course_ids, visible).cte("r")
+    rows = db.execute(select(r.c.section, func.count()).select_from(r).where(r.c.rn == 1, _kind_filter(r, "open"))
+                      .group_by(r.c.section)).all()
+    return {sec: int(n) for sec, n in rows}
+
+
 def mistakes(db: Session, course: Course, user_id: str, *, status: str, cursor: Optional[str], limit: int,
-             now: datetime) -> PageOut[MistakeOut]:
-    assessments = visible_assessments(db, course.id, user_id, now)
+             now: datetime, course_ids: Optional[list] = None, section: Optional[str] = None) -> PageOut[MistakeOut]:
+    """`course_ids` (exam space E3, `?scope=exam`): the exam and its lesson courses instead of the course alone;
+    `section`: only questions of that bank section (any string)."""
+    ids = course_ids or [course.id]
+    assessments = visible_assessments_in(db, ids, user_id, now)
     if not assessments:
         return PageOut[MistakeOut](items=[], next_cursor=None)
     _prefer_item_index(db)
-    r = _latest_rows(user_id, course.id, list(assessments)).cte("r")
+    r = _latest_rows(user_id, ids, list(assessments)).cte("r")
     stmt = select(r, AttemptItem).join(
         AttemptItem, and_(AttemptItem.attempt_id == r.c.attempt_id, AttemptItem.position == r.c.position)
     ).where(r.c.rn == 1, _kind_filter(r, status))
+    if section is not None:
+        stmt = stmt.where(r.c.section == section)
     if cursor:
         c = decode_cursor(cursor)
         try:
@@ -173,8 +199,8 @@ def mistakes(db: Session, course: Course, user_id: str, *, status: str, cursor: 
             item = ser.review_item(it, versions[it.question_version_id], passages.get(pid) if pid else None,
                                    Decimal(str(slot["points"])), with_keys=results.keys_allowed(asm)
                                    and inline.item_keys_allowed(asm, it.correctness))  # STUDENT_STEP1 S2
-            out.append(MistakeOut(attempt_id=row.attempt_id, submitted_at=row.submitted_at, assessment_title=asm.title,
-                                  topic=row.topic, section=row.section, item=item))
+            out.append(MistakeOut(attempt_id=row.attempt_id, course_id=asm.course_id, submitted_at=row.submitted_at,
+                                  assessment_title=asm.title, topic=row.topic, section=row.section, item=item))
     nxt = None
     if more:
         last = rows[-1]
@@ -291,12 +317,13 @@ def progress(db: Session, course: Course, user_id: str, enrollment_id: uuid.UUID
 # ------------------------------------------------------------------ saved (STUDENT_UI_DESIGN 4.3)
 
 def saved(db: Session, course: Course, user_id: str, *, cursor: Optional[str], limit: int,
-          now: datetime) -> PageOut[SavedOut]:
+          now: datetime, course_ids: Optional[list] = None, section: Optional[str] = None) -> PageOut[SavedOut]:
     """Items the caller flagged in their own submitted (final, non-preview) attempts, newest first, of the assessments
     whose results the review page would show (`visible_assessments`, as the mistakes notebook). One keyset query for
     the page; keys only with `show_correct_answers`. A row whose results are not visible never carries the question
     (`item` None, metadata only): a student must not pass on questions of an exam others are still taking."""
-    assessments = visible_assessments(db, course.id, user_id, now)
+    ids = course_ids or [course.id]  # exam space E3: `?scope=exam`; `section`: one bank section (any string)
+    assessments = visible_assessments_in(db, ids, user_id, now)
     if not assessments:
         return PageOut[SavedOut](items=[], next_cursor=None)
     _prefer_item_index(db)
@@ -306,8 +333,10 @@ def saved(db: Session, course: Course, user_id: str, *, cursor: Optional[str], l
                    a.c.language.label("language"), bq.topic.label("topic"), bq.section.label("section"), i)
             .select_from(a).join(i, i.attempt_id == a.c.id).join(qv, qv.id == i.question_version_id)
             .join(bq, bq.id == qv.question_id)
-            .where(a.c.user_id == user_id, a.c.course_id == course.id, final_attempt(a), i.flagged.is_(True),
+            .where(a.c.user_id == user_id, _in_courses(a.c.course_id, ids), final_attempt(a), i.flagged.is_(True),
                    a.c.assessment_id.in_(list(assessments))))
+    if section is not None:
+        stmt = stmt.where(bq.section == section)
     if cursor:
         c = decode_cursor(cursor)
         try:
@@ -347,7 +376,8 @@ def saved(db: Session, course: Course, user_id: str, *, cursor: Optional[str], l
                 item = ser.review_item(it, versions[it.question_version_id], passages.get(pid) if pid else None,
                                        Decimal(str(slot["points"])), with_keys=results.keys_allowed(asm)
                                        and inline.item_keys_allowed(asm, it.correctness))  # STUDENT_STEP1 S2
-            out.append(SavedOut(attempt_id=row.attempt_id, submitted_at=row.submitted_at,
+            out.append(SavedOut(attempt_id=row.attempt_id, course_id=asm.course_id if asm is not None else None,
+                                submitted_at=row.submitted_at,
                                 assessment_title=asm.title if asm is not None else None, topic=row.topic,
                                 section=row.section, position=int(it.position), item=item, released=item is not None))
     nxt = None

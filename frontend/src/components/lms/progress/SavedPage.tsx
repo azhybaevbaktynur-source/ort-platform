@@ -17,25 +17,29 @@ import { MathRenderer } from "@/components/math/MathRenderer";
 import { EmptyState, ErrorState, SectionTag, Skeleton, TabPanel, Tabs, cn, focusRing } from "@/components/ui";
 import { useTranslation } from "@/lib/i18n/context";
 import { pickLocalized } from "@/lib/lms/localized";
-import { listSaved, type SavedOut } from "@/lib/lms/progress";
+import { listSaved, type ReviewScope, type SavedOut } from "@/lib/lms/progress";
+import { sectionLabel } from "@/lib/i18n/sectionLabel";
+import { X } from "lucide-react";
 import { inCourseSpace, templateUi } from "@/lib/lms/templates";
 
 type Tab = "saved" | "mistakes";
 type Shown = SavedOut & { item: NonNullable<SavedOut["item"]> };
 
-function SavedList({ courseId }: { courseId: string }) {
+function SavedList({ courseId, review }: { courseId: string; review?: ReviewScope }) {
   const { lang, t } = useTranslation();
   const errorText = useErrorText();
   const [items, setItems] = useState<Shown[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const scope = review?.scope;
+  const section = review?.section ?? null;
 
   const load = useCallback(async (next?: string | null) => {
     setLoading(true);
     setError(null);
     try {
-      const page = await listSaved(courseId, next);
+      const page = await listSaved(courseId, next, undefined, 25, { scope, section });
       const shown = page.items.filter((s): s is Shown => s.item !== null);
       setItems((prev) => (next && prev ? [...prev, ...shown] : shown));
       setCursor(page.next_cursor);
@@ -44,8 +48,8 @@ function SavedList({ courseId }: { courseId: string }) {
     } finally {
       setLoading(false);
     }
-  }, [courseId]);
-  useEffect(() => { void load(); }, [load]);
+  }, [courseId, scope, section]);
+  useEffect(() => { setItems(null); void load(); }, [load]);
 
   if (error && items === null) return <ErrorState message={errorText(error)} onRetry={() => void load()} retrying={loading} />;
   if (items === null) {
@@ -87,7 +91,7 @@ function SavedList({ courseId }: { courseId: string }) {
                   <p className="text-base leading-6 text-slate-900">{t("student.saved.question", { n })}</p>
                 )}
               </div>
-              <Link href={`/${lang}/courses/${courseId}/attempts/${s.attempt_id}/result#item-${n}`}
+              <Link href={`/${lang}/courses/${s.course_id || courseId}/attempts/${s.attempt_id}/result#item-${n}`}
                 className={cn("inline-flex min-h-11 shrink-0 items-center justify-center self-start rounded-control border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50 sm:self-center", focusRing)}>
                 {t("student.saved.open")}<span className="sr-only">: {t("student.saved.question", { n })}, {test}</span>
               </Link>
@@ -105,31 +109,70 @@ function SavedList({ courseId }: { courseId: string }) {
 function SavedTabs() {
   const { lang, t } = useTranslation();
   const { course } = useCourse();
+  return (
+    <ReviewTabs courseId={course.id}
+      header={
+        // exam-prep courses drop the course header here, so the course name is the subtitle
+        // step 3a S2: the compact course header names the course
+        <StudentPageHeader title={t("student.saved.title")}
+          subtitle={templateUi(course).studentLayout === "exam_prep" && !inCourseSpace(course) ? pickLocalized(course.title, lang, course.default_language) : undefined} />
+      } />
+  );
+}
+
+/**
+ * Отмеченные · Ошибки (`?tab=mistakes`). Exam space E3 (B.5, Q9): the Повторение block of «Прогресс» uses it with
+ * `exam`: the lists read the exam and its lesson courses (`scope=exam`), the URL's `section` filters both (any section
+ * string, named by `sectionLabel`, with a button to clear it), and the query changes keep the block's `#review`.
+ */
+export function ReviewTabs({ courseId, header, exam = false }: { courseId: string; header: React.ReactNode; exam?: boolean }) {
+  const { t } = useTranslation();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const fromUrl: Tab = params.get("tab") === "mistakes" ? "mistakes" : "saved";
+  const section = exam ? params.get("section") || null : null;
   const [tab, setTab] = useState<Tab>(fromUrl);
   useEffect(() => { setTab(fromUrl); }, [fromUrl]);
+  const setQuery = (changes: Record<string, string | null>) => {
+    const q = new URLSearchParams(params.toString());
+    for (const [k, v] of Object.entries(changes)) {
+      if (v === null) q.delete(k);
+      else q.set(k, v);
+    }
+    const qs = q.toString();
+    router.replace(`${pathname}${qs ? `?${qs}` : ""}${exam ? "#review" : ""}`, { scroll: false });
+  };
   const choose = (v: string) => {
     const next = v === "mistakes" ? "mistakes" : "saved";
     setTab(next);
-    router.replace(next === "mistakes" ? `${pathname}?tab=mistakes` : pathname, { scroll: false });
+    setQuery({ tab: next === "mistakes" ? "mistakes" : null });
   };
-  const id = "saved-tabs";
+  const review: ReviewScope | undefined = exam ? { scope: "exam", section } : undefined;
+  const id = exam ? "review-tabs" : "saved-tabs";
   return (
     <div className="space-y-5">
-      {/* exam-prep courses drop the course header here, so the course name is the subtitle */}
-      {/* step 3a S2: the compact course header names the course */}
-      <StudentPageHeader title={t("student.saved.title")}
-        subtitle={templateUi(course).studentLayout === "exam_prep" && !inCourseSpace(course) ? pickLocalized(course.title, lang, course.default_language) : undefined} />
+      {header}
       <Tabs id={id} label={t("student.saved.tabsLabel")} value={tab} onChange={choose}
         items={[{ id: "saved", label: t("student.saved.tabs.saved") }, { id: "mistakes", label: t("student.saved.tabs.mistakes") }]} />
+      {section && (
+        <p className="flex flex-wrap items-center gap-2 text-sm leading-5 text-slate-700">
+          <span>{t("exam.review.filteredBy")}</span>
+          <span className="inline-flex min-h-9 items-center gap-1 rounded-full border border-brand-200 bg-brand-50 pl-3 pr-1 font-medium text-brand-800">
+            {sectionLabel(t, section)}
+            <button type="button" onClick={() => setQuery({ section: null })}
+              className={cn("inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-brand-100", focusRing)}
+              aria-label={t("exam.review.clearFilter", { section: sectionLabel(t, section) })}>
+              <X aria-hidden="true" className="h-4 w-4" />
+            </button>
+          </span>
+        </p>
+      )}
       <TabPanel tabsId={id} value="saved" hidden={tab !== "saved"}>
-        {tab === "saved" && <SavedList courseId={course.id} />}
+        {tab === "saved" && <SavedList courseId={courseId} review={review} />}
       </TabPanel>
       <TabPanel tabsId={id} value="mistakes" hidden={tab !== "mistakes"}>
-        {tab === "mistakes" && <MistakesList courseId={course.id} />}
+        {tab === "mistakes" && <MistakesList courseId={courseId} review={review} />}
       </TabPanel>
     </div>
   );

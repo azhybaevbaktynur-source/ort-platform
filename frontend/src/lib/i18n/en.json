@@ -8029,15 +8029,33 @@
       "moreIn": "More in the tab"
     },
     "forecast": {
-      "range": "Estimate: ~{low}–{high} points",
-      "rangeFull": "An estimate from mock tests: about {low}–{high} points ({n} tests). Not a prediction of the official result.",
       "stale": "The estimate is out of date: take a new mock test.",
-      "none": "Take a full mock test to see your estimate."
+      "none": "Take a full mock test to see your estimate.",
+      "title": "Score estimate",
+      "label": "Estimate from BilimSpace mock tests: about {low}–{high} points.",
+      "disclaimer": "This is not a prediction of the official {exam} result.",
+      "basedOn": "Mock tests in the estimate: {n}, latest on {date}.",
+      "howTitle": "How the estimate works",
+      "help": "We take up to {mocks} of your latest full mock tests from the last {days} days; newer ones weigh more. One test gives a range of ±{one} points, several give at least ±{min}, wider when the results differ. BilimSpace tests and score conversion are not the official ones, so your real result may fall outside this range."
     },
     "path": {
       "listingNote": "Student view: lessons open in each lesson course's own Student view.",
       "emptyTitle": "Lessons will appear here",
       "emptyBody": "When a lesson course is added to this exam, its plan will be on this tab."
+    },
+    "progress": {
+      "partsTitle": "By part",
+      "partsHint": "Accuracy is the share of correct answers in checks and tests; lessons are a separate line.",
+      "mocksLabel": "In mock tests:",
+      "topicsTitle": "Topics",
+      "topicsOf": "Topics: {part}",
+      "topicFew": "few answers: {n}",
+      "repeatMistakes": "Review mistakes",
+      "train": "Practice"
+    },
+    "review": {
+      "filteredBy": "Showing questions of part:",
+      "clearFilter": "Show all parts (remove “{section}”)"
     }
   },
   "course": {

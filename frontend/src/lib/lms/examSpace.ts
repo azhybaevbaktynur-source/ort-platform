@@ -10,6 +10,7 @@
  */
 import { useEffect } from "react";
 import { lmsFetch } from "./client";
+import type { ExamGoalOut, ScorePoint } from "./examPrep";
 import type { ItemLinkOut, ModulesStudentOut } from "./modulesTypes";
 import { put, revalidate, useCached, type SwrOptions } from "./swr";
 import type { LocalizedText } from "./types";
@@ -85,16 +86,46 @@ export interface PathOut {
   courses: PathCourseOut[];
 }
 
+// --- Exam space E3 begin --- (B.5, Q4, Q5, Q9: «Прогресс», `GET /courses/{exam}/progress`)
+export interface MockSectionOut { attempt_id: string; at: string | null; value: string | number | null }
+/** A topic of the part (rated from 5 graded answers; `accuracy` 0..1). */
+export interface PartTopicOut { topic: string; correct: number; graded: number; accuracy: number | null; rated: boolean }
+export interface ProgressPartOut extends SpacePartOut {
+  /** the part's value in the newest usable full mocks, oldest first */
+  mocks: MockSectionOut[];
+  /** rated first (weakest first), then the rest */
+  topics: PartTopicOut[];
+  /** the practice set «Тренировать» opens, or null */
+  practice_assessment_id: string | null;
+  /** open mistakes of questions of this part's section (what «Повторить ошибки» lists) */
+  open_mistakes: number;
+}
+/** The forecast's own parameters, for the help text (no copies in the frontend). */
+export interface ForecastRulesOut { window_days: number; max_mocks: number; single_half_width: number; min_half_width: number }
+export interface ExamProgressOut {
+  exam_course_id: string;
+  parts: ProgressPartOut[];
+  forecast: ForecastOut | null;
+  forecast_stale: boolean;
+  forecast_rules: ForecastRulesOut;
+  history: ScorePoint[];
+  goal: ExamGoalOut;
+  open_mistakes: number;
+}
+// --- Exam space E3 end ---
+
 /** The fewest graded answers that give a part a number (`progress.service.SECTION_MIN_GRADED`, the server's rule). */
 export const PART_RATED_MIN = 10;
 
 const enc = encodeURIComponent;
 export const getExamSpace = (examId: string) => lmsFetch<ExamSpaceOut>(`/courses/${enc(examId)}/space`);
 export const getExamPath = (examId: string) => lmsFetch<PathOut>(`/courses/${enc(examId)}/path`);
+export const getExamProgress = (examId: string) => lmsFetch<ExamProgressOut>(`/courses/${enc(examId)}/progress`);
 
 const SPACE_CACHE: SwrOptions = { ttl: 15_000, storage: "session" };
 const spaceKey = (id: string) => `exam-space:${id}`;
 const pathKey = (id: string) => `exam-path:${id}`;
+const progressKey = (id: string) => `exam-progress:${id}`;
 
 /** A page that draws it: the cached answer at once, asked again on every mount (a finished lesson changes it). */
 function usePageRead<V>(key: string | null, fetcher: () => Promise<V>) {
@@ -113,6 +144,10 @@ export function useExamSpace(examId: string | null) {
 
 export function useExamPath(examId: string | null) {
   return usePageRead<PathOut>(examId ? pathKey(examId) : null, () => getExamPath(examId ?? ""));
+}
+
+export function useExamProgress(examId: string | null) {
+  return usePageRead<ExamProgressOut>(examId ? progressKey(examId) : null, () => getExamProgress(examId ?? ""));
 }
 
 /** A local change of «Путь» (a lesson fact recorded from the list): every reader sees it, no request. */

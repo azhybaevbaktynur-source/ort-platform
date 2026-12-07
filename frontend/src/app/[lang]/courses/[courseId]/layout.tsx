@@ -195,7 +195,7 @@ function StudentCourseSpace({ course, pathname, hiddenArea, children }: {
 /**
  * Exam space E2 (EXAM_SPACE_DESIGN B.1 URLs, C.3): `ExamFrame` (Сегодня · Путь · Тесты · Прогресс) above the exam's
  * pages and a linked lesson course's object pages; the old Уроки addresses lead to Путь (query kept): the exam's
- * `/lessons` → `/path`, a lesson course's Обзор and `/lessons` → `/courses/{exam}/path#c-{lc}`. The lobby, the result
+ * `/lessons` → `/path`, a lesson course's Обзор and `/lessons` → `/courses/{exam}/path#c-{lc}`; E3 `examSpaceRedirect`. The lobby, the result
  * and the review keep their 880 px reading column; every navigation writes the last place.
  */
 function ExamSpace({ pathname, space, children }: {
@@ -203,9 +203,7 @@ function ExamSpace({ pathname, space, children }: {
 }) {
   const { t } = useTranslation();
   const base = pathname.replace(/^(\/[^/]+\/courses\/[^/]+).*$/, "$1");
-  const redirect = space.lessonCourseId
-    ? (pathname === base || pathname === `${base}/lessons` ? { id: space.exam.id, path: `/path#c-${space.lessonCourseId}` } : null)
-    : (pathname === `${base}/lessons` ? { id: space.exam.id, path: "/path" } : null);
+  const redirect = examSpaceRedirect(pathname, base, space);
   const tabs = examTabs(space.exam.id, pathname, t, space.lessonCourseId);
   useRememberPlace(pathname, !redirect);
   if (redirect) return <ToCourseTab courseId={redirect.id} path={redirect.path} />;
@@ -216,6 +214,21 @@ function ExamSpace({ pathname, space, children }: {
       {reading ? <div className="mx-auto w-full max-w-[880px]">{children}</div> : children}
     </ExamSpaceContext.Provider>
   );
+}
+
+/**
+ * The old addresses inside an exam space (query kept by `ToCourseTab`): Уроки → Путь (E2); E3: the exam's (and a lesson
+ * course's) `/analytics` → the exam's Прогресс, `/saved` → its Повторение block (`/progress#review`, `?tab=` kept), a
+ * lesson course's own `/progress` → the exam's.
+ */
+function examSpaceRedirect(pathname: string, base: string, space: ExamSpaceValue): { id: string; path: string } | null {
+  const exam = space.exam.id;
+  if (pathname === `${base}/analytics` || (space.lessonCourseId && pathname === `${base}/progress`)) return { id: exam, path: "/progress" };
+  if (pathname === `${base}/saved`) return { id: exam, path: "/progress#review" };
+  if (space.lessonCourseId) {
+    return pathname === base || pathname === `${base}/lessons` ? { id: exam, path: `/path#c-${space.lessonCourseId}` } : null;
+  }
+  return pathname === `${base}/lessons` ? { id: exam, path: "/path" } : null;
 }
 
 function CourseSpace({ course, pathname, hiddenArea, children }: {
