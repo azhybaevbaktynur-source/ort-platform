@@ -144,7 +144,9 @@ async def test_flag_off_allowlist_on(db, api, monkeypatch):
     r = await api.call(a, "PUT", "/admin/features/exam-space", json={"user_ids": [a.id]})
     assert r.status_code == 403  # platform admin only
     r = await api.call(w.admin, "PUT", "/admin/features/exam-space", json={"user_ids": [a.id, a.id]})
-    assert r.status_code == 200 and r.json() == {"mode": "allowlist", "user_ids": [a.id]}, r.text
+    body = r.json()  # E5 added env_mode, stored_mode, kill_switch and the accounts (users) to the answer
+    assert r.status_code == 200 and (body["mode"], body["user_ids"]) == ("allowlist", [a.id]), r.text
+    assert body["stored_mode"] is None and [u["id"] for u in body["users"]] == [a.id]
     r = await api.call(w.admin, "PUT", "/admin/features/exam-space", json={"user_ids": ["usr_nobody"]})
     assert r.status_code == 422 and r.json()["error"]["code"] == "user_not_found"
     assert (await api.call(w.admin, "GET", "/admin/features/exam-space")).json()["user_ids"] == [a.id]

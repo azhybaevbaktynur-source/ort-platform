@@ -344,11 +344,12 @@ async def test_statement_counts(db, api, flags, monkeypatch):
     off = await count(api, s, w)
     path_off = await count(api, s, w, route=path)
     monkeypatch.setattr(settings, "LMS_DIAGNOSTIC", "on")
-    assert await count(api, s, w) == off + 1  # no plan: the header read only
+    # E5: env `on` reads the stored mode + allow-list rows (one primary-key read, the cost `allowlist` always had)
+    assert await count(api, s, w) == off + 2  # no plan: the flag read and the header read only
     plan_rows(db, w, s, [(a, "known", None), (b, "normal", None)])
     with_plan = await count(api, s, w)
-    assert with_plan <= off + 1, (with_plan, off)
-    assert await count(api, s, w, route=path) == path_off + 1
+    assert with_plan <= off + 2, (with_plan, off)
+    assert await count(api, s, w, route=path) == path_off + 2
     # flat in the content and the plan's size (diagnostic blocks included)
     extra = modules(db, w, 4)
     topics = make_topics(db, ORT_PROFILE, {"math_1": 1, "math_2": 1, "analogies": 1, "reading": 1, "grammar": 1})
@@ -356,7 +357,7 @@ async def test_statement_counts(db, api, flags, monkeypatch):
     await path(api, s, w)  # evaluate the new modules
     plan_rows(db, w, s, [(a, "known", None), (b, "normal", None)] + [(m, "optional", None) for m, _ in extra])
     assert await count(api, s, w) == with_plan
-    assert await count(api, s, w, route=path) == path_off + 1
+    assert await count(api, s, w, route=path) == path_off + 2
     # a Pro-locked next with free_next along the same rows: still within the budget
     monkeypatch.setattr(settings, "LMS_DIAGNOSTIC", "off")
     paid = make_module(db, w.lc, w.admin, title={"ru": "Pro"}, subject="math", access_tier="paid", position=0)
@@ -365,7 +366,7 @@ async def test_statement_counts(db, api, flags, monkeypatch):
     locked_off = await count(api, s, w)
     monkeypatch.setattr(settings, "LMS_DIAGNOSTIC", "on")
     plan_rows(db, w, s, [(paid, "start_here", None), (a, "normal", None)])
-    assert await count(api, s, w) <= locked_off + 1
+    assert await count(api, s, w) <= locked_off + 2
 
 
 # ------------------------------------------------------------------ D5 polish: no plan row yet, the reason of «Далее»
@@ -424,8 +425,8 @@ async def test_no_plan_row_statement_count(db, api, flags, monkeypatch):
     await space(api, s, w)  # warm (the first read after the join writes once)
     off = await count(api, s, w)
     monkeypatch.setattr(settings, "LMS_DIAGNOSTIC", "on")
-    assert await count(api, s, w) == off + 1
-    assert await count(api, s, w) == off + 1
+    assert await count(api, s, w) == off + 2  # E5: + the flag read (env `on` reads the stored mode)
+    assert await count(api, s, w) == off + 2
 
 
 async def test_next_carries_the_plan_reason(db, api, flags, monkeypatch):

@@ -16,7 +16,10 @@ five checks and the counts behind them, the block funnel of its lowest form (C.1
    `diag_gate.<course_id>.owner_phone_ok` = `{"date": "YYYY-MM-DD"}`; false removes it; audited
    `diagnostic.gate_update`).
 
-The gate never switches the flag (`settings.LMS_DIAGNOSTIC` + the allow-list row): it only reports it."""
+The gate never switches the flag by itself. E5 (docs/phases/E5_ROLLOUT.md): the platform admin sets the mode and the
+allow-list (`GET/PUT /admin/features/diagnostic`, `access.rollout` feature `DIAGNOSTIC`); a PUT of `mode=on` answers
+409 `diagnostic_gate_not_green` unless every exam course with a published diagnostic block passes this gate
+(`failing`), or the body says `force: true` (audited with the failing checks)."""
 from __future__ import annotations
 
 import uuid
@@ -26,39 +29,40 @@ from fastapi import Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
+from app.lms.access import rollout
 from app.lms.access.models import PlatformSetting
 from app.lms.audit import service as audit
 from app.lms.core import clock
-from app.lms.core.errors import NotFound
+from app.lms.core.errors import Conflict, NotFound
 from app.lms.courses.models import Course
 from app.lms.plans import coverage
 from app.lms.plans import schemas as sch
 from app.lms.templates import registry
 from app.models.user import User
 
-MODES = ("off", "allowlist", "on")
-ALLOWLIST_KEY = "features.diagnostic.allowlist"
+FEATURE = rollout.DIAGNOSTIC
+MODES = rollout.MODES
+ALLOWLIST_KEY = FEATURE.allowlist_key
+MODE_KEY = FEATURE.mode_key
 GATE_FORM = 1
 AUDIT_UPDATE = "diagnostic.gate_update"
+AUDIT_FLAG = "features.diagnostic_update"  # E5: the rollout mode and allow-list
 
 
-def mode() -> str:
-    value = (getattr(settings, "LMS_DIAGNOSTIC", "off") or "off").strip().lower()
-    return value if value in MODES else "off"
+def env_mode() -> str:
+    """The deploy's `LMS_DIAGNOSTIC`; `off` is the hard kill switch (no statement)."""
+    return rollout.env_mode(FEATURE)
+
+
+def mode(db: Session) -> str:
+    """The effective mode (env `off` beats everything; else the stored mode, else the env)."""
+    return rollout.mode(db, FEATURE)
 
 
 def enabled(db: Session, user_id: Optional[str]) -> bool:
     """D3: the diagnostic and the study plan are on for this user (`on`; `allowlist`: the user id is on the list).
-    No statement unless the mode is `allowlist` (then one primary-key read)."""
-    m = mode()
-    if m == "on":
-        return True
-    if m == "off" or not user_id:
-        return False
-    value = db.execute(select(PlatformSetting.value).where(PlatformSetting.key == ALLOWLIST_KEY)).scalar()
-    ids = (value or {}).get("user_ids") if isinstance(value, dict) else None
-    return isinstance(ids, list) and str(user_id) in {str(i) for i in ids}
+    No statement when the env says `off`, else one primary-key read (mode + allow-list rows)."""
+    return rollout.enabled(db, FEATURE, user_id)
 
 
 def owner_key(course_id) -> str:
@@ -66,11 +70,8 @@ def owner_key(course_id) -> str:
 
 
 def flag(db: Session) -> sch.GateFlagOut:
-    mode = (getattr(settings, "LMS_DIAGNOSTIC", "off") or "off").strip().lower()
-    mode = mode if mode in MODES else "off"
-    value = db.execute(select(PlatformSetting.value).where(PlatformSetting.key == ALLOWLIST_KEY)).scalar()
-    ids = (value or {}).get("user_ids") if isinstance(value, dict) else None
-    return sch.GateFlagOut(mode=mode, allowlist=len(ids) if isinstance(ids, list) else 0)
+    st = rollout.read_state(db, FEATURE)
+    return sch.GateFlagOut(mode=st.mode, allowlist=len(st.user_ids))
 
 
 def exam_courses(db: Session) -> list[Course]:
@@ -153,4 +154,32 @@ def write(db: Session, admin: User, course_id: uuid.UUID, data: sch.DiagnosticGa
     return course_row(db, course, _owner_dates(db, [course.id]).get(course.id))
 
 
-__all__ = ["read", "write", "flag", "exam_courses", "owner_key", "ALLOWLIST_KEY", "mode", "enabled"]
+def failing(db: Session) -> list[dict]:
+    """E5: the exam courses with a published diagnostic block whose gate is not green, with the failing check keys.
+    No such course at all is itself a failure (`no_diagnostic`): there is nothing to go live with."""
+    rows = [c for c in read(db).courses if any(b.published for b in c.blocks)]
+    if not rows:
+        return [{"course_id": None, "language": None, "checks": ["no_diagnostic"]}]
+    return [{"course_id": str(c.course_id), "language": c.language, "checks": [k.key for k in c.checks if not k.ok]}
+            for c in rows if not c.ready]
+
+
+def read_flag(db: Session) -> rollout.FlagOut:
+    return rollout.flag_out(db, FEATURE)
+
+
+def write_flag(db: Session, admin: User, data: rollout.FlagIn, *, request: Optional[Request] = None) -> rollout.FlagOut:
+    """E5: the stored mode and/or the allow-list. `mode=on` (from another stored mode) needs a green gate or `force`."""
+    extra = None
+    if data.mode == "on" and rollout.read_state(db, FEATURE).stored != "on":
+        bad = failing(db)
+        if bad and not data.force:
+            raise Conflict("The diagnostic go-live gate is not green", code="diagnostic_gate_not_green",
+                           details={"failing": bad})
+        if bad:
+            extra = {"force": True, "failing": bad}
+    return rollout.write(db, admin, FEATURE, data, audit_action=AUDIT_FLAG, request=request, extra_audit=extra)
+
+
+__all__ = ["read", "write", "flag", "exam_courses", "owner_key", "ALLOWLIST_KEY", "MODE_KEY", "mode", "env_mode",
+           "enabled", "failing", "read_flag", "write_flag"]

@@ -12,7 +12,10 @@ the student's study plan (C.6, slice D3).
 - `GET /courses/{course_id}/plan-coverage`: `course:content.read_admin` on the exam course (its teachers and
   assistants, platform admins); 404 for a course that is not an exam course. Counts and content ids only.
 - `GET /admin/diagnostic-gate`, `PUT /admin/diagnostic-gate/{course_id} {owner_phone_ok}`: platform admin; the PUT is
-  audited (`diagnostic.gate_update`)."""
+  audited (`diagnostic.gate_update`).
+- E5 `GET/PUT /admin/features/diagnostic {mode?, user_ids?, force?}`: platform admin; the rollout mode and allow-list
+  (`access.rollout`), audited (`features.diagnostic_update`); `mode=on` answers 409 `diagnostic_gate_not_green` unless
+  the gate is green or `force` is set (`gate.write_flag`)."""
 from __future__ import annotations
 
 import uuid
@@ -23,6 +26,7 @@ from sqlalchemy.orm import Session
 
 from app.core.authz import A, AuthzContext, get_authz
 from app.db.session import get_db
+from app.lms.access import rollout
 from app.lms.core.deps import require_platform_admin
 from app.lms.core import ratelimit
 from app.lms.core.errors import NotFound
@@ -40,6 +44,9 @@ PLANS_POLICIES: dict[tuple[str, str], str] = {
     ("GET", "/api/v1/courses/{course_id}/plan-coverage"): "course:content.read_admin",
     ("GET", "/api/v1/admin/diagnostic-gate"): "platform_admin",
     ("PUT", "/api/v1/admin/diagnostic-gate/{course_id}"): "platform_admin",  # audited diagnostic.gate_update
+    # E5: the diagnostic rollout switch (mode + allow-list); audited features.diagnostic_update
+    ("GET", "/api/v1/admin/features/diagnostic"): "platform_admin",
+    ("PUT", "/api/v1/admin/features/diagnostic"): "platform_admin",
     # D3: the caller's own plan; 404 while the diagnostic flag is off for the caller. The GET may write: a missing or
     # stale plan is built once from the caller's own answers (`plans.service.ensure_fresh`)
     ("GET", "/api/v1/courses/{course_id}/plan"): "course:course.read",
@@ -105,6 +112,17 @@ def read_gate(admin: User = Depends(require_platform_admin), db: Session = Depen
 def write_gate(course_id: uuid.UUID, data: sch.DiagnosticGateIn, request: Request,
                admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
     return gate.write(db, admin, course_id, data, request=request)
+
+
+@admin_router.get("/features/diagnostic", response_model=rollout.FlagOut)
+def read_diagnostic_flag(admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
+    return gate.read_flag(db)
+
+
+@admin_router.put("/features/diagnostic", response_model=rollout.FlagOut)
+def write_diagnostic_flag(data: rollout.FlagIn, request: Request,
+                          admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
+    return gate.write_flag(db, admin, data, request=request)
 
 
 __all__ = ["router", "admin_router", "PLANS_POLICIES"]

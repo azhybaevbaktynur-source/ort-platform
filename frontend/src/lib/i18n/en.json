@@ -373,7 +373,8 @@
       "diagnostic_done": "You have finished every block of the diagnostic.",
       "diagnostic_fixed": "A diagnostic block cannot be turned into another kind of quiz.",
       "exam_date_past": "The exam date is in the past.",
-      "module_not_in_plan": "This module is not in your plan any more. Reload the page."
+      "module_not_in_plan": "This module is not in your plan any more. Reload the page.",
+      "diagnostic_gate_not_green": "The diagnostic readiness check is not passed."
     },
     "lessonCourses": {
       "joinFailedTitle": "Couldn't enroll",
@@ -1102,7 +1103,7 @@
       "org_department_deleted": "Department deleted",
       "org_roster_import_applied": "Member list imported",
       "org_admin_joined_course": "Organization admin joined a course",
-      "features_exam_space_update": "Exam space test list updated",
+      "features_exam_space_update": "Exam space rollout changed",
       "infra_refresh": "Service usage refreshed",
       "maintenance_run": "Cleanup run",
       "practice_retention_sweep": "Old practice cleanup started",
@@ -1129,7 +1130,8 @@
       "taxonomy_topic_restore": "Exam topic restored",
       "taxonomy_topic_import": "Exam topic list imported",
       "taxonomy_topic_backfill": "Question topics linked to the topic list",
-      "diagnostic_gate_update": "Diagnostic readiness: owner's phone check changed"
+      "diagnostic_gate_update": "Diagnostic readiness: owner's phone check changed",
+      "features_diagnostic_update": "Diagnostic rollout changed"
     },
     "toast": {
       "approved": "Request approved: {name} can now teach.",
@@ -8008,6 +8010,57 @@
       "sentToday": "emails sent today: {n}",
       "none": "no emails today",
       "thresholds": "email at {warning}% and {critical}%"
+    },
+    "rollout": {
+      "title": "Feature rollout",
+      "subtitle": "Who sees the new features. Turn a feature on for your own and test accounts first, then for everyone.",
+      "feature": {
+        "exam_space": "Exam space",
+        "diagnostic": "Diagnostic"
+      },
+      "featureHint": {
+        "exam_space": "The exam's Today, Path and Progress tabs.",
+        "diagnostic": "The starting diagnostic and the study plan."
+      },
+      "modeLabel": "Who sees it: {feature}",
+      "mode": {
+        "off": "Off",
+        "allowlist": "List only",
+        "on": "Everyone"
+      },
+      "state": {
+        "off": "Off for everyone",
+        "allowlist": "List only: {n}",
+        "on": "On for everyone"
+      },
+      "envDefault": "No choice saved yet: the server setting applies ({mode}).",
+      "killSwitch": "Turned off on the server ({env}=off). Your choice below is kept and applies once the server allows it.",
+      "list": "Test list ({n})",
+      "listEmpty": "Nobody on the list yet.",
+      "listKept": "The list is kept and applies in the “List only” mode.",
+      "remove": "Remove {email}",
+      "add": "Add by email",
+      "addButton": "Add",
+      "emailPlaceholder": "name@example.com",
+      "notFound": "No account with this email.",
+      "already": "Already on the list.",
+      "gate": {
+        "ready": "Readiness check: passed",
+        "notReady": "Readiness check: not passed (details in the card below)",
+        "none": "No published diagnostic yet"
+      },
+      "confirmOn": {
+        "title": "Turn on for everyone?",
+        "effect": "Every student sees it right away. The test list is kept.",
+        "confirm": "Turn on for everyone"
+      },
+      "force": {
+        "title": "The readiness check is not passed",
+        "effect": "The server refused: not every exam course with a published diagnostic passes the go-live check. Students may get an incomplete diagnostic or study plan.",
+        "course": "{language}: {checks}",
+        "noDiagnostic": "No exam course has a published diagnostic.",
+        "confirm": "Turn on anyway"
+      }
     }
   },
   "exam": {
