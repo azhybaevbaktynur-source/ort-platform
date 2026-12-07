@@ -3,12 +3,13 @@
 // Student step 1 S3 (STUDENT_STEP1_DESIGN §6.2): a module in the plan: status, subject mark, the display title (the
 // server strips a legacy «NN.»), duration when closed, «k из n» when open, the Pro chip of a locked tier, why a module
 // waits; opening it lists its lessons (own rows) on a guide line. `#module-{id}` stays the anchor of the lesson page's
-// breadcrumb.
+// breadcrumb. G1: a course without an exam profile shows the module's number in the mark's place (no subject mark).
 import React, { useId } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { pickLocalized } from "@/lib/lms/localized";
 import type { ModuleStudentOut } from "@/lib/lms/modulesTypes";
+import { useProfile } from "@/lib/lms/profile";
 import { useCourse } from "@/components/lms/CourseContext";
 import { cn, focusRing } from "@/components/ui";
 import { ModuleStateBadge, useLockReasonText } from "../moduleUi";
@@ -16,10 +17,12 @@ import { formatDuration, isDone } from "../lessons";
 import { ProChip } from "../ProLockCard";
 import { moduleFinished, moduleSubject, shownCounts, type PlanRef } from "./plan";
 import { LessonRow, PlanStatus, type PlanCtx } from "./LessonRow";
-import { SubjectBadge } from "./SubjectChips";
+import { ModuleNumberBadge, SubjectBadge } from "./SubjectChips";
 
-export function ModuleRow({ mod, rows, open, current, onToggle, ctx }: {
+export function ModuleRow({ mod, number, rows, open, current, onToggle, ctx }: {
   mod: ModuleStudentOut;
+  /** the module's number in the course (1-based), shown when the course has no exam profile */
+  number: number;
   /** the module's own rows (lessons, unattached checks, tests) */
   rows: PlanRef[];
   open: boolean;
@@ -30,6 +33,7 @@ export function ModuleRow({ mod, rows, open, current, onToggle, ctx }: {
 }) {
   const { lang, t } = useTranslation();
   const { course } = useCourse();
+  const profile = useProfile();
   const reasonText = useLockReasonText();
   const listId = useId();
   const titleId = `module-${mod.id}-title`;
@@ -53,7 +57,9 @@ export function ModuleRow({ mod, rows, open, current, onToggle, ctx }: {
             open && current ? "bg-brand-50" : "hover:bg-slate-50",
           )}>
           <PlanStatus kind={status} />
-          <SubjectBadge subject={subject} muted={locked && !finished} />
+          {profile
+            ? <SubjectBadge subject={subject} muted={locked && !finished} />
+            : <ModuleNumberBadge number={number} muted={locked && !finished} />}
           {/* sux-fix1: on phones the title takes the row and the chips go under it (no mid-word breaks) */}
           <span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
             <span id={titleId} className={cn("min-w-0 break-words text-[15px] font-medium leading-5 sm:flex-1", locked && !finished ? "text-slate-600" : "text-slate-900")}>

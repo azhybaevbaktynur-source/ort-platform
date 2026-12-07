@@ -10,7 +10,10 @@ input. Every statement is bounded (`MOCK_SCAN_MAX`, `FORECAST_SCAN_MAX`, `PARTS_
 
 Reads that write: the first statement is `exam_membership.heal`, a logged fallback that creates a missing implicit row
 (the write paths normally created it). It writes nothing in the normal case; this is the one exception to "GET never
-writes" (EXAM_SPACE_DESIGN C.6, owner answer Q1 d)."""
+writes" (EXAM_SPACE_DESIGN C.6, owner answer Q1 d).
+
+G1 (COURSE_GENERALITY_AUDIT 4.2, 7): the exam's profile (`taxonomy`) gives the parts and their order, the subject ->
+part mapping (`part_of_answer`), the mock preset and the forecast scale; this file holds no exam's keys."""
 from __future__ import annotations
 
 import math
@@ -34,12 +37,12 @@ from app.lms.enrollments import exam_membership
 from app.lms.enrollments.models import Enrollment
 from app.lms.exam_prep import forecast as fc
 from app.lms.exam_prep import space_schemas as sch
-from app.lms.exam_prep.layout import template_of
+from app.lms.core.errors import NotFound
 from app.lms.exam_prep.service import (
     _open_attempt, _released, _section_practice, _submission_join, _total_limit, _visible_test, _window_open,
+    preset_scale,
 )
 from app.lms.grading.models import AttemptGrade, Submission
-from app.lms.modules import ids as module_ids
 from app.lms.modules.models import (
     CourseModule, ItemCompletionRequirement, ItemProgress, ItemRequirementStatus, ModuleItem, ModuleProgress,
 )
@@ -49,10 +52,10 @@ from app.lms.organizations.models import Organization
 from app.lms.pages.models import Page
 from app.lms.progress import service as progress
 from app.lms.progress.service import SECTION_MIN_GRADED
+from app.lms.taxonomy import ExamProfile, template_profile
 from app.models.user import User
 
-MOCK_PRESET = "ort_main"
-MOCK_SCAN_MAX = 20  # the exam's published ort_main tests read for the card (bounded; an exam has a few)
+MOCK_SCAN_MAX = 20  # the exam's published mock-preset tests read for the card (bounded; an exam has a few)
 FORECAST_SCAN_MAX = 10  # the newest graded mocks read to find the usable ones (B.4)
 PARTS_MODULES_MAX = 500  # modules counted for the lessons of the parts (bounded; ≤ 21 courses)
 ACCURACY_DAYS = 90  # B.5: answers of the last 90 days
@@ -96,11 +99,12 @@ def _minutes(duration_s: Optional[int]) -> Optional[int]:
 
 
 def _step(*, course_id, module_id, item_id, kind, link, is_video, title, duration_s, tier, subject, module_title,
-          lang, org_path, lock_paid: bool) -> sch.SpaceStepOut:
+          lang, org_path, lock_paid: bool, profile: ExamProfile) -> sch.SpaceStepOut:
     locked = tier == "paid" and lock_paid and access.is_platform_path(org_path)
     return sch.SpaceStepOut(kind="pro" if locked else "lesson", course_id=course_id, module_id=module_id,
                             item_id=item_id, link=link, is_video=is_video, title=title,
-                            subject=subject_of(subject, module_title, lang)[0], minutes=_minutes(duration_s),
+                            subject=subject_of(subject, module_title, lang, profile=profile)[0],
+                            minutes=_minutes(duration_s),
                             locked=locked)
 
 
@@ -168,8 +172,8 @@ def _first_items(db: Session, uid: str, course_ids: list, *, free_only: bool = F
     return out
 
 
-def _path_step(db: Session, uid: str, linked: list, *, lock_paid: bool, free_only: bool = False
-               ) -> Optional[sch.SpaceStepOut]:
+def _path_step(db: Session, uid: str, linked: list, profile: ExamProfile, *, lock_paid: bool,
+               free_only: bool = False) -> Optional[sch.SpaceStepOut]:
     """The first not-done lesson of the path (course order, then the course's own "continue" rule of
     `home._modules_next`); Pro modules are kept (`kind = pro` when locked) unless `free_only`."""
     from app.lms.home.service import _modules_next
@@ -189,18 +193,19 @@ def _path_step(db: Session, uid: str, linked: list, *, lock_paid: bool, free_onl
             duration_s, tier, subject, module_title, lang, org_path = meta.get(n.item_id, (None,) * 6)
             return _step(course_id=cid, module_id=n.module_id, item_id=n.item_id, kind=n.kind, link=n.link,
                          is_video=n.is_video, title=n.title, duration_s=duration_s, tier=tier, subject=subject,
-                         module_title=module_title, lang=lang, org_path=org_path, lock_paid=lock_paid)
+                         module_title=module_title, lang=lang, org_path=org_path, lock_paid=lock_paid,
+                         profile=profile)
         f = first.get(cid)
         if f is not None:
-            return _step(**f, lock_paid=lock_paid)
+            return _step(**f, lock_paid=lock_paid, profile=profile)
     return None
 
 
-# ------------------------------------------------------------------ Пробный ОРТ
+# ------------------------------------------------------------------ the mock (Пробный ОРТ)
 
-def _mock_rows(db: Session, exam: Course, uid: str, now: datetime, gate: Gate) -> list:
-    """The exam's published, live `ort_main` tests (tests placement, not practice) with the caller's counts: one
-    statement."""
+def _mock_rows(db: Session, exam: Course, uid: str, now: datetime, gate: Gate, profile: ExamProfile) -> list:
+    """The exam's published, live tests of the profile's mock preset (tests placement, not practice) with the
+    caller's counts: one statement."""
     mine = and_(Attempt.assessment_id == Assessment.id, Attempt.user_id == uid, Attempt.course_id == exam.id,
                 Attempt.is_preview.is_(False), Attempt.is_practice.is_(False))
     used = select(func.count()).where(mine, Attempt.status != "void").scalar_subquery()
@@ -212,7 +217,7 @@ def _mock_rows(db: Session, exam: Course, uid: str, now: datetime, gate: Gate) -
                used.label("used"), last.label("last"), open_id.label("open_id"),
                case((_window_open(now), 1), else_=0).label("window"),
                case((gate.locked_sql(Assessment), 1), else_=0).label("locked"))
-        .where(_visible_test(exam.id), Assessment.preset == MOCK_PRESET)
+        .where(_visible_test(exam.id), Assessment.preset == profile.mock_preset)
         .order_by(Assessment.position, Assessment.id).limit(MOCK_SCAN_MAX)
     ).all()
 
@@ -268,9 +273,9 @@ def _mock_step(card: sch.MockCardOut, exam: Course, last_at=None) -> sch.SpaceSt
 
 # ------------------------------------------------------------------ parts (B.5, Q5)
 
-def _lessons_by_part(db: Session, uid: str, course_ids: list) -> dict:
-    """part -> [done, total]: the lessons of published modules by the module subject (`math` counts for both М1 and
-    М2, `general` nowhere; Pro modules count in the total). Done: a met requirement, or a viewed lesson without one.
+def _lessons_by_part(db: Session, uid: str, course_ids: list, profile: ExamProfile) -> dict:
+    """part -> [done, total]: the lessons of published modules by the module subject (`profile.parts_of_subject`: ORT
+    `math` counts for both М1 and М2, `general` nowhere; Pro modules count in the total). Done: a met requirement, or a viewed lesson without one.
     One statement."""
     met = exists().where(ItemRequirementStatus.item_id == ModuleItem.id,
                          ItemRequirementStatus.enrollment_id == Enrollment.id, ItemRequirementStatus.met.is_(True))
@@ -294,32 +299,22 @@ def _lessons_by_part(db: Session, uid: str, course_ids: list) -> dict:
         .join(counts, counts.c.mid == CourseModule.id).join(Course, Course.id == CourseModule.course_id)
         .order_by(CourseModule.id).limit(PARTS_MODULES_MAX)
     ).all()
-    out = {k: [0, 0] for k in sch.PART_KEYS}
+    out = {k: [0, 0] for k in profile.part_keys}
     for subject, title, lang, total, n_done in rows:
-        subj = subject_of(subject, title, lang)[0]
-        keys = ("math_1", "math_2") if subj == "math" else ((subj,) if subj in out else ())
-        for k in keys:
+        subj = subject_of(subject, title, lang, profile=profile)[0]
+        for k in profile.parts_of_subject(subj):
             out[k][0] += int(n_done or 0)
             out[k][1] += int(total or 0)
     return out
 
 
-def part_of(section: Optional[str], module_subject: Optional[str], qtype: Optional[str]) -> Optional[str]:
-    """B.5: the part of one answer: the question's section when it is a part key; else the subject of the module of
-    the check's lesson, `math` split by the question type (`comparison` -> М1, else М2); `general` / none -> None."""
-    if section in sch.PART_KEYS:
-        return section
-    if module_subject == "math":
-        return "math_1" if qtype == "comparison" else "math_2"
-    return module_subject if module_subject in sch.PART_KEYS else None
-
-
-def _accuracy_by_part(db: Session, uid: str, course_ids: list, visible: dict, now: datetime) -> dict:
+def _accuracy_by_part(db: Session, uid: str, course_ids: list, visible: dict, now: datetime,
+                      profile: ExamProfile) -> dict:
     """part -> [correct, graded] over the caller's answers of the last 90 days (the one answer definition of
     `progress.service`: final, non-preview attempts on assessments whose results are visible; blank never counts).
     Two statements: answers grouped by (assessment, section, question type); the module subject of the assessments
-    whose questions carry no part key."""
-    out = {k: [0.0, 0] for k in sch.PART_KEYS}
+    whose questions carry no part key. The part of an answer: `profile.part_of_answer` (B.5)."""
+    out = {k: [0.0, 0] for k in profile.part_keys}
     if not visible:
         return out
     progress._prefer_item_index(db)
@@ -334,7 +329,7 @@ def _accuracy_by_part(db: Session, uid: str, course_ids: list, visible: dict, no
                a.c.assessment_id.in_(list(visible)), progress._answer(i), i.answered_at >= start)
         .group_by(a.c.assessment_id, bq.section, qv.type)
     ).all()
-    unresolved = {r[0] for r in rows if r[1] not in sch.PART_KEYS}
+    unresolved = {r[0] for r in rows if r[1] not in out}
     subjects: dict = {}
     if unresolved:
         for aid, subject, title, lang in db.execute(
@@ -347,9 +342,9 @@ def _accuracy_by_part(db: Session, uid: str, course_ids: list, visible: dict, no
                        CourseModule.deleted_at.is_(None), CourseModule.published.is_(True))
                 .order_by(CourseModule.position, CourseModule.id, ModuleItem.position, ModuleItem.id)
                 .limit(len(unresolved) * 4)).all():
-            subjects.setdefault(aid, subject_of(subject, title, lang)[0])
+            subjects.setdefault(aid, subject_of(subject, title, lang, profile=profile)[0])
     for aid, section, qtype, correct, n_graded in rows:
-        key = part_of(section, subjects.get(aid), qtype)
+        key = profile.part_of_answer(section, subjects.get(aid), qtype)
         if key is None:
             continue
         out[key][0] += float(correct or 0)
@@ -357,9 +352,9 @@ def _accuracy_by_part(db: Session, uid: str, course_ids: list, visible: dict, no
     return out
 
 
-def _parts(lessons: dict, accuracy: dict) -> list[sch.PartOut]:
+def _parts(lessons: dict, accuracy: dict, profile: ExamProfile) -> list[sch.PartOut]:
     out = []
-    for key in sch.PART_KEYS:
+    for key in profile.part_keys:
         correct, n = accuracy[key]
         out.append(sch.PartOut(
             key=key, lessons=sch.LessonsDoneOut(done=lessons[key][0], total=lessons[key][1]),
@@ -370,13 +365,13 @@ def _parts(lessons: dict, accuracy: dict) -> list[sch.PartOut]:
 
 # ------------------------------------------------------------------ forecast (B.4, Q4)
 
-def _usable_mocks(db: Session, exam: Course, uid: str, now: datetime) -> list[tuple]:
-    """(scaled score, submitted_at) of the caller's usable full mocks, newest first: `ort_main`, tests placement, not
-    practice, in the exam course, `graded` (never void), not a preview, every section closed, each section with at
-    least `SECTION_MIN_GRADED` answers, released and visible. One statement (at most `FORECAST_SCAN_MAX` rows)."""
-    template = template_of(exam)
-    keys = tuple(template.exam_prep_sections) if template is not None else ()
-    if not keys:
+def _usable_mocks(db: Session, exam: Course, uid: str, now: datetime, profile: ExamProfile) -> list[tuple]:
+    """(scaled score, submitted_at) of the caller's usable full mocks, newest first: the profile's mock preset, tests
+    placement, not practice, in the exam course, `graded` (never void), not a preview, every section closed, each part
+    with at least `SECTION_MIN_GRADED` answers, released and visible. One statement (at most `FORECAST_SCAN_MAX`
+    rows)."""
+    keys = profile.part_keys
+    if not keys or not profile.mock_preset:
         return []
     closed = (select(func.count()).where(AttemptSection.attempt_id == Attempt.id, AttemptSection.closed_at.isnot(None))
               .scalar_subquery())
@@ -388,7 +383,7 @@ def _usable_mocks(db: Session, exam: Course, uid: str, now: datetime) -> list[tu
         .join(AttemptGrade, AttemptGrade.attempt_id == Attempt.id)
         .where(Attempt.user_id == uid, Attempt.course_id == exam.id, Attempt.is_preview.is_(False),
                Attempt.is_practice.is_(False), Attempt.status == "graded", Assessment.deleted_at.is_(None),
-               Assessment.preset == MOCK_PRESET, Assessment.is_practice.is_(False),
+               Assessment.preset == profile.mock_preset, Assessment.is_practice.is_(False),
                func.coalesce(Assessment.placement, "tests") != "lesson", AttemptGrade.display_value.isnot(None),
                _released(now), closed >= len(keys), ~open_section)
         .order_by(Attempt.submitted_at.desc(), Attempt.id.desc()).limit(FORECAST_SCAN_MAX)
@@ -413,9 +408,9 @@ def _open_mistakes(db: Session, uid: str, visible: dict) -> bool:
 
 
 def _free_next(db: Session, exam: Course, uid: str, *, rows: list, gate: Gate, parts: list, visible: dict,
-               linked: list, lock_paid: bool) -> Optional[sch.SpaceStepOut]:
+               linked: list, lock_paid: bool, profile: ExamProfile) -> Optional[sch.SpaceStepOut]:
     """The first available of: a free mock not taken (or taken longest ago), a free section practice set (the weakest
-    rated part first, then ORT order), mistakes review, a free lesson not done."""
+    rated part first, then the profile's part order), mistakes review, a free lesson not done."""
     row, _status = _pick_mock(rows, free_only=True)
     if row is not None:
         return sch.SpaceStepOut(kind="mock", course_id=exam.id, assessment_id=row.id, title=row.title,
@@ -423,7 +418,7 @@ def _free_next(db: Session, exam: Course, uid: str, *, rows: list, gate: Gate, p
     if not gate.locked(is_practice=True, access_tier=None):
         rated = sorted((p for p in parts if p.accuracy.rated and p.accuracy.value is not None),
                        key=lambda p: p.accuracy.value)
-        order = [p.key for p in rated] + [k for k in sch.PART_KEYS if k not in {p.key for p in rated}]
+        order = [p.key for p in rated] + [k for k in profile.part_keys if k not in {p.key for p in rated}]
         for section in order:
             found = _section_practice(db, exam, section)
             if found is not None:
@@ -431,24 +426,38 @@ def _free_next(db: Session, exam: Course, uid: str, *, rows: list, gate: Gate, p
                                         subject=section)
     if _open_mistakes(db, uid, visible):
         return sch.SpaceStepOut(kind="mistakes", course_id=exam.id)
-    return _path_step(db, uid, linked, lock_paid=lock_paid, free_only=True)
+    return _path_step(db, uid, linked, profile, lock_paid=lock_paid, free_only=True)
 
 
 # ------------------------------------------------------------------ the read
 
+def _forecast(db: Session, usable: list, now: datetime, profile: ExamProfile) -> Optional[fc.Forecast]:
+    """The band on the scale of the profile's scale preset (read only when a usable mock exists; cached)."""
+    if not usable:
+        return None
+    lo, hi = preset_scale(db, profile.scale_preset)
+    if lo is None or hi is None:
+        return None
+    return fc.forecast(usable, now, scale=(int(lo), int(hi)))
+
+
 def space(db: Session, exam: Course, user: User, *, now: datetime) -> sch.ExamSpaceOut:
+    profile = template_profile(exam)
+    if profile is None:  # an exam-prep template without a profile: no space (the router checked `is_exam_prep`)
+        raise NotFound("Not available for this course", code="exam_prep_not_available")
     uid = user.id
     exam_membership.heal(db, user, exam)  # the logged fallback; writes nothing in the normal case
     linked = _linked(db, exam, uid)
     courses = [exam.id] + linked
     gate = access.course_gate(db, exam, uid, now=now)
     lock_paid = not gate.has_pass and not gate.test_student and not getattr(user, "is_test_student", False)
-    rows = _mock_rows(db, exam, uid, now, gate)
+    rows = _mock_rows(db, exam, uid, now, gate, profile)
     mock = _mock_card(db, exam, uid, now, rows)
     visible = progress.visible_assessments_in(db, courses, uid, now)
-    parts = _parts(_lessons_by_part(db, uid, courses), _accuracy_by_part(db, uid, courses, visible, now))
-    usable = _usable_mocks(db, exam, uid, now)
-    band = fc.forecast(usable, now)
+    parts = _parts(_lessons_by_part(db, uid, courses, profile),
+                   _accuracy_by_part(db, uid, courses, visible, now, profile), profile)
+    usable = _usable_mocks(db, exam, uid, now, profile)
+    band = _forecast(db, usable, now, profile)
 
     step: Optional[sch.SpaceStepOut] = None
     if mock.status == "in_progress":
@@ -460,14 +469,14 @@ def space(db: Session, exam: Course, user: User, *, now: datetime) -> sch.ExamSp
         if resume is not None:
             step = sch.SpaceStepOut(kind="resume", course_id=exam.id, attempt_id=resume.attempt_id,
                                     assessment_id=resume.assessment_id, title=resume.title)
-    step = step or _path_step(db, uid, linked, lock_paid=lock_paid)
+    step = step or _path_step(db, uid, linked, profile, lock_paid=lock_paid)
     if step is None and mock.status in ("not_started", "done") and mock.available:
         step = _mock_step(mock, exam, last_at=mock.last.at if mock.last else None)
     step = step or sch.SpaceStepOut(kind="open_path")
     free = None
     if step.locked or step.kind == "open_path":
         free = _free_next(db, exam, uid, rows=rows, gate=gate, parts=parts, visible=visible, linked=linked,
-                          lock_paid=lock_paid)
+                          lock_paid=lock_paid, profile=profile)
     return sch.ExamSpaceOut(
         exam_course_id=exam.id, next=step, free_next=free, mock=mock, parts=parts,
         forecast=sch.ForecastOut(low=band.low, high=band.high, based_on=band.based_on, newest_at=band.newest_at)
@@ -475,4 +484,4 @@ def space(db: Session, exam: Course, user: User, *, now: datetime) -> sch.ExamSp
         forecast_stale=band is None and fc.stale(usable, now))
 
 
-__all__ = ["space", "part_of", "MOCK_PRESET"]
+__all__ = ["space"]

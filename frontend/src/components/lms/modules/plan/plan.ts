@@ -3,7 +3,7 @@
 // module that are current, the check chip of a lesson and the stage status. Dependency-free (type imports only), so
 // `plan.check.ts` runs under node: `cd frontend && npx tsx src/components/lms/modules/plan/plan.check.ts`.
 import type {
-  ItemRefOut, ItemStudentOut, LessonCheckOut, ModuleStudentOut, StageStudentOut, Subject,
+  ItemRefOut, ItemStudentOut, LessonCheckOut, ModuleStudentOut, StageStudentOut,
 } from "@/lib/lms/modulesTypes";
 
 /** The same shape as `lessons.ts` `LessonRef` (structural, so both modules stay importable on their own). */
@@ -12,9 +12,6 @@ export interface PlanRef {
   item: ItemStudentOut;
   index: number;
 }
-
-/** The subjects with a chip, in chip order («Мой план» comes first; `general` has no chip). */
-export const CHIP_SUBJECTS: Exclude<Subject, "general">[] = ["math", "analogies", "reading", "grammar"];
 
 /** A video or check attached to a lesson page (§1.3): shown inside its lesson, never as a row of its own. */
 export function isAttached(item: Pick<ItemStudentOut, "lesson_item_id">): boolean {
@@ -47,25 +44,26 @@ export function lessonUnits(modules: ModuleStudentOut[]): PlanRef[] {
   return rows(modules, (i) => !isAttached(i) && !isLessonCheck(i));
 }
 
-/** The module's subject (an older backend sends none: `general`). */
-export function moduleSubject(mod: Pick<ModuleStudentOut, "subject">): Subject {
-  return mod.subject ?? "general";
+/** The module's subject (null: a course without an exam profile, or an older backend). */
+export function moduleSubject(mod: Pick<ModuleStudentOut, "subject">): string | null {
+  return mod.subject ?? null;
 }
 
-/** The chip subjects that have at least one module, in chip order. */
-export function presentSubjects(modules: Pick<ModuleStudentOut, "subject">[]): Exclude<Subject, "general">[] {
+/** G1: the chip subjects (`chipSubjects(profile)`, in chip order; the neutral subject has no chip) that have at least
+ * one module. */
+export function presentSubjects(modules: Pick<ModuleStudentOut, "subject">[], chips: readonly string[]): string[] {
   const have = new Set(modules.map(moduleSubject));
-  return CHIP_SUBJECTS.filter((s) => have.has(s));
+  return chips.filter((s) => have.has(s));
 }
 
 /** The modules of one subject, in course order. */
-export function bySubject<M extends Pick<ModuleStudentOut, "subject">>(modules: M[], subject: Subject): M[] {
+export function bySubject<M extends Pick<ModuleStudentOut, "subject">>(modules: M[], subject: string): M[] {
   return modules.filter((m) => moduleSubject(m) === subject);
 }
 
-/** `?subject=` read back: a chip subject, else null (= «Мой план»). */
-export function parseSubject(value: string | null | undefined): Exclude<Subject, "general"> | null {
-  return (CHIP_SUBJECTS as string[]).includes(value ?? "") ? (value as Exclude<Subject, "general">) : null;
+/** `?subject=` read back: one of the chip subjects, else null (= «Мой план»). */
+export function parseSubject(value: string | null | undefined, chips: readonly string[]): string | null {
+  return value && chips.includes(value) ? value : null;
 }
 
 /** Done / total of a module: the server's (§4.1), else counted over its lesson units. */

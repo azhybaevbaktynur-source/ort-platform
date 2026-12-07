@@ -47,6 +47,7 @@ import { CreateAssessmentDialog } from "@/components/lms/assessments/CreateAsses
 import { ItemKindIcon, useItemKindText, useModuleErrorText, useRequirementText } from "./moduleUi";
 import { StagesDialog } from "./StagesDialog";
 import { courseHasSubjects, itemLesson, listStages, modulePlan, useLessonErrorText, type StageOut } from "@/lib/lms/stages";
+import { subjectLabel } from "@/lib/lms/profile";
 import { ItemEditDialog, ModuleSettingsDialog, MoveItemDialog, PrerequisiteDialog, RequirementDialog, type ModuleSettingsValue } from "./OutlineDialogs";
 import { AddItemDialog, VideoDialog, moduleAnchor, type AddKind } from "./AddItemDialog";
 import { DurationChip, MoveButtons, parseMinutes, useDurationText } from "./EditorParts";
@@ -177,6 +178,7 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
   const ui = templateUi(course);
   const ortCourse = ui.locked && ui.key === "ort";
   const hasSubjects = courseHasSubjects(course); // G0: no subject select or chip in a general course
+  const profile = course.profile ?? null; // G1: the subjects and their names come from the exam profile
   const [data, setData] = useState<ModulesStaffOut | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
@@ -674,7 +676,7 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
                             <span data-stage-chip className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-800">{stageName(modulePlan(m).stage_id!)}</span>
                           )}
                           {hasSubjects && modulePlan(m).subject && (
-                            <span data-subject-chip className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">{t(`modules.plan.subject.${modulePlan(m).subject}`)}</span>
+                            <span data-subject-chip className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">{subjectLabel(t, profile, modulePlan(m).subject ?? "")}</span>
                           )}
                           {!m.published && <span>{t("modules.editor.draft")}</span>}
                           {m.published && !canEdit && <span>{t("modules.editor.published")}</span>}
@@ -896,7 +898,7 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
       )}
 
       {d?.kind === "settings" && (
-        <ModuleSettingsDialog open module={d.module} langs={langs} stages={stages} subjects={hasSubjects} busy={busy === "settings"} error={dialogError}
+        <ModuleSettingsDialog open module={d.module} langs={langs} stages={stages} subjects={hasSubjects ? profile?.subjects ?? null : null} busy={busy === "settings"} error={dialogError}
           onSave={(v) => void saveSettings(v, d.module)} onClose={closeDialog} />
       )}
       {d?.kind === "stages" && (

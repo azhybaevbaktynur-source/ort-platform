@@ -17,6 +17,7 @@ from app.lms.assessments.models import Assessment
 from app.lms.core.models import utcnow
 from app.lms.modules import plan
 from app.lms.modules.models import CourseModule, ModuleItem
+from app.lms.taxonomy.profiles.ort import ORT_PROFILE
 from tests.lms.factories import make_submission
 from tests.lms.modules_support import (
     C, I, M, lesson_quiz, link_to_ort_exam, make_item, make_module, make_page, make_stage, make_video, published_quiz, record_fact,
@@ -48,7 +49,7 @@ from tests.lms.s3_support import api, clean_rate_limits, db  # noqa: F401
     ({"ru": "Чтение", "en": "Math"}, "en", "math"),        # the default language wins
 ])
 def test_fallback_subject_table(title, lang, expected):
-    assert plan.fallback_subject(title, lang) == expected
+    assert plan.fallback_subject(title, lang, ORT_PROFILE) == expected
 
 
 def test_display_title_strips_only_in_fallback_mode():
@@ -56,8 +57,10 @@ def test_display_title_strips_only_in_fallback_mode():
         "ru": "Математика", "en": "Math", "ky": "Математика"}
     assert plan.display_title_of({"ru": "01. Математика"}, "math") == {"ru": "01. Математика"}
     assert plan.display_title_of({"ru": "2024. Год"}, None) == {"ru": "2024. Год"}  # 4 digits: not a number prefix
-    assert plan.subject_of("reading", {"ru": "Математика"}, "ru") == ("reading", "stored")
-    assert plan.subject_of(None, {"ru": "Математика"}, "ru") == ("math", "title")
+    assert plan.subject_of("reading", {"ru": "Математика"}, "ru", profile=ORT_PROFILE) == ("reading", "stored")
+    assert plan.subject_of(None, {"ru": "Математика"}, "ru", profile=ORT_PROFILE) == ("math", "title")
+    # G1: a stored value outside the profile reads as null
+    assert plan.subject_of("chemistry", {"ru": "Математика"}, "ru", profile=ORT_PROFILE) == (None, None)
     # G0: a course without a subject profile has no subject, stored or guessed
     assert plan.subject_of("reading", {"ru": "Математика"}, "ru", profile=None) == (None, None)
     assert plan.subject_of(None, {"ru": "Математика"}, "ru", profile=None) == (None, None)

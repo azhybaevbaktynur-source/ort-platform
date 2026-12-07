@@ -1,7 +1,9 @@
 """Stable names shared by every Phase 8a slice (PHASE_8A_DESIGN 2.3-2.9, 5.2, 5.6, 6). Pure constants: no DB, no app
-imports. The pages, course files and announcements packages keep their own `ids.py`; the error codes every 8a package
+imports (but the exam profiles, pure data). The pages, course files and announcements packages keep their own `ids.py`; the error codes every 8a package
 shares are defined here once and re-exported there."""
 from __future__ import annotations
+
+from app.lms.taxonomy.profiles import PROFILES
 
 # ------------------------------------------------------------------ caps (5.2, 2.3; service, 422 `limit_reached`)
 MODULES_PER_COURSE_MAX = 100   # live modules per course
@@ -102,22 +104,12 @@ HTTP_STATUS = {
 AUDIT_MODULE_REAPPLY = "module.reapply"
 
 # --- STUDENT_STEP1 S1 begin --- (docs/phases/STUDENT_STEP1_DESIGN.md 2, 4.2: stages, subjects, lesson units)
-MODULE_SUBJECTS = ("math", "analogies", "reading", "grammar", "general")  # CHECK in models.py / 0039
-SUBJECT_GENERAL = "general"
-# G0 (COURSE_GENERALITY_AUDIT 4.2, 6): exam profiles with lesson subjects, by template key (G1 moves this into the
-# profile). Only a course resolving to one of these has module subjects (`modules/plan.subject_profile`).
-SUBJECT_PROFILE_ORT = "ort"
-SUBJECT_PROFILES = {SUBJECT_PROFILE_ORT: MODULE_SUBJECTS}
+# G1 (COURSE_GENERALITY_AUDIT 4.2, 4.4): the subjects live in the exam profiles (`taxonomy/profiles`); the
+# `course_modules.subject` CHECK (models.py / 0039) is the union of their keys, today the ORT list.
+MODULE_SUBJECTS = tuple(dict.fromkeys(k for p in PROFILES.values() for k in p.subject_keys))
 STAGES_PER_COURSE_MAX = 30     # stages per course (422 `limit_reached`)
 STAGE_TITLE_MAX = 200          # per language value (LocalizedText)
 INLINE_MAX_QUESTIONS = 10      # a lesson check answered inline on the lesson page (S2)
-# 4.2: the first word of a module title without a stored subject (pre-step-1 content); anything else -> general
-SUBJECT_FALLBACK_WORDS = {
-    "математика": "math", "math": "math", "mathematics": "math",
-    "аналогии": "analogies", "аналогиялар": "analogies", "analogies": "analogies",
-    "чтение": "reading", "окуу": "reading", "reading": "reading",
-    "грамматика": "grammar", "grammar": "grammar",
-}
 # `module_items.lesson_item_id` (422 `lesson_link_invalid`, `details.reason`)
 LINK_SELF = "self"
 LINK_NOT_SAME_MODULE = "not_same_module"

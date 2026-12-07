@@ -25,12 +25,13 @@ from app.lms.core import clock
 from app.lms.core.models import utcnow
 from app.lms.courses.models import Course
 from app.lms.enrollments.models import Enrollment
-from app.lms.exam_prep.space import part_of
-from app.lms.exam_prep.space_schemas import EXAM_SPACE_KEYS, PART_KEYS
+from app.lms.exam_prep.space_schemas import EXAM_SPACE_KEYS
+from app.lms.grading.schemes import get_version_data
 from app.lms.grading.seeds import ORT_MAIN_V1_ID
 from app.lms.organizations.defaults import ensure_platform_org
 from app.lms.organizations.ids import platform_org_id
 from app.lms.student_view.allowlist import TEST_STUDENT_ROUTES
+from app.lms.taxonomy.profiles.ort import ORT_PROFILE
 from tests.lms.access_support import give_pass
 from tests.lms.factories import (
     enroll, make_assessment, make_assessment_version, make_attempt, make_attempt_section, make_bank, make_course,
@@ -39,6 +40,9 @@ from tests.lms.factories import (
 from tests.lms.gradebook_support import grade_row, graded_assessment, no_scored_hooks, publish  # noqa: F401
 from tests.lms.modules_support import make_item as module_item, make_module, make_page, record_fact
 from tests.lms.s3_support import api, clean_rate_limits, db  # noqa: F401
+
+PART_KEYS = ORT_PROFILE.part_keys  # G1: the ORT profile's parts (== ORT_MAIN_SECTIONS keys)
+part_of = ORT_PROFILE.part_of_answer
 
 pytestmark = pytest.mark.usefixtures("no_scored_hooks")
 
@@ -438,6 +442,7 @@ async def test_statement_count_does_not_grow_with_content(db, api, flag_on):
     m = make_module(db, w.lc, w.admin, title={"ru": "Чтение"}, subject="reading")
     module_item(db, m, make_page(db, w.lc, w.admin, language="ru", title="P0"))
     full_result(db, w, a, v, s, 150, attempt_no=1)
+    get_version_data(db, ORT_MAIN_V1_ID)  # G1: the forecast scale's scheme version, an immutable cached read
     first = await count()
     for i in range(3):
         mm = make_module(db, w.lc, w.admin, title={"ru": f"Грамматика {i}"}, subject="grammar")

@@ -40,10 +40,14 @@ ok(planRows(modules).map((r) => r.item.id).join() === "p1,p2,c2,review,p3,p4,p5"
 ok(lessonUnits(modules).map((r) => r.item.id).join() === "p1,p2,review,p3,p4,p5", "lesson units: own rows minus lesson checks");
 
 // subjects
-ok(presentSubjects(modules).join() === "math,analogies", "chips: subjects present, chip order, no general");
-ok(presentSubjects([mod("x", [])]).length === 0, "an older backend (no subject): no chips");
+// G1: the chip subjects come from the course's exam profile (`chipSubjects(profile)`); here the ORT profile's
+const CHIPS = ["math", "analogies", "reading", "grammar"];
+ok(presentSubjects(modules, CHIPS).join() === "math,analogies", "chips: subjects present, chip order, no general");
+ok(presentSubjects([mod("x", [])], CHIPS).length === 0, "an older backend (no subject): no chips");
+ok(presentSubjects(modules, []).length === 0, "a course without a profile: no chips");
 ok(bySubject(modules, "math").map((m) => m.id).join() === "m1,m4", "by subject: course order");
-ok(parseSubject("reading") === "reading" && parseSubject("general") === null && parseSubject(null) === null && parseSubject("x") === null, "?subject= parsing");
+ok(parseSubject("reading", CHIPS) === "reading" && parseSubject("general", CHIPS) === null && parseSubject(null, CHIPS) === null && parseSubject("x", CHIPS) === null, "?subject= parsing");
+ok(parseSubject("reading", []) === null, "?subject= without a profile: «Мой план»");
 
 // stages
 const stages: StageStudentOut[] = [

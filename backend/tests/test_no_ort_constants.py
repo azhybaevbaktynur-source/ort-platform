@@ -27,11 +27,6 @@ ALLOWED = (
 )
 
 PENDING = {
-    "lms/modules/ids.py": "G1",            # MODULE_SUBJECTS, SUBJECT_FALLBACK_WORDS -> ORT profile subjects
-    "lms/modules/schemas.py": "G1",        # `Subject` literal -> validated against the profile
-    "lms/exam_prep/space.py": "G1",        # MOCK_PRESET, part_of -> profile (exam space E2 owns this file)
-    "lms/exam_prep/space_schemas.py": "G1",  # PART_KEYS -> profile parts
-    "lms/assessments/builder.py": "G1",    # the ORT preset's section specs -> the profile / preset rules
     "lms/access/service.py": "G4",         # Pro exemption of the ORT preset -> a template capability
 }
 

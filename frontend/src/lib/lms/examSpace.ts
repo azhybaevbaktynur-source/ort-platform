@@ -2,10 +2,10 @@
 
 /*
  * Exam space E2 (docs/phases/EXAM_SPACE_DESIGN.md B.1-B.3, C.3; COURSE_GENERALITY_AUDIT §7): the reads of «Сегодня»
- * (`GET /courses/{exam}/space`) and «Путь» (`GET /courses/{exam}/path`), and the one label helper of the exam's parts.
+ * (`GET /courses/{exam}/space`) and «Путь» (`GET /courses/{exam}/path`).
  *
  * No part list here or anywhere in the frontend: the parts come from the API (`parts[]`, in the server's order) and
- * their names from the dictionaries (`exam.parts.<key>`, the raw key when a dictionary has none). Behind the per-user
+ * their names from the exam's profile (G1: `partLabel` in lib/lms/profile.ts; the raw key when a dictionary has none). Behind the per-user
  * flag `features.exam_space` of `GET /me/bootstrap`; the routes answer 404 while it is off for the caller.
  */
 import { useEffect } from "react";
@@ -13,8 +13,6 @@ import { lmsFetch } from "./client";
 import type { ItemLinkOut, ModulesStudentOut } from "./modulesTypes";
 import { put, revalidate, useCached, type SwrOptions } from "./swr";
 import type { LocalizedText } from "./types";
-
-type T = (key: string, params?: Record<string, string | number>) => string;
 
 export type SpaceStepKind = "resume" | "lesson" | "pro" | "mock" | "open_path" | "practice" | "mistakes";
 
@@ -120,12 +118,4 @@ export function useExamPath(examId: string | null) {
 /** A local change of «Путь» (a lesson fact recorded from the list): every reader sees it, no request. */
 export function putExamPath(examId: string, data: PathOut): void {
   put(pathKey(examId), data, SPACE_CACHE);
-}
-
-/** The name of an exam part: `exam.parts.<key>` of the dictionaries, else the key itself (a part the UI does not
- * know yet still shows). The only place that turns a part key into words. */
-export function partLabel(key: string, t: T): string {
-  const k = `exam.parts.${key}`;
-  const s = t(k);
-  return s && s !== k ? s : key;
 }

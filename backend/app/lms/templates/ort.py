@@ -10,6 +10,7 @@ from app.lms.assessments.schemas import Preset
 from app.lms.content.importers.schemas import EXAM_TYPES
 from app.lms.content.types.structured import STRUCTURED_TYPES
 from app.lms.grading.seeds import PRESET_SCHEME_VERSIONS
+from app.lms.taxonomy.profiles.ort import ORT_PROFILE
 from app.lms.templates.base import ALL_LOCK_FIELDS, CourseTemplate
 
 
@@ -40,6 +41,7 @@ ORT = CourseTemplate(
     refused_question_types=STRUCTURED_TYPES,  # Phase 10 S1
     # --- Exam prep S2 --- (owner 2026-11-06: students open ORT courses on the exam-prep page)
     student_layout="exam_prep",
-    exam_prep_preset="ort_main",
-    exam_prep_sections=tuple(k for k, _ in ORT_MAIN_SECTIONS),
+    exam_prep_preset=ORT_PROFILE.mock_preset,
+    exam_prep_sections=ORT_PROFILE.part_keys,  # == the ORT_MAIN_SECTIONS keys
+    profile=ORT_PROFILE,  # G1
 )

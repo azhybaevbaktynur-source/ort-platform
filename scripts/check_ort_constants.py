@@ -26,12 +26,9 @@ ALLOWED = (
 )
 
 PENDING = {
-    # G1 (`useProfile()` replaces the ORT subject / section lists)
-    "lib/lms/stages.ts": "G1",
-    "lib/lms/inlineTypes.ts": "G1",
-    "lib/lms/modulesTypes.ts": "G1",
-    "components/lms/modules/plan/plan.ts": "G1",
-    "components/lms/progress/analyticsData.ts": "G1",
+    # G1 moved the part and subject lists to `useProfile()`; left: the analytics math / language topic groups (they
+    # also hold the ORT subject-test keys, which are not profile parts), regrouped with the topics of G2
+    "components/lms/progress/analyticsData.ts": "G2",
 }
 
 

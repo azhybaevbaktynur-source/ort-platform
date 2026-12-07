@@ -139,6 +139,8 @@ test.beforeAll(async () => {
   });
   lcId = lc.id;
   made.unshift(lcId); // the lesson course goes first (it points to the exam)
+  // G0/G1: linked first, so the course has the exam's profile (module subjects are refused in a course without one)
+  await api(admin, "PATCH", `/courses/${lcId}`, { exam_course_id: examId });
   const stage = await api(admin, "POST", `/courses/${lcId}/stages`, { title: { ru: STAGE } });
   const mod = async (title: string, subject: string) =>
     (await api(admin, "POST", `/courses/${lcId}/modules`, { title: { ru: title }, published: true, subject, stage_id: stage.id })).id as string;
@@ -153,7 +155,6 @@ test.beforeAll(async () => {
   await lesson(b, LESSON_3, 9);
   await api(admin, "POST", `/courses/${lcId}/publish`);
   await api(admin, "PATCH", `/courses/${lcId}`, { enrollment_mode: "open", visibility: "catalog" });
-  await api(admin, "PATCH", `/courses/${lcId}`, { exam_course_id: examId });
 });
 
 test.afterAll(async () => {

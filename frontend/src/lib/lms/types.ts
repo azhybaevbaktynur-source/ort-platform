@@ -1,5 +1,6 @@
 import type { StorageLevel } from "./storage";
 import type { HomeTeacherApplicationOut } from "./homeTypes";
+import type { ExamProfileOut } from "./profile";
 // TypeScript mirrors of the Phase 1 API schemas (docs/phases/PHASE_1_DESIGN.md section 5).
 // Single source of truth for S4 and S5.
 
@@ -533,6 +534,11 @@ export interface CourseStudentOut {
 // platform admin). Optional: an older backend has no link.
 export interface CourseStudentOut {
   exam_course_id?: string | null;
+}
+// G1 (COURSE_GENERALITY_AUDIT §4.4): the course's exam profile (a lesson course linked to an exam gets the exam's);
+// null = a teacher course. Read it through `useProfile()` (lib/lms/profile.ts).
+export interface CourseStudentOut {
+  profile?: ExamProfileOut | null;
 }
 export interface CourseUpdateIn {
   /** Platform admin, platform lesson course; null clears it. */

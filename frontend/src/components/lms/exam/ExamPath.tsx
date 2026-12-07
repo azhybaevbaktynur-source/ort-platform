@@ -15,7 +15,8 @@ import { BookOpen } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { putExamPath, useExamPath, type PathCourseOut, type PathOut } from "@/lib/lms/examSpace";
 import { pickLocalized } from "@/lib/lms/localized";
-import type { ModuleStudentOut, Subject } from "@/lib/lms/modulesTypes";
+import type { ModuleStudentOut } from "@/lib/lms/modulesTypes";
+import { chipSubjects, useProfile } from "@/lib/lms/profile";
 import type { CourseOut } from "@/lib/lms/types";
 import { CourseContext, useCourse } from "@/components/lms/CourseContext";
 import { ProCallout } from "@/components/lms/access/ProCallout";
@@ -26,7 +27,8 @@ import { SubjectChips } from "@/components/lms/modules/plan/SubjectChips";
 import { parseSubject, planRows, presentSubjects, bySubject } from "@/components/lms/modules/plan/plan";
 import { EmptyState, ErrorState, LoadingState, cn } from "@/components/ui";
 
-type ChipSubject = Exclude<Subject, "general">;
+/** a chip subject of the exam's profile (G1) */
+type ChipSubject = string;
 
 /** One lesson course's plan with the course's own context (its language, its links). */
 function CourseBlock({ exam, block, heading, subject, onModule }: {
@@ -92,17 +94,19 @@ export function ExamPath() {
 
   const plans = useMemo(() => (data?.courses ?? []).filter((c) => !c.listing), [data]);
   const listed = useMemo(() => (data?.courses ?? []).filter((c) => c.listing), [data]);
-  const subjects = useMemo(() => presentSubjects(plans.flatMap((c) => c.modules)), [plans]);
+  const profile = useProfile();
+  const chips = useMemo(() => chipSubjects(profile), [profile]);
+  const subjects = useMemo(() => presentSubjects(plans.flatMap((c) => c.modules), chips), [plans, chips]);
 
   // once the plan is known: the chip of `?subject=`, and the block of `#c-{course}` scrolled into view
   useEffect(() => {
     if (!data || scrolled.current) return;
     scrolled.current = true;
-    const fromUrl = parseSubject(new URLSearchParams(window.location.search).get("subject"));
+    const fromUrl = parseSubject(new URLSearchParams(window.location.search).get("subject"), chips);
     if (fromUrl && subjects.includes(fromUrl)) setSubject(fromUrl);
     const m = /^#c-([0-9a-f-]{36})$/.exec(window.location.hash);
     if (m) requestAnimationFrame(() => document.getElementById(`c-${m[1]}`)?.scrollIntoView());
-  }, [data, subjects]);
+  }, [data, subjects, chips]);
 
   const choose = (s: ChipSubject | null) => {
     setSubject(s);
