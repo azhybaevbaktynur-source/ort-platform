@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from app.lms.modules import ids
 from app.lms.modules.models import CourseModule, CourseStage
-from tests.lms.modules_support import C, M, make_module, make_stage, structure_world
+from tests.lms.modules_support import C, M, link_to_ort_exam, make_module, make_stage, structure_world
 from tests.lms.s3_support import api, clean_rate_limits, db  # noqa: F401
 
 
@@ -102,6 +102,7 @@ async def test_stages_are_staff_only(db, api):
 
 async def test_module_subject_and_stage(db, api):
     w = structure_world(db)
+    link_to_ort_exam(db, w.course, w.O)  # G0: subjects only in an ORT-resolved course
     s = make_stage(db, w.course)
     r = await api.call(w.O, "POST", f"{C(w)}/modules",
                        json={"title": {"ru": "Дроби"}, "subject": "math", "stage_id": str(s.id)})

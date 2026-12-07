@@ -24,6 +24,39 @@ export const SECTION_FILL: Record<string, string> = {
 };
 export const OTHER_FILL = "#94a3b8"; // slate-400
 
+/** G0 (COURSE_GENERALITY_AUDIT §4.5): the «Другое» series (answers without a section, and own sections past the
+ * ramp). Not a section key: section keys never start with a space. */
+export const OTHER_KEY = " other";
+
+/** One stack of the study-time chart: its colour and the section keys it sums. */
+export interface TimeSeries {
+  key: string;
+  fill: string;
+  members: string[];
+}
+
+/**
+ * The study-time series for the section keys that have time (`seen`, first-seen order). ORT keys keep their order and
+ * fixed colours; any other key is a section the teacher named («Органика»): it gets its own colour from the same ramp
+ * (the slots the present ORT keys leave free, in ramp order, first-seen), at most five coloured series in all; the
+ * rest and the no-section time ("") go to «Другое», last.
+ */
+export function timeSeries(seen: Iterable<string>): TimeSeries[] {
+  const keys = [...new Set(seen)];
+  const known: string[] = SECTION_ORDER.filter((k) => keys.includes(k));
+  const free = SECTION_ORDER.filter((k) => !known.includes(k)).map((k) => SECTION_FILL[k]);
+  const out: TimeSeries[] = known.map((k) => ({ key: k, fill: SECTION_FILL[k], members: [k] }));
+  const other: string[] = [];
+  for (const k of keys) {
+    if (SECTION_FILL[k]) continue;
+    const fill = k ? free.shift() : undefined;
+    if (fill) out.push({ key: k, fill, members: [k] });
+    else other.push(k);
+  }
+  if (other.length > 0) out.push({ key: OTHER_KEY, fill: OTHER_FILL, members: other });
+  return out;
+}
+
 /** Correct answers: `acc.high`; wrong ones: `acc.low`, hatched so colour is never the only difference (4.1). */
 export const CORRECT_FILL = "var(--c-acc-high)";
 export const WRONG_STYLE: CSSProperties = {

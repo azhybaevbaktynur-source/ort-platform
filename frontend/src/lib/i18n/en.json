@@ -5811,6 +5811,7 @@
       "lesson_linked": "This item is linked to a lesson. Detach it from the page first.",
       "stage_not_found": "Stage not found.",
       "stage_other_course": "That stage belongs to another course.",
+      "subject_not_available": "Subjects are only available in exam courses. Leave the subject empty.",
       "lesson_link_invalid": {
         "generic": "This item cannot be attached to a lesson.",
         "self": "An item cannot be attached to itself.",

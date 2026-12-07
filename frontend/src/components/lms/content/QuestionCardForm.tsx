@@ -3,9 +3,11 @@
 import React, { useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
+import { sectionLabel } from "@/lib/i18n/sectionLabel";
 import {
-  DIFFICULTIES, ORT_SECTIONS, QUESTION_TYPES, type PassageSummaryOut, type QuestionType,
+  DIFFICULTIES, QUESTION_TYPES, type PassageSummaryOut, type QuestionType,
 } from "@/lib/lms/contentTypes";
+import { useTemplateUi } from "@/lib/lms/templates";
 import type { Lang } from "@/lib/lms/types";
 import { ImagePicker } from "./ImagePicker";
 import { RichTextField } from "./RichTextField";
@@ -64,6 +66,7 @@ export function QuestionCardForm({
   hideLockedLanguage?: boolean;
 }) {
   const { t } = useTranslation();
+  const { sectionKeys } = useTemplateUi(); // G0: the course template's sections; none in a general course
   const patch = onChange;
   const fieldProps = { form, onChange: patch, disabled };
   const id = (s: string) => `${idPrefix}-${s}`;
@@ -152,11 +155,13 @@ export function QuestionCardForm({
         <div className={`${cardCls} grid gap-3 sm:grid-cols-2`}>
           <div>
             <label className={labelCls} htmlFor={id("section")}>{t("bank.editor.section")}</label>
-            <input id={id("section")} list={id("sections")} className={inputCls} disabled={disabled} maxLength={40} value={form.section}
+            <input id={id("section")} list={sectionKeys.length > 0 ? id("sections") : undefined} className={inputCls} disabled={disabled} maxLength={40} value={form.section}
               onChange={(e) => patch({ section: e.target.value })} />
-            <datalist id={id("sections")}>
-              {ORT_SECTIONS.map((s) => <option key={s} value={s}>{t(`sections.${s}`)}</option>)}
-            </datalist>
+            {sectionKeys.length > 0 && (
+              <datalist id={id("sections")}>
+                {sectionKeys.map((s) => <option key={s} value={s}>{sectionLabel(t, s)}</option>)}
+              </datalist>
+            )}
           </div>
           <div>
             <label className={labelCls} htmlFor={id("topic")}>{t("bank.editor.topic")}</label>

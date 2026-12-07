@@ -278,9 +278,10 @@ export interface ModuleStudentOut {
   total?: number;
   duration_s?: number;
   /** Student step 1 §4 (absent on an older backend): stored subject or the title fallback; null stage = ungrouped;
-   * `number` = position (the UI prints it, the display title carries no «NN.») */
-  subject?: Subject;
-  subject_source?: "stored" | "title";
+   * `number` = position (the UI prints it, the display title carries no «NN.»). G0: both null in a course without
+   * lesson subjects (not ORT, not linked to an exam) */
+  subject?: Subject | null;
+  subject_source?: "stored" | "title" | null;
   stage_id?: string | null;
   number?: number;
 }

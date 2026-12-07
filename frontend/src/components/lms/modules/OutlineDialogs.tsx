@@ -52,11 +52,14 @@ export interface ModuleSettingsValue {
   stage_id: string | null;
 }
 
-export function ModuleSettingsDialog({ open, module, langs, stages, busy, error, onSave, onClose }: {
+export function ModuleSettingsDialog({ open, module, langs, stages, subjects = true, busy, error, onSave, onClose }: {
   open: boolean;
   module: ModuleStaffOut;
   langs: CourseLangs;
   stages: StageOut[];
+  /** G0: the course has lesson subjects (`courseHasSubjects`); without them the subject select is hidden and the
+   * stored value is sent back unchanged (the server accepts a resend). */
+  subjects?: boolean;
   busy: boolean;
   error: string | null;
   onSave: (v: ModuleSettingsValue) => void;
@@ -80,7 +83,7 @@ export function ModuleSettingsDialog({ open, module, langs, stages, busy, error,
     setTouched(true);
     if (!titleOk) return;
     onSave({ title: cleaned, unlock_at: fromLocalInput(unlock), sequential, completion_mode: mode,
-      subject: (subject || null) as Subject | null, stage_id: stageId || null });
+      subject: subjects ? (subject || null) as Subject | null : modulePlan(module).subject ?? null, stage_id: stageId || null });
   };
 
   return (
@@ -98,10 +101,12 @@ export function ModuleSettingsDialog({ open, module, langs, stages, busy, error,
         {touched && !titleOk && <p role="alert" className="text-sm text-danger-700">{t("modules.settings.titleRequired")}</p>}
         <Input type="datetime-local" label={t("modules.settings.unlockAt")} hint={`${t("modules.settings.localTime")}. ${t("modules.settings.unlockAtHint")}`} optional
           value={unlock} disabled={busy} onChange={(e) => setUnlock(e.target.value)} />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Select label={t("modules.moduleSettings.subject")} value={subject} disabled={busy} onChange={(e) => setSubject(e.target.value)}
-            options={[{ value: "", label: t("modules.moduleSettings.none") },
-              ...SUBJECTS.map((s) => ({ value: s, label: t(`modules.plan.subject.${s}`) }))]} />
+        <div className={subjects ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"}>
+          {subjects && (
+            <Select label={t("modules.moduleSettings.subject")} value={subject} disabled={busy} onChange={(e) => setSubject(e.target.value)}
+              options={[{ value: "", label: t("modules.moduleSettings.none") },
+                ...SUBJECTS.map((s) => ({ value: s, label: t(`modules.plan.subject.${s}`) }))]} />
+          )}
           <Select label={t("modules.moduleSettings.stage")} value={stageId} disabled={busy} onChange={(e) => setStageId(e.target.value)}
             options={[{ value: "", label: t("modules.moduleSettings.none") },
               ...stages.map((st) => ({ value: st.id, label: pickLocalized(st.title, lang, langs.defaultLanguage) }))]} />

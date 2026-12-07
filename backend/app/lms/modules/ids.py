@@ -104,6 +104,10 @@ AUDIT_MODULE_REAPPLY = "module.reapply"
 # --- STUDENT_STEP1 S1 begin --- (docs/phases/STUDENT_STEP1_DESIGN.md 2, 4.2: stages, subjects, lesson units)
 MODULE_SUBJECTS = ("math", "analogies", "reading", "grammar", "general")  # CHECK in models.py / 0039
 SUBJECT_GENERAL = "general"
+# G0 (COURSE_GENERALITY_AUDIT 4.2, 6): exam profiles with lesson subjects, by template key (G1 moves this into the
+# profile). Only a course resolving to one of these has module subjects (`modules/plan.subject_profile`).
+SUBJECT_PROFILE_ORT = "ort"
+SUBJECT_PROFILES = {SUBJECT_PROFILE_ORT: MODULE_SUBJECTS}
 STAGES_PER_COURSE_MAX = 30     # stages per course (422 `limit_reached`)
 STAGE_TITLE_MAX = 200          # per language value (LocalizedText)
 INLINE_MAX_QUESTIONS = 10      # a lesson check answered inline on the lesson page (S2)
@@ -128,7 +132,9 @@ E_LESSON_LINK_INVALID = "lesson_link_invalid"  # 422
 E_LESSON_LINKED = "lesson_linked"              # 409: a cross-module move, or placement tests of an attached check
 E_STAGE_NOT_FOUND = "stage_not_found"          # 404
 E_STAGE_OTHER_COURSE = "stage_other_course"    # 422
-ERROR_CODES = ERROR_CODES + (E_LESSON_LINK_INVALID, E_LESSON_LINKED, E_STAGE_NOT_FOUND, E_STAGE_OTHER_COURSE)
+E_SUBJECT_NOT_AVAILABLE = "subject_not_available"  # 422 (G0): a subject on a course without a subject profile
+ERROR_CODES = ERROR_CODES + (E_LESSON_LINK_INVALID, E_LESSON_LINKED, E_STAGE_NOT_FOUND, E_STAGE_OTHER_COURSE,
+                             E_SUBJECT_NOT_AVAILABLE)
 HTTP_STATUS = {**HTTP_STATUS, E_LESSON_LINK_INVALID: 422, E_LESSON_LINKED: 409, E_STAGE_NOT_FOUND: 404,
-               E_STAGE_OTHER_COURSE: 422}
+               E_STAGE_OTHER_COURSE: 422, E_SUBJECT_NOT_AVAILABLE: 422}
 # --- STUDENT_STEP1 S1 end ---

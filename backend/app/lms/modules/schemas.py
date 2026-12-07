@@ -403,8 +403,9 @@ class ModuleStudentOut(BaseModel):
     done: int = 0                     # F5a: done own rows that are not lesson checks (STUDENT_STEP1 1.6)
     total: int = 0                    # F5a: own (not attached) non-header rows that are not lesson checks
     duration_s: int = 0               # F5a: sum of the rows' `duration_s`
-    subject: Subject = "general"      # STUDENT_STEP1: stored, else the title fallback (never null here)
-    subject_source: Literal["stored", "title"] = "title"
+    # STUDENT_STEP1: stored, else the title fallback. G0: null (both) in a course without a subject profile
+    subject: Optional[Subject] = "general"
+    subject_source: Optional[Literal["stored", "title"]] = "title"
     stage_id: Optional[uuid.UUID] = None  # null = ungrouped
     number: int = 0                   # = position; the UI prints it (no title prefix)
     _checks_done: int = PrivateAttr(default=0)   # lesson checks (attached or not) for `ProgressOut`

@@ -2,7 +2,9 @@
 
 import React from "react";
 import { useTranslation } from "@/lib/i18n/context";
-import { DIFFICULTIES, ORT_SECTIONS, type Difficulty, type QuestionType } from "@/lib/lms/contentTypes";
+import { sectionLabel } from "@/lib/i18n/sectionLabel";
+import { DIFFICULTIES, type Difficulty, type QuestionType } from "@/lib/lms/contentTypes";
+import { useTemplateUi } from "@/lib/lms/templates";
 import { LMS_LANGS, type Lang } from "@/lib/lms/types";
 import { Button, Checkbox, Input, SearchInput, Select } from "@/components/ui";
 import { useQuestionTypes } from "@/components/lms/content/useQuestionTypes"; // Phase 10
@@ -26,6 +28,7 @@ export const EMPTY_FILTERS: BankFilterState = { q: "", type: "", language: "", s
 export function BankFilters({ value, onChange }: { value: BankFilterState; onChange: (v: BankFilterState) => void }) {
   const { t } = useTranslation();
   const questionTypes = useQuestionTypes();
+  const { sectionKeys } = useTemplateUi();
   const set = (p: Partial<BankFilterState>) => onChange({ ...value, ...p });
   const dirty = JSON.stringify(value) !== JSON.stringify(EMPTY_FILTERS);
   const all = { value: "", label: t("bank.filters.all") };
@@ -37,10 +40,13 @@ export function BankFilters({ value, onChange }: { value: BankFilterState; onCha
           options={[all, ...questionTypes.map((ty) => ({ value: ty, label: t(`bank.types.${ty}.name`) }))]} />
         <Select label={t("bank.filters.language")} value={value.language} onChange={(e) => set({ language: e.target.value as Lang | "" })}
           options={[all, ...LMS_LANGS.map((l) => ({ value: l, label: t(`courses.languages.${l}`) }))]} />
-        <Input label={t("bank.filters.section")} list="bank-filter-sections" value={value.section} onChange={(e) => set({ section: e.target.value })} />
-        <datalist id="bank-filter-sections">
-          {ORT_SECTIONS.map((s) => <option key={s} value={s}>{t(`sections.${s}`)}</option>)}
-        </datalist>
+        {/* G0: the course template's section keys (ORT: its sections); a general course gets none, sections are free */}
+        <Input label={t("bank.filters.section")} list={sectionKeys.length > 0 ? "bank-filter-sections" : undefined} value={value.section} onChange={(e) => set({ section: e.target.value })} />
+        {sectionKeys.length > 0 && (
+          <datalist id="bank-filter-sections">
+            {sectionKeys.map((s) => <option key={s} value={s}>{sectionLabel(t, s)}</option>)}
+          </datalist>
+        )}
         <Input label={t("bank.filters.topic")} value={value.topic} onChange={(e) => set({ topic: e.target.value })} />
         <Select label={t("bank.filters.difficulty")} value={value.difficulty} onChange={(e) => set({ difficulty: e.target.value as Difficulty | "" })}
           options={[all, ...DIFFICULTIES.map((d) => ({ value: d, label: t(`bank.difficulty.${d}`) }))]} />

@@ -46,7 +46,7 @@ import { fmtShortDateTime } from "@/components/lms/home/format";
 import { CreateAssessmentDialog } from "@/components/lms/assessments/CreateAssessmentDialog";
 import { ItemKindIcon, useItemKindText, useModuleErrorText, useRequirementText } from "./moduleUi";
 import { StagesDialog } from "./StagesDialog";
-import { itemLesson, listStages, modulePlan, useLessonErrorText, type StageOut } from "@/lib/lms/stages";
+import { courseHasSubjects, itemLesson, listStages, modulePlan, useLessonErrorText, type StageOut } from "@/lib/lms/stages";
 import { ItemEditDialog, ModuleSettingsDialog, MoveItemDialog, PrerequisiteDialog, RequirementDialog, type ModuleSettingsValue } from "./OutlineDialogs";
 import { AddItemDialog, VideoDialog, moduleAnchor, type AddKind } from "./AddItemDialog";
 import { DurationChip, MoveButtons, parseMinutes, useDurationText } from "./EditorParts";
@@ -176,6 +176,7 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
   const canEdit = course.status !== "concluded";
   const ui = templateUi(course);
   const ortCourse = ui.locked && ui.key === "ort";
+  const hasSubjects = courseHasSubjects(course); // G0: no subject select or chip in a general course
   const [data, setData] = useState<ModulesStaffOut | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(true);
@@ -672,7 +673,7 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
                           {modulePlan(m).stage_id && stageName(modulePlan(m).stage_id!) && (
                             <span data-stage-chip className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-800">{stageName(modulePlan(m).stage_id!)}</span>
                           )}
-                          {modulePlan(m).subject && (
+                          {hasSubjects && modulePlan(m).subject && (
                             <span data-subject-chip className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">{t(`modules.plan.subject.${modulePlan(m).subject}`)}</span>
                           )}
                           {!m.published && <span>{t("modules.editor.draft")}</span>}
@@ -895,7 +896,7 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
       )}
 
       {d?.kind === "settings" && (
-        <ModuleSettingsDialog open module={d.module} langs={langs} stages={stages} busy={busy === "settings"} error={dialogError}
+        <ModuleSettingsDialog open module={d.module} langs={langs} stages={stages} subjects={hasSubjects} busy={busy === "settings"} error={dialogError}
           onSave={(v) => void saveSettings(v, d.module)} onClose={closeDialog} />
       )}
       {d?.kind === "stages" && (
