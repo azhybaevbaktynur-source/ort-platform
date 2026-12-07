@@ -12,15 +12,17 @@
 //   «Мало данных: N ответов из 10» (none: «Ещё нет ответов»); lessons are a separate plain line, hidden without lessons.
 //   Above the rows the forecast (Q4 wording, `ForecastSummary`) or the hint to take a full mock.
 // Phones: Далее, mock, parts in one column (B.2); from 1024 px Далее full width, then mock and parts side by side.
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, Clock3, FileText, Lock, PlayCircle, RotateCcw } from "lucide-react";
+import { ArrowRight, Clock3, FileText, ListChecks, Lock, PlayCircle, RotateCcw, X } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { formatDateIntl, parseApiDate } from "@/lib/format";
-import { PART_RATED_MIN, useExamSpace, type ExamSpaceOut, type MockCardOut, type SpacePartOut, type SpaceStepOut } from "@/lib/lms/examSpace";
+import { PART_RATED_MIN, useExamSpace, type ExamSpaceOut, type MockCardOut, type SpacePartOut, type SpacePlanOut, type SpaceStepOut } from "@/lib/lms/examSpace";
 import { pickLocalized } from "@/lib/lms/localized";
-import { onboardingDismissed, usePlan, wantsOnboarding } from "@/lib/lms/plan"; // D5a
+import {
+  ONBOARDING_PROBE_DAYS, getPlan, hideNudge, markProbed, nudgeHidden, onboardingDismissed, probedThisTab, wantsOnboarding,
+} from "@/lib/lms/plan"; // D5a, D5b
 import { partLabel, subjectLabel, useProfile, type ExamProfileOut } from "@/lib/lms/profile";
 import type { Lang } from "@/lib/lms/types";
 import { useCourse } from "@/components/lms/CourseContext";
@@ -30,7 +32,7 @@ import { LeaveCourseLink } from "@/components/lms/home/LeaveCourseLink";
 import { SubjectIcon } from "@/components/lms/modules/plan/SubjectChips";
 import { ForecastSummary } from "./ExamForecast";
 import { ProChip } from "@/components/lms/modules/ProLockCard";
-import { ErrorState, GoldPill, LinkButton, LoadingState, accuracyBand, cn, focusRing } from "@/components/ui";
+import { ErrorState, GoldPill, IconButton, LinkButton, LoadingState, accuracyBand, cn, focusRing } from "@/components/ui";
 
 type T = (key: string, params?: Record<string, string | number>) => string;
 
@@ -149,7 +151,8 @@ function MockCard({ mock, examId, className }: { mock: MockCardOut; examId: stri
   if (mock.status === "none") {
     note = t("exam.mock.empty");
   } else if (mock.status === "in_progress" && mock.attempt_id) {
-    action = <LinkButton href={`/${lang}/courses/${examId}/attempts/${mock.attempt_id}`} leftIcon={<PlayCircle aria-hidden="true" className="h-4 w-4" />} className="w-full sm:w-auto">{t("exam.mock.continue")}</LinkButton>;
+    // D5b review (research §9): «Далее» already resumes this attempt with the one filled button; here a secondary one
+    action = <LinkButton href={`/${lang}/courses/${examId}/attempts/${mock.attempt_id}`} variant="secondary" leftIcon={<PlayCircle aria-hidden="true" className="h-4 w-4" />} className="w-full sm:w-auto">{t("exam.mock.continue")}</LinkButton>;
   } else if (mock.locked) {
     action = <GoldPill href={`/${lang}/pro`} icon={<Lock />} className="w-full justify-center sm:w-auto">{t("access.unlockPro")}</GoldPill>;
   } else if (lobby && mock.available) {
@@ -242,18 +245,63 @@ function PartsCard({ data, examId, className }: { data: ExamSpaceOut; examId: st
 }
 
 /**
- * D5a (DIAGNOSTIC_ONBOARDING_DESIGN C.6): a new student of an exam with a diagnostic form (flag on: the plan read answers)
- * is sent to the onboarding once per tab while nothing was finished or skipped; «Позже» there comes back here.
+ * D5a/D5b (DIAGNOSTIC_ONBOARDING_DESIGN C.6): a student whose plan says «nothing done or skipped yet» (`space.plan.state
+ * = none` with blocks to take) goes to the onboarding once per tab («Позже» there comes back here). `plan` is absent
+ * while the flag is off or no plan is built yet: then only a student who joined in the last `ONBOARDING_PROBE_DAYS`
+ * days asks `GET /plan` once per tab (it builds the plan; the next `GET /space` carries it). No plan read per visit.
  */
-function useOnboardingRedirect(examId: string): boolean {
+function useOnboardingRedirect(examId: string, data: ExamSpaceOut | null): boolean {
   const { lang } = useTranslation();
   const router = useRouter();
-  const { data: plan } = usePlan(examId, lang);
-  const go = wantsOnboarding(plan) && !onboardingDismissed(examId);
+  const { course } = useCourse();
+  const [probe, setProbe] = useState<"idle" | "asking" | "go" | "done">("idle");
+  const sp = data?.plan;
+  const fromSpace = !!sp && sp.state === "none" && sp.remaining_blocks > 0;
+  const joined = parseApiDate(course.my_enrollment?.activated_at ?? null);
+  const recent = !!joined && Date.now() - joined.getTime() < ONBOARDING_PROBE_DAYS * 86_400_000;
+  const askServer = !!data && !sp && recent && course.my_enrollment?.role === "student" && probe === "idle";
+  useEffect(() => {
+    if (!askServer || probedThisTab(examId)) return;
+    markProbed(examId);
+    setProbe("asking");
+    getPlan(examId, lang).then(
+      (plan) => setProbe(wantsOnboarding(plan) ? "go" : "done"),
+      () => setProbe("done"), // flag off (404) or no exam profile: nothing new
+    );
+  }, [askServer, examId, lang]);
+  const go = (fromSpace || probe === "go") && !onboardingDismissed(examId);
   useEffect(() => {
     if (go) router.replace(`/${lang}/courses/${examId}/start`);
   }, [go, router, lang, examId]);
-  return go;
+  return go || probe === "asking";
+}
+
+/** D5b (UX research §5): the diagnostic nudge under «Далее» while blocks remain: one tinted line + one link; «×» hides
+ * it for 7 days (this browser). Never a primary button, never a countdown. */
+function DiagnosticNudge({ plan, examId }: { plan: SpacePlanOut; examId: string }) {
+  const { lang, t } = useTranslation();
+  const [hidden, setHidden] = useState(true);
+  useEffect(() => { setHidden(nudgeHidden(examId)); }, [examId]);
+  if (!plan.nudge || plan.remaining_blocks <= 0 || hidden) return null;
+  const line = plan.remaining_minutes
+    ? t("plan.today.nudge", { count: plan.remaining_blocks, minutes: plan.remaining_minutes })
+    : t("plan.today.nudgeBlocks", { count: plan.remaining_blocks });
+  const action = plan.state === "partial" ? t("plan.today.continue") : t("plan.today.start");
+  return (
+    <section aria-label={t("plan.diag.kicker")} data-testid="diag-nudge"
+      className="flex items-start gap-2 rounded-card border border-brand-100 bg-brand-50/70 py-2 pl-card pr-2">
+      <ListChecks aria-hidden="true" className="mt-2.5 h-5 w-5 shrink-0 text-brand-700" />
+      <div className="flex min-w-0 flex-1 flex-col gap-x-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="min-w-0 break-words pt-2 text-ui text-slate-800 sm:pt-0">{line}</p>
+        <Link href={`/${lang}/courses/${examId}/start/run`}
+          className={cn("inline-flex min-h-11 shrink-0 items-center gap-1 self-start rounded text-ui font-semibold text-brand-700 hover:underline sm:self-auto", focusRing)}>
+          {action}<ArrowRight aria-hidden="true" className="h-4 w-4" />
+        </Link>
+      </div>
+      <IconButton aria-label={t("plan.today.hide")} title={t("plan.today.hide")} icon={<X aria-hidden="true" className="h-4 w-4" />}
+        className="shrink-0 text-slate-500" onClick={() => { hideNudge(examId); setHidden(true); }} />
+    </section>
+  );
 }
 
 export function ExamToday() {
@@ -261,7 +309,7 @@ export function ExamToday() {
   const { course } = useCourse();
   const errorText = useErrorText();
   const { data, error, refresh } = useExamSpace(course.id);
-  const onboarding = useOnboardingRedirect(course.id);
+  const onboarding = useOnboardingRedirect(course.id, data);
   if (onboarding) return <LoadingState rows={4} />;
   return (
     <div className="flex w-full flex-col gap-section">
@@ -273,6 +321,7 @@ export function ExamToday() {
       ) : (
         <>
           <NextCard data={data} examId={course.id} />
+          {data.plan && <DiagnosticNudge plan={data.plan} examId={course.id} />}
           <div className="grid gap-section lg:grid-cols-2 lg:items-start">
             <MockCard mock={data.mock} examId={course.id} />
             <PartsCard data={data} examId={course.id} />

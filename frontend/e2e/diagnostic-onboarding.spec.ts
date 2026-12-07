@@ -19,7 +19,11 @@ import { api, E2E_DIR, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from
  * answers wrong) → «Закончить сейчас → мой план» → the plan with 4 × «не измерено» and the math module in «С чего
  * начать» → «пройти блок» → block 2 («Не знаю — дальше» on one item, which stays unanswered) → the plan with 3 ×
  * «не измерено». Then (API) blocks 3 and the open reading block for the passage screen, «Прогресс» «Темы», and the
- * teacher's person page with the plan summary. Screens into $DIAG_SHOTS when set (ru, 375 and 1440).
+ * teacher's person page with the plan summary. Screens into $DIAG_SHOTS when set (ru, 375, 1440 and 1920).
+ *
+ * D5b: «Сегодня» shows the diagnostic nudge while blocks remain and «×» hides it; «Путь» carries the plan's mark chips,
+ * folds a known module into «Уже знаете: N модулей · Показать», and the chip sheet gives the reason and «Вернуть в план»;
+ * a lesson check (4 answers on the reading topic, all wrong) moves that topic's band from «не измерено».
  */
 
 const t = (key: string, vars: Record<string, string | number> = {}) => tr("ru", key, vars);
@@ -38,6 +42,8 @@ const TOPIC_TITLE: Record<string, string> = {
 
 let examId = "";
 let lcId = "";
+let checkBase = ""; // D5b: the reading module's lesson check
+const CHECK_ITEMS = 4; // 4 × 0.5 (a lesson check's weight) > 1.5: enough to leave «не измерено»
 const made: string[] = [];
 const students: SeedUser[] = [];
 
@@ -153,8 +159,34 @@ async function shot(page: Page, name: string) {
   fs.mkdirSync(SHOTS, { recursive: true });
   await settle(page);
   await page.waitForTimeout(300);
-  const width = page.viewportSize()?.width ?? 0;
+  const size = page.viewportSize();
+  const width = size?.width ?? 0;
   await page.screenshot({ path: path.join(SHOTS, `${name}-${width}-ru.png`), fullPage: true, animations: "disabled", caret: "hide" });
+  if (size && width === VIEWPORTS.desktop.width) { // the desktop run also shows 1920 (UX check, CLAUDE.md hard rule 10)
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.waitForTimeout(300);
+    await noSideScroll(page);
+    await page.screenshot({ path: path.join(SHOTS, `${name}-1920-ru.png`), fullPage: true, animations: "disabled", caret: "hide" });
+    await page.setViewportSize(size);
+    await page.waitForTimeout(150);
+  }
+}
+
+/** D5b: the lesson check of the reading module, answered through the API (every answer wrong). */
+async function answerCheck(student: SeedUser) {
+  const st = (await api(student, "POST", `${checkBase}/attempts`, { language: "ru" })) as { id: string; items: { position: number }[] };
+  let ts = 1000;
+  const answers = st.items.map((it) => ({ position: it.position, response: { choice_id: "B" }, client_ts: (ts += 1) }));
+  await api(student, "PUT", `/attempts/${st.id}/answers`, { answers });
+  await api(student, "POST", `/attempts/${st.id}/submit`, {});
+}
+
+/** The band word of a plan topic, as the page writes it (`bandKey`). */
+function bandWord(x: { band: string; lean: string | null; n_answers: number }): string {
+  if (x.band === "mixed" && x.lean === "yes") return t("plan.band.likelyYes");
+  if (x.band === "mixed" && x.lean === "no") return t("plan.band.likelyNo");
+  if (x.band === "unknown") return t(x.n_answers > 0 ? "plan.band.fewAnswers" : "plan.band.unknown");
+  return t(`plan.band.${x.band}`);
 }
 
 /** Answers the open block's items through the API and submits it (screens only). */
@@ -215,7 +247,7 @@ test.beforeAll(async () => {
   made.unshift(lcId);
   await api(admin, "PATCH", `/courses/${lcId}`, { exam_course_id: examId });
   const stage = await api(admin, "POST", `/courses/${lcId}/stages`, { title: { ru: "Основа E2E" } });
-  const mod = async (title: string, subject: string, part: string, lessons: string[]) => {
+  const mod = async (title: string, subject: string, part: string, lessons: string[]): Promise<string> => {
     const m = await api(admin, "POST", `/courses/${lcId}/modules`, { title: { ru: title }, published: true, subject, stage_id: stage.id });
     await api(admin, "PATCH", `/courses/${lcId}/modules/${m.id}`, { topics: [{ topic_id: topicId(part), role: "primary" }] });
     for (const title2 of lessons) {
@@ -223,9 +255,26 @@ test.beforeAll(async () => {
       const it = await api(admin, "POST", `/courses/${lcId}/modules/${m.id}/items`, { kind: "page", page_id: pg.id, published: true, duration_s: 600 });
       await api(admin, "PATCH", `/courses/${lcId}/modules/${m.id}/items/${it.id}`, { topics: [{ topic_id: topicId(part), role: "primary" }] });
     }
+    return m.id as string;
   };
   await mod(MOD_MATH, "math", "math_1", ["Как сравнивать дроби", "Сравнение с нулём"]);
-  await mod(MOD_READ, "reading", "reading", ["Как найти главную мысль"]);
+  const readId = await mod(MOD_READ, "reading", "reading", ["Как найти главную мысль"]);
+  // D5b: a lesson check at the end of the reading module, its questions on the reading topic (linked by the topic title)
+  const quiz = await api(admin, "POST", `/courses/${lcId}/modules/${readId}/quiz`, { kind: "quiz", title: { ru: "Проверка E2E" }, quiz: { languages: ["ru"] } });
+  const bank = await api(admin, "POST", `/courses/${lcId}/banks`, { title: "Банк E2E", default_language: "ru" });
+  const qids: string[] = [];
+  for (let n = 1; n <= CHECK_ITEMS; n += 1) {
+    qids.push((await api(admin, "POST", `/courses/${lcId}/banks/${bank.id}/questions`, {
+      type: "single_choice", language: "ru", stem: `Какая мысль главная ${n}`, section: "reading", topic: TOPIC_TITLE.reading,
+      data: { choices: [{ id: "A", text: `верно ${n}` }, { id: "B", text: `неверно ${n}` }], correct: "A" },
+    })).id);
+  }
+  checkBase = `/courses/${lcId}/assessments/${quiz.assessment_id}`;
+  const sec = await api(admin, "POST", `${checkBase}/sections`, { title: { ru: "Часть 1" } });
+  await api(admin, "POST", `${checkBase}/sections/${sec.id}/items/bulk`, { question_ids: qids });
+  const draft = await api(admin, "GET", checkBase);
+  await api(admin, "PATCH", checkBase, { draft_rev: draft.draft_rev, results_policy: "after_submit", show_correct_answers: true, placement: "lesson" });
+  await api(admin, "POST", `${checkBase}/publish`, {});
   await api(admin, "POST", `/courses/${lcId}/publish`);
   await api(admin, "PATCH", `/courses/${lcId}`, { enrollment_mode: "open", visibility: "catalog" });
   await importDiagnostic(admin);
@@ -331,6 +380,83 @@ for (const vp of [VIEWPORTS.desktop, VIEWPORTS.phone]) {
     await page.goto(`/ru/courses/${examId}/plan`);
     await expect(page.getByRole("heading", { level: 1, name: t("plan.result.title") })).toBeVisible();
     await shot(page, "plan-more");
+    await page.context().close();
+  });
+}
+
+for (const [i, vp] of [VIEWPORTS.desktop, VIEWPORTS.phone].entries()) {
+  test(`D5b: Сегодня nudge, Путь marks and folds, a lesson check moves a band at ${vp.width}`, async ({ browser }) => {
+    test.setTimeout(180_000);
+    const student = students[i];
+    const page = await fresh(browser, vp);
+    await signIn(page, student);
+
+    // «Сегодня»: «Далее» stays the one primary card; the nudge under it names the blocks left; «×» hides it (7 days)
+    await page.goto(`/ru/courses/${examId}`);
+    const nudge = page.getByTestId("diag-nudge");
+    await expect(nudge).toContainText(t("plan.today.nudgeBlocks_few", { count: 2 }));
+    await expect(nudge.getByRole("link", { name: t("plan.today.continue") })).toHaveAttribute("href", `/ru/courses/${examId}/start/run`);
+    await shot(page, "today-nudge");
+    await nudge.getByRole("button", { name: t("plan.today.hide") }).click();
+    await expect(nudge).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator("#exam-next-title")).toBeVisible();
+    await expect(page.getByTestId("diag-nudge")).toHaveCount(0);
+
+    // «Путь»: the math module (both math_1 answers wrong) carries «Начните здесь»
+    await page.goto(`/ru/courses/${examId}/path`);
+    const startChip = page.locator('[data-mark="start_here"]');
+    await expect(startChip).toHaveCount(1);
+    await expect(startChip).toHaveText(t("plan.mark.start_here"));
+    await shot(page, "path-marks");
+    // the reason sheet in words
+    await startChip.click();
+    const why = page.getByRole("dialog", { name: t("plan.path.whyTitle", { mark: t("plan.mark.start_here") }) });
+    await expect(why).toContainText(t("plan.path.why.start_here"));
+    await expect(why).toContainText(TOPIC_TITLE.math_1);
+    await page.keyboard.press("Escape");
+    await expect(why).toBeHidden();
+
+    // the student marks the reading module «знаю» (PUT /plan): it folds into «Уже знаете: 1 модуль · Показать»
+    const path = await api(student, "GET", `/courses/${examId}/path`);
+    const readMod = (path.courses[0].modules as { id: string; title: { ru: string } }[]).find((m) => m.title.ru === MOD_READ)!;
+    await api(student, "PUT", `/courses/${examId}/plan`, { overrides: [{ module_id: readMod.id, mark: "known" }] });
+    await page.reload();
+    const fold = page.getByTestId("known-fold");
+    await expect(fold).toContainText(t("plan.path.knownFold_one", { count: 1 }));
+    await expect(page.locator(`#module-${readMod.id}`)).toBeHidden();
+    await fold.click();
+    await expect(page.locator(`#module-${readMod.id}`)).toBeVisible();
+    const knownChip = page.locator(`#module-${readMod.id} [data-mark="known"]`);
+    await expect(knownChip).toHaveText(t("plan.mark.known"));
+    await shot(page, "path-fold-open");
+    await knownChip.click();
+    const sheet = page.getByRole("dialog", { name: t("plan.path.whyTitle", { mark: t("plan.mark.known") }) });
+    await expect(sheet).toContainText(t("plan.path.why.knownByYou"));
+    await shot(page, "path-chip-sheet");
+    await sheet.getByRole("button", { name: t("plan.result.restore") }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByTestId("known-fold")).toHaveCount(0);
+    await expect(page.locator(`#module-${readMod.id}`)).toBeVisible();
+
+    // D5 row: a lesson check moves a topic band (reading: no final reading answer yet, so «не измерено» before)
+    const before = (await api(student, "GET", `/courses/${examId}/plan`)).topics.find((x: { part: string }) => x.part === "reading");
+    expect(before.band).toBe("unknown");
+    expect(before.n_answers).toBe(0);
+    await answerCheck(student);
+    const after = (await api(student, "GET", `/courses/${examId}/plan`)).topics.find((x: { part: string }) => x.part === "reading");
+    expect(after.band).not.toBe("unknown");
+    expect(after.n_answers).toBe(CHECK_ITEMS);
+    await page.goto(`/ru/courses/${examId}/progress`);
+    const topics = page.getByRole("region", { name: t("plan.topics.title") });
+    const reading = topics.getByRole("list", { name: t("plan.topics.of", { part: t("exam.parts.reading") }) });
+    await expect(reading).toContainText(TOPIC_TITLE.reading);
+    await expect(reading).toContainText(bandWord(after));
+    await expect(reading).not.toContainText(t("plan.band.unknown"));
+    await shot(page, "progress-after-check");
+    await page.goto(`/ru/courses/${examId}/tests`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await shot(page, "tests");
     await page.context().close();
   });
 }

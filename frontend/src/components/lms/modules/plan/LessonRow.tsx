@@ -20,6 +20,7 @@ import { ExternalIcon, ItemKindIcon, useItemKindText, useRequirementText } from 
 import { formatDuration, isAccessLocked, isDone, isExempt, isLocked, lessonHref, lessonRoute } from "../lessons";
 import { checkLabel, type PlanRef } from "./plan";
 import { SubjectBadge } from "./SubjectChips";
+import type { ModuleMarkInfo } from "./PlanMarkChip";
 
 export interface PlanCtx {
   base: string;
@@ -30,6 +31,9 @@ export interface PlanCtx {
   nextId: string | null;
   onFact: (moduleId: string, next: ModuleStudentOut) => void;
   onError: (e: unknown) => void;
+  /** D5b («Путь» with a study plan): the module's mark chip, and what tapping it does */
+  markOf?: (mod: ModuleStudentOut) => ModuleMarkInfo | null;
+  onMark?: (mod: ModuleStudentOut, info: ModuleMarkInfo) => void;
 }
 
 export type PlanStatusKind = "done" | "current" | "open" | "locked";

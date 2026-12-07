@@ -20,7 +20,7 @@ import { useTranslation } from "@/lib/i18n/context";
 import { useExamPath, type PathCourseOut } from "@/lib/lms/examSpace";
 import { ownerOf } from "@/lib/lms/inlineTypes";
 import { pickLocalized } from "@/lib/lms/localized";
-import { planOff, putPlan, putPlanCache, usePlan, type PlanModuleOut, type PlanOut } from "@/lib/lms/plan";
+import { bandKey, planOff, putPlan, putPlanCache, usePlan, type PlanModuleOut, type PlanOut } from "@/lib/lms/plan";
 import { partLabel, useProfile } from "@/lib/lms/profile";
 import type { ItemStudentOut, ModuleStudentOut } from "@/lib/lms/modulesTypes";
 import type { Lang } from "@/lib/lms/types";
@@ -101,7 +101,8 @@ function PartsCard({ plan, t, lang, base, className }: { plan: PlanOut; t: T; la
               {measured && p.diag ? (
                 <span className="text-ui text-slate-800">
                   <span className="tabular-nums">{t("plan.result.ofCount", { n: countText(p.diag.correct, lang), total: p.diag.planned })}</span>
-                  {p.band !== "unknown" && <span className="text-slate-600"> · {t(bandKeyOf(p.band, p.lean))}</span>}
+                  {/* D5b: always a band word next to the count (an unknown band with answers: «пока мало ответов») */}
+                  <span className="text-slate-600"> · {t(bandKey(p.band, p.lean, p.diag.answered))}</span>
                 </span>
               ) : (
                 <span className="text-meta text-slate-500">
@@ -123,12 +124,6 @@ function PartsCard({ plan, t, lang, base, className }: { plan: PlanOut; t: T; la
       <p className="mt-3 text-meta text-slate-600">{t("plan.result.honesty")}</p>
     </section>
   );
-}
-
-function bandKeyOf(band: string, lean: string | null): string {
-  if (band === "mixed" && lean === "yes") return "plan.band.likelyYes";
-  if (band === "mixed" && lean === "no") return "plan.band.likelyNo";
-  return `plan.band.${band}`;
 }
 
 function TimeCard({ plan, t, base, className }: { plan: PlanOut; t: T; base: string; className?: string }) {

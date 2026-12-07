@@ -7,7 +7,7 @@
 // not a student) or 403.
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "@/lib/i18n/context";
-import { getStaffPlan, planOff, type PlanOut } from "@/lib/lms/plan";
+import { bandKey, getStaffPlan, planOff, type PlanOut } from "@/lib/lms/plan";
 import { partLabel, useProfile } from "@/lib/lms/profile";
 import { useErrorText } from "@/components/lms/home/useErrorText";
 import { ErrorState, LoadingState } from "@/components/ui";
@@ -64,7 +64,7 @@ export function StaffPlanSummary({ courseId, userId }: { courseId: string; userI
                 <td className="py-1.5 pr-3 tabular-nums text-slate-700">
                   {measured && p.diag ? t("plan.result.ofCount", { n: countText(p.diag.correct, lang), total: p.diag.planned }) : "—"}
                 </td>
-                <td className="py-1.5 text-slate-700">{t(p.band === "mixed" && p.lean === "yes" ? "plan.band.likelyYes" : p.band === "mixed" && p.lean === "no" ? "plan.band.likelyNo" : `plan.band.${p.band}`)}</td>
+                <td className="py-1.5 text-slate-700">{t(p.band === "mixed" && p.lean === "yes" ? "plan.staff.bandLikelyYes" : p.band === "mixed" && p.lean === "no" ? "plan.staff.bandLikelyNo" : bandKey(p.band, p.lean, p.diag?.answered))}</td>
               </tr>
             );
           })}
@@ -72,7 +72,7 @@ export function StaffPlanSummary({ courseId, userId }: { courseId: string; userI
       </table>
       {plan.modules.length > 0 && (
         <p className="mt-3 text-meta text-slate-700">
-          {MARKS.filter((m) => counts[m] > 0).map((m) => t("plan.staff.markCount", { mark: t(`plan.mark.${m}`), count: counts[m] })).join(" · ")}
+          {MARKS.filter((m) => counts[m] > 0).map((m) => t("plan.staff.markCount", { mark: t(`plan.staff.marks.${m}`), count: counts[m] })).join(" · ")}
         </p>
       )}
       {markedKnown > 0 && <p className="mt-1 text-meta text-slate-700">{t("plan.staff.markedKnown", { count: markedKnown })}</p>}

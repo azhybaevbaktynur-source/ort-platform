@@ -184,14 +184,19 @@ export function putPlanCache(examId: string, lang: string, plan: PlanOut): void 
 /** After a block or a skip: the next read asks the server again. */
 export function invalidatePlan(examId: string): void {
   invalidate(`plan:${examId}:`);
+  // D5b: «Сегодня» (`plan` state, nudge), «Путь» (marks) and «Прогресс» read the plan too
+  invalidate(`exam-space:${examId}`);
+  invalidate(`exam-path:${examId}`);
+  invalidate(`exam-progress:${examId}:`);
 }
 
-/** The i18n key of a band, with the lean of a mixed one («скорее знаешь» / «скорее нет»). */
-export function bandKey(band: Band | string, lean: Lean | string | null | undefined): string {
+/** The i18n key of a band, with the lean of a mixed one («скорее знаете» / «скорее нет»). D5b: an unknown band with
+ * answers is «пока мало ответов» (never a bare count; «не измерено» only without any answer). */
+export function bandKey(band: Band | string, lean: Lean | string | null | undefined, answers?: number): string {
   if (band === "mixed" && lean === "yes") return "plan.band.likelyYes";
   if (band === "mixed" && lean === "no") return "plan.band.likelyNo";
   if (band === "weak" || band === "mixed" || band === "strong") return `plan.band.${band}`;
-  return "plan.band.unknown";
+  return answers && answers > 0 ? "plan.band.fewAnswers" : "plan.band.unknown";
 }
 
 /** The onboarding is dismissed for this tab (the student went back to «Сегодня» without choosing). */
@@ -214,4 +219,38 @@ export function dismissOnboarding(examId: string): void {
 export function wantsOnboarding(plan: PlanOut | null): boolean {
   const d = plan?.diagnostic;
   return !!d && d.state === "none" && d.form !== null && d.blocks.length > 0;
+}
+
+/** D5b: «Сегодня» reads the plan from `GET /space` (`plan`); only a student who joined in the last days and has no built
+ * plan yet (`plan` absent: the flag may be off, or nothing built it) asks `GET /plan` once per tab, which builds it. */
+export const ONBOARDING_PROBE_DAYS = 14;
+const PROBE_KEY = (examId: string) => `plan-probe:${examId}`;
+export function probedThisTab(examId: string): boolean {
+  try {
+    return window.sessionStorage.getItem(PROBE_KEY(examId)) === "1";
+  } catch {
+    return true; // no storage: never probe (no request on every visit)
+  }
+}
+export function markProbed(examId: string): void {
+  try {
+    window.sessionStorage.setItem(PROBE_KEY(examId), "1");
+  } catch { /* see probedThisTab */ }
+}
+
+/** D5b (UX research §5.4): «×» on the «Сегодня» diagnostic nudge hides it for 7 days (this browser). */
+export const NUDGE_HIDE_DAYS = 7;
+const NUDGE_KEY = (examId: string) => `plan-nudge-hidden:${examId}`;
+export function nudgeHidden(examId: string, now = Date.now()): boolean {
+  try {
+    const until = Number(window.localStorage.getItem(NUDGE_KEY(examId)) ?? "0");
+    return Number.isFinite(until) && until > now;
+  } catch {
+    return false;
+  }
+}
+export function hideNudge(examId: string, now = Date.now()): void {
+  try {
+    window.localStorage.setItem(NUDGE_KEY(examId), String(now + NUDGE_HIDE_DAYS * 86_400_000));
+  } catch { /* private mode: hidden until the page reloads */ }
 }

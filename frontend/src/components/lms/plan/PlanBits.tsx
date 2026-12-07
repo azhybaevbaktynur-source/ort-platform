@@ -23,7 +23,7 @@ export function BandMark({ band, lean, answers, t, className }: {
   band: Band | string; lean: Lean | string | null | undefined; answers: number; t: T; className?: string;
 }) {
   const filled = Math.min(EVIDENCE_DOTS, Math.max(0, answers));
-  const word = <span className={cn("text-meta font-medium", band === "unknown" ? "text-slate-500" : "text-slate-700")}>{t(bandKey(band, lean))}</span>;
+  const word = <span className={cn("text-meta font-medium", band === "unknown" ? "text-slate-500" : "text-slate-700")}>{t(bandKey(band, lean, answers))}</span>;
   if (band === "unknown" && filled === 0) return <span className={cn("inline-flex shrink-0", className)}>{word}</span>;
   return (
     <span className={cn("inline-flex shrink-0 items-center gap-2", className)}>

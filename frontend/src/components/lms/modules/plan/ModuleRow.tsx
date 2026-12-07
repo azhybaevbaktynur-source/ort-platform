@@ -18,8 +18,9 @@ import { ProChip } from "../ProLockCard";
 import { moduleFinished, moduleSubject, shownCounts, type PlanRef } from "./plan";
 import { LessonRow, PlanStatus, type PlanCtx } from "./LessonRow";
 import { ModuleNumberBadge, SubjectBadge } from "./SubjectChips";
+import { PlanMarkChip } from "./PlanMarkChip";
 
-export function ModuleRow({ mod, number, rows, open, current, onToggle, ctx }: {
+export function ModuleRow({ mod, number, rows, open, current, onToggle, ctx, muted = false }: {
   mod: ModuleStudentOut;
   /** the module's number in the course (1-based), shown when the course has no exam profile */
   number: number;
@@ -30,6 +31,8 @@ export function ModuleRow({ mod, number, rows, open, current, onToggle, ctx }: {
   current: boolean;
   onToggle: () => void;
   ctx: PlanCtx;
+  /** D5b: an optional or folded-known module of the study plan (grey title) */
+  muted?: boolean;
 }) {
   const { lang, t } = useTranslation();
   const { course } = useCourse();
@@ -47,6 +50,7 @@ export function ModuleRow({ mod, number, rows, open, current, onToggle, ctx }: {
   const status = finished ? "done" : locked ? "locked" : current ? "current" : "open";
   const reasons = mod.state === "locked" ? mod.lock_reasons.map((r) => reasonText(r, course.default_language)).filter(Boolean) : [];
   const Chevron = open ? ChevronDown : ChevronRight;
+  const mark = ctx.markOf?.(mod) ?? null; // D5b: the study plan's chip, a button of its own under the title
   return (
     <section id={`module-${mod.id}`} aria-labelledby={titleId} className="scroll-mt-20">
       <h3>
@@ -62,7 +66,7 @@ export function ModuleRow({ mod, number, rows, open, current, onToggle, ctx }: {
             : <ModuleNumberBadge number={number} muted={locked && !finished} />}
           {/* sux-fix1: on phones the title takes the row and the chips go under it (no mid-word breaks) */}
           <span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
-            <span id={titleId} className={cn("min-w-0 break-words text-[15px] font-medium leading-5 sm:flex-1", locked && !finished ? "text-slate-600" : "text-slate-900")}>
+            <span id={titleId} className={cn("min-w-0 break-words text-[15px] font-medium leading-5 sm:flex-1", (locked && !finished) || muted ? "text-slate-600" : "text-slate-900")}>
               {title}
             </span>
             <span id={metaId} className="flex flex-wrap items-center gap-2 text-sm leading-5 tabular-nums text-slate-500 empty:hidden sm:shrink-0 sm:flex-nowrap">
@@ -78,6 +82,11 @@ export function ModuleRow({ mod, number, rows, open, current, onToggle, ctx }: {
           <Chevron aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-400" />
         </button>
       </h3>
+      {mark && ctx.onMark && (
+        <div className="-mt-1 pb-1.5 pl-[4.75rem] pr-3 max-sm:pl-[4.5rem]">
+          <PlanMarkChip mark={mark.mark} onClick={() => ctx.onMark?.(mod, mark)} />
+        </div>
+      )}
       {reasons.length > 0 && (
         <p className="pb-1 pl-[4.75rem] pr-3 text-sm leading-5 text-slate-600 max-sm:pl-[4.5rem]">{reasons.join(" · ")}</p>
       )}

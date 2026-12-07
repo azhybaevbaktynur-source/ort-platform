@@ -8376,14 +8376,16 @@
       "mixed": "mixed",
       "likelyYes": "probably known",
       "likelyNo": "probably not",
-      "strong": "strong"
+      "strong": "strong",
+      "fewAnswers": "too few answers yet"
     },
     "mark": {
       "start_here": "Start here",
-      "review_first": "Review first",
+      "review_first": "Review",
       "normal": "In order",
-      "optional": "If time allows",
-      "known": "Known"
+      "optional": "Optional",
+      "known": "Known",
+      "likely": "Probably known"
     },
     "topics": {
       "title": "Topics",
@@ -8394,7 +8396,8 @@
       "answers_few": "{count} answers",
       "answers_many": "{count} answers",
       "answers_other": "{count} answers",
-      "answers": "{count} answers"
+      "answers": "{count} answers",
+      "showAll": "Show all: {count}"
     },
     "staff": {
       "title": "Study plan",
@@ -8410,7 +8413,51 @@
       "markedKnown_few": "Marked «I know this» by the student: {count} modules",
       "markedKnown_many": "Marked «I know this» by the student: {count} modules",
       "markedKnown_other": "Marked «I know this» by the student: {count} modules",
-      "markedKnown": "Marked «I know this» by the student: {count} modules"
+      "markedKnown": "Marked «I know this» by the student: {count} modules",
+      "marks": {
+        "start_here": "Start here",
+        "review_first": "Review first",
+        "normal": "In order",
+        "optional": "If time allows",
+        "known": "Knows"
+      },
+      "bandLikelyYes": "probably knows",
+      "bandLikelyNo": "probably not"
+    },
+    "path": {
+      "knownFold_one": "Already known: {count} module",
+      "knownFold_few": "Already known: {count} modules",
+      "knownFold_many": "Already known: {count} modules",
+      "knownFold_other": "Already known: {count} modules",
+      "knownFold": "Already known: {count} modules",
+      "show": "Show",
+      "hide": "Hide",
+      "toCurrent": "To current",
+      "whyTitle": "Why «{mark}»",
+      "why": {
+        "start_here": "Your answers show weak topics in this module. Start with it.",
+        "review_first": "You probably know this module's topics. Take the review to check.",
+        "likely": "You probably know this module's topics. The module stays in the plan.",
+        "known": "Your answers show you know this module's topics. It is folded but always open.",
+        "knownByYou": "You marked this module as «I know it». It is folded but always open.",
+        "optional": "Little time is left before the exam: this module is optional. The modules above come first.",
+        "topics": "Topics: {topics}"
+      }
+    },
+    "today": {
+      "nudge_one": "Diagnostic: {count} block left · ≈ {minutes} min",
+      "nudge_few": "Diagnostic: {count} blocks left · ≈ {minutes} min",
+      "nudge_many": "Diagnostic: {count} blocks left · ≈ {minutes} min",
+      "nudge_other": "Diagnostic: {count} blocks left · ≈ {minutes} min",
+      "nudge": "Diagnostic: {count} blocks left · ≈ {minutes} min",
+      "nudgeBlocks_one": "Diagnostic: {count} block left",
+      "nudgeBlocks_few": "Diagnostic: {count} blocks left",
+      "nudgeBlocks_many": "Diagnostic: {count} blocks left",
+      "nudgeBlocks_other": "Diagnostic: {count} blocks left",
+      "nudgeBlocks": "Diagnostic: {count} blocks left",
+      "continue": "Continue the diagnostic",
+      "start": "Take the diagnostic",
+      "hide": "Hide for 7 days"
     }
   }
 }
