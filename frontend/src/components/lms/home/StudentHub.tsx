@@ -9,6 +9,11 @@
 // what the server sends.
 // Step 3a S7 (v3 V3, V7, V8): «Добавить курс» opens the catalog; the «Мои курсы» section is `#courses` (the sidebar's
 // «Все курсы (N)» target) and a capped group expands in place; with no course, one button «Открыть каталог».
+// Exam space E4 (EXAM_SPACE_DESIGN B.1 «Sidebar and hub»; `features.exam_space` on): «Мои экзамены» first, one card per
+// exam in enrolment order (`ExamHubCards`: progress over its lesson courses, «Далее», the newest mock), then «Мои
+// курсы» with the remaining courses only (the server already leaves out the lesson courses of the student's exams; a
+// lesson course joined by hand without its exam stays a course). «Продолжить» names a lesson of an exam by the exam.
+// Flag off: the page as before.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Compass, Flame, Megaphone, Plus } from "lucide-react";
@@ -18,6 +23,7 @@ import { loadHome, peekHomeActivity } from "@/lib/lms/pageData";
 import { listHomeCourses } from "@/lib/lms/home";
 import type { HomeCourseOut, HomeOut } from "@/lib/lms/homeTypes";
 import { continueTarget, type ContinueTarget } from "@/lib/lms/lastPlace";
+import { examStepHref } from "@/lib/lms/examSpace";
 import { useLastPlaceRead } from "@/lib/lms/useLastPlace";
 import { HUB_GROUP_MAX } from "@/lib/lms/examFamilies";
 import { pickLocalized } from "@/lib/lms/localized";
@@ -28,6 +34,7 @@ import { STUDENT_TITLE } from "@/components/lms/student/StudentPageHeader";
 import { useStudentShellDataContext } from "@/components/lms/student/StudentShellDataContext";
 import { PendingApplicationsLine } from "@/components/lms/catalog/ApplicationStatus";
 import { CourseGroups } from "./CourseGroups";
+import { ExamHubCards } from "./ExamHubCards";
 import { TeacherApplicationNotice } from "./TeacherApplicationNotice";
 import { PlatformAnnouncementBanner } from "./PlatformAnnouncementBanner";
 import { SideRow, SideSection, TodoRows } from "./TodoList";
@@ -49,14 +56,16 @@ function Greeting({ mascot = true }: { mascot?: boolean }) {
 }
 
 /** What the continue card says about its target: the course, the place, the button label and where it goes. */
-function useContinueText(target: ContinueTarget, courses: HomeCourseOut[], home: HomeOut | null) {
+function useContinueText(target: ContinueTarget, courses: HomeCourseOut[], home: HomeOut | null, examSpace = false) {
   const { lang, t } = useTranslation();
   const course = courses.find((c) => c.id === target.courseId);
   const courseTitle = course ? pickLocalized(course.title, lang, course.default_language) || t("courses.list.untitled") : "";
   const href = target.href;
-  // a course's Обзор stood for the course's own next step (`continueTarget`): its title and its label
+  // a course's Обзор stood for the course's own next step (`continueTarget`): its title and its label (E4: an exam's
+  // «Далее» brings its own title)
   if (target.kind === "step" && target.stepLabel) {
-    const title = course?.next_step?.title ? pickLocalized(course.next_step.title, lang) : "";
+    const own = target.stepTitle ?? course?.next_step?.title;
+    const title = own ? pickLocalized(own, lang) : "";
     return { courseTitle, place: title || t(target.stepLabel), action: t(target.stepLabel), href };
   }
   const attempt = home?.in_progress.find((r) => r.attempt_id === target.attemptId)
@@ -74,15 +83,33 @@ function useContinueText(target: ContinueTarget, courses: HomeCourseOut[], home:
   if (target.kind === "place" && target.placeKind) {
     const action = target.placeKind === "lesson" ? t("home.hub.continueLesson")
       : target.placeKind === "lobby" && attempt ? t("home.hub.continueTest") : t("home.hub.open");
-    return { courseTitle, place: t(`home.hub.place.${target.placeKind}`), action, href };
+    const space = examSpace && course?.student_layout === "exam_prep" && target.placeKind === "overview";
+    return { courseTitle, place: space ? t("exam.tabs.today") : t(`home.hub.place.${target.placeKind}`), action, href };
   }
-  return { courseTitle, place: t("home.hub.overview"), action: t("home.hub.open"), href };
+  // E4: an exam's Обзор is «Сегодня»
+  const today = examSpace && course?.student_layout === "exam_prep";
+  return { courseTitle, place: today ? t("exam.tabs.today") : t("home.hub.overview"), action: t("home.hub.open"), href };
+}
+
+/** E4: «Продолжить» on an exam's «Сегодня» (remembered, or the fallback) is the exam's «Далее» when it names a lesson,
+ * an open test or the mock (`/me/home`'s card); a Pro lesson or an empty path keeps «Сегодня» (it explains them). */
+function examContinue(target: ContinueTarget, home: HomeOut | null, lang: string): ContinueTarget {
+  const onToday = target.kind === "overview" || (target.kind === "place" && target.placeKind === "overview");
+  const card = onToday && target.courseId ? home?.exams?.find((e) => e.exam_course_id === target.courseId) : undefined;
+  const step = card?.next;
+  if (!card || !step || step.locked || !(step.kind === "lesson" || step.kind === "resume" || step.kind === "mock")) return target;
+  const href = examStepHref(step, lang, card.exam_course_id);
+  if (!href) return target;
+  const stepLabel = step.kind === "lesson" ? "home.hub.step.continue_lesson" : step.kind === "resume" ? "home.hub.step.resume_test" : "exam.next.action.mock";
+  return { kind: "step", href, courseId: card.exam_course_id, stepLabel, stepTitle: step.title ?? null };
 }
 
 /** The one «Продолжить» card: the page's only primary button; the quiet streak line below it. */
-function ContinueCard({ target, courses, home, streak }: { target: ContinueTarget; courses: HomeCourseOut[]; home: HomeOut | null; streak: number }) {
+function ContinueCard({ target, courses, home, streak, examSpace = false }: {
+  target: ContinueTarget; courses: HomeCourseOut[]; home: HomeOut | null; streak: number; examSpace?: boolean;
+}) {
   const { t } = useTranslation();
-  const text = useContinueText(target, courses, home);
+  const text = useContinueText(target, courses, home, examSpace);
   return (
     <section aria-labelledby="hub-continue" className={cn(CARD, "border-[#cde5fa] bg-gradient-to-br from-[#dff1ff] to-[#f5fbff] max-sm:p-3")}>
       <h2 id="hub-continue" className="text-xs font-semibold uppercase leading-4 tracking-wide text-slate-600">{t("home.hub.continue")}</h2>
@@ -251,23 +278,49 @@ export function StudentHub() {
   else if (!known) body = <HubSkeleton />;
   else if (empty) body = <EmptyHub testStudent={testStudent} />;
   else {
-    const target = continueTarget(lang, place, courses!, home ? { in_progress: home.in_progress, modules_next: home.modules_next } : null);
+    // E4: the exams first (enrolment order: `/me/home`'s `exams`, else the bootstrap's), the other courses below
+    const examSpace = !!shell?.examSpace;
+    const order = (home?.exams?.map((e) => e.exam_course_id) ?? shell?.exams?.map((e) => e.id) ?? []);
+    const rank = new Map(order.map((id, i) => [id, i]));
+    const examCourses = examSpace
+      ? courses!.filter((c) => c.student_layout === "exam_prep")
+        .sort((a, b) => (rank.get(a.id) ?? order.length) - (rank.get(b.id) ?? order.length))
+      : [];
+    const others = examSpace ? courses!.filter((c) => c.student_layout !== "exam_prep") : courses!;
+    const lessonExam = new Map<string, string>();
+    for (const e of home?.exams ?? []) for (const id of e.lesson_course_ids) lessonExam.set(id, e.exam_course_id);
+    const examOf = (id: string) => shell?.examOfLesson(id) ?? lessonExam.get(id) ?? null;
+    const found = continueTarget(lang, place, courses!, home ? { in_progress: home.in_progress, modules_next: home.modules_next } : null,
+      examSpace ? { examOf, spaceExams: true } : {});
+    const target = examSpace ? examContinue(found, home, lang) : found;
+    const addCourse = !testStudent && (
+      <Link href={`/${lang}/courses/catalog`}
+        className={cn("inline-flex min-h-11 items-center gap-1 rounded text-sm font-medium text-brand-700 hover:underline", focusRing)}>
+        <Plus aria-hidden="true" className="h-4 w-4" />{t("home.hub.addCourse")}
+      </Link>
+    );
     body = (
       <div className="flex flex-col gap-section lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
         <div className="min-w-0 space-y-section">
-          <ContinueCard target={target} courses={courses!} home={home} streak={activity?.streak_current ?? 0} />
-          <section id="courses" aria-labelledby="hub-courses" className="min-w-0 scroll-mt-20 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <h2 id="hub-courses" className="text-lg font-semibold leading-7 text-slate-900">{t("home.hub.coursesTitle")}</h2>
-              {!testStudent && (
-                <Link href={`/${lang}/courses/catalog`}
-                  className={cn("inline-flex min-h-11 items-center gap-1 rounded text-sm font-medium text-brand-700 hover:underline", focusRing)}>
-                  <Plus aria-hidden="true" className="h-4 w-4" />{t("home.hub.addCourse")}
-                </Link>
-              )}
-            </div>
-            <CourseGroups courses={courses!} cap={HUB_GROUP_MAX} level={3} complete={complete} onNeedAll={needAll} loadingAll={loadingAll} />
-          </section>
+          <ContinueCard target={target} courses={courses!} home={home} streak={activity?.streak_current ?? 0} examSpace={examSpace} />
+          {examCourses.length > 0 && (
+            <section id="exams" aria-labelledby="hub-exams" className="min-w-0 scroll-mt-20 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <h2 id="hub-exams" className="text-lg font-semibold leading-7 text-slate-900">{t("home.hub.exams.title")}</h2>
+                {others.length === 0 && addCourse}
+              </div>
+              <ExamHubCards courses={examCourses} cards={home?.exams ?? null} loading={!home && !error} level={3} />
+            </section>
+          )}
+          {(others.length > 0 || examCourses.length === 0) && (
+            <section id="courses" aria-labelledby="hub-courses" className="min-w-0 scroll-mt-20 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <h2 id="hub-courses" className="text-lg font-semibold leading-7 text-slate-900">{t("home.hub.coursesTitle")}</h2>
+                {addCourse}
+              </div>
+              <CourseGroups courses={others} cap={HUB_GROUP_MAX} level={3} complete={complete} onNeedAll={needAll} loadingAll={loadingAll} />
+            </section>
+          )}
         </div>
         <div className="min-w-0 space-y-section">
           {home ? <HubTodo home={home} /> : error ? <ErrorState variant="inline" message={errorText(error)} onRetry={() => void load()} /> : (

@@ -133,6 +133,17 @@ ok(placedOverview.kind === "step" && placedOverview.href === "/ru/courses/e1/ass
 ok(continueTarget("ru", at("t1", "/ru/courses/t1", "overview"), courses, home).kind === "place", "a remembered Обзор of a course with nothing to do: the Обзор");
 ok(continueTarget("ru", at("e1", "/ru/courses/e1/tests", "tests"), withStart, home).href === "/ru/courses/e1/tests", "a remembered tab stays the tab");
 
+// Exam space E4: a lesson page of an exam's lesson course (not among the courses) is the exam's place; an exam's
+// Обзор is «Сегодня» (never the exam card's own step)
+const space = { examOf: (id: string) => (id === "lc1" ? "e1" : null), spaceExams: true };
+const lessonPlace = continueTarget("ru", at("lc1", "/ru/courses/lc1/modules/m/items/i", "lesson"), withStart, home, space);
+ok(lessonPlace.kind === "place" && lessonPlace.courseId === "e1" && lessonPlace.href === "/ru/courses/lc1/modules/m/items/i",
+  "E4: a lesson of an exam's lesson course: the place, named by the exam");
+ok(continueTarget("ru", at("lc1", "/ru/courses/lc1", "overview"), withStart, home).kind === "resume", "E4 off: the lesson course is gone");
+ok(continueTarget("ru", at("e1", "/ru/courses/e1", "overview"), withStart, home, space).kind === "place", "E4: an exam's Обзор is «Сегодня»");
+ok(continueTarget("ru", null, withStart, { in_progress: [], modules_next: [] }, space).href === "/ru/courses/e1",
+  "E4: the fallback exam opens «Сегодня»");
+
 const none = continueTarget("ky", null, []);
 ok(none.kind === "catalog" && none.href === "/ky/courses/catalog" && none.courseId === null, "no courses: the catalog (v3 V8)");
 

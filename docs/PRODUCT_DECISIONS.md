@@ -1060,3 +1060,21 @@ course's lesson videos uploaded; ≥ 1 full `ort_main` mock in production; owner
   in a published, reachable non-diagnostic assessment of the exam or its lesson courses. Switch-over agreed with the
   studio: ru m00 l04/l05 lesson quizzes are unpublished in the same step that turns `LMS_DIAGNOSTIC` on for everyone
   (owner OK in the studio window). Pick-from-bank items are not compared.
+
+## Agent 2026-12-08: step 2 E4 (hub, catalog, duplicates; `EXAM_SPACE_DESIGN` C.5)
+
+- **The catalog rule follows the viewer's flag until E5.** The catalog is signed-in only, so the server knows the
+  viewer: with the exam space on for the viewer, an implicit lesson course of an exam (linked to a live published exam,
+  open-joinable: the courses an exam student is enrolled in implicitly) is no entry of its own; the exam's card counts
+  its lessons and tests; its landing names the exam and the page redirects there. Flag off: the catalog as before. A
+  lesson course that is linked but not open-joinable (code, application, seat limit) stays an entry (joining the exam
+  does not enrol in it).
+- **Hub card «Далее» is the space's rule from one bounded read** (`exam_prep/hub.py`, same statements for 1 or N exams):
+  open test attempt → the study plan's step or the first not-done lesson (Pro marked) → the mock when no lesson is left
+  → «Откройте Путь». Two simplifications, because the card only names the step and opens «Сегодня»: an open attempt of
+  a Pro test is named whatever the pass, and the mock step has no minutes/lock. Progress = requirements done over the
+  exam's lesson courses (the course cards' rule).
+- **«Начало работы» sidebar checklist is hidden for flag-on students** (B.1 step 3: its goal link pointed to the old
+  Обзор's `#goal`; «Сегодня»'s «Далее» carries the first steps).
+- The flag's allow-list read adds one primary-key statement to `/me/home`, `/me/home/courses` and the catalog reads in
+  `allowlist` mode (statement-count tests allow it); it goes with the flag code one release after E5.

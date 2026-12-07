@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BOOTSTRAP_KEY, BOOTSTRAP_OPTIONS, fetchBootstrap, getBootstrap, reloadBootstrap, type BootstrapOut } from "@/lib/lms/bootstrap";
+import { BOOTSTRAP_KEY, BOOTSTRAP_OPTIONS, fetchBootstrap, getBootstrap, reloadBootstrap, type BootstrapExamOut, type BootstrapOut } from "@/lib/lms/bootstrap";
 import type { MyAccessOut } from "@/lib/lms/access";
 import type { LessonCourseOut } from "@/lib/lms/courses";
 import type { HomeCourseOut } from "@/lib/lms/homeTypes";
@@ -28,6 +28,10 @@ export interface StudentShellData {
   lessonCoursesOf: (examId: string) => LessonCourseOut[] | null;
   /** Exam space E2: `features.exam_space` of the bootstrap (the exam frame, «Мои экзамены»); false until known. */
   examSpace: boolean;
+  /** Exam space E4: the student's exams in enrolment order with their lesson courses (null: flag off or not known). */
+  exams: BootstrapExamOut[] | null;
+  /** Exam space E4: the exam a lesson course of the student belongs to (its pages are the exam's), else null. */
+  examOfLesson: (courseId: string) => string | null;
 }
 
 const NO_COURSES: HomeCourseOut[] = [];
@@ -79,10 +83,21 @@ export function useStudentShellData({ enabled, declared, onHome, pathKey }: {
     void getBootstrap().catch(() => undefined);
   }, [enabled, onHome]);
 
+  // Exam space E4: the exams' lesson courses are not in `courses` (they live inside the exam's Путь)
+  const exams = student?.exams ?? null;
+  const lessonExam = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const e of exams ?? []) for (const id of e.lesson_course_ids) m.set(id, e.id);
+    return m;
+  }, [exams]);
+  const examOfLesson = useCallback((id: string) => lessonExam.get(id) ?? null, [lessonExam]);
+
   // the course layout loaded a course of this student that the list does not have yet (joined a moment ago): once
   const declaredMine = !!declared && declared.my_enrollment.role === "student" && !declared.my_enrollment.read_only;
   const asked = useRef<Set<string>>(new Set());
-  const missing = declaredMine && known && !courses.some((c) => c.id === declared?.id);
+  // E4: a lesson course of one of the student's exams is known through `exams`, never missing
+  const inExam = !!declared?.exam_course_id && !!exams && courses.some((c) => c.id === declared.exam_course_id);
+  const missing = declaredMine && known && !inExam && !courses.some((c) => c.id === declared?.id);
   useEffect(() => {
     if (!enabled || !missing || !declared || asked.current.has(`course:${declared.id}`)) return;
     asked.current.add(`course:${declared.id}`);
@@ -116,5 +131,5 @@ export function useStudentShellData({ enabled, declared, onHome, pathKey }: {
   }, [enabled, pathKey, once]);
 
   const examSpace = !!boot.data?.features?.exam_space;
-  return { courses, loaded: known, access: student?.access ?? null, forget, lessonCoursesOf, examSpace };
+  return { courses, loaded: known, access: student?.access ?? null, forget, lessonCoursesOf, examSpace, exams, examOfLesson };
 }

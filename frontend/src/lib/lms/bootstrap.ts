@@ -28,8 +28,17 @@ export interface BootstrapStudentOut {
   courses: HomeCourseOut[];
   /** Null without an exam-prep course, or in Student view. */
   access: MyAccessOut | null;
-  /** Exam course id -> its lesson courses, for every exam-prep course of `courses`. */
-  lesson_courses: Record<string, LessonCourseOut[]>;
+  /** Exam course id -> its lesson courses, for every exam-prep course of `courses`. Exam space E4: absent with the
+   * flag on (the exam's Путь holds them; `courses` has no linked lesson course of the student's exams). */
+  lesson_courses?: Record<string, LessonCourseOut[]>;
+  /** Exam space E4: the student's exams in enrolment order with their lesson courses (flag on only). */
+  exams?: BootstrapExamOut[];
+}
+
+/** Exam space E4: an exam of the student (the sidebar's «Мои экзамены» order) and its linked lesson courses. */
+export interface BootstrapExamOut {
+  id: string;
+  lesson_course_ids: string[];
 }
 
 export interface BootstrapOut {

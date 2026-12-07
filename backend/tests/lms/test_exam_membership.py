@@ -351,16 +351,22 @@ def test_a_general_course_has_no_membership(db, kind):
 # ------------------------------------------------------------------ flag off: today's screens unchanged (E1 follow-up)
 
 async def _seen(api, user, w):
-    """What the student's screens show of the eligible lesson course `w.lc`."""
+    """What the student's screens show of the eligible lesson course `w.lc` (E4: with the flag on it shows inside its
+    exam, `exams[].lesson_course_ids` of the bootstrap and `/me/home`, not as a course of its own)."""
     boot = (await api.call(user, "GET", "/me/bootstrap")).json()
     home = (await api.call(user, "GET", "/me/home/courses", params={"limit": 50})).json()["items"]
+    hub = (await api.call(user, "GET", "/me/home")).json()
+
+    def in_exam(body):
+        return {x for e in body.get("exams") or [] for x in e["lesson_course_ids"]}
+
     mine = (await api.call(user, "GET", "/courses", params={"as": "learning"})).json()["items"]
     card = (await api.call(user, "GET", f"/catalog/courses/{w.lc.id}")).json()
     lessons = (await api.call(user, "GET", f"/courses/{w.exam.id}/lesson-courses")).json()
     lc = str(w.lc.id)
     return {
-        "bootstrap": lc in {c["id"] for c in boot["student"]["courses"]},
-        "home": lc in {c["id"] for c in home},
+        "bootstrap": lc in {c["id"] for c in boot["student"]["courses"]} | in_exam(boot["student"]),
+        "home": lc in {c["id"] for c in home} | in_exam(hub),
         "my_courses": lc in {c["id"] for c in mine},
         "catalog": card.get("my_enrollment") is not None,
         "lesson_courses": next(x["enrolled"] for x in lessons if x["id"] == lc),

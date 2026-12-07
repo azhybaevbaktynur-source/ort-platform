@@ -488,7 +488,8 @@ async def test_statement_count_is_fixed(db, api):
         # F7a: the course cards' cover, tests and lessons, one statement for the page
         # STUDENT_IA_DESIGN 6.2.2 (3a S1): the cards' last results, one windowed statement (next step and features
         # come from the statements above; the strip reads the cards' module scan)
-        assert counts[name] <= 17, "\n".join(st[:120] for st in c.statements)
+        # Exam space E4: the flag's allow-list read (one primary-key read in `allowlist` mode, until the switch E5)
+        assert counts[name] <= 18, "\n".join(st[:120] for st in c.statements)
     assert counts["small"] == counts["big"], counts
 
 
@@ -975,6 +976,6 @@ async def test_card_additions_cost_no_statement_per_course(db, api):
         body = await home(api, user)
         assert all(x["next_step"]["kind"] == "resume_test" and x["last_result"] for x in body["courses"])
     # /me/home: the 17 of `test_statement_count_is_fixed` + the open modules' items; the page: user, rows, next due and
-    # first assignment, progress, card extras, module scan + items, last results
-    assert counts[("small", "/me/home")] == counts[("big", "/me/home")] <= 18, counts
-    assert counts[("small", "/me/home/courses")] == counts[("big", "/me/home/courses")] <= 8, counts
+    # first assignment, progress, card extras, module scan + items, last results; E4: + the flag's allow-list read
+    assert counts[("small", "/me/home")] == counts[("big", "/me/home")] <= 19, counts
+    assert counts[("small", "/me/home/courses")] == counts[("big", "/me/home/courses")] <= 9, counts

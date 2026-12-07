@@ -3,6 +3,7 @@
 import type { Num, SchemeLabelValue, SchemeType } from "./gradingTypes";
 import type { ExamFamily, ExamSubject, Lang, LocalizedText } from "./types";
 import type { ItemLinkOut } from "./modulesTypes";
+import type { SpaceStepOut } from "./examSpace";
 
 export interface HomeInProgressOut {
   attempt_id: string;
@@ -166,6 +167,21 @@ export interface HomeOut {
   teacher_application?: HomeTeacherApplicationOut | null;
   /** Exam prep S2: open platform courses the student is not in ("From the platform"); optional: older backend. */
   platform_courses?: HomePlatformCourseOut[];
+  /** Exam space E4: the hub's exam cards in enrolment order; present only with `features.exam_space` on. */
+  exams?: HomeExamOut[];
+}
+
+/**
+ * Exam space E4 (EXAM_SPACE_DESIGN B.1 «Sidebar and hub»): one exam of the hub. `progress`: done over the exam's lesson
+ * courses (null without any); `next`: the space's «Далее» (resume, lesson, pro, mock, open_path); `last_mock`: the
+ * newest released mock ("150 / 245"), null without one.
+ */
+export interface HomeExamOut {
+  exam_course_id: string;
+  lesson_course_ids: string[];
+  progress: { done: number; total: number } | null;
+  next: SpaceStepOut;
+  last_mock: { value: Num | null; max_value: Num | null; at: string | null } | null;
 }
 
 /** Exam prep S2: a platform course card with the one-tap join. */

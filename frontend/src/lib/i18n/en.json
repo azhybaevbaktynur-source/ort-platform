@@ -4123,7 +4123,15 @@
         "forExam": "For the exam: {exam}"
       },
       "openCatalog": "Open the catalog",
-      "collapseGroup": "Show fewer"
+      "collapseGroup": "Show fewer",
+      "exams": {
+        "title": "My exams",
+        "next": "Next: {title}",
+        "resume": "Test in progress: {title}",
+        "lastMock": "Last mock test: {value}",
+        "lastMockOf": "Last mock test: {value} of {max}",
+        "open": "Open"
+      }
     }
   },
   "shell": {

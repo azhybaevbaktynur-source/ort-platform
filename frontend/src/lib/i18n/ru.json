@@ -4123,7 +4123,15 @@
         "forExam": "К экзамену: {exam}"
       },
       "openCatalog": "Открыть каталог",
-      "collapseGroup": "Свернуть"
+      "collapseGroup": "Свернуть",
+      "exams": {
+        "title": "Мои экзамены",
+        "next": "Далее: {title}",
+        "resume": "Тест открыт: {title}",
+        "lastMock": "Последний пробный тест: {value}",
+        "lastMockOf": "Последний пробный тест: {value} из {max}",
+        "open": "Открыть"
+      }
     }
   },
   "shell": {

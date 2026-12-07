@@ -23,7 +23,7 @@ const HOME_CARD_GRID = "grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,2
 
 
 /** «До экзамена 30 дн.» / «Экзамен сегодня»; nothing without a date or after the exam day. */
-function ExamCountdown({ date }: { date: string }) {
+export function ExamCountdown({ date }: { date: string }) {
   const { t } = useTranslation();
   // the same count as the course header's countdown tiles (whole days to the start of the exam day, Bishkek time);
   // under a day, and during the exam day itself: «Экзамен сегодня»; after it: nothing

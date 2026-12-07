@@ -117,7 +117,8 @@ async def test_two_statements_whatever_the_count(db, api):
         platform_course(db, admin, f"Subject {i}", subject="math" if i % 2 else "history",
                         family="ort" if i % 3 else "nct")
     many = queries(await api.call(s, "GET", "/catalog/exams"))
-    assert few == many <= 3, (few, many)  # the user, the courses, their card extras
+    # the user, the courses, their card extras; + the exam-space flag's allow-list read (E4, until the switch E5)
+    assert few == many <= 4, (few, many)
 
 
 async def test_teachers_read_it_test_students_do_not(db, api):

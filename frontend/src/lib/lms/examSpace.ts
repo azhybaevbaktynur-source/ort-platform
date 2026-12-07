@@ -146,6 +146,25 @@ export interface ExamProgressOut {
 /** The fewest graded answers that give a part a number (`progress.service.SECTION_MIN_GRADED`, the server's rule). */
 export const PART_RATED_MIN = 10;
 
+/** The link of a step, built from its ids (`SpaceStepOut` doc); «Сегодня» and the hub (E4). */
+export function examStepHref(step: SpaceStepOut, lang: string, examId: string): string | null {
+  const c = step.course_id ? `/${lang}/courses/${step.course_id}` : null;
+  switch (step.kind) {
+    case "resume":
+      return c && step.attempt_id ? `${c}/attempts/${step.attempt_id}` : null;
+    case "lesson":
+    case "pro":
+      return c && step.module_id && step.item_id ? `${c}/modules/${step.module_id}/items/${step.item_id}` : null;
+    case "mock":
+    case "practice":
+      return c && step.assessment_id ? `${c}/assessments/${step.assessment_id}` : null;
+    case "mistakes":
+      return `/${lang}/courses/${examId}/progress?tab=mistakes#review`; // E3: Повторение is a block of Прогресс
+    case "open_path":
+      return `/${lang}/courses/${examId}/path`;
+  }
+}
+
 const enc = encodeURIComponent;
 export const getExamSpace = (examId: string) => lmsFetch<ExamSpaceOut>(`/courses/${enc(examId)}/space`);
 export const getExamPath = (examId: string) => lmsFetch<PathOut>(`/courses/${enc(examId)}/path`);

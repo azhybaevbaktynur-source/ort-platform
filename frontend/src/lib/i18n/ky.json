@@ -4123,7 +4123,15 @@
         "forExam": "Сынакка: {exam}"
       },
       "openCatalog": "Каталогду ачуу",
-      "collapseGroup": "Жыйноо"
+      "collapseGroup": "Жыйноо",
+      "exams": {
+        "title": "Менин экзамендерим",
+        "next": "Кийинки: {title}",
+        "resume": "Тест ачык: {title}",
+        "lastMock": "Акыркы сынамык тест: {value}",
+        "lastMockOf": "Акыркы сынамык тест: {value} / {max}",
+        "open": "Ачуу"
+      }
     }
   },
   "shell": {

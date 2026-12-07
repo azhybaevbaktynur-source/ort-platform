@@ -50,6 +50,8 @@ export interface CourseLandingOut extends CatalogCourseOut {
   starts_at: string | null;
   ends_at: string | null;
   form: PublicFormOut | null;
+  /** Exam space E4 (flag on for the viewer): a lesson course of an exam names the exam; its landing is the exam's. */
+  exam_course_id?: string;
 }
 
 export interface CatalogFilters {

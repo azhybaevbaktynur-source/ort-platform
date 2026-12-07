@@ -85,6 +85,18 @@ def _mine(user_id: str):
                 ~exam_row_hidden(Enrollment, user_id))
 
 
+def linked_of_my_exam(uid: str):
+    """Exam space E4 (EXAM_SPACE_DESIGN B.1 «Sidebar and hub»): the course is a published lesson course linked to an
+    exam the caller is an active student of (a live exam they can read). Such a course lives inside the exam's space
+    («Путь»), so with the flag on it is no card of its own (a lesson course joined by hand without its exam stays a
+    course). SQL over `Course` (correlated), no statement of its own."""
+    ex, xc = aliased(Enrollment, name="exam_enrollment"), aliased(Course, name="exam_course")
+    return and_(Course.exam_course_id.isnot(None), Course.status == "published",
+                exists().where(ex.course_id == Course.exam_course_id, ex.user_id == uid, ex.role == "student",
+                               ex.state == "active", xc.id == ex.course_id, xc.deleted_at.is_(None),
+                               xc.status != "draft"))
+
+
 def _open_course():
     """A published course, or the draft course of the caller's test student enrollment (UX rework S1)."""
     return or_(Course.status == "published", and_(Course.status == "draft", Enrollment.is_test_student.is_(True)))
@@ -171,11 +183,12 @@ def _pro_locked(user_id: str, now: datetime):
                 ~active_pass_clause(user_id, now), ~preset_exempt, pro_only_assignment(Assignment.id))
 
 
-def _course_rows(uid: str, now: datetime):
+def _course_rows(uid: str, now: datetime, *, drop_linked: bool = False):
     """The caller's student courses with everything a course card shows in one statement: rows of (Course, owner,
     in_progress, resume_attempt_id, resume_assessment_id, resume_title, the `feature_columns` flags, org_name,
     org_kind). The resume columns: the caller's newest open (non-preview, non-practice) attempt of a live test of the
-    enrollment, one correlated subquery in the join (STUDENT_IA_DESIGN 6.2.2)."""
+    enrollment, one correlated subquery in the join (STUDENT_IA_DESIGN 6.2.2). `drop_linked` (E4, the exam space on for
+    the caller): without the linked lesson courses of the caller's exams (`linked_of_my_exam`)."""
     lesson_quiz = exists().where(Assessment.id == Attempt.assessment_id, Assessment.placement != "tests")  # C2 + D2
     in_progress = exists().where(Attempt.enrollment_id == Enrollment.id, Attempt.user_id == uid,
                                  Attempt.status == "in_progress", Attempt.is_preview.is_(False),
@@ -196,12 +209,12 @@ def _course_rows(uid: str, now: datetime):
         .join(User, User.id == Course.owner_id)
         .outerjoin(resume_a, resume_a.id == newest)
         .outerjoin(resume_x, resume_x.id == resume_a.assessment_id)
-        .where(_mine(uid)))
+        .where(_mine(uid), *([~linked_of_my_exam(uid)] if drop_linked else [])))
 
 
-def _courses(db: Session, uid: str, now: datetime) -> tuple[list, int]:
+def _courses(db: Session, uid: str, now: datetime, *, drop_linked: bool = False) -> tuple[list, int]:
     rows = db.execute(
-        _course_rows(uid, now).add_columns(func.count().over().label("total"))
+        _course_rows(uid, now, drop_linked=drop_linked).add_columns(func.count().over().label("total"))
         .order_by(Course.created_at.desc(), Course.id.desc()).limit(sch.COURSES_MAX)
     ).all()
     return rows, (rows[0].total if rows else 0)
@@ -302,17 +315,28 @@ def _course_cards(db: Session, uid: str, rows: list, now: datetime) -> tuple[lis
     return out, picks
 
 
+def _exam_space(db: Session, user: User, exam_space: Optional[bool]) -> bool:
+    if exam_space is not None:
+        return exam_space
+    from app.lms.exam_prep import space_flag
+
+    return space_flag.enabled(db, user)
+
+
 def courses_page(db: Session, user: User, *, cursor: Optional[str] = None, limit: Optional[int] = None
                  ) -> PageOut[sch.HomeCourseOut]:
     """`GET /me/home/courses`: every student course of the caller, same order and same cards as `/me/home`."""
     return courses_page_and_picks(db, user, cursor=cursor, limit=limit)[0]
 
 
-def courses_page_and_picks(db: Session, user: User, *, cursor: Optional[str] = None, limit: Optional[int] = None
-                           ) -> tuple[PageOut[sch.HomeCourseOut], list]:
-    """`courses_page` and the `modules_next` rows of its courses (the bootstrap hands both to `home`)."""
+def courses_page_and_picks(db: Session, user: User, *, cursor: Optional[str] = None, limit: Optional[int] = None,
+                           exam_space: Optional[bool] = None) -> tuple[PageOut[sch.HomeCourseOut], list]:
+    """`courses_page` and the `modules_next` rows of its courses (the bootstrap hands both to `home`). E4: with the
+    exam space on for the caller (`exam_space`, else read here) the linked lesson courses of the caller's exams are
+    left out (`linked_of_my_exam`)."""
     now = clock.now()
-    rows, nxt = paginate_rows(db, _course_rows(user.id, now), sort_col=Course.created_at, id_col=Course.id,
+    drop = _exam_space(db, user, exam_space)
+    rows, nxt = paginate_rows(db, _course_rows(user.id, now, drop_linked=drop), sort_col=Course.created_at, id_col=Course.id,
                               entity_of=lambda r: r[0], cursor=cursor, limit=limit)
     cards, picks = _course_cards(db, user.id, rows, now)
     return PageOut[sch.HomeCourseOut](items=cards, next_cursor=nxt), picks
@@ -670,18 +694,22 @@ def _modules_next(db: Session, uid: str, course_ids: Optional[list] = None,
 # --- Phase 8a S3 end ---
 
 
-def home(db: Session, user: User, *, page: Optional[tuple[PageOut, list]] = None) -> sch.HomeOut:
+def home(db: Session, user: User, *, page: Optional[tuple[PageOut, list]] = None,
+         exam_space: Optional[bool] = None) -> sch.HomeOut:
     """`page`: the caller's `courses_page_and_picks` read in the same request (the bootstrap) when it holds every
     student course (no next page): the home's cards are its first `COURSES_MAX`, the same cards, so they are not read
     twice. The "continue" strip (`modules_next`) is the best `MODULES_NEXT_MAX` of the cards' own rows (STUDENT_IA_DESIGN
-    6.2.2: the 10 newest courses, each scanned on its own)."""
+    6.2.2: the 10 newest courses, each scanned on its own). Exam space E4 (flag on for the caller; `exam_space`, else
+    read here): the cards without the linked lesson courses of the caller's exams (`page` must be read the same way)
+    and `exams`, the hub's exam cards (`exam_prep.hub.exam_cards`)."""
     now = clock.now()
     uid = user.id
+    space_on = _exam_space(db, user, exam_space)
     if page is not None and page[0].next_cursor is None:
         courses, picks = page[0].items[:sch.COURSES_MAX], page[1]
         total = len(page[0].items)
     else:
-        course_rows, total = _courses(db, uid, now)
+        course_rows, total = _courses(db, uid, now, drop_linked=space_on)
         courses, picks = _course_cards(db, uid, course_rows, now)
     shown = {c.id for c in courses}
     listable = _listable_rows(db, uid, now)
@@ -696,7 +724,14 @@ def home(db: Session, user: User, *, page: Optional[tuple[PageOut, list]] = None
         pending_applications=_pending_applications(db, uid),  # Phase 9 S4
         teacher_application=_teacher_application(db, user, now),  # Accounts
         platform_courses=_platform_courses(db, user),  # Exam prep S2
+        exams=_exam_cards(db, user, now) if space_on else None,  # Exam space E4
     )
+
+
+def _exam_cards(db: Session, user: User, now: datetime) -> list:
+    from app.lms.exam_prep.hub import exam_cards
+
+    return exam_cards(db, user, now=now)
 
 
 def _announcements(db: Session, uid: str):  # Phase 8a S3

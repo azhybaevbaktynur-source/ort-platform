@@ -190,29 +190,45 @@ def _path_step(db: Session, uid: str, linked: list, profile: ExamProfile, *, loc
                free_only: bool = False) -> Optional[sch.SpaceStepOut]:
     """The first not-done lesson of the path (course order, then the course's own "continue" rule of
     `home._modules_next`); Pro modules are kept (`kind = pro` when locked) unless `free_only`."""
-    from app.lms.home.service import _modules_next
-
     if not linked:
         return None
-    nexts = _modules_next(db, uid, course_ids=linked, max_out=len(linked), keep_paid=not free_only)
+    return _path_steps(db, uid, {None: linked}, {None: profile}, lock_paid=lock_paid, free_only=free_only).get(None)
+
+
+def _path_steps(db: Session, uid: str, groups: dict, profiles: dict, *, lock_paid: bool,
+                free_only: bool = False) -> dict:
+    """`_path_step` for several exams at once (E4, the hub: `groups` = exam id -> its linked courses in path order,
+    `profiles` = exam id -> profile): the same statements as one exam (the module scan, the item meta and the first
+    items of never-opened courses, each over every course of every group), so the count does not grow with the
+    number of exams. Returns exam id -> step (absent: no lesson left)."""
+    from app.lms.home.service import _modules_next
+
+    every = [cid for linked in groups.values() for cid in linked]
+    if not every:
+        return {}
+    nexts = _modules_next(db, uid, course_ids=every, max_out=len(every), keep_paid=not free_only)
     picks = {n.course_id: n for n in nexts}
     meta = _item_meta(db, [n.item_id for n in nexts])
     if free_only:  # with a pass nothing is dropped above: keep only free modules
         picks = {c: n for c, n in picks.items() if n.item_id in meta and meta[n.item_id][1] != "paid"}
-    rest = [c for c in linked if c not in picks]
+    rest = [c for c in every if c not in picks]
     first = _first_items(db, uid, rest, free_only=free_only) if rest else {}
-    for cid in linked:
-        n = picks.get(cid)
-        if n is not None:
-            duration_s, tier, subject, module_title, lang, org_path = meta.get(n.item_id, (None,) * 6)
-            return _step(course_id=cid, module_id=n.module_id, item_id=n.item_id, kind=n.kind, link=n.link,
-                         is_video=n.is_video, title=n.title, duration_s=duration_s, tier=tier, subject=subject,
-                         module_title=module_title, lang=lang, org_path=org_path, lock_paid=lock_paid,
-                         profile=profile)
-        f = first.get(cid)
-        if f is not None:
-            return _step(**f, lock_paid=lock_paid, profile=profile)
-    return None
+    out: dict = {}
+    for key, linked in groups.items():
+        for cid in linked:
+            n = picks.get(cid)
+            if n is not None:
+                duration_s, tier, subject, module_title, lang, org_path = meta.get(n.item_id, (None,) * 6)
+                out[key] = _step(course_id=cid, module_id=n.module_id, item_id=n.item_id, kind=n.kind, link=n.link,
+                                 is_video=n.is_video, title=n.title, duration_s=duration_s, tier=tier,
+                                 subject=subject, module_title=module_title, lang=lang, org_path=org_path,
+                                 lock_paid=lock_paid, profile=profiles[key])
+                break
+            f = first.get(cid)
+            if f is not None:
+                out[key] = _step(**f, lock_paid=lock_paid, profile=profiles[key])
+                break
+    return out
 
 
 # ------------------------------------------------------------------ the study plan (DIAGNOSTIC_ONBOARDING_DESIGN D4)
@@ -299,7 +315,8 @@ def _plan_head(db: Session, exam: Course, uid: str, profile: ExamProfile) -> tup
                             remaining_minutes=minutes if parts else None), built
 
 
-def _plan_items(db: Session, uid: str, exam: Course, linked: list, profile: ExamProfile) -> list:
+def _plan_items(db: Session, uid: str, exam: Optional[Course], linked: list, profile: ExamProfile, *,
+                max_rows: int = PLAN_ITEM_ROWS_MAX) -> list:
     """The not-done, visible items «Далее» may name in the caller's lesson courses, with the module's plan row: per
     module the first one (the `home._modules_next` "continue" rule: a requirement without a `met` status, a lesson
     without a `viewed` fact, a test without a submitted submission; item order), the first review quiz (`plans.build`'s
@@ -351,7 +368,9 @@ def _plan_items(db: Session, uid: str, exam: Course, linked: list, profile: Exam
                                Enrollment.role == "student", Enrollment.state == "active"))
         .outerjoin(ModuleProgress, and_(ModuleProgress.enrollment_id == Enrollment.id,
                                         ModuleProgress.module_id == CourseModule.id))
-        .outerjoin(StudyPlanModule, and_(StudyPlanModule.user_id == uid, StudyPlanModule.course_id == exam.id,
+        .outerjoin(StudyPlanModule, and_(StudyPlanModule.user_id == uid,
+                                         StudyPlanModule.course_id == (exam.id if exam is not None
+                                                                       else Course.exam_course_id),
                                          StudyPlanModule.module_id == CourseModule.id))
         .outerjoin(ItemCompletionRequirement, ItemCompletionRequirement.item_id == ModuleItem.id)
         .outerjoin(ItemRequirementStatus, met)
@@ -369,7 +388,7 @@ def _plan_items(db: Session, uid: str, exam: Course, linked: list, profile: Exam
     return db.execute(
         select(ranked)
         .where(or_(c.rn == 1, and_(c.is_review == 1, c.rv == 1), and_(c.mark == "start_here", c.kind == "page")))
-        .order_by(c.plan_pos.is_(None), c.plan_pos, c.module_id, c.rn).limit(PLAN_ITEM_ROWS_MAX)
+        .order_by(c.plan_pos.is_(None), c.plan_pos, c.module_id, c.rn).limit(max_rows)
     ).all()
 
 

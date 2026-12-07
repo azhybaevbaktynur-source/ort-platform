@@ -18,7 +18,7 @@ import Link from "next/link";
 import { ArrowRight, Clock3, FileText, ListChecks, Lock, PlayCircle, RotateCcw, X } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { formatDateIntl, parseApiDate } from "@/lib/format";
-import { PART_RATED_MIN, useExamSpace, type ExamSpaceOut, type MockCardOut, type SpacePartOut, type SpacePlanOut, type SpaceStepOut } from "@/lib/lms/examSpace";
+import { PART_RATED_MIN, examStepHref as stepHref, useExamSpace, type ExamSpaceOut, type MockCardOut, type SpacePartOut, type SpacePlanOut, type SpaceStepOut } from "@/lib/lms/examSpace";
 import { pickLocalized } from "@/lib/lms/localized";
 import { hideNudge, nudgeHidden, onboardingDismissed } from "@/lib/lms/plan"; // D5a, D5b
 import { partLabel, subjectLabel, useProfile, type ExamProfileOut } from "@/lib/lms/profile";
@@ -41,24 +41,6 @@ function dayMonth(value: string | null | undefined, lang: string): string {
   return d ? formatDateIntl(d, lang, { day: "numeric", month: "short" }) : "";
 }
 
-/** The link of a step, built from its ids (`SpaceStepOut` doc). */
-function stepHref(step: SpaceStepOut, lang: string, examId: string): string | null {
-  const c = step.course_id ? `/${lang}/courses/${step.course_id}` : null;
-  switch (step.kind) {
-    case "resume":
-      return c && step.attempt_id ? `${c}/attempts/${step.attempt_id}` : null;
-    case "lesson":
-    case "pro":
-      return c && step.module_id && step.item_id ? `${c}/modules/${step.module_id}/items/${step.item_id}` : null;
-    case "mock":
-    case "practice":
-      return c && step.assessment_id ? `${c}/assessments/${step.assessment_id}` : null;
-    case "mistakes":
-      return `/${lang}/courses/${examId}/progress?tab=mistakes#review`; // E3: Повторение is a block of Прогресс
-    case "open_path":
-      return `/${lang}/courses/${examId}/path`;
-  }
-}
 
 /** «Аналогии · Урок · 10 мин», with the subject's mark (lessons) or the part's name (practice). */
 function StepMeta({ step, t, profile }: { step: SpaceStepOut; t: T; profile: ExamProfileOut | null }) {

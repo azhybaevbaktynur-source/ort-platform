@@ -189,6 +189,14 @@ export interface ContinueHome {
   modules_next?: ({ course_id: string } & StepLink)[];
 }
 
+/** Exam space E4: the student's exams are spaces (flag on). `examOf`: the exam a lesson course belongs to (its
+ * pages are the exam's; the lesson course is not among `courses`); `spaceExams`: an exam's Обзор is «Сегодня», which
+ * names the next step itself (so it is never replaced by the exam course card's own step). */
+export interface ContinueSpace {
+  examOf?: (courseId: string) => string | null;
+  spaceExams?: boolean;
+}
+
 export type ContinueKind = "place" | "resume" | "lesson" | "step" | "overview" | "catalog";
 
 export interface ContinueTarget {
@@ -202,6 +210,8 @@ export interface ContinueTarget {
   attemptId?: string;
   /** `step` only: the label key of the course's next step (`home.hub.step.*`) */
   stepLabel?: string;
+  /** `step` only, E4: the step's own title (an exam's «Далее»; else the course card's next step names it) */
+  stepTitle?: Record<string, string> | null;
 }
 
 /**
@@ -210,13 +220,16 @@ export interface ContinueTarget {
  * (else the newest course's); with no course at all, the catalog (S7, V8). `courses` is in the home's order (newest
  * enrolment first). Without `home` (the phone bar) the courses' own `next_step` stands for the same two rows.
  */
-export function continueTarget(lang: string, place: LastPlace | null, courses: ContinueCourse[], home: ContinueHome | null = null): ContinueTarget {
+export function continueTarget(lang: string, place: LastPlace | null, courses: ContinueCourse[], home: ContinueHome | null = null,
+  space: ContinueSpace = {}): ContinueTarget {
   const mine = new Set(courses.map((c) => c.id));
   const base = (id: string) => `/${lang}/courses/${id}`;
   // a course's Обзор stands for the course's own next step when it has one (Начать тест / Продолжить тест /
   // Продолжить урок): «Продолжить» is then the real next step, the one the course card shows
   const stepOf = (id: string): ContinueTarget | null => {
-    const step = courses.find((c) => c.id === id)?.next_step;
+    const course = courses.find((c) => c.id === id);
+    if (space.spaceExams && course?.student_layout === "exam_prep") return null; // E4: «Сегодня» names it
+    const step = course?.next_step;
     if (!step || step.kind === "open") return null;
     const link = nextStepLink(lang, id, step);
     return link.href === base(id) ? null : { kind: "step", href: link.href, courseId: id, stepLabel: link.label };
@@ -224,6 +237,11 @@ export function continueTarget(lang: string, place: LastPlace | null, courses: C
   if (place && mine.has(place.courseId)) {
     if (place.kind === "overview") { const s = stepOf(place.courseId); if (s) return s; }
     return { kind: "place", href: placeHref(lang, place), courseId: place.courseId, placeKind: place.kind };
+  }
+  // E4: a page of a lesson course of one of the student's exams: the place, named by the exam
+  const placeExam = place && space.examOf ? space.examOf(place.courseId) : null;
+  if (place && placeExam && mine.has(placeExam)) {
+    return { kind: "place", href: placeHref(lang, place), courseId: placeExam, placeKind: place.kind };
   }
   const attempt = home
     ? home.in_progress.find((r) => mine.has(r.course_id))

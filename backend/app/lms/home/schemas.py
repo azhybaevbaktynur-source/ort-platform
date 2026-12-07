@@ -7,7 +7,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Literal, Optional
 
-from pydantic import BaseModel, model_serializer
+from pydantic import BaseModel, Field, model_serializer
 
 IN_PROGRESS_MAX = 3
 NEXT_UP_MAX = 3
@@ -219,6 +219,45 @@ class HomePlatformCourseOut(BaseModel):
 # --- Exam prep S2 end ---
 
 
+# --- Exam space E4 begin --- (EXAM_SPACE_DESIGN B.1 «Sidebar and hub»: one hub card per exam, flag on only)
+def _absent(value) -> bool:
+    """E4: the exam-space fields are left out of the JSON (not `null`) while the flag is off for the caller, so those
+    answers stay byte-identical to the ones before E4."""
+    return value is None
+
+
+class HomeExamMockOut(BaseModel):
+    """The newest released mock of the exam ("150 / 245")."""
+    value: Optional[Decimal] = None
+    max_value: Optional[Decimal] = None
+    at: Optional[datetime] = None
+
+
+class HomeExamOut(BaseModel):
+    """One exam of the hub (`exam_prep.hub.exam_cards`): `progress` = the requirements done over the exam's linked
+    lesson courses the caller is in (null without any), `next` = the space's «Далее» (`SpaceStepOut`: resume, lesson,
+    pro, mock or open_path), `last_mock` = the newest released mock (null without one). `lesson_course_ids`: the
+    linked lesson courses (their pages belong to the exam's space)."""
+    exam_course_id: uuid.UUID
+    lesson_course_ids: list[uuid.UUID] = []
+    progress: Optional[HomeProgressOut] = None
+    next: "SpaceStepOut"
+    last_mock: Optional[HomeExamMockOut] = None
+
+
+class BootstrapExamOut(BaseModel):
+    """An exam of the caller for the shell (flag on): the sidebar's «Мои экзамены» order (enrolment `activated_at`)
+    and the linked lesson courses whose pages make the exam's row current."""
+    id: uuid.UUID
+    lesson_course_ids: list[uuid.UUID] = []
+
+
+from app.lms.exam_prep.space_schemas import SpaceStepOut  # noqa: E402
+
+HomeExamOut.model_rebuild()
+# --- Exam space E4 end ---
+
+
 class HomeOut(BaseModel):
     in_progress: list[HomeInProgressOut]
     next_up: list[HomeNextUpOut]
@@ -234,9 +273,13 @@ class HomeOut(BaseModel):
     todo: list[HomeTodoOut] = []  # UX rework: at most TODO_MAX rows, in-progress attempts first
     teacher_application: Optional[HomeTeacherApplicationOut] = None  # Accounts: null unless there is something to say
     platform_courses: list[HomePlatformCourseOut] = []  # Exam prep S2: at most PLATFORM_COURSES_MAX
+    # Exam space E4: the hub's exam cards in enrolment order; only with the flag on for the caller (absent otherwise)
+    exams: Optional[list[HomeExamOut]] = Field(default=None, exclude_if=_absent)
 
 
-HOME_KEYS = frozenset(HomeOut.model_fields)
+HOME_EXAM_SPACE_KEYS = frozenset({"exams"})  # E4: present only with the exam space on
+HOME_KEYS = frozenset(HomeOut.model_fields) - HOME_EXAM_SPACE_KEYS
+HOME_EXAM_KEYS = frozenset(HomeExamOut.model_fields)
 # --- Phase 8a S3 begin ---
 MODULES_NEXT_KEYS = frozenset(HomeModuleNextOut.model_fields)
 ANNOUNCEMENT_KEYS = frozenset(AnnouncementHomeOut.model_fields)
@@ -273,8 +316,11 @@ class PrivacyBannerOut(BaseModel):
 class BootstrapStudentOut(BaseModel):
     courses: list[HomeCourseOut]  # `GET /me/home/courses?limit=50`'s first page (every student course)
     access: Optional[MyAccessOut] = None  # `GET /me/access`; null without an exam-prep course or in Student view
-    # exam course id -> `GET /courses/{exam}/lesson-courses`, for every exam-prep course of `courses`
-    lesson_courses: dict[str, list[LessonCourseOut]] = {}
+    # exam course id -> `GET /courses/{exam}/lesson-courses`, for every exam-prep course of `courses`. Exam space E4:
+    # absent with the flag on (the exam's Путь holds its lesson courses; `courses` has no linked lesson course of the
+    # caller's exams), replaced by `exams`
+    lesson_courses: Optional[dict[str, list[LessonCourseOut]]] = Field(default_factory=dict, exclude_if=_absent)
+    exams: Optional[list[BootstrapExamOut]] = Field(default=None, exclude_if=_absent)  # E4: flag on only
 
 
 class BootstrapFeaturesOut(BaseModel):
