@@ -206,6 +206,11 @@ NOT_PERSONAL: dict[tuple[str, str], str] = {
     ("platform_announcements", "text_ru"): "a platform announcement written by a platform admin",
     ("platform_announcements", "text_ky"): "a platform announcement written by a platform admin",
     ("platform_announcements", "text_en"): "a platform announcement written by a platform admin",
+    # G2 (0041): exam topics are content written by platform admins (no user reference, no personal data);
+    # `module_topics` holds ids only
+    ("taxonomy_topics", "profile_key"): "a fixed code: the exam profile",
+    ("taxonomy_topics", "title"): "an exam topic name written by a platform admin",
+    ("taxonomy_topics", "aliases"): "exam topic names as imports write them (content, no personal data)",
 }
 
 

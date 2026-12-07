@@ -45,6 +45,9 @@ AUDIT_ACTIONS: frozenset[str] = frozenset({
     # platform announcements (admin review #14)
     "platform_announcement.create", "platform_announcement.update", "platform_announcement.archive",
     "platform_announcement.email_start", "platform_announcement.email_cancel",
+    # exam profile topics (G2, COURSE_GENERALITY_AUDIT 4.3)
+    "taxonomy.topic_create", "taxonomy.topic_update", "taxonomy.topic_archive", "taxonomy.topic_restore",
+    "taxonomy.topic_import",
     # privacy
     "privacy.age_band_corrected", "privacy.delete_executed", "privacy.request_rejected",
     # teachers and accounts

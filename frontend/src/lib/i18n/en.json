@@ -898,7 +898,8 @@
         "access_code": "Gift code",
         "access_pass": "Pro access",
         "platform_setting": "Platform setting",
-        "platform_announcement": "Platform announcement"
+        "platform_announcement": "Platform announcement",
+        "taxonomy_topic": "Exam topic"
       },
       "apply": "Apply filters",
       "empty": "No entries.",
@@ -1115,7 +1116,12 @@
       "platform_announcement_update": "Announcement edited",
       "platform_announcement_archive": "Announcement archived",
       "platform_announcement_email_start": "Announcement emails started",
-      "platform_announcement_email_cancel": "Announcement emails stopped"
+      "platform_announcement_email_cancel": "Announcement emails stopped",
+      "taxonomy_topic_create": "Exam topic created",
+      "taxonomy_topic_update": "Exam topic changed",
+      "taxonomy_topic_archive": "Exam topic archived",
+      "taxonomy_topic_restore": "Exam topic restored",
+      "taxonomy_topic_import": "Exam topic list imported"
     },
     "toast": {
       "approved": "Request approved: {name} can now teach.",
@@ -5821,7 +5827,8 @@
         "kind_not_attachable": "Only a video or a lesson check can be attached.",
         "owner_has_video": "This lesson already has a video.",
         "owner_has_check": "This lesson already has a check."
-      }
+      },
+      "topic_invalid": "One of the topics cannot be used in this course. Reload the page and choose again."
     },
     "availableInAssignments": "Available from Assignments",
     "syllabus": {
@@ -6011,7 +6018,13 @@
     "moduleSettings": {
       "subject": "Subject",
       "stage": "Stage",
-      "none": "—"
+      "none": "—",
+      "topics": "Topics",
+      "topicsHint": "The exam topics this module teaches. Up to 10.",
+      "topicsEmpty": "The exam has no topics yet.",
+      "topicsLoadError": "Could not load the topics. Close the window and try again.",
+      "topicsCount": "Selected: {count} of {max}",
+      "topicArchived": "archived"
     }
   },
   "courseNav": {

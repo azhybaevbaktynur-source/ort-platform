@@ -156,6 +156,7 @@ class _Ctx:
     images: dict[str, ImageInfo]
     issues: Issues
     kind: str = "zip"
+    topics: Any = None  # G2: `TopicMatcher` of the course's exam profile (None: no topic linking)
 
 
 def _ref_for(info: ImageInfo, prev: Optional[dict]) -> dict:
@@ -221,6 +222,14 @@ def _apply_meta(q: BankQuestion, it: ParsedItem, meta: Optional[dict], base: int
     q.topic = it.topic[:200] or None
     q.difficulty = it.difficulty
     q.source_meta = meta   # tags are never refreshed: the teacher owns them after the first import
+
+
+def _link_topic(c: _Ctx, q: BankQuestion) -> None:
+    """G2: `topic_id` follows `topic` in a course with an exam profile (the import format does not change)."""
+    if c.topics is not None:
+        tid = c.topics.match(q.topic)
+        if q.topic_id != tid:
+            q.topic_id = tid
 
 
 def _source_meta(it: ParsedItem) -> Optional[dict]:
@@ -349,6 +358,7 @@ def _process_bundle(c: _Ctx, b: ParsedBundle) -> ImportBankSummary:
                     search_text="",
                 )
                 _apply_meta(q, it, meta, base)
+                _link_topic(c, q)
                 db.add(q)
                 db.flush()
                 v = csvc.new_question_version(db, q, _question_content(c, it, None), actor_id=c.actor_id,
@@ -385,6 +395,7 @@ def _process_bundle(c: _Ctx, b: ParsedBundle) -> ImportBankSummary:
                 cv = qver.get(ex.current_version_id) if action == "unchanged" else None
                 ver = cv or db.get(QuestionVersion, ex.current_version_id)
                 ex.search_text = csvc.build_search_text(ver.stem, ver.type, ver.data, ex.topic, ex.q_num)
+            _link_topic(c, ex)  # G2: also links rows imported before their topic existed
     if edited_rows:
         c.issues.warning("question_edited_locally",
                          f"{len(edited_rows)} question(s) were edited in the platform since the last import and were kept.",
@@ -513,6 +524,10 @@ def _run(db: Session, actor_id: str, course: Any, raw: Any, filename: str, opts:
             if up.issues.errors:
                 return build_report(up)
         c = _Ctx(db, actor_id, course, opts, write, images, up.issues, up.kind)
+        if write:  # G2: topic text -> topic id by exact key, title or alias (profile courses only)
+            from app.lms.taxonomy.topics import matcher_for_course
+
+            c.topics = matcher_for_course(db, course)
         summaries: list[ImportBankSummary] = []
         # --- Phase 7b S3 begin --- (attach step: commit only, same transaction)
         from contextlib import nullcontext

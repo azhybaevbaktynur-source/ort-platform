@@ -11,7 +11,8 @@ export interface TrendPoint { attempt_id: string; at: string | null; title: Loca
  */
 export interface SectionStat { section: string | null; correct: number; total: number; graded: number; accuracy: number; rated: boolean }
 /** `topic` null: the section's answers without a topic (kept so the sums match; not shown as a topic). */
-export interface TopicStat { topic: string | null; section: string | null; correct: number; total: number; graded: number; accuracy: number; rated: boolean }
+/** G2: `topic_id` set when the questions are linked to an exam-profile topic (`topic` is then its title). */
+export interface TopicStat { topic: string | null; topic_id?: string | null; section: string | null; correct: number; total: number; graded: number; accuracy: number; rated: boolean }
 export interface ProgressOut {
   days_window: ActivityDays | null; // null: all time
   goal_percent: number | null;

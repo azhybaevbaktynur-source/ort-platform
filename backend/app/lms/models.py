@@ -64,3 +64,4 @@ from app.lms.email_change.models import EmailChangeRequest  # noqa: F401,E402  (
 from app.lms.oauth.models import UserIdentity  # noqa: F401,E402  (social sign-in, AUTH_SOCIAL_DESIGN 2.2)
 from app.lms.infra.models import InfraSnapshot  # noqa: F401,E402  (I5a infrastructure panel)
 from app.lms.platform_announcements.models import PlatformAnnouncement  # noqa: F401,E402  (admin review #14)
+from app.lms.taxonomy.models import ModuleTopic, TaxonomyTopic  # noqa: F401,E402  (G2 topics, 0041)

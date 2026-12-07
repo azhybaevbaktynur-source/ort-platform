@@ -45,6 +45,7 @@ class QuizItemStatOut(BaseModel):
     stem_excerpt: str
     section: Optional[str]
     topic: Optional[str]
+    topic_id: Optional[uuid.UUID] = None  # G2: the exam-profile topic the question is linked to
     n: int
     points: float
     accuracy: float

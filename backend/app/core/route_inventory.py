@@ -250,6 +250,9 @@ ROUTE_POLICIES.update(INFRA_ALERT_POLICIES)
 from app.lms.platform_announcements.router import PLATFORM_ANNOUNCEMENT_POLICIES  # noqa: E402  (admin review #14)
 
 ROUTE_POLICIES.update(PLATFORM_ANNOUNCEMENT_POLICIES)
+from app.lms.taxonomy.router import TAXONOMY_POLICIES  # noqa: E402  (G2 topics)
+
+ROUTE_POLICIES.update(TAXONOMY_POLICIES)
 
 # --- STUDENT_IA_DESIGN 6.3 begin --- (step 3a S1: the choose step; `GET /catalog/courses?exam=` keeps its row above)
 ROUTE_POLICIES.update({

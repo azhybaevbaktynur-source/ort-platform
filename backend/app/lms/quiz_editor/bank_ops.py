@@ -51,7 +51,8 @@ def copy_or_move_to_bank(db: Session, ctx: AuthzContext, course, question_id: uu
     current = db.get(QuestionVersion, q.current_version_id)
     new = BankQuestion(bank_id=target.id, passage_id=None, translation_group_id=None, type=q.type, language=q.language,
                        topic=q.topic, difficulty=q.difficulty, section=q.section, tags=list(q.tags or []),
-                       position=content_svc._next_position(db, target.id), q_num=q.q_num, search_text="")
+                       position=content_svc._next_position(db, target.id), q_num=q.q_num, search_text="",
+                       topic_id=q.topic_id)  # G2: the same course, so the same profile
     db.add(new)
     db.flush()
     # refs of the current version are accepted as-is (P2-16): they come from our own history

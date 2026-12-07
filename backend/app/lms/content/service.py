@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 
 from app.core.authz import AuthzContext
 from app.lms.content import repository as repo
+from app.lms.taxonomy.topics import link_topic  # G2
 from app.lms.content.models import (
     BankQuestion, Passage, PassageVersion, QuestionBank, QuestionVersion, TranslationGroup,
 )
@@ -467,6 +468,7 @@ def create_question(db: Session, ctx: AuthzContext, course, bank: QuestionBank, 
         difficulty=data.difficulty, section=section, tags=tags, position=_next_position(db, bank.id),
         search_text="",
     )
+    link_topic(db, course, q)  # G2
     db.add(q)
     db.flush()
     new_question_version(db, q, content, actor_id=actor.id, origin=origin)
@@ -481,6 +483,7 @@ def _apply_meta(db: Session, course, q: BankQuestion, meta: QuestionMetaIn) -> b
         v = _clean_label(meta.topic, 200)
         changed |= v != q.topic
         q.topic = v
+        link_topic(db, course, q)  # G2
     if "difficulty" in f:
         changed |= meta.difficulty != q.difficulty
         q.difficulty = meta.difficulty
@@ -656,6 +659,7 @@ def add_translation(db: Session, ctx: AuthzContext, course, question_id: uuid.UU
         bank_id=bank.id, passage_id=None, translation_group_id=src.translation_group_id, type=src.type,
         language=data.language, topic=src.topic, difficulty=src.difficulty, section=src.section,
         tags=list(src.tags or []), position=_next_position(db, bank.id), q_num=src.q_num, search_text="",
+        topic_id=src.topic_id,  # G2: a variant of the same course
     )
     db.add(new)
     _flush_translating(db)

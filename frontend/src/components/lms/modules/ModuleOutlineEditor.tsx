@@ -47,6 +47,7 @@ import { CreateAssessmentDialog } from "@/components/lms/assessments/CreateAsses
 import { ItemKindIcon, useItemKindText, useModuleErrorText, useRequirementText } from "./moduleUi";
 import { StagesDialog } from "./StagesDialog";
 import { courseHasSubjects, itemLesson, listStages, modulePlan, useLessonErrorText, type StageOut } from "@/lib/lms/stages";
+import { useProfileTopics } from "@/lib/lms/taxonomy";
 import { subjectLabel } from "@/lib/lms/profile";
 import { ItemEditDialog, ModuleSettingsDialog, MoveItemDialog, PrerequisiteDialog, RequirementDialog, type ModuleSettingsValue } from "./OutlineDialogs";
 import { AddItemDialog, VideoDialog, moduleAnchor, type AddKind } from "./AddItemDialog";
@@ -186,6 +187,8 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
   const [dialog, setDialog] = useState<DialogState>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [dialogError, setDialogError] = useState<string | null>(null);
+  // G2: the exam's topics, loaded when the module dialog opens (a teacher course has no profile: never loaded)
+  const topics = useProfileTopics(hasSubjects && dialog?.kind === "settings" ? profile?.key : null);
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const [drag, setDrag] = useState<DragState>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -379,6 +382,7 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
   const saveSettings = (v: ModuleSettingsValue, module: ModuleStaffOut) => run("settings", () => (
     updateModule(course.id, module.id, {
       title: v.title, unlock_at: v.unlock_at, sequential: v.sequential, completion_mode: v.completion_mode, subject: v.subject, stage_id: v.stage_id,
+      ...(v.topic_ids ? { topic_ids: v.topic_ids } : {}),
     } as ModuleUpdateIn)
   ), { inDialog: true });
 
@@ -898,7 +902,8 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
       )}
 
       {d?.kind === "settings" && (
-        <ModuleSettingsDialog open module={d.module} langs={langs} stages={stages} subjects={hasSubjects ? profile?.subjects ?? null : null} busy={busy === "settings"} error={dialogError}
+        <ModuleSettingsDialog open module={d.module} langs={langs} stages={stages} subjects={hasSubjects ? profile?.subjects ?? null : null}
+          parts={profile?.parts ?? []} topics={hasSubjects ? topics : null} busy={busy === "settings"} error={dialogError}
           onSave={(v) => void saveSettings(v, d.module)} onClose={closeDialog} />
       )}
       {d?.kind === "stages" && (

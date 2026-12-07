@@ -898,7 +898,8 @@
         "access_code": "Белек коду",
         "access_pass": "Pro мүмкүнчүлүгү",
         "platform_setting": "Платформанын жөндөөсү",
-        "platform_announcement": "Платформанын жарыясы"
+        "platform_announcement": "Платформанын жарыясы",
+        "taxonomy_topic": "Экзамендин темасы"
       },
       "apply": "Колдонуу",
       "empty": "Жазуулар жок.",
@@ -1115,7 +1116,12 @@
       "platform_announcement_update": "Жарыя өзгөртүлдү",
       "platform_announcement_archive": "Жарыя архивге салынды",
       "platform_announcement_email_start": "Жарыя боюнча каттар жөнөтүлө баштады",
-      "platform_announcement_email_cancel": "Жарыя боюнча каттар токтотулду"
+      "platform_announcement_email_cancel": "Жарыя боюнча каттар токтотулду",
+      "taxonomy_topic_create": "Экзамендин темасы түзүлдү",
+      "taxonomy_topic_update": "Экзамендин темасы өзгөртүлдү",
+      "taxonomy_topic_archive": "Экзамендин темасы архивге жөнөтүлдү",
+      "taxonomy_topic_restore": "Экзамендин темасы калыбына келтирилди",
+      "taxonomy_topic_import": "Экзамендин темалар тизмеси жүктөлдү"
     },
     "toast": {
       "approved": "Арыз жактырылды: {name} эми окута алат.",
@@ -5821,7 +5827,8 @@
         "kind_not_attachable": "Сабакка видео же сабак текшерүүсү гана байланат.",
         "owner_has_video": "Бул сабакта видео бар.",
         "owner_has_check": "Бул сабакта текшерүү бар."
-      }
+      },
+      "topic_invalid": "Темалардын бирин бул курста колдонууга болбойт. Баракты жаңылап, кайра тандаңыз."
     },
     "availableInAssignments": "«Тапшырмалар» бөлүмүндө жеткиликтүү",
     "syllabus": {
@@ -6011,7 +6018,13 @@
     "moduleSettings": {
       "subject": "Предмет",
       "stage": "Этап",
-      "none": "—"
+      "none": "—",
+      "topics": "Темалар",
+      "topicsHint": "Бул модулда окутулган экзамендин темалары. 10дон ашпайт.",
+      "topicsEmpty": "Экзаменде азырынча темалар жок.",
+      "topicsLoadError": "Темалар жүктөлгөн жок. Терезени жаап, кайра аракет кылыңыз.",
+      "topicsCount": "Тандалды: {count} / {max}",
+      "topicArchived": "архивде"
     }
   },
   "courseNav": {

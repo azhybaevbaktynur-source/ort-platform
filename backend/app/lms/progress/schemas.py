@@ -32,8 +32,10 @@ class SectionStat(BaseModel):
 
 class TopicStat(BaseModel):
     """As `SectionStat`; `rated` once `graded` >= 5. `topic` None: the "no topic" bucket of the section (so the sums of
-    `by_topic` and `by_section` agree)."""
+    `by_topic` and `by_section` agree). G2: `topic_id` set when the questions are linked to an exam-profile topic
+    (`topic` is then its title in the course language); unlinked questions group by their text as before."""
     topic: Optional[str] = None
+    topic_id: Optional[uuid.UUID] = None
     section: Optional[str] = None
     correct: float
     total: int

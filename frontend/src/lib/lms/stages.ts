@@ -16,7 +16,7 @@ export interface StageOut {
 }
 
 /** Fields S1 adds to the staff module / item payloads (absent on an older backend). */
-export type ModulePlanFields = { subject?: Subject | null; stage_id?: string | null };
+export type ModulePlanFields = { subject?: Subject | null; stage_id?: string | null; topic_ids?: string[] };
 export type ItemLessonFields = { lesson_item_id?: string | null };
 
 /**
@@ -59,6 +59,7 @@ export function useLessonErrorText(fallback: (error: unknown) => string) {
     if (err?.code === "stage_other_course") return t("modules.errors.stage_other_course");
     if (err?.code === "order_incomplete") return t("modules.errors.order_incomplete");
     if (err?.code === "subject_not_available") return t("modules.errors.subject_not_available");
+    if (err?.code === "topic_invalid") return t("modules.errors.topic_invalid");
     return fallback(error);
   }, [t, fallback]);
 }

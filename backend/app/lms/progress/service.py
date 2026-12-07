@@ -221,6 +221,30 @@ def window(days: int, now: datetime) -> tuple[date, date, datetime]:
     return today, first, datetime.combine(first, time(0), tzinfo=BISHKEK).astimezone(timezone.utc)
 
 
+# ------------------------------------------------------------------ topics (G2)
+
+def topic_group_cols(bq):
+    """G2 (COURSE_GENERALITY_AUDIT 4.4): the one topic grouping of the analytics. A question linked to a profile topic
+    groups by `topic_id` (its ru / ky / alias texts become one topic); an unlinked one by its free text, exactly as
+    before G2. Returns the two GROUP BY columns: (topic id, text when the id is null)."""
+    return bq.topic_id, case((bq.topic_id.is_(None), bq.topic), else_=None)
+
+
+def topic_names(db: Session, topic_ids, language: Optional[str]) -> dict:
+    """{topic id: its title in `language` (else ru, ky, en, the key)} for the linked groups (one query)."""
+    from app.lms.taxonomy.models import TaxonomyTopic
+
+    ids_ = [t for t in set(topic_ids) if t is not None]
+    if not ids_:
+        return {}
+    out = {}
+    for tid, key, title in db.execute(select(TaxonomyTopic.id, TaxonomyTopic.key, TaxonomyTopic.title)
+                                      .where(TaxonomyTopic.id.in_(ids_))):
+        title = title or {}
+        out[tid] = next((title[k] for k in (language, "ru", "ky", "en") if k and title.get(k)), key)
+    return out
+
+
 # ------------------------------------------------------------------ progress
 
 def progress(db: Session, course: Course, user_id: str, enrollment_id: uuid.UUID, *, now: datetime,
@@ -261,21 +285,24 @@ def progress(db: Session, course: Course, user_id: str, enrollment_id: uuid.UUID
     if start is not None:
         cond.append(i.answered_at >= start)
     graded = case((i.correctness != "pending", 1), else_=0)
+    tid, ttext = topic_group_cols(bq)
     rows = db.execute(
-        select(bq.section, bq.topic, func.sum(_weight(i)), func.count(), func.sum(graded))
+        select(bq.section, tid, ttext, func.sum(_weight(i)), func.count(), func.sum(graded))
         .select_from(mine).join(i, i.attempt_id == mine.c.id).join(qv, qv.id == i.question_version_id)
         .join(bq, bq.id == qv.question_id)
         .where(*cond)
-        .group_by(bq.section, bq.topic)).all()
+        .group_by(bq.section, tid, ttext)).all()
     sections: dict[Optional[str], list] = {}
     topics: list[TopicStat] = []
-    for sec, top, corr, tot, gr in rows:
+    names = topic_names(db, [r[1] for r in rows], course.default_language)
+    for sec, top_id, top, corr, tot, gr in rows:
         corr, tot, gr = float(corr or 0), int(tot), int(gr or 0)
         s = sections.setdefault(sec, [0.0, 0, 0])
         s[0] += corr
         s[1] += tot
         s[2] += gr
-        topics.append(TopicStat(topic=top, section=sec, correct=corr, total=tot, graded=gr, accuracy=_acc(corr, gr),
+        topics.append(TopicStat(topic=names.get(top_id, top) if top_id is not None else top, topic_id=top_id,
+                                section=sec, correct=corr, total=tot, graded=gr, accuracy=_acc(corr, gr),
                                 rated=gr >= TOPIC_MIN_GRADED))
     out.by_section = [SectionStat(section=k, correct=v[0], total=v[1], graded=v[2], accuracy=_acc(v[0], v[2]),
                                   rated=v[2] >= SECTION_MIN_GRADED)

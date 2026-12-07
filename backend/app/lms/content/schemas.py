@@ -169,6 +169,7 @@ class QuestionSummaryOut(BaseModel):
     version_no: int
     updated_at: datetime
     deleted_at: Optional[datetime]
+    topic_id: Optional[uuid.UUID] = None  # G2: the exam-profile topic `topic` names (profile courses only)
 
 
 def excerpt(text: Optional[str]) -> str:
@@ -181,7 +182,7 @@ def question_summary(q, stem: str, version_no: int, image: Any) -> QuestionSumma
         section=q.section, tags=list(q.tags or []), position=q.position, q_num=q.q_num,
         stem_excerpt=excerpt(stem), has_image=bool(image), passage_id=q.passage_id,
         translation_group_id=q.translation_group_id, version_no=version_no, updated_at=q.updated_at,
-        deleted_at=q.deleted_at,
+        deleted_at=q.deleted_at, topic_id=getattr(q, "topic_id", None),
     )
 
 
