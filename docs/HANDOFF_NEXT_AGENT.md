@@ -10,9 +10,8 @@ job 2 exam space step 2 with answers to `EXAM_SPACE_DESIGN.md` Part D (recorded 
   `docs/MOBILE_REVIEW_2026-12.md` (audit, rules §3, fixes §4, speed), before/after composites
   `docs/MOBILE_REVIEW_2026-12_screens/<screen>_{360,390}.png`. Tokens `text-display/title/heading/body/ui/meta`,
   `p-card`, `px-page`, `gap-section` (tailwind.config.ts + globals.css; `cn()` knows them). Gates: full e2e 275 passed,
-  13 + 8 ORT phone baselines re-approved, journey 13/13 at 360/390/1440. **Open from the owner: the bug screenshot**
-  (`~/ort-platform/scratch/bug-2026-12-07.png` never appeared; the original path in /var/folders is not readable):
-  check and fix it when the owner provides it. Speed follow-up proposed (cached bootstrap; LCP 3–5 s on Slow 4G is
+  13 + 8 ORT phone baselines re-approved, journey 13/13 at 360/390/1440. The owner's bug screenshot is dropped (owner 2026-12-07: lost, skip it).
+  Studio tasks (finish + open both lesson courses via API, upload ≥ 2 mocks per language): `docs/CONTENT_STUDIO_GUIDE.md` §8. Speed follow-up proposed (cached bootstrap; LCP 3–5 s on Slow 4G is
   data-bound), not built.
 - **Job 2 step 2: E1 DEPLOYED** (`main` 33abdf1, Render /health 33abdf1, Neon head `0040_exam_space`, backup
   `backup-2026-12-07-before-exam-space-0040` br-rough-resonance-b27twu0i, Neon 6/10; fill inserted 0 rows because both

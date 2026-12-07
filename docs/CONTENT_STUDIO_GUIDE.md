@@ -155,3 +155,59 @@ modules, each named by what the student achieves, e.g. «Знакомство с
    free; VTT attached.
 4. Look at the module once on the platform at 375 px and 1440 px (course «Уроки» list, one lesson page, one quiz card)
    before telling the owner it is done.
+
+## 8. Current tasks from the owner (2026-12-07)
+
+State on production (checked 2026-12-07): «Подготовка к ОРТ (рус.)» (`4d064ee8-7068-4077-a34b-ceb0eb4c9253`) is
+**published but private**, 28 modules, 1 video uploaded, **no lesson has its video yet**; «ЖРТга даярдоо (кырг.)»
+(`06b0955e-b0bf-4050-a5c9-7a9cd417e605`) is a **draft**, private, 19 modules all unpublished, 50 videos uploaded, 24
+lessons with a video. Neither course has module subjects or stages yet. Do the tasks in this order and report each
+one to the owner.
+
+### 8.1 Finish both lesson courses (contract of §6)
+
+1. Re-upload with the §6 contract: stages, `subject` on every module, every video and check linked to its lesson
+   (`lesson_item_id`). Russian: upload the rendered videos (112) and attach them. Kyrgyz: finish the missing videos.
+2. Fix the known content issues: module 4's reviews are numbered «Обзор модуля 02/03» (off by one); titles per §2.
+3. Keep the first module(s) free (`access_tier: free`), the rest `paid`, as now (3 free modules in each course).
+4. Run the §7 checklist and look at both courses at 375 px and 1440 px.
+
+### 8.2 Open the courses to students (only after 8.1 is done for that course)
+
+Use the API with the owner's staff account, **never direct database edits**: the platform enrols the exam's students
+in the lesson course automatically when a course becomes visible, and that only runs through the API.
+- Russian: `PATCH /api/v1/courses/4d064ee8-7068-4077-a34b-ceb0eb4c9253 {"visibility": "catalog"}`.
+- Kyrgyz: publish the modules (`PATCH .../modules/{m} {"published": true}` for each), then
+  `POST /api/v1/courses/06b0955e-b0bf-4050-a5c9-7a9cd417e605/publish`, then
+  `PATCH /api/v1/courses/06b0955e-b0bf-4050-a5c9-7a9cd417e605 {"visibility": "catalog"}`.
+- Leave `enrollment_mode: open` and no `enrollment_limit` (a seat limit stops the automatic enrolment).
+- Check as a student account: the course appears under the exam (ru: «ОРТ (на русском)», ky: «ОРТ (на
+  кыргызском)») and the first lesson opens.
+
+### 8.3 Upload full ORT mock tests
+
+Production has **no** full ORT mock test. Needed: **at least 2 per language, 1 of them free** (good: 4–6 per
+language). Full rules and what students see until then: `docs/phases/ORT_MOCK_UPLOAD.md`.
+
+Material: one ORT question bundle zip per mock in the format of `docs/BUNDLE_FORMAT.md` (ort-digitizer output:
+`manifest.json` + `questions.csv` with the 15 columns + `images/`), **150 questions: 30 math_1 (comparison, answers
+A–D), 30 math_2, 30 analogies, 30 reading (with passages), 30 grammar**, every question with an explanation,
+`language` = `ru` for «ОРТ (на русском)» and `ky` for «ОРТ (на кыргызском)» (Kyrgyz mocks must be Kyrgyz content).
+Never reuse the questions of the lesson checks; each mock is a different source.
+
+Per mock (`{c}` = the ORT course id: ru `f2a2186b-f8b4-5c06-af1f-7205b865c48f`, ky
+`faf4c969-a1a6-54dc-a279-060bcc005618`):
+1. `POST /api/v1/courses/{c}/imports/preview` (multipart: `file` = the zip, `language`, `exam_type=full_main`;
+   send a Content-Length header); fix every error it lists; then the same body to `POST /api/v1/courses/{c}/imports`.
+   Note the bank id it returns. Re-importing a corrected zip updates the questions (no duplicates).
+2. `POST /api/v1/courses/{c}/assessments {"title": {"ru": "Пробный ОРТ №1"}, "preset": "ort_main",
+   "languages": ["ru"], "placement": "tests"}` (ky: Kyrgyz title, `["ky"]`). The five sections with the official
+   timers are created automatically; do not change them.
+3. For each of the five sections: `POST .../assessments/{a}/sections/{s}/items/bulk {"bank_id": <bank>,
+   "filter": {"section": "math_1"}, "group_passages": true}` (the section key matches the section). Check that each
+   section reports 30 added.
+4. `POST .../assessments/{a}/validate` (must report no errors), then `POST .../assessments/{a}/publish`.
+5. The first mock of each language free: `PATCH /api/v1/access/exams/{a} {"access_tier": "free"}` (platform admin);
+   the others stay `paid`.
+6. Check as a student: the mock appears under «Тесты», the lobby shows 5 sections, 150 questions, 3 ч 35 мин.
+Titles: «Пробный ОРТ №N» / «Сынамык ЖРТ №N» (≤ 40 characters, no dates or file names).
