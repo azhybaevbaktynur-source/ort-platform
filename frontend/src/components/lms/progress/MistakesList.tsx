@@ -66,7 +66,7 @@ export function MistakesList({ courseId, review }: { courseId: string; review?: 
                   {t("progress.mistakes.viewAttempt")}
                 </Link>
               </div>
-              <ReviewItemCard item={m.item} number={i + 1} maxPoints={m.item.points} />
+              <ReviewItemCard item={m.item} number={i + 1} maxPoints={m.item.points} passageDisplay={m.passage_display ?? null} />
             </li>
           ))}
         </ul>

@@ -765,6 +765,7 @@ export function PlayerShell({ courseId, attemptId }: { courseId: string; attempt
         response={answers[item.position]?.response ?? null}
         flagged={!!answers[item.position]?.flagged}
         disabled={state.is_practice ? !!practice.fb[item.position] : undefined}
+        verdict={state.is_practice ? practice.fb[item.position] ?? null : null}
         onChange={(r) => onAnswer(item.position, r)}
         onToggleFlag={() => onToggleFlag(item.position)}
       />
@@ -774,6 +775,7 @@ export function PlayerShell({ courseId, attemptId }: { courseId: string; attempt
           attemptId={attemptId}
           position={item.position}
           question={question}
+          choiceOrder={item.choice_order}
           feedback={practice.fb[item.position]}
           answered={isAnswered(question.type, answers[item.position]?.response)}
           flush={async () => queueRef.current?.flushNow()}

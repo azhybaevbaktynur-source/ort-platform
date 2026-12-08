@@ -1,5 +1,4 @@
 import { optionLabel } from "@/lib/lms/optionLabel";
-import type { StudentChoiceOut } from "@/lib/lms/contentTypes";
 import type {
   AttemptContent, AttemptItemState, AttemptState, StudentPassage, StudentQuestion,
 } from "@/lib/lms/attemptTypes";
@@ -47,20 +46,6 @@ export function mergeContent(prev: AttemptContent | null, next: AttemptContent):
 export function itemPassage(content: AttemptContent, item: AttemptItemState, q: StudentQuestion | undefined): StudentPassage | null {
   if (item.pv && content.passages[item.pv]) return content.passages[item.pv];
   return q?.passage ?? null;
-}
-
-/** Choices in the attempt's display order (`choice_order`), falling back to payload order. */
-export function orderedChoices(q: StudentQuestion, order: string[] | null): StudentChoiceOut[] {
-  const choices = q.data.choices ?? [];
-  if (!order || order.length === 0) return choices;
-  const byId = new Map(choices.map((c) => [c.id, c]));
-  const out: StudentChoiceOut[] = [];
-  for (const id of order) {
-    const c = byId.get(id);
-    if (c) { out.push(c); byId.delete(id); }
-  }
-  for (const c of byId.values()) out.push(c);
-  return out;
 }
 
 /** Display letter of the i-th option; ru/ky content shows Cyrillic (R5, `optionLabel`). */

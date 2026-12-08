@@ -11,24 +11,23 @@
 // card, which says it the way the lobby does.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, CheckCheck, Lock, RotateCcw, X } from "lucide-react";
+import { ArrowRight, CheckCheck, Lock, RotateCcw } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { answerInline, getInline, startInline } from "@/lib/lms/inline";
 import {
-  choiceOptions, dotStates, keyValues, optionResponse, optionTone, resultCounts, responseValue, toStudentQuestion, wholeCount,
+  dotStates, resultCounts, toStudentQuestion, wholeCount,
   type InlineFeedback, type InlineOption, type InlineStateOut, type LessonCheckOut, type OptionTone,
 } from "@/lib/lms/inlineTypes";
 import { listMyAttempts } from "@/lib/lms/attempts";
 import type { ItemStudentOut } from "@/lib/lms/modulesTypes";
-import type { StudentQuestion } from "@/lib/lms/attemptTypes";
 import type { Lang } from "@/lib/lms/types";
-import { optionLabel } from "@/lib/lms/optionLabel";
 import { isLmsApiError } from "@/lib/lms/client";
 import { useCourse } from "@/components/lms/CourseContext";
 import { AssessmentError } from "@/components/lms/assessments/AssessmentError";
-import { MathRenderer } from "@/components/math/MathRenderer";
-import { ItemView } from "@/components/lms/player/ItemView";
-import type { ResponseObj } from "@/components/lms/player/playerUtils";
+import { QuestionView } from "@/components/lms/question/QuestionView";
+import { PassageView } from "@/components/lms/question/PassageView";
+import { OptionRow as CardOptionRow } from "@/components/lms/question/ChoiceList";
+import { isAnswered, type ResponseObj } from "@/components/lms/player/playerUtils";
 import { withReturn } from "@/components/lms/player/returnPath";
 import { Button, GoldPill, LoadingState, cn, focusRing } from "@/components/ui";
 import { LessonQuizCard } from "./LessonQuizCard";
@@ -90,63 +89,12 @@ function Dots({ total, feedback, current }: { total: number; feedback: InlineFee
   );
 }
 
-const TONE: Record<OptionTone, string> = {
-  idle: "border-slate-200 bg-white text-slate-800",
-  selected: "border-brand-600 bg-brand-50/40 ring-1 ring-brand-600 font-medium text-slate-900",
-  "chosen-correct": "border-success-300 bg-success-50 font-medium text-slate-900",
-  "chosen-wrong": "border-danger-300 bg-danger-50 text-slate-900",
-  correct: "border-success-300 bg-white text-slate-900",
-};
-
-/** Exported for the diagnostic runner (D5a): the same option row, never with a verdict there. */
-export function OptionRow({ option, language, tone, answered, disabled, onPick }: {
-  option: InlineOption; language: string; tone: OptionTone; answered: boolean; disabled: boolean; onPick: () => void;
+/** Exported for the diagnostic runner (D5a; slice A3 removes it): the question card's option row, never with a verdict
+ * there. */
+export function OptionRow({ option, language, tone, disabled, onPick }: {
+  option: InlineOption; language: string; tone: OptionTone; answered?: boolean; disabled: boolean; onPick: () => void;
 }) {
-  const { t } = useTranslation();
-  const on = tone === "selected" || tone === "chosen-correct" || tone === "chosen-wrong";
-  const badge = tone === "chosen-correct" ? "bg-success-700 text-white" : tone === "chosen-wrong" ? "bg-danger-600 text-white"
-    : tone === "selected" ? "bg-brand-600 text-white" : "border border-slate-200 bg-slate-100 text-slate-700";
-  const verdict = tone === "chosen-correct" || tone === "correct" ? t("modules.inline.optionCorrect")
-    : tone === "chosen-wrong" ? t("modules.inline.optionWrong") : null;
-  return (
-    <button type="button" role="radio" aria-checked={on} disabled={disabled} onClick={onPick}
-      className={cn("flex min-h-11 w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-base transition-colors max-sm:min-h-12 max-sm:px-3", focusRing,
-        TONE[tone], !answered && tone === "idle" && "hover:border-brand-300 hover:bg-slate-50/50",
-        answered && tone === "idle" && "text-slate-500", "disabled:cursor-default")}>
-      <span aria-hidden="true" className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold", badge)}>
-        {optionLabel(option.letter, language)}
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-2 break-words">
-        {option.labelKey ? <span>{t(option.labelKey)}</span> : option.text ? <MathRenderer content={option.text} className="leading-relaxed" /> : null}
-        {option.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={option.imageUrl} alt="" className="max-h-40 w-auto rounded-md" />
-        ) : null}
-      </span>
-      {(tone === "chosen-correct" || tone === "correct") && <Check aria-hidden="true" className="h-5 w-5 shrink-0 text-success-700" />}
-      {tone === "chosen-wrong" && <X aria-hidden="true" className="h-5 w-5 shrink-0 text-danger-600" />}
-      {verdict && <span className="sr-only">{`, ${verdict}`}</span>}
-    </button>
-  );
-}
-
-/** The key in words for the types without option rows (numeric, short text, …). */
-function keyLine(q: StudentQuestion, key: Record<string, unknown>, t: (k: string) => string): string {
-  if (Array.isArray(key.answers) && key.answers.length) {
-    return key.answers.map((a) => {
-      if (a && typeof a === "object") {
-        const o = a as Record<string, unknown>;
-        if ("min" in o && "max" in o) return `${String(o.min)} – ${String(o.max)}`;
-        if ("value" in o) return String(o.value);
-        return "";
-      }
-      return String(a);
-    }).filter(Boolean).join(" ; ");
-  }
-  if (typeof key.correct === "boolean") return key.correct ? t("player.true") : t("player.false");
-  const ids = keyValues(key);
-  const choices = q.data.choices ?? [];
-  return ids.map((id) => choices.find((c) => c.id === id)?.text ?? id).join("; ");
+  return <CardOptionRow option={option} language={language} tone={tone} disabled={disabled} onPick={() => onPick()} />;
 }
 
 export function InlineCheck({ assessmentId, check, checkItem, lessonUrl, readOnly, onFinished }: {
@@ -168,7 +116,6 @@ export function InlineCheck({ assessmentId, check, checkItem, lessonUrl, readOnl
   // the question on screen and, once answered, its verdict (the state moves on only with «Следующий вопрос»)
   const [shown, setShown] = useState<InlineStateOut["question"]>(null);
   const [verdict, setVerdict] = useState<InlineFeedback | null>(null);
-  const [choice, setChoice] = useState<string | null>(null);
   const [response, setResponse] = useState<ResponseObj>(null);
   const [next, setNext] = useState<InlineStateOut | null>(null);
   const [lastAttempt, setLastAttempt] = useState<string | null>(null);
@@ -189,7 +136,6 @@ export function InlineCheck({ assessmentId, check, checkItem, lessonUrl, readOnl
     setState(s);
     setLastAttempt(s.attempt_id);
     setVerdict(null);
-    setChoice(null);
     setResponse(null);
     setNext(null);
     if (s.status === "in_progress" && s.question) {
@@ -252,10 +198,8 @@ export function InlineCheck({ assessmentId, check, checkItem, lessonUrl, readOnl
   };
 
   const question = shown && state ? toStudentQuestion(shown, lang as Lang) : null;
-  const options = question && shown ? choiceOptions(question, shown.choice_order) : null;
-  const picked: Record<string, unknown> | null = options
-    ? (choice ? optionResponse(question!.type, choice) : null)
-    : (response && Object.keys(response).length > 0 ? (response as Record<string, unknown>) : null);
+  // the answer of the card (any type); a cleared choice ({choice_id: null}) is no answer
+  const picked: Record<string, unknown> | null = question && isAnswered(question.type, response) ? (response as Record<string, unknown>) : null;
 
   const answer = async () => {
     if (!state || !shown || !picked) return;
@@ -358,70 +302,16 @@ export function InlineCheck({ assessmentId, check, checkItem, lessonUrl, readOnl
       {phase === "question" && question && shown && (
         <div className="space-y-4">
           {question.passage?.body ? (
-            <div className="max-h-72 overflow-y-auto rounded-control border border-slate-200 bg-slate-50 p-3 text-sm leading-6 text-slate-800">
-              {question.passage.title ? <p className="mb-1 font-semibold">{question.passage.title}</p> : null}
-              <MathRenderer content={question.passage.body} />
+            // Session A2: the one PassageView (line numbers, image) in a scroll box
+            <div data-testid="inline-passage" className="max-h-72 overflow-y-auto rounded-control border border-slate-200 bg-slate-50 p-3">
+              <PassageView passage={question.passage} display={state?.passage_display ?? null} />
             </div>
           ) : null}
-          {options ? (
-            <>
-              <div ref={stemRef} tabIndex={-1} className="space-y-3 outline-none">
-                {question.stem ? <MathRenderer content={question.stem} className="text-base leading-relaxed text-slate-900 sm:text-lg" /> : null}
-                {question.image_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={question.image_url} alt={t("player.imageAlt")} className="max-h-80 w-auto rounded-lg border border-slate-100" />
-                ) : null}
-                {question.type === "comparison" && (
-                  <div className="grid grid-cols-2 gap-3">
-                    {(["a", "b"] as const).map((k) => (
-                      <div key={k} className="flex flex-col items-center rounded-xl border border-slate-200 bg-slate-50 p-3 text-center max-sm:bg-white max-sm:p-2.5">
-                        <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                          {k === "a" ? t("player.comparison.columnA") : t("player.comparison.columnB")}
-                        </span>
-                        <MathRenderer content={(k === "a" ? question.data.column_a : question.data.column_b) || "—"} className="mt-1 text-lg font-semibold text-slate-900" />
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <div role="radiogroup" aria-label={t("player.answers")} className="space-y-2">
-                {options.map((o) => (
-                  <OptionRow key={o.value} option={o} language={question.language} answered={answered}
-                    tone={optionTone(o.value, answered ? responseValue(question.type, picked) : choice, verdict)}
-                    disabled={answered || busy} onPick={() => setChoice((c) => (c === o.value ? null : o.value))} />
-                ))}
-              </div>
-            </>
-          ) : (
-            <div ref={stemRef} tabIndex={-1} className="outline-none">
-              <ItemView question={question} choiceOrder={shown.choice_order} number={n} total={total} response={response}
-                flagged={false} hideFlag disabled={answered || busy} onChange={setResponse} onToggleFlag={() => undefined}
-                headingId="inline-question-h" />
-            </div>
-          )}
-
-          {verdict && (
-            <div ref={feedbackRef} tabIndex={-1} role="status" data-testid="inline-feedback" data-correctness={verdict.correctness}
-              className={cn("flex items-start gap-2 rounded-xl px-4 py-3 text-sm leading-6 outline-none max-sm:px-3 max-sm:py-2.5",
-                verdict.correctness === "correct" ? "bg-success-50 text-success-900" : "bg-danger-50 text-danger-900")}>
-              {verdict.correctness === "correct"
-                ? <Check aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-success-700" />
-                : <X aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-danger-600" />}
-              <div className="min-w-0 flex-1 space-y-1">
-                <p>
-                  <span className="font-semibold">{verdict.correctness === "correct" ? t("modules.inline.correct") : t("modules.inline.wrong")}</span>
-                  {verdict.correctness !== "correct" && !options && verdict.key && keyLine(question, verdict.key, t) && (
-                    <> {t("results.correctAnswer")}: {keyLine(question, verdict.key, t)}</>
-                  )}
-                  {verdict.correctness !== "correct" && options && (() => {
-                    const right = options.filter((o) => keyValues(verdict.key).includes(o.value));
-                    return right.length > 0 ? <> {t("results.correctAnswer")}: {right.map((o) => optionLabel(o.letter, question.language)).join(", ")}.</> : null;
-                  })()}
-                </p>
-                {verdict.explanation ? <MathRenderer content={verdict.explanation} className="whitespace-pre-line" /> : null}
-              </div>
-            </div>
-          )}
+          <div ref={stemRef} tabIndex={-1} className="outline-none">
+            <QuestionView question={question} choiceOrder={shown.choice_order} mode="feedback" density="compact"
+              response={response} onChange={setResponse} disabled={busy} verdict={verdict}
+              verdictRef={feedbackRef} verdictTestId="inline-feedback" />
+          </div>
 
           {error ? <AssessmentError error={error} /> : null}
 

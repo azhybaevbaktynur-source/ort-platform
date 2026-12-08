@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
-from typing import Any, Optional, Union
+from typing import Any, Literal, Optional, Union
 
 from pydantic import BaseModel, Field
 
@@ -65,6 +65,8 @@ class MistakeOut(BaseModel):
     topic: Optional[str] = None
     section: Optional[str] = None
     item: Union[ReviewItemKeyedOut, ReviewItemOut]
+    # Session A2: the attempt's resolved passage display (mistakes span courses, so per item)
+    passage_display: Literal["plain", "numbered"] = "plain"
 
 
 class SavedOut(BaseModel):

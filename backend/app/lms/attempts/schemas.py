@@ -176,6 +176,8 @@ class InlineStateOut(BaseModel):
     question: Optional[InlineQuestionOut] = None
     feedback: list[PracticeFeedbackOut] = Field(default_factory=list)
     summary: Optional[InlineSummaryOut] = None
+    # Session A2 (UI_CONTRACT 1.6): the attempt's resolved passage display (a lesson course linked to ORT: numbered)
+    passage_display: Literal["plain", "numbered"] = "plain"
 
 
 class InlineAnswerOut(BaseModel):

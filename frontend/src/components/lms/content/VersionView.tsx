@@ -4,6 +4,7 @@ import React from "react";
 import { Check } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { MathRenderer } from "@/components/math/MathRenderer";
+import { optionLabel } from "@/lib/lms/optionLabel";
 import type {
   ComparisonData, EssayData, FillBlankData, MatchingData, OrderingData, MultipleAnswersData, NumericData, ShortTextData, SingleChoiceData, TrueFalseData, VersionOut,
 } from "@/lib/lms/contentTypes";
@@ -27,9 +28,10 @@ export function VersionView({ v }: { v: VersionOut }) {
       )}
       {choiceList && (
         <ul className="space-y-1.5">
-          {choiceList.choices.map((c) => (
+          {choiceList.choices.map((c, i) => (
             <li key={c.id} className={`flex items-start gap-2 rounded-lg border px-2.5 py-1.5 ${isCorrect(c.id) ? "border-emerald-300 bg-emerald-50" : "border-slate-200"}`}>
-              <span className="font-bold">{c.id}.</span>
+              {/* Session A2: the option letter as the student sees it (А Б В Г Д for ru/ky content) */}
+              <span className="font-bold">{optionLabel(i, v.language)}.</span>
               <div className="flex-1">
                 {c.text && <MathRenderer content={c.text} />}
                 {c.image && (
@@ -51,7 +53,7 @@ export function VersionView({ v }: { v: VersionOut }) {
               <div className="rounded-lg border border-slate-200 p-2"><b>{t("bank.editor.columnA")}</b><MathRenderer content={d.column_a} /></div>
               <div className="rounded-lg border border-slate-200 p-2"><b>{t("bank.editor.columnB")}</b><MathRenderer content={d.column_b} /></div>
             </div>
-            <p>{t("bank.editor.correct")}: <b>{d.correct}. {t(`bank.types.comparison.labels.${d.correct}`)}</b></p>
+            <p>{t("bank.editor.correct")}: <b>{optionLabel(d.correct, v.language)}. {t(`bank.types.comparison.labels.${d.correct}`)}</b></p>
           </div>
         );
       })()}

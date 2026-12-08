@@ -112,7 +112,7 @@ export function StaffAttemptDetail({ courseId, assessmentId, attemptId }: { cour
           const max = it.points ?? it.question.points ?? null;
           const maxNum = max === null || max === undefined ? null : Number(max);
           return (
-            <ReviewItemCard key={it.position} item={it} number={n} maxPoints={max} viewer="staff">
+            <ReviewItemCard key={it.position} item={it} number={n} maxPoints={max} viewer="staff" passageDisplay={data.result?.passage_display ?? null}>
               {it.graded_at && (
                 <p className="text-xs text-slate-500">
                   {t("grading.gradedBy", { name: it.graded_by_name || t("grading.unnamed"), date: fmtDateTime(it.graded_at) })}

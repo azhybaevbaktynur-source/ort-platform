@@ -48,6 +48,48 @@ def test_general_and_fallback_snapshots(snapshot, course, expected):
     assert effective_display(snapshot, course) == EffectiveDisplay(*expected)
 
 
+# --- Session A2 (UI_CONTRACT 1.6, audit 12_passage_numbers 5): the exam profile is the fallback of a course without a
+# template (a lesson course linked to an exam), never of a course with one.
+
+def test_profile_passage_display_matches_the_template():
+    from app.lms.taxonomy.profiles.ort import ORT_PROFILE
+    from app.lms.templates.ort import ORT
+
+    assert ORT_PROFILE.passage_display == ORT.passage_display == "numbered"
+
+
+def test_linked_lesson_course_takes_the_exam_profile():
+    from app.lms.taxonomy.profiles.ort import ORT_PROFILE
+
+    # template NULL + the ORT profile (exam_course_id -> ORT): numbered; result view stays the course's (general)
+    assert effective_display({}, GENERAL_COURSE, ORT_PROFILE) == EffectiveDisplay("one_per_page", "numbered", "general")
+    # unlinked (no profile): plain
+    assert effective_display({}, GENERAL_COURSE, None) == EffectiveDisplay("one_per_page", "plain", "general")
+    # an explicit snapshot value wins over the profile
+    assert effective_display({"passage_display": "plain"}, GENERAL_COURSE, ORT_PROFILE).passage_display == "plain"
+    # a course with a template keeps the template's value (ORT stays numbered whatever profile is passed)
+    assert effective_display({}, ORT_COURSE, SimpleNamespace(passage_display="plain")).passage_display == "numbered"
+    # a profile value outside the allowed set is ignored
+    assert effective_display({}, GENERAL_COURSE, SimpleNamespace(passage_display="fancy")).passage_display == "plain"
+
+
+def test_resolve_display_reads_the_linked_exam(db):
+    from app.lms.attempts.display import resolve_display
+    from tests.lms.factories import make_course
+
+    owner = make_user(db, teacher_status="approved")
+    exam = make_course(db, owner, template_key="ort", template_version=1)
+    lesson = make_course(db, owner)
+    lone = make_course(db, owner)
+    lesson.exam_course_id = exam.id
+    db.commit()
+    assert resolve_display(db, {}, lesson).passage_display == "numbered"
+    assert resolve_display(db, {}, lone).passage_display == "plain"
+    assert resolve_display(db, {"passage_display": "plain"}, lesson).passage_display == "plain"
+    assert resolve_display(db, {}, exam).passage_display == "numbered"
+    assert resolve_display(None, {}, lesson).passage_display == "plain"  # no session: no profile read
+
+
 def test_needs_course_only_when_a_value_is_inherited():
     assert needs_course({"passage_display": "plain", "result_view": "general"}) is False
     assert needs_course({"passage_display": "plain", "result_view": None}) is True

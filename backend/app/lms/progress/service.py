@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Optional
 
 from sqlalchemy import (
@@ -200,6 +201,7 @@ def mistakes(db: Session, course: Course, user_id: str, *, status: str, cursor: 
             pv_ids[(row.attempt_id, it.position)] = results._pv_for(plans[row.version_id], row.language, int(it.slot),
                                                                       it.question_version_id)
         passages = content_repo.load_passage_versions(db, [p for p in pv_ids.values() if p])
+        displays: dict = {}  # Session A2: (version, course) -> resolved passage display (one resolve per pair)
         for row in rows:
             it = row[-1]
             plan = plans[row.version_id]
@@ -209,8 +211,13 @@ def mistakes(db: Session, course: Course, user_id: str, *, status: str, cursor: 
             item = ser.review_item(it, versions[it.question_version_id], passages.get(pid) if pid else None,
                                    Decimal(str(slot["points"])), with_keys=results.keys_allowed(asm)
                                    and inline.item_keys_allowed(asm, it.correctness))  # STUDENT_STEP1 S2
+            dkey = (row.version_id, asm.course_id)
+            if dkey not in displays:
+                d = results.display_for(db, SimpleNamespace(course_id=asm.course_id), plan)
+                displays[dkey] = d.passage_display if d is not None else "plain"
             out.append(MistakeOut(attempt_id=row.attempt_id, course_id=asm.course_id, submitted_at=row.submitted_at,
-                                  assessment_title=asm.title, topic=row.topic, section=row.section, item=item))
+                                  assessment_title=asm.title, topic=row.topic, section=row.section, item=item,
+                                  passage_display=displays[dkey]))
     nxt = None
     if more:
         last = rows[-1]

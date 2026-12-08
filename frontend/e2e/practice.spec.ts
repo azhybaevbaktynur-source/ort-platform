@@ -13,7 +13,7 @@ import { seed, settle, signIn, tr, VIEWPORTS, type SeedUser, goToReviewPage } fr
 const L = "ru" as const;
 const t = (key: string, vars: Record<string, string | number> = {}) => tr(L, key, vars);
 const SET = "Набор E2E";
-const RIGHT = /(^|\s)Верно$/;
+const RIGHT = /(^|\s)Верно(\s*,.*)?$/; // Session A2: a checked row adds its verdict («, правильный ответ») for screen readers
 
 async function api(user: SeedUser, method: string, path: string, body?: unknown) {
   const r = await fetch(`${seed().api}/api/v1${path}`, {
@@ -106,7 +106,9 @@ test.describe("practice walk (ru)", () => {
     const fb = sp.getByTestId("practice-feedback");
     await expect(fb).toHaveAttribute("data-correctness", "incorrect");
     await expect(fb).toContainText(t("results.correctAnswer"));
-    await expect(fb).toContainText("Верно");
+    // Session A2: the key as the option letter (VerdictBox), the letter of the right row
+    const rightLetter = ((await sp.getByRole("radio", { name: RIGHT }).innerText()).trim())[0];
+    await expect(fb).toContainText(`${t("results.correctAnswer")}: ${rightLetter}.`);
     await expect(fb).toContainText("Потому что так.");
     await expect(sp.getByRole("radio", { name: RIGHT })).toBeDisabled();
 

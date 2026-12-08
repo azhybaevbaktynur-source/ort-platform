@@ -163,7 +163,8 @@ def inline_state(db: Session, user, attempt_id, *, now: datetime) -> InlineState
         attempt_id=str(aid), status="in_progress" if open_ else "submitted", total=len(rows), answered=len(done),
         question=_question(db, attempt, plan, nxt) if nxt is not None else None,
         feedback=practice._feedback(db, attempt, plan, done, with_keys=keys) if done else [],
-        summary=None if open_ else _summary(db, aid))
+        summary=None if open_ else _summary(db, aid),
+        passage_display=engine.env_display(db, plan, env).passage_display)  # Session A2
     db.rollback()  # read only; ends the read transaction (one pool checkout per request)
     return out
 

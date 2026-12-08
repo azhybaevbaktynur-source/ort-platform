@@ -34,6 +34,8 @@ export interface MistakeOut {
   topic: string | null;
   section: string | null;
   item: ReviewItemOut;
+  /** Session A2: the attempt's resolved passage display (mistakes span courses, so per item) */
+  passage_display?: "plain" | "numbered";
 }
 export interface MistakePage { items: MistakeOut[]; next_cursor: string | null }
 export type MistakeStatus = "open" | "fixed";

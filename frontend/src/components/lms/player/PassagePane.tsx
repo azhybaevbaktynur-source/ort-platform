@@ -3,7 +3,7 @@
 import React from "react";
 import { BookOpen, ChevronDown, ChevronUp } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
-import { TemplatePassage } from "@/components/lms/PlainPassage";
+import { PassageView } from "@/components/lms/question/PassageView";
 import { cn, focusRing } from "@/components/ui";
 import type { StudentPassage } from "@/lib/lms/attemptTypes";
 import type { PassageDisplay } from "@/lib/lms/blocks";
@@ -39,12 +39,7 @@ export const PassagePane = React.forwardRef<HTMLElement, {
           !open && "hidden",
         )}
       >
-        {passage.title ? <h2 className="mb-3 text-base font-bold text-slate-900">{passage.title}</h2> : null}
-        {passage.image_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={passage.image_url} alt="" className="mb-3 max-h-72 w-auto rounded-lg" />
-        ) : null}
-        <TemplatePassage text={passage.body} display={display} />
+        <PassageView passage={passage} display={display} />
       </section>
     );
   },
