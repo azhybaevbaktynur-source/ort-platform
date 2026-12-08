@@ -180,7 +180,8 @@ async def test_daily_start_cap_across_assessments_students_only(db, api, monkeyp
     await start(api, w.S, w, sets[1])
     await start(api, w.S, w, sets[1])  # a resume is free
     res = await api.call(w.S, "POST", f"/courses/{w.cid}/assessments/{sets[2]['id']}/attempts", json={})
-    assert res.status_code == 429 and code(res) == "rate_limited" and retry_after(res) > 600
+    # the day window ends at the next day boundary: anything from seconds (late in the day) up to a day
+    assert res.status_code == 429 and code(res) == "rate_limited" and 0 < retry_after(res) <= 86400
     # staff previews are the author's own content: not counted against the day
     for s in sets:
         res = await api.call(w.O, "POST", f"/courses/{w.cid}/assessments/{s['id']}/attempts", json={})
