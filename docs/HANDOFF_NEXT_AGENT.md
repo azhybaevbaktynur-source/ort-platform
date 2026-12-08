@@ -4,7 +4,55 @@
 
 ## 0. NEXT SESSION PLAN (owner 2026-12-04, items 9 and 10; read this first)
 
-**>>> RESUME HERE (2026-12-08, session 4: D4, D5, E4, E5, legal) <<<**
+**>>> RESUME HERE (2026-12-08, session 4 END: owner disconnected; content protection CP-1 waiting to deploy, landing building) <<<**
+Production = `main` a667fc3 (D4/D5, E4, E5 switches, legal; Neon head `0043_separate_consent`). Since then on `lms`:
+- **CP-1 content protection** (`docs/CONTENT_PROTECTION_AUDIT.md` + «CP-1 status» table; decisions in
+  PRODUCT_DECISIONS «Agent 2026-12-08: content protection CP-1»): practice `/check` 30/min + 600/day, student attempt
+  starts 150/day (+20/10 min), content reads 300/min in-process, register 300/IP/day; migration
+  **`0044_email_canonical`** (canonical e-mail, non-unique index; a 4th live verified account on one mailbox is refused
+  with `email_mailbox_limit`; exact duplicates still «email taken»); locked Pro steps carry no link/URL; video URL TTL
+  300 s; /org shared-bank routes: content only for bank-course staff + org teachers (org admins keep editing via
+  course routes: Phase 9); platform-course pages/files outside a published module item → 404 for students;
+  authenticated API responses `no-store`. Production read-only check before deploy: **1 mailbox with 3 accounts**
+  (allowed by the cap of 3).
+- CI fixes after the merge: `test_anonymize` fixture fills `users.email_canonical` (PG-only failure);
+  two CP-1 retry-after assertions were day-boundary dependent (fixed in ae79cee).
+- **State at stop:** `lms` = ae79cee (+ this handoff commit). CI was running. NOT deployed.
+  **Next agent:** (1) check CI on the `lms` tip (`scratchpad ci_wait.sh <sha>` pattern: GitHub check-runs API; failure
+  text is readable via `/check-runs/{id}/annotations`, no token needed); (2) if `ort-e2e` fails ONLY on
+  `student-home.spec.ts:200` «P2 … one API round» (`/auth/me` chained), it is the known CI flake — but it failed on
+  2 of 3 recent runs, so if it fails again on the tip, investigate whether CP-1's `no-store` (backend
+  `core/security_headers.py`) or the read limiter changed the hub's cold load before deploying; (3) when green: Neon
+  backup branch `backup-2026-12-08-before-email-0044` (Neon is at 9/10 branches: creating it makes 10/10; the
+  NEXT migration needs the owner's OK to delete an old backup), then `git push origin <sha>:main`, check
+  `https://api.bilimspace.org/health` commit + `https://bilimspace.org/service-worker.js` `SW_VERSION`, then
+  `select version_num from alembic_version` = `0044_email_canonical` and
+  `SELECT email_canonical, count(*) FROM users WHERE deleted_at IS NULL GROUP BY 1 HAVING count(*) > 1;` (expect the
+  one mailbox with 3).
+- **Landing 3c** (`docs/phases/LANDING_DESIGN.md` Direction A + owner answers D2/D5; platform name BilimSpace) was
+  being built by an implementer on branch **`landing-3c`** (worktree `.claude/worktrees/agent-a2da9ec6960f6dfdc`) when
+  the owner disconnected: S1 copy/structure, S2 real exam-space screenshots via `e2e/landing-screens.spec.ts`, S3
+  metadata/OG/sitemap/robots, D5 first-party visit counter (migration `0045_landing_counts`, `POST /public/visit`,
+  admin overview). Check `git log origin/landing-3c` and the worktree for uncommitted work; finish or restart the
+  slice from that brief; UX check at 375/1440/1920 ru+ky (screens in scratchpad `landing_shots/` of session
+  b7faffd8 if they exist); needs its own Neon backup (owner OK to free a branch slot first).
+- **Owner to-do (unchanged):** E5 switch-on per `docs/phases/E5_ROLLOUT.md` (Admin → Services «Включение функций»:
+  add own + test accounts, phone journey, then «Для всех»; diagnostic «Для всех» only with the gate green per language
+  AND the studio unpublishing ru m00 l04/l05 lesson quizzes in the same step); fill
+  `backend/app/lms/privacy/policies/operator.json` (legal name+form, ИНН, address, data e-mail, support e-mail, phone;
+  no new policy version needed); check Render does not set `DATA_REQUEST_DUE_DAYS`; ~$3 Gemini credit for the
+  studio's video render; Finik needs entity + contract + API keys; optional B2 backups → EU Central; OK to delete an
+  old Neon backup before the next migration.
+- **Studio (`ort-content-studio-22`):** told the diagnostic guard is live (a667fc3+): its ru form 1 real import waits
+  only for the owner's OK in its window, then it sends the 5 block ids; ky form 1 preview waits for the owner's OK.
+  Leak switch-over agreed (see above). Coverage `*_draft` counts + `no_leak` gate live.
+- Open follow-ups: server-side re-consent gate; guardian re-consent for v2; inactive-account deletion (Art. 118(2));
+  flag-code removal one release after «Для всех»; Finik + #11 sales view; S4 live numbers on the landing later.
+- Worktrees to clean (locked, harmless): `agent-a644f9246c3597d16` (mobile-a, needs `git worktree remove -f -f`,
+  owner permission), `agent-aa2cdb431a67a3e62` (old diag-d5b, has uncommitted merge leftovers: discard),
+  `agent-a6ee7eb0006616d8f` (diag-d5b, merged), `agent-a659d828a9fe2f6f9` (phase-10-s6).
+
+**Previous resume note (session 4, middle):** **>>> RESUME HERE (2026-12-08, session 4: D4, D5, E4, E5, legal) <<<**
 - **Deployed** (`main` a667fc3, Neon head `0043_separate_consent`, backup `backup-2026-12-08-before-consent-0043`
   br-orange-mountain-b2ppgge3, Neon 9/10): D4 (plan drives «Далее»/`free_next`, `space.plan` nudge, `path.modules[].plan`,
   reason line), D5 (onboarding `/start`, continuous runner `/start/run`, `/plan`, Путь marks/folds, Прогресс «Темы»,
