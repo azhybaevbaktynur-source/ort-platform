@@ -8413,7 +8413,7 @@
       "block": "Block {n} of {total}",
       "position": "{n}/{total}",
       "progressLabel": "Question of this block",
-      "saveExit": "Save and exit",
+      "saveExit": "Continue later",
       "unansweredNote_one": "{count} question without an answer — it never counts as a mistake.",
       "unansweredNote_few": "{count} questions without an answer — they never count as mistakes.",
       "unansweredNote_many": "{count} questions without an answer — they never count as mistakes.",

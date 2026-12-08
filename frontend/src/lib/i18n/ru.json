@@ -8413,7 +8413,7 @@
       "block": "Блок {n} из {total}",
       "position": "{n}/{total}",
       "progressLabel": "Вопрос этого блока",
-      "saveExit": "Сохранить и выйти",
+      "saveExit": "Продолжить позже",
       "unansweredNote_one": "{count} вопрос без ответа — он не считается ошибкой.",
       "unansweredNote_few": "{count} вопроса без ответа — они не считаются ошибкой.",
       "unansweredNote_many": "{count} вопросов без ответа — они не считаются ошибкой.",
