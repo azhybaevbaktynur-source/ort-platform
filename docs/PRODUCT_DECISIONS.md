@@ -1168,3 +1168,32 @@ Stated by the owner in the audit brief. The build waits for the owner's OK on th
   `docs/archive/`). Docs reorganisation only after the owner's OK, `git mv` only, moves and link fixes in one commit,
   nothing deleted, runtime/CI readers checked, AGENTS.md / CLAUDE.md / backend / frontend / served policy files not
   moved, CI green and no broken doc link afterwards.
+
+## Owner 2026-12-08: answers to the consistency audit (D1–D6)
+
+- **D1 «Не знаю — дальше»: removed everywhere, including the diagnostic.** A student can still press «Далее» without
+  choosing; an empty diagnostic answer is never counted as wrong (unchanged estimate rule). The diagnostic runs in the
+  one player with **no question map and no flag** (audit §2 accepted).
+- **D2 test junk: permanently delete** the 3 deleted test mocks («ОРТ: ort_coomo_101_ru_mf_n», «101_coomo», «asa»)
+  with their attempts, banks and files, and the other test junk from audit §5 (course «цоомо», code-named course
+  files, video `l02_pace`). Only testing data, no real students yet. Conditions: Neon backup first; the owner sees the
+  exact list and counts and the confirmation that no real student's data is in it **before** anything is deleted.
+  Also add the filter: mistakes and accuracy from any mock deleted in future are hidden automatically.
+  Neon branches: OK to delete the oldest backup branches needed to make room, **keeping the 4 newest**; report which.
+- **D3 «NN.»: both.** The studio removes «NN.» from the stored titles, and the platform always strips a leading «NN.»
+  for students as a safety net (replaces STUDENT_STEP1_DESIGN §1.2 "strip only while the module has no subject").
+- **D4 «Далее» for a free student:** the first module they can open, plus one quiet line «Pro открывает N модулей со
+  слабыми темами». Never a locked module first.
+- **D5 docs:** go on the structure and the move with the safety plan of audit §11 (nothing deleted; old files to
+  `docs/archive/`). The stale copies in `.claude/worktrees/` may be cleaned after checking that each worktree is merged
+  and has no uncommitted work.
+- **D6 build plan:** studio data fix first, then session A, then B, then C; one session at a time, each ending with
+  "done, safe to /clear".
+- **Addition to session A: reading passages always show line numbers** in the margin (every 5th line: 5, 10, 15…)
+  wherever a student sees a passage: mocks, tests and quizzes in lesson courses, module reviews, lesson checks, the
+  diagnostic, the result review and the mistakes list; passage images everywhere. Part of the one question card (one
+  `PassageView`), with a test. (Owner's hypothesis: numbering follows the course template instead of the exam profile;
+  a lesson course linked to an ORT exam must get the ORT passage style. The agent may propose another trigger with
+  reasons.)
+- **Studio brief now** (`ort-content-studio-22`): audit §1 data fix; afterwards the agent re-runs the production
+  counts («привязано проверок: N из 365») for the owner.

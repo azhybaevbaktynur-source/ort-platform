@@ -1,7 +1,7 @@
 # UI contract (student area)
 
-**Status:** proposed 2026-12-08 from `docs/CONSISTENCY_AUDIT_2026-12.md`. A rule marked *(Dn)* waits for the owner's
-answer to audit decision Dn. Every design and every slice checks this list. A design gets a
+**Status:** approved by the owner 2026-12-08 (audit `docs/CONSISTENCY_AUDIT_2026-12.md`, answers D1–D6 in
+`PRODUCT_DECISIONS.md`). Every design and every slice checks this list. A design gets a
 **«Contract check»** section listing each rule it touches. A slice report says «UI contract: no change» or names the
 rule it changed, with the owner's OK. To change a rule: owner decision → `PRODUCT_DECISIONS.md` → this file.
 
@@ -10,11 +10,14 @@ rule it changed, with the owner's OK. To change a rule: owner decision → `PROD
    mistakes, practice feedback and previews. No screen draws its own stem, options, comparison columns or passage.
 2. **One full-screen player** runs everything that is a test: mocks, tests, module reviews, practice sets, the
    diagnostic, and any check of more than 10 questions. Differences between these are **settings sent by the
-   server** (timer, navigation, header, flag, map, review page, «Не знаю», feedback, end), never a new screen.
+   server** (timer, navigation, header, flag, map, review page, feedback, end), never a new screen.
 3. **Only lesson checks of up to 10 questions stay inline**, on their lesson page.
-4. **ORT rules are server settings**, pinned by a contract test: section order, timers, forward-only, no «Не знаю»
+4. **ORT rules are server settings**, pinned by a contract test: section order, timers, forward-only
    (AGENTS.md rule 9).
-5. «Не знаю — дальше» only in the diagnostic *(D1)*.
+5. **No «Не знаю — дальше» anywhere** (D1). «Далее» without an answer is always allowed; in the diagnostic an empty
+   answer is never counted as wrong. The diagnostic has no question map and no flag.
+6. **Reading passages always show line numbers** in the margin (every 5th line) and their images, on every screen,
+   through the one `PassageView`.
 
 ## 2. Order and marks
 1. **Studio order is the teaching order.** No screen reorders modules or lessons. A plan only adds marks, folds known
@@ -29,7 +32,8 @@ rule it changed, with the owner's OK. To change a rule: owner decision → `PROD
 1. Students see **display titles only**. Internal codes (`code`, `source_id`, `source_ref`, file names, slugs, keys,
    publisher names) never appear on a student screen or in a student API response. A guard test enforces it.
 2. Every test has a required display title in each of its languages, checked at publish.
-3. Titles carry no numbering such as «NN.». The UI prints numbers.
+3. Titles carry no numbering such as «NN.». The UI prints numbers, and the platform strips a leading «NN.» for
+   students as a safety net (D3).
 4. One name per thing across screens. If a tab is called «Уроки», every back link and mention says «Уроки».
 
 ## 4. Exam space tabs
