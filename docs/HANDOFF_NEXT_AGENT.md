@@ -57,8 +57,12 @@ Production = `main` a667fc3 (D4/D5, E4, E5 switches, legal; Neon head `0043_sepa
   no new policy version needed); check Render does not set `DATA_REQUEST_DUE_DAYS`; ~$3 Gemini credit for the
   studio's video render; Finik needs entity + contract + API keys; optional B2 backups → EU Central; OK to delete an
   old Neon backup before the next migration.
-- **Studio (`ort-content-studio-22`):** told the diagnostic guard is live (a667fc3+): its ru form 1 real import waits
-  only for the owner's OK in its window, then it sends the 5 block ids; ky form 1 preview waits for the owner's OK.
+- **Studio (`ort-content-studio-22`):** ru diagnostic form 1 IMPORTED on production (owner OK in its window): blocks
+  math_1 8cbe649c-56b6-4ff3-8103-435413af7e74, math_2 00fb676d-c15e-49bd-95a7-087d6e5ec577, analogies
+  a83a61d2-475b-40e5-81bb-c8b5ff701793, reading 8596808f-0e18-4d46-b9ab-ccb8b951c02f, grammar
+  42d3be47-9c6f-41d1-9a64-484b93eec01c (verified: published, free, 16/10/6/8/10 items; plan-coverage form 1 complete);
+  `leaked_items` = 13 (ru m00 l04 quiz 7, l05 quiz 6) until the E5 switch-over. ky form 1 preview waits for the
+  owner's OK in the studio window.
   Leak switch-over agreed (see above). Coverage `*_draft` counts + `no_leak` gate live.
 - Open follow-ups: server-side re-consent gate; guardian re-consent for v2; inactive-account deletion (Art. 118(2));
   flag-code removal one release after «Для всех»; Finik + #11 sales view; S4 live numbers on the landing later.
