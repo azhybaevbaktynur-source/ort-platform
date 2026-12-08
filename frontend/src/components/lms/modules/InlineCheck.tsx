@@ -303,8 +303,8 @@ export function InlineCheck({ assessmentId, check, checkItem, lessonUrl, readOnl
         <div className="space-y-4">
           {question.passage?.body ? (
             // Session A2: the one PassageView (line numbers, image) in a scroll box
-            <div data-testid="inline-passage" className="max-h-72 overflow-y-auto rounded-control border border-slate-200 bg-slate-50 p-3">
-              <PassageView passage={question.passage} display={state?.passage_display ?? null} />
+            <div data-testid="inline-passage" className="max-h-[22rem] overflow-y-auto rounded-control border border-slate-200 bg-slate-50 p-3 sm:max-h-[26rem]">
+              <PassageView passage={question.passage} display={state?.passage_display ?? null} compact />
             </div>
           ) : null}
           <div ref={stemRef} tabIndex={-1} className="outline-none">
