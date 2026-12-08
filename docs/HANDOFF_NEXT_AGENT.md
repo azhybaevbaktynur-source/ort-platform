@@ -17,7 +17,8 @@ Production = `main` a667fc3 (D4/D5, E4, E5 switches, legal; Neon head `0043_sepa
   (allowed by the cap of 3).
 - CI fixes after the merge: `test_anonymize` fixture fills `users.email_canonical` (PG-only failure);
   two CP-1 retry-after assertions were day-boundary dependent (fixed in ae79cee).
-- **State at stop:** `lms` = ae79cee (+ this handoff commit). CI was running. NOT deployed.
+- **State at stop:** CI on ae79cee: everything green (incl. ort-e2e: P2 passed) EXCEPT the date-dependent
+  `test_platform_announcements` tests, fixed in the last commit on `lms`; re-check CI on the `lms` tip. NOT deployed.
   **Next agent:** (1) check CI on the `lms` tip (`scratchpad ci_wait.sh <sha>` pattern: GitHub check-runs API; failure
   text is readable via `/check-runs/{id}/annotations`, no token needed); (2) if `ort-e2e` fails ONLY on
   `student-home.spec.ts:200` «P2 … one API round» (`/auth/me` chained), it is the known CI flake — but it failed on
@@ -34,8 +35,8 @@ Production = `main` a667fc3 (D4/D5, E4, E5 switches, legal; Neon head `0043_sepa
   real screens (Сегодня, Путь, player, result; WebP 30–40 kB, en/ky/ru), S3 metadata/OG/sitemap/robots, D5 counter
   (migration `0045_landing_counts`, `POST /public/visit` 120/IP/h, sign-ups counted at registration, admin overview
   30-day card), «Pro — от N сом» only when a price is set. Post-sign-up path unchanged (catalog?welcome=1 → course →
-  Записаться → Сегодня → mock), recorded in PRODUCT_DECISIONS. Agent gates: backend SQLite 5495 passed, **3 failed in
-  `test_platform_announcements.py` which ALSO fail on origin/lms (likely date-dependent: fix on lms first)**; PG
+  Записаться → Сегодня → mock), recorded in PRODUCT_DECISIONS. Agent gates: backend SQLite 5495 passed, 3 failed in
+  `test_platform_announcements.py` (date-dependent; FIXED on lms after the agent ran: default banner start = now − 1 h); PG
   `test_database_line_remeasures_when_older_than_an_hour` fails locally (known local-only). Lighthouse not run
   (Playwright estimate LCP ~0.57 s, CLS 0, first view 412 kB > 250 kB budget, mostly shared JS). Screens:
   scratchpad `landing_shots/` (session b7faffd8) — do the orchestrator UX check (ru+ky 375/1440/1920) before merge.
