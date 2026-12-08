@@ -1,4 +1,4 @@
-// G0 (docs/phases/COURSE_GENERALITY_AUDIT.md §4.5, §7.1): the one label of a question / assessment section key.
+// G0 (docs/designs/course-generality.md §4.5, §7.1): the one label of a question / assessment section key.
 // A known key (the ORT sections) reads its `sections.<key>` translation; any other key is a name the teacher wrote
 // («Органика») and shows as written, never as a raw `sections.Органика`. Dependency-free, so `sectionLabel.check.ts`
 // runs under node: `cd frontend && npx tsx src/lib/i18n/sectionLabel.check.ts`.

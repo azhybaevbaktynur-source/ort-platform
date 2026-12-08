@@ -1,4 +1,4 @@
-"""Exam-prep routes (docs/ROADMAP_EXAM_PREP.md S2): enrolled students of an exam-prep course only (a test student
+"""Exam-prep routes (docs/state/ROADMAP.md S2): enrolled students of an exam-prep course only (a test student
 included, Student view). Staff and strangers get the course's 404."""
 from __future__ import annotations
 

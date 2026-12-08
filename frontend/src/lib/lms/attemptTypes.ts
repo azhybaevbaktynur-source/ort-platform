@@ -1,4 +1,4 @@
-/** Student attempt DTOs (docs/phases/PHASE_3_DESIGN.md sections 3.5-3.9 and 5). snake_case as on the wire. */
+/** Student attempt DTOs (docs/archive/2026-10-22_PHASE_3_DESIGN.md sections 3.5-3.9 and 5). snake_case as on the wire. */
 import type { Lang, LocalizedText } from "./types";
 import type { QuestionType, StudentChoiceOut } from "./contentTypes";
 import type { AttemptGradeOut } from "./gradingTypes";

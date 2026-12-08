@@ -1,4 +1,4 @@
-"""Exam-prep page shapes (docs/ROADMAP_EXAM_PREP.md S2). Allow-lists: the caller's own released results only; no
+"""Exam-prep page shapes (docs/state/ROADMAP.md S2). Allow-lists: the caller's own released results only; no
 answer keys, no other students, no unreleased score (a result without a released grade carries no number)."""
 from __future__ import annotations
 

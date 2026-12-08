@@ -1,6 +1,6 @@
 "use client";
 
-// Step 3a S2 (docs/phases/STUDENT_IA_DESIGN.md §3.3, §7.4, §7.5): Обзор `/courses/{c}`, the one student course page of
+// Step 3a S2 (docs/designs/student-ia.md §3.3, §7.4, §7.5): Обзор `/courses/{c}`, the one student course page of
 // every course (ORT included, Student view too). Main column: Следующий шаг (exam courses: the exam-prep `NextCard`;
 // other courses: the running or next assignment, else the next lesson), Последний результат (exam: scaled score +
 // section bars; other: the latest released grade with its feedback), the latest announcement, the lessons teaser; side

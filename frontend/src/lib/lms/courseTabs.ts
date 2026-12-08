@@ -1,5 +1,5 @@
 /**
- * Step 3a S2 (docs/phases/STUDENT_IA_DESIGN.md §3.1, §3.2, §3.5): the tabs of one course space for its students
+ * Step 3a S2 (docs/designs/student-ia.md §3.1, §3.2, §3.5): the tabs of one course space for its students
  * (Student view included): Обзор · Уроки · Тесты (or Задания) · Аналитика · Сохранённые.
  *
  * Dependency-free on purpose (checked by `courseTabs.check.ts` with a standalone `tsc`): structural types only.

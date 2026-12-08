@@ -1,4 +1,4 @@
-"""Lesson courses of an exam course (docs/phases/TEACHER_TO_STUDENT_MAP.md 2.2-2.3, slice S1).
+"""Lesson courses of an exam course (docs/archive/2026-11-13_TEACHER_TO_STUDENT_MAP.md 2.2-2.3, slice S1).
 
 A lesson course is an ordinary platform course whose `exam_course_id` names a platform exam-prep course (set by a
 platform admin, `courses.service._check_exam_link`). `GET /courses/{exam}/lesson-courses` lists them for the exam's

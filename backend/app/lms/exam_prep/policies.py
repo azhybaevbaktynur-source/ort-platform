@@ -1,4 +1,4 @@
-"""Route policies of the exam-prep routes (docs/ROADMAP_EXAM_PREP.md S2): the caller's own data in a course they
+"""Route policies of the exam-prep routes (docs/state/ROADMAP.md S2): the caller's own data in a course they
 study in."""
 _C = "/api/v1/courses/{course_id}/exam-prep"
 

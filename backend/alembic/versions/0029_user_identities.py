@@ -1,4 +1,4 @@
-"""Social sign-in: linked Google / Apple accounts (docs/phases/AUTH_SOCIAL_DESIGN.md 2.2)
+"""Social sign-in: linked Google / Apple accounts (docs/archive/2026-12-04_AUTH_SOCIAL_DESIGN.md 2.2)
 
 Revision ID: 0029_user_identities
 Revises: 0027_exam_course_link

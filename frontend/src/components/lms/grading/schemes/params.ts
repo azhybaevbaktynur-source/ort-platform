@@ -1,6 +1,6 @@
 /**
  * Pure helpers for the scheme editor: defaults, client-side param checks (mirror of the server rules in
- * PHASE_4_DESIGN.md 3.1 / P4-22; the server stays authoritative), lookup-table CSV, preview raws.
+ * 2026-10-23_PHASE_4_DESIGN.md 3.1 / P4-22; the server stays authoritative), lookup-table CSV, preview raws.
  * No React, no DOM: checked by params.check.ts.
  */
 import type {

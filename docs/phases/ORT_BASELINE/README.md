@@ -95,7 +95,7 @@ empty database. Mismatches leave `<name>-actual.png`, `-expected.png` and `-diff
 
 ## Updating a baseline
 
-Only for an allowed visual change (`docs/UX_GUIDELINES.md` section 6) or a deliberate ORT change approved by the
+Only for an allowed visual change (`docs/rules/UX_GUIDELINES.md` section 6) or a deliberate ORT change approved by the
 owner. Never to make a failing run green without looking.
 
 1. Before changing code, copy the affected PNGs (the "before").
@@ -114,10 +114,10 @@ owner. Never to make a failing run green without looking.
   for SF-1 (STUDENT_UI_FIX_PLAN §2): lobby and result/review inside the student shell, the redesigned result card
   (hero + section breakdown), the player chrome-less with the student tokens (sky blue, Inter). Look only: the DOM
   walks (`ort.spec.ts`, `bluebook-player`, `scrolling-player`, `exam-prep`) and the backend ORT parity tests pass
-  unchanged; `teacher-*` match unchanged. Before/after pairs in `docs/phases/STUDENT_UI_FIX_screens/ort-review/`
+  unchanged; `teacher-*` match unchanged. Before/after pairs in `docs/archive/2026-11-07_STUDENT_UI_FIX_screens/ort-review/`
   (`<name>-before.png` / `<name>-after.png`); awaiting the orchestrator's review. The general-player baselines
   `PHASE_8B_screens/general-player/{scrolling-top,one-per-page}-phone-ru.png` changed for the same reason (Inter is
-  narrower, the card header fits one line); pairs in `STUDENT_UI_FIX_screens/general-player-review/`. Known artifact:
+  narrower, the card header fits one line); pairs in `2026-11-07_STUDENT_UI_FIX_screens/general-player-review/`. Known artifact:
   the phone `result-*` element shots include the fixed student tab bar over the card's last rows.
 - 2026-11-13: `lobby-*`, `result-*` and `review-*` (phone/desktop × ru/ky, 12 images) re-recorded for step 3a S2
   (STUDENT_IA_DESIGN §3.5, §3.6): the lobby, the result and the review sit inside the ORT course space under the
@@ -126,7 +126,7 @@ owner. Never to make a failing run green without looking.
   re-recorded with the same frame. Look only: `ort.spec.ts` and every DOM assertion of `ort-visual.spec.ts` pass
   unchanged; the player screens, `review-page`, `section-end`, `submit`, `passage`, `comparison`, `flagged-palette`,
   `player-loading` and every `teacher-*` image match the committed baselines unchanged (not re-recorded). Before/after
-  pairs in `docs/phases/STUDENT_IA_screens/ort/` (`<name>-before.png` / `<name>-after.png`); awaiting the
+  pairs in `docs/screens/student-ia/ort/` (`<name>-before.png` / `<name>-after.png`); awaiting the
   orchestrator's review.
 - 2026-11-13: `lobby-*`, `result-*` and `review-*` (phone/desktop × ru/ky, 12 images) re-recorded for step 3a S3
   (STUDENT_IA_DESIGN §2.1): the global frame only. Desktop: the sidebar is Главная · Мои курсы · Каталог plus the
@@ -135,12 +135,12 @@ owner. Never to make a failing run green without looking.
   the page bodies are unchanged. Look only: `ort.spec.ts` and every DOM assertion of `ort-visual.spec.ts` pass
   unchanged; the player screens, `section-end`, `submit`, `passage`, `comparison`, `flagged-palette`,
   `player-loading` and every `teacher-*` image match the committed baselines (not re-recorded). Before/after pairs in
-  `docs/phases/STUDENT_IA_screens/ort/s3/`; awaiting the orchestrator's review.
+  `docs/screens/student-ia/ort/s3/`; awaiting the orchestrator's review.
 - 2026-11-13: `lobby-*` (4), `review-*` (4) and `result-phone-{ru,ky}` re-recorded for step 3a S7 (STUDENT_IA_DESIGN v3
   V1, V6): the student frame only, the sidebar without the «Мои курсы» link (Главная · Каталог, then the course rows)
   and the phone bar Главная · Продолжить · Каталог · Ещё; page bodies unchanged. Every other image (player, `submit`,
   `section-end`, `flagged-palette`, `teacher-*`, desktop result) matches the committed baselines (not re-recorded).
-  Before/after pairs (`*-expected.png` / `*-actual.png`) in `docs/phases/STUDENT_IA_screens/s7-ort/`; awaiting the
+  Before/after pairs (`*-expected.png` / `*-actual.png`) in `docs/screens/student-ia/s7-ort/`; awaiting the
   orchestrator's review.
 - 2026-11-13: `lobby-desktop-{ru,ky}`, `lobby-phone-ru` and `review-desktop-{ru,ky}` (5 images) re-recorded for step 3a
   S9 (STUDENT_IA_DESIGN v3 V11) together with S8's tab rename: the frame only. The ORT row in the sidebar shows the
@@ -149,7 +149,7 @@ owner. Never to make a failing run green without looking.
   or the tab line, and the exam area is unchanged. Every other student image matches exactly (zero differing pixels).
   `teacher-*` desktop images differ by 0.08–0.22 % in the AppHeader only (no «Учёба» area for people who teach, and
   «Организация» has a chevron). That drift comes from earlier rounds, is not S9's, and is not re-recorded here. Before/after pairs
-  (`<name>-before.png` / `<name>-after.png`) in `docs/phases/STUDENT_IA_screens/s9-ort/`; awaiting the orchestrator's
+  (`<name>-before.png` / `<name>-after.png`) in `docs/screens/student-ia/s9-ort/`; awaiting the orchestrator's
   review.
 - 2026-12-04: `lobby-desktop-{ru,ky}`, `review-desktop-{ru,ky}` and `teacher-{attempts,bank,builder,import,passage,question-comparison}-desktop-ru`
   (10 images) re-recorded for the platform name BilimSpace (owner decision, PRODUCT_DECISIONS "Owner 2026-12-04"): the
@@ -160,4 +160,4 @@ owner. Never to make a failing run green without looking.
   Every DOM assertion of `ort-visual.spec.ts` passes unchanged; the rerun after recording has zero failures.
 
 - 2026-12-06: `comparison-phone-ky` re-recorded for the player's «Сохранить и выйти» (student UX review Part 1, 12a8967); it also had stale answer letters. The other player images were within the 0.5 % threshold and are not re-recorded.
-- 2026-12-07 mobile review: phone layouts re-approved; `lobby-phone-{ru,ky}`, `result-phone-ru`, `review-phone-{ru,ky}`, `section-end-phone-ru` (no hyphenation in headings, 48d3bfe) and `teacher-{attempts,bank,builder,import,passage,publish,question-comparison}-phone-ru` (13 images; docs/MOBILE_REVIEW_2026-12.md: course title in the top bar only below 1024 px, lobby start block in the flow, 56 px tab bar, compact staff course header). The `teacher-*-desktop` diffs were a regression (PageHeader's new `sm:mb-6` overrode callers' `mb-*` on desktop), fixed in code, not re-recorded. Rerun after recording: zero failures.
+- 2026-12-07 mobile review: phone layouts re-approved; `lobby-phone-{ru,ky}`, `result-phone-ru`, `review-phone-{ru,ky}`, `section-end-phone-ru` (no hyphenation in headings, 48d3bfe) and `teacher-{attempts,bank,builder,import,passage,publish,question-comparison}-phone-ru` (13 images; docs/rules/MOBILE_REVIEW_2026-12.md: course title in the top bar only below 1024 px, lobby start block in the flow, 56 px tab bar, compact staff course header). The `teacher-*-desktop` diffs were a regression (PageHeader's new `sm:mb-6` overrode callers' `mb-*` on desktop), fixed in code, not re-recorded. Rerun after recording: zero failures.

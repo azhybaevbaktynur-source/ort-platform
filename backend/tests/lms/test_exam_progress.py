@@ -1,5 +1,5 @@
 """«Прогресс»: `GET /courses/{exam}/progress` and the exam scope of the mistakes / saved lists (docs/phases/
-EXAM_SPACE_DESIGN.md B.4, B.5, C.2, C.4; owner answers Q4, Q5, Q9 of 2026-12-07). Slice E3.
+exam-space.md B.4, B.5, C.2, C.4; owner answers Q4, Q5, Q9 of 2026-12-07). Slice E3.
 
 The flag and course.read; the shape (parts in the profile's order, no mastery); accuracy per part over the exam and its
 lesson courses (math split by question type, the rated threshold, the 90-day window); cross-course numbers equal the

@@ -1,4 +1,4 @@
-"""Implicit exam membership (docs/phases/EXAM_SPACE_DESIGN.md B.1; owner answer Q1 of 2026-12-07, slice E1).
+"""Implicit exam membership (docs/designs/exam-space.md B.1; owner answer Q1 of 2026-12-07, slice E1).
 
 An active student of an exam course gets `source = 'exam'` rows in the exam's ELIGIBLE lesson courses (linked,
 published, live, open-joinable: the student list's rule) from every write path: open join, join code, invitation

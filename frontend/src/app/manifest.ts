@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import ruDict from "@/lib/i18n/ru.json";
 
 /*
- * S5 installable app (docs/ROADMAP_EXAM_PREP.md): the web app manifest, served at /manifest.webmanifest and linked
+ * S5 installable app (docs/state/ROADMAP.md): the web app manifest, served at /manifest.webmanifest and linked
  * from every page by Next.js. The name is the platform name `common.appName` (ru.json): changing it there
  * renames the installed app at the next build. The app opens on /ru/; the interface then follows the language the
  * person picked before (LanguageProvider, localStorage `ort_preferred_language`). Colours: brand-600 and slate-50

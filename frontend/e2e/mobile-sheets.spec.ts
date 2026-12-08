@@ -4,7 +4,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { seed, settle, signIn, tr, type SeedUser } from "./helpers";
 
 /**
- * Owner feedback 2026-11-09, item 4 (docs/phases/OWNER_FEEDBACK_2026-11-09.md): on a phone the account sheet must show
+ * Owner feedback 2026-11-09, item 4 (docs/archive/2026-11-09_OWNER_FEEDBACK_2026-11-09.md): on a phone the account sheet must show
  * everything and keep "Выйти" visible above the browser's bottom bar. Run by the projects `mobile-ios` (WebKit, iPhone)
  * and `mobile-android` (Chromium, Pixel 7) of playwright.config.ts. A short viewport (390x664) stands in for a page
  * whose bottom 80 px the browser bar covers: the sign-out button must lie inside it and be clickable.

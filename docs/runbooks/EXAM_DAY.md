@@ -2,7 +2,7 @@
 
 For a big exam window (a mock ORT day, a school's exam). **All prices are list prices of 2026-11-14 (strategy §5.2,
 §6, source [11]); re-check before you scale.** Capacity numbers are an extrapolation from laptop tests
-(`docs/phases/PHASE_3_LOADTEST.md` §7) **until the Frankfurt load test replaces them**.
+(`docs/archive/2026-10-23_PHASE_3_LOADTEST.md` §7) **until the Frankfurt load test replaces them**.
 
 Who decides: the **owner** (scaling up costs money, extending a window, telling students). The agent prepares,
 watches and checks.
@@ -24,7 +24,7 @@ watches and checks.
 
 1. **Announce the window**: date, start time (Bishkek, UTC+6), how long it stays open. A wide window or start
    cohorts (for example every 15 minutes by class) spread the login burst (strategy §5.2 "Spread the start").
-2. **Load test**: read the newest result (`docs/phases/PHASE_11_LOADTEST.md`, later the Frankfurt test). If the
+2. **Load test**: read the newest result (`docs/archive/2026-12-03_PHASE_11_LOADTEST.md`, later the Frankfurt test). If the
    expected number of students is above the last proven number, tell the owner in plain words.
 3. **Plan the size** with the table in T-24 h. Tell the owner the cost of the window.
 4. **Content check**: the test is published, the right language versions exist, timers are right, the test opens in
@@ -55,7 +55,7 @@ proven; ask the agent for a plan with several instances (needs the $25 Render Pr
 **one** worker. uvicorn reads the env var **`WEB_CONCURRENCY`** as its worker count, so the start command never needs
 editing: Render → service → Environment → add `WEB_CONCURRENCY` = number of CPUs (Pro: 2, Pro Plus: 4). Each worker
 opens up to 26 database connections
-(pool 20 + rate limit 5 + sweep 1, `PHASE_3_LOADTEST.md` §7): the backend must use Neon's **pooled** URL. A start
+(pool 20 + rate limit 5 + sweep 1, `2026-10-23_PHASE_3_LOADTEST.md` §7): the backend must use Neon's **pooled** URL. A start
 An env change is one more redeploy; do it together with the size change.
 
 **3. Neon.** On **Launch**: raise compute max to **4 CU**, min **0.5 CU**, scale to zero **OFF** (`PLAN_UPGRADES.md`
@@ -87,7 +87,7 @@ Answers already acknowledged are in the database; a restart drops only in-flight
 reconnect.
 
 **503 `server_busy`.** The server's admission gate answers 503 `server_busy` with `Retry-After: 2` when a request
-waited more than 20 s for a slot (`PHASE_3_LOADTEST.md` §11). It means "full", not "broken". The player keeps unsaved
+waited more than 20 s for a slot (`2026-10-23_PHASE_3_LOADTEST.md` §11). It means "full", not "broken". The player keeps unsaved
 answers in its queue and retries. Do: watch CPU. If CPU stays near 100 % for minutes, the owner may scale up one size
 (a redeploy with zero downtime; still not a restart). Do not: restart, deploy a fix, or change env during the window.
 
@@ -136,6 +136,6 @@ answers in its queue and retries. Do: watch CPU. If CPU stays near 100 % for min
    down for a whole month costs the full $175.
 3. **Check results (agent)**: the number of attempts started = finalized (none stuck in progress after the deadline +
    sweep); results visible to students; no 5xx spike in Render logs; Sentry issues read.
-4. **Report** (5 lines, in `docs/HANDOFF_NEXT_AGENT.md` or a private note): students, peak CPU and p95 if known,
+4. **Report** (5 lines, in `docs/state/HANDOFF_NEXT_AGENT.md` or a private note): students, peak CPU and p95 if known,
    errors, what went wrong, what to change next time.
 5. The change freeze ends. Delete the exam backup branch only with the owner's OK.

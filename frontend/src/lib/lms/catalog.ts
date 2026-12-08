@@ -1,5 +1,5 @@
-// Phase 5 S3: course catalog and one-click open join (docs/phases/PHASE_5_DESIGN.md section 5).
-// Phase 9 S4: search and filters, card extras, the course landing (docs/phases/PHASE_9_DESIGN.md §4.6).
+// Phase 5 S3: course catalog and one-click open join (docs/archive/2026-10-23_PHASE_5_DESIGN.md section 5).
+// Phase 9 S4: search and filters, card extras, the course landing (docs/archive/2026-10-31_PHASE_9_DESIGN.md §4.6).
 import { lmsFetch } from "./client";
 import { thenMeStale } from "./meStale";
 import type {

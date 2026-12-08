@@ -1,4 +1,4 @@
-"""«Путь»: `GET /courses/{exam}/path` (docs/phases/EXAM_SPACE_DESIGN.md B.3, slice E2; owner answer Q7).
+"""«Путь»: `GET /courses/{exam}/path` (docs/designs/exam-space.md B.3, slice E2; owner answer Q7).
 
 The exam's lesson courses the caller is an active student of (the implicit `source = 'exam'` row or a hand join), in
 path order (`lesson_courses()`'s: `published_at`, then id; at most `LESSON_COURSES_MAX`), each with step 1's student

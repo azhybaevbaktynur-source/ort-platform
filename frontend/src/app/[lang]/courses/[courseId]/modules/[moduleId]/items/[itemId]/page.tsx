@@ -1,6 +1,6 @@
 "use client";
 
-// Student UI U7 (docs/phases/STUDENT_UI_DESIGN.md §3.5): the lesson page of a module item (video player, link or file
+// Student UI U7 (docs/archive/2026-11-13_STUDENT_UI_DESIGN.md §3.5): the lesson page of a module item (video player, link or file
 // card, mark as done, previous / next). Teachers and assistants edit on the Course page: this route sends them there.
 import React, { useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";

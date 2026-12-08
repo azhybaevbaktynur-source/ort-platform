@@ -5,7 +5,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { api, E2E_DIR, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
 
 /**
- * Diagnostic onboarding D5a (docs/phases/DIAGNOSTIC_ONBOARDING_DESIGN.md C.4, C.6; owner 2026-12-07: ONE «Начать
+ * Diagnostic onboarding D5a (docs/designs/diagnostic.md C.4, C.6; owner 2026-12-07: ONE «Начать
  * диагностику», a continuous block runner) in ru, at 1440 and 375 px. The diagnostic flag (`LMS_DIAGNOSTIC=allowlist`,
  * the default) is turned on for this spec's students only, by writing the allow-list row into the scratch database (there
  * is no API for it); the exam-space flag through `PUT /admin/features/exam-space`. Both lists are emptied afterwards.

@@ -3,7 +3,7 @@
 Prepared steps for paid plans. **The owner clicks "buy". The agent never buys, never adds a card and never changes a
 plan.** The agent checks the result afterwards and does the follow-up work.
 
-Prices: list prices read on **2026-11-14** for `docs/PLATFORM_STRATEGY.md` (sources [11], [25], [29], [30] there),
+Prices: list prices read on **2026-11-14** for `docs/archive/2026-12-03_PLATFORM_STRATEGY.md` (sources [11], [25], [29], [30] there),
 excluding VAT. **Re-check the price page before you buy.** Dashboard paths marked **UNVERIFIED** come from the
 vendors' docs or memory, not from a screen we saw; the real menu may differ a little.
 
@@ -39,7 +39,7 @@ exam must never run on Free (strategy §3.2).
 - Render metrics show the new instance type (Render MCP or dashboard).
 
 **What the agent does next.**
-- Note the change in `docs/COSTS.md` and `docs/HANDOFF_NEXT_AGENT.md`.
+- Note the change in `docs/COSTS.md` and `docs/state/HANDOFF_NEXT_AGENT.md`.
 - Note only (separate change, not part of this runbook): `.github/workflows/uptime.yml` now runs every 10 minutes
   partly to keep Render Free awake. On Starter the keep-awake role is not needed; the schedule can go back to a slower
   check (for example every 30 minutes) and the comment about the 750 free hours can go.
@@ -79,7 +79,7 @@ Re-check https://neon.com/pricing.
 - Record the restore window in `docs/runbooks/RESTORE_DRILL.md` (open item in `LAUNCH_CHECKLIST.md` B).
 
 **What the agent does next.**
-- Update `docs/COSTS.md`, `docs/HANDOFF_NEXT_AGENT.md` (Neon plan, branch limit).
+- Update `docs/COSTS.md`, `docs/state/HANDOFF_NEXT_AGENT.md` (Neon plan, branch limit).
 - Update `DEPLOY.md` step 2 if the branch limit changed.
 - Changing compute size later changes the bill: the agent does it only with the owner's OK for that window.
 
@@ -116,7 +116,7 @@ the frontend moves from Vercel to Cloudflare Workers (the alternative is Vercel 
 **What the agent does next.**
 - Carry out the Workers move (1–2 days, adapter, `wrangler.toml`, CI) on a branch. Done 2026-12-04; Vercel was dropped
   as a rollback on 2026-12-05 (owner) and is deleted on 2026-12-11.
-- Update `docs/COSTS.md` and `docs/HANDOFF_NEXT_AGENT.md`.
+- Update `docs/COSTS.md` and `docs/state/HANDOFF_NEXT_AGENT.md`.
 
 **Undo.** Not available any more: Workers is the only frontend and Free gives 10 ms CPU per request (too little).
 A bad deploy is rolled back to an earlier Worker version (`CUSTOM_DOMAIN.md` "Rollback").

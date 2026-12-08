@@ -1,4 +1,4 @@
-"""S4 email change (docs/DISCUSSION_ADMIN_CENTER.md A9).
+"""S4 email change (docs/archive/2026-11-06_DISCUSSION_ADMIN_CENTER.md A9).
 
 A change starts from the account page (the current password, rate limited) or from the admin person page (a reason,
 audited); either way a link goes to the new address and nothing changes until it is opened. One pending change per

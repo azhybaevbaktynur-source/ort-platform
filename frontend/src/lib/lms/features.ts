@@ -1,7 +1,7 @@
 import { lmsFetch } from "./client";
 import { listUsers } from "./admin";
 
-/** E5 rollout switches (docs/phases/E5_ROLLOUT.md): `GET/PUT /admin/features/exam-space` and
+/** E5 rollout switches (docs/designs/e5-rollout.md): `GET/PUT /admin/features/exam-space` and
  *  `GET/PUT /admin/features/diagnostic` (platform admin, audited). The effective mode is `off` when the server's env
  *  says `off` (kill switch), else the stored mode, else the env value. */
 export type RolloutMode = "off" | "allowlist" | "on";

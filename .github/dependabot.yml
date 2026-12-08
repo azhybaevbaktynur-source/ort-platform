@@ -1,4 +1,4 @@
-# Phase 11 S4 (docs/SECURITY_AUDIT.md). Never auto-merged: every PR runs the full CI, ORT parity included.
+# Phase 11 S4 (docs/rules/SECURITY_AUDIT.md). Never auto-merged: every PR runs the full CI, ORT parity included.
 # Z4 (docs/runbooks/GITHUB_SECURITY.md): weekly, at most 3 open PRs per ecosystem, minor and patch grouped into one
 # PR. Security updates are switched on in Settings, not here.
 version: 2

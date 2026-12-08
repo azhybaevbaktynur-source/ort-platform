@@ -11,7 +11,7 @@
 - Tell the teacher in plain words: what is affected, since when, what to do (wait or reload).
 
 **After**
-- Write 5 lines: what happened, when, impact, cause, fix. Add to `docs/PRODUCT_DECISIONS.md` if a rule changes.
+- Write 5 lines: what happened, when, impact, cause, fix. Add to `docs/rules/PRODUCT_DECISIONS.md` if a rule changes.
 - If personal data may have leaked: tell the owner at once and follow the section "Personal data incident" below (72-hour clock).
 - Rotating `SECRET_KEY` logs everyone out; use `SECRET_KEY_PREVIOUS` to roll without logging out.
 - Two-step login (S1) keys come from `SECRET_KEY` too. Keep `SECRET_KEY_PREVIOUS` until every platform admin has signed in once with a code (that re-encrypts their secret with the new key), then each admin makes new recovery codes on `/admin/security`: old recovery codes stop working when the previous key is removed. An admin who lost their phone and recovery codes: `python make_admin.py --reset-2fa <email>` (ends their sessions; they set it up again on the next admin visit). A stolen admin session: another admin uses "End sessions" on the user page, or the admin uses "End all my sessions".
@@ -21,9 +21,9 @@
 
 ## Personal data incident: 72-hour regulator notice (Digital Code Art. 63)
 
-**Draft: the lawyer confirms.** Like the privacy texts (`docs/LAUNCH_CHECKLIST.md`, "Draft: awaiting legal review"), this
+**Draft: the lawyer confirms.** Like the privacy texts (`docs/state/LAUNCH_CHECKLIST.md`, "Draft: awaiting legal review"), this
 section follows our reading of the Digital Code (Law No. 178 of 2025-07-31), as summarised in
-`docs/PLATFORM_STRATEGY.md` §4.3. A lawyer must confirm it before launch.
+`docs/archive/2026-12-03_PLATFORM_STRATEGY.md` §4.3. A lawyer must confirm it before launch.
 
 **What counts.** Any incident that affects users' rights or the platform's digital resilience. Examples: a leak or
 loss of personal data (emails, names, ages, answers, results, parent links), someone gets into an account or an admin

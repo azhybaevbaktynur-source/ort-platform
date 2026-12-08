@@ -1,4 +1,4 @@
-"""G2 «topics in the DB» (docs/phases/COURSE_GENERALITY_AUDIT.md 4.3-4.4, 5 test 6).
+"""G2 «topics in the DB» (docs/designs/course-generality.md 4.3-4.4, 5 test 6).
 
 The admin topic API (create / patch / archive / import, audited, platform admin only), the staff read (paginated,
 profile staff only), module `topic_ids` (<= 10, same profile, live; 422 `topic_invalid`; archive keeps links), the

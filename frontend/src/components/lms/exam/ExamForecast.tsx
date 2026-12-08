@@ -1,6 +1,6 @@
 "use client";
 
-// Exam space E3 (docs/phases/EXAM_SPACE_DESIGN.md B.4; owner answer Q4): the score estimate of «Сегодня» and «Прогресс».
+// Exam space E3 (docs/designs/exam-space.md B.4; owner answer Q4): the score estimate of «Сегодня» and «Прогресс».
 // - The label is the owner's wording: «Оценка по пробным тестам BilimSpace: примерно 150–180 баллов.» and on its own line
 //   «Это не прогноз официального результата ОРТ.» (the exam's name from its family, else its title); the whole sentence
 //   is the block's accessible name. No band: «Пройдите пробный тест полностью…» or, when the newest usable mock is too

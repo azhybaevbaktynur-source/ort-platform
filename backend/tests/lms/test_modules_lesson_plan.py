@@ -1,4 +1,4 @@
-"""STUDENT_STEP1 S1 (docs/phases/STUDENT_STEP1_DESIGN.md 2-4): lesson units and the student plan payload.
+"""STUDENT_STEP1 S1 (docs/designs/student-lessons.md 2-4): lesson units and the student plan payload.
 
 Staff: `lesson_item_id` link rules (every `details.reason`), attach on create, detach with null, no `rules_version`
 bump, cross-module move 409 `lesson_linked`, deleting an owner detaches its items, `placement: tests` of an attached

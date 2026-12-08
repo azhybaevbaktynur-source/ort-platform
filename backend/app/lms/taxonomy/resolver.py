@@ -1,4 +1,4 @@
-"""Which exam profile a course uses (docs/phases/COURSE_GENERALITY_AUDIT.md 4.2, slice G1; replaces G0's
+"""Which exam profile a course uses (docs/designs/course-generality.md 4.2, slice G1; replaces G0's
 `modules.plan.subject_profile`). Read time only, never stored:
 
 1. a course with a template: that template's profile (ORT: the ORT profile; a template without one: None);

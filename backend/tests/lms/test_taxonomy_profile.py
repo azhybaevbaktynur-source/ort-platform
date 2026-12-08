@@ -1,4 +1,4 @@
-"""G1 «exam profile in code» (docs/phases/COURSE_GENERALITY_AUDIT.md 4.2, 4.4, 5 tests 2 and 3).
+"""G1 «exam profile in code» (docs/designs/course-generality.md 4.2, 4.4, 5 tests 2 and 3).
 
 The ORT profile is today's constants, nothing new: the parts are `ORT_MAIN_SECTIONS` in order, the subjects and title
 words are the old `modules/ids.py` values, the mock is `ort_main`, and `part_of_answer` maps every answer exactly as the

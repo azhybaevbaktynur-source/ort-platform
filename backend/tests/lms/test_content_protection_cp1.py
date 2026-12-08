@@ -1,4 +1,4 @@
-"""CP-1 (docs/CONTENT_PROTECTION_AUDIT.md): practice check and start limits (H1, M2), the content read limit (M2),
+"""CP-1 (docs/designs/content-protection.md): practice check and start limits (H1, M2), the content read limit (M2),
 the accounts-per-mailbox cap (H2), shared-bank content readers (M4), unplaced content of platform courses (M5), the video
 URL lifetime (M3). The locked exam-space step (M1) is in test_exam_space / test_exam_hub, the default no-store (L5)
 and the day's register rule in test_security_11, the social sign-up alias in test_oauth_google."""

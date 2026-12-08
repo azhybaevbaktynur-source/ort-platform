@@ -1,4 +1,4 @@
-"""Stable names of the lesson videos package (docs/phases/LESSON_VIDEOS.md V1-V3). Pure constants."""
+"""Stable names of the lesson videos package (docs/designs/lesson-videos.md V1-V3). Pure constants."""
 from __future__ import annotations
 
 VIDEO_MIME = "video/mp4"

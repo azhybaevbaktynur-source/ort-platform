@@ -1,4 +1,4 @@
-// Admin review 2026-12, slice C (docs/phases/ADMIN_REVIEW_2026-12.md #4, #17, #19, #20, #26): the course participants
+// Admin review 2026-12, slice C (docs/archive/2026-12-06_ADMIN_REVIEW_2026-12.md #4, #17, #19, #20, #26): the course participants
 // show the enrolment state in words and link to the person page; a student's person page has «Выдать Pro» as the main
 // button and «Сделать преподавателем» / «Добавить в организацию» inside the «…» menu (the add dialog does not preselect
 // a staff role); a listed draft says «В каталоге после публикации» and every catalog row has «Открыть»; the system

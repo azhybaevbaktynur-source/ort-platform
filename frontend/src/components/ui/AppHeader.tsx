@@ -10,7 +10,7 @@ import { Skeleton } from "./Skeleton";
 import { cn, focusRing } from "./utils";
 
 /*
- * App header (Phase 6b S5b, PHASE_6_DESIGN.md §3 and §8.3): brand, area switcher with only the areas the
+ * App header (Phase 6b S5b, 2026-10-25_PHASE_6_DESIGN.md §3 and §8.3): brand, area switcher with only the areas the
  * person has, and an account menu (name, email, language, extra links, log out). One row of at most
  * 64 px on every width; below 1024 px the switcher and the account become two compact menu buttons.
  * Phase 6b S12: from 1024 px the active area's sections sit in a second row under the main one (in the

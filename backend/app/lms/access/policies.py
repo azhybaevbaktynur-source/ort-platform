@@ -1,4 +1,4 @@
-"""Route policies of S3 free and paid exams (docs/phases/S3_ACCESS_DESIGN.md 4), read by `route_inventory.py`."""
+"""Route policies of S3 free and paid exams (docs/archive/2026-11-06_S3_ACCESS_DESIGN.md 4), read by `route_inventory.py`."""
 _V = "/api/v1"
 _P = f"{_V}/platform"
 _A = f"{_P}/access"

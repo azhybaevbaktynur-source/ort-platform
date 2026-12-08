@@ -1,4 +1,4 @@
-"""Exam families and subjects of courses (docs/phases/STUDENT_IA_DESIGN.md 6.1; migration 0033).
+"""Exam families and subjects of courses (docs/designs/student-ia.md 6.1; migration 0033).
 
 `courses.exam_family` groups a course under an exam («ОРТ», «НЦТ»; null = «Другие курсы»), `courses.subject` names
 the subject course of that exam (null = the family's main course). The columns carry no CHECK: the values live here and

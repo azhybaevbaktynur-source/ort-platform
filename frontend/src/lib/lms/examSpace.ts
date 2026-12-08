@@ -1,7 +1,7 @@
 "use client";
 
 /*
- * Exam space E2 (docs/phases/EXAM_SPACE_DESIGN.md B.1-B.3, C.3; COURSE_GENERALITY_AUDIT §7): the reads of «Сегодня»
+ * Exam space E2 (docs/designs/exam-space.md B.1-B.3, C.3; COURSE_GENERALITY_AUDIT §7): the reads of «Сегодня»
  * (`GET /courses/{exam}/space`) and «Путь» (`GET /courses/{exam}/path`).
  *
  * No part list here or anywhere in the frontend: the parts come from the API (`parts[]`, in the server's order) and

@@ -1,4 +1,4 @@
-// TypeScript mirrors of the Phase 4 grading API (docs/phases/PHASE_4_DESIGN.md sections 3.1, 5 and 6).
+// TypeScript mirrors of the Phase 4 grading API (docs/archive/2026-10-23_PHASE_4_DESIGN.md sections 3.1, 5 and 6).
 // Single source of truth for F1 (schemes), F2 (settings), F3 (gradebook) and F4 (results, my grades).
 // snake_case as on the wire. Numbers stored as Numeric on the server may arrive as strings: `Num`.
 import type { LocalizedText } from "./types";

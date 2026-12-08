@@ -1,6 +1,6 @@
 "use client";
 
-// F6b Pro (docs/phases/SUBSCRIPTION_DESIGN.md 6): the lobby of a paid exam the student has no Pro for says so and
+// F6b Pro (docs/designs/subscription.md 6): the lobby of a paid exam the student has no Pro for says so and
 // offers the Pro page (was UnlockCallout; same slot).
 import React from "react";
 import { Lock } from "lucide-react";

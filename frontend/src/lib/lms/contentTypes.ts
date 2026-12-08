@@ -1,4 +1,4 @@
-// TypeScript mirrors of the Phase 2 content API (docs/phases/PHASE_2_DESIGN.md sections 2, 3.4 and 5).
+// TypeScript mirrors of the Phase 2 content API (docs/archive/2026-10-22_PHASE_2_DESIGN.md sections 2, 3.4 and 5).
 // Shared by the bank/editor UI (C6) and the import UI (C7).
 import type { BankSharingFields, Lang, LocalizedText } from "./types";
 

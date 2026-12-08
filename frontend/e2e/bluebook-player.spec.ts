@@ -5,7 +5,7 @@ import { goToReviewPage, questionMapToggle, sectionCounts, seed, settle, signIn,
 import { OrtExam } from "./ort-exam";
 
 /**
- * The exam player in Bluebook style (docs/phases/BLUEBOOK_PLAYER.md): the review page lists states and jumps; a closed
+ * The exam player in Bluebook style (docs/archive/2026-11-02_BLUEBOOK_PLAYER.md): the review page lists states and jumps; a closed
  * forward-only section cannot be reached again; a hidden timer keeps counting, comes back in the last five minutes and
  * time-up still submits; Esc closes the popups and returns focus; hotkeys work and are ignored with a popup open or on
  * the review page; the reading split screen (divider, independent panes, stacked at 375 px).

@@ -1,4 +1,4 @@
-"""The exam profile (docs/phases/COURSE_GENERALITY_AUDIT.md 4.2, slice G1): a code-defined, locked description of one
+"""The exam profile (docs/designs/course-generality.md 4.2, slice G1): a code-defined, locked description of one
 exam's scored parts and lesson subjects. Pure data: no DB.
 
 A course resolves its profile at read time (`taxonomy.profile_for`); a course without one has no parts and no lesson

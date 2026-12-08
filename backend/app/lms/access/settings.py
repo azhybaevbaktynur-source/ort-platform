@@ -1,4 +1,4 @@
-"""F6a Pro settings (docs/phases/SUBSCRIPTION_DESIGN.md 2, 3): the owner's season end, plan prices and "how to pay"
+"""F6a Pro settings (docs/designs/subscription.md 2, 3): the owner's season end, plan prices and "how to pay"
 texts, one `platform_settings` row per key. Owner 2026-11-07: prices and the season end are not decided, so everything
 is nullable and nothing is inserted until the admin saves: no season end → no season plan; no price → no price shown.
 

@@ -1,4 +1,4 @@
-"""«Сегодня»: `GET /courses/{exam}/space` (docs/phases/EXAM_SPACE_DESIGN.md B.2, B.4, B.5 with the owner's answers of
+"""«Сегодня»: `GET /courses/{exam}/space` (docs/designs/exam-space.md B.2, B.4, B.5 with the owner's answers of
 2026-12-07: Q3 `free_next`, Q4 the forecast, Q5 `parts` without a blended mastery).
 
 The exam space reads several courses at once: the exam course and its lesson courses the caller is a student of

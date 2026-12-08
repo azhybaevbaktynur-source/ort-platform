@@ -1,4 +1,4 @@
-// Item 3 slice C (docs/phases/AUTH_SOCIAL_DESIGN.md 9, 10): "Continue with Google" end to end against the real backend and
+// Item 3 slice C (docs/archive/2026-12-04_AUTH_SOCIAL_DESIGN.md 9, 10): "Continue with Google" end to end against the real backend and
 // scripts/e2e_oauth_stub.py (Google's authorize, token and JWKS endpoints). The person Google "signs in" is queued with
 // the stub's GET /next before the button is pressed. Nothing here is mocked in the browser except where a test says so.
 import { spawn, type ChildProcess } from "node:child_process";

@@ -4,7 +4,7 @@ import { expect, test, type Browser, type BrowserContext, type Page } from "@pla
 import { seed, settle, signIn, tr, type SeedUser } from "./helpers";
 
 /**
- * S5 installable app (docs/ROADMAP_EXAM_PREP.md): manifest and icons, the service worker (production build only),
+ * S5 installable app (docs/state/ROADMAP.md): manifest and icons, the service worker (production build only),
  * nothing from the API or any page in its caches, the offline page, the update toast (never on exam routes) and the
  * "Install the app" entry (Chrome prompt, iOS sheet, hidden in the installed app); since the student shell (Student UI
  * U2) the entry sits in the student sidebar (desktop) and the "More" sheet (phone), no longer in the account menu.

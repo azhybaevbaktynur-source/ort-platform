@@ -134,7 +134,7 @@ export function ExamTemplatesPage({ area, breadcrumbs }: { area: TemplateArea; b
 }
 
 /**
- * Accounts (docs/phases/ACCOUNTS.md D): organization-scope templates of the person's own personal organization. Its
+ * Accounts (docs/archive/2026-11-03_ACCOUNTS.md D): organization-scope templates of the person's own personal organization. Its
  * organization area is hidden, so they live here, with the same editor as the person's own templates.
  */
 function PersonalOrgTemplates({ status, onCount }: { status: "" | ExamTemplateStatus; onCount: (n: number) => void }) {

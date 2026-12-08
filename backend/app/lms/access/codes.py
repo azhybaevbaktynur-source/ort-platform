@@ -1,4 +1,4 @@
-"""Activation codes (docs/phases/S3_ACCESS_DESIGN.md 3): 12 characters of Crockford base32 without I, L, O, U (about
+"""Activation codes (docs/archive/2026-11-06_S3_ACCESS_DESIGN.md 3): 12 characters of Crockford base32 without I, L, O, U (about
 60 bits), shown as `XXXX-XXXX-XXXX`. Input is case-insensitive, ignores spaces and dashes, and reads O as 0, I and L
 as 1.
 

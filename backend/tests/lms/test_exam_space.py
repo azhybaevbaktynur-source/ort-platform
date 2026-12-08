@@ -1,4 +1,4 @@
-"""«Сегодня»: `GET /courses/{exam}/space` (docs/phases/EXAM_SPACE_DESIGN.md B.2, B.4, B.5, C.2; owner answers of
+"""«Сегодня»: `GET /courses/{exam}/space` (docs/designs/exam-space.md B.2, B.4, B.5, C.2; owner answers of
 2026-12-07: Q3 free_next, Q4 forecast, Q5 parts, Q8 the per-user flag). Slice E1.
 
 The flag (off / allowlist / on) with the admin's allow-list and `GET /me/bootstrap`'s `features.exam_space`; course.read

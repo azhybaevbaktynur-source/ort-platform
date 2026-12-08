@@ -1,4 +1,4 @@
-"""F6a Pro subscription (docs/phases/SUBSCRIPTION_DESIGN.md 3, 4, 8; owner 2026-11-07: prices and the season end are
+"""F6a Pro subscription (docs/designs/subscription.md 3, 4, 8; owner 2026-11-07: prices and the season end are
 nullable settings, the season plan is hidden until a season end is set, plans without a price show none).
 
 Plans resolve to the unchanged grant path (extension from the chain end, no-benefit, cap) and are stored on the pass;

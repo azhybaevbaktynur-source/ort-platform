@@ -1,4 +1,4 @@
-"""Route policies of the lesson videos routes (docs/phases/LESSON_VIDEOS.md V2, V3), registered by
+"""Route policies of the lesson videos routes (docs/designs/lesson-videos.md V2, V3), registered by
 `app/core/route_inventory.py`. No new policy names: staff routes `course:content.manage`, playback
 `course:content.read` (+ the syllabus visibility in the service), and the dev stream `public`: a `<video>` element sends
 no bearer token, so the HMAC token in its query (video id + expiry, minted by `/play`) is the only authorization."""

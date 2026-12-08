@@ -1,4 +1,4 @@
-"""S4 person page (docs/DISCUSSION_ADMIN_CENTER.md part B): parent links, the pending email change, the attempt lookup
+"""S4 person page (docs/archive/2026-11-06_DISCUSSION_ADMIN_CENTER.md part B): parent links, the pending email change, the attempt lookup
 and the password-reset action. A4: the attempt lookup says that an attempt exists and where it stands; it never reads
 answers, scores, results or grades."""
 from __future__ import annotations

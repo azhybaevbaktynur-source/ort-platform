@@ -1,4 +1,4 @@
-"""accounts: the teacher application form's columns on teacher_requests (docs/phases/ACCOUNTS.md A)
+"""accounts: the teacher application form's columns on teacher_requests (docs/archive/2026-11-03_ACCOUNTS.md A)
 
 Revision ID: 0019_teacher_applications
 Revises: 0018_phase11_indexes

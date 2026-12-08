@@ -1,4 +1,4 @@
-"""`GET /courses/{exam}/space` (docs/phases/EXAM_SPACE_DESIGN.md B.2 with the owner's answers of 2026-12-07).
+"""`GET /courses/{exam}/space` (docs/designs/exam-space.md B.2 with the owner's answers of 2026-12-07).
 Allow-list: the caller's own data only; no answer keys, no other student, no unreleased score."""
 from __future__ import annotations
 

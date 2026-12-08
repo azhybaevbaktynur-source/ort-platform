@@ -7,7 +7,7 @@
 the terms), covering processing and storage abroad. Two variants: the student's own (14 and older) and the parent's or
 legal guardian's (under 14). Each grant or withdrawal is recorded with the text version, date, language and who gave
 it. Withdrawal is one button, as easy as giving. Basis: Digital Code of the Kyrgyz Republic (Law No. 178 of 2025-07-31),
-Arts. 79 (consent), 81 (children), 89 (cross-border transfer), as cited in `docs/PLATFORM_STRATEGY.md` §4.3.
+Arts. 79 (consent), 81 (children), 89 (cross-border transfer), as cited in `docs/archive/2026-12-03_PLATFORM_STRATEGY.md` §4.3.
 
 ---
 

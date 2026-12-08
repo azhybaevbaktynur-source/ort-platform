@@ -1,4 +1,4 @@
-"""Lesson videos API shapes (docs/phases/LESSON_VIDEOS.md V2, V3). Upload is multipart (`file`, optional `title`) and
+"""Lesson videos API shapes (docs/designs/lesson-videos.md V2, V3). Upload is multipart (`file`, optional `title`) and
 captions a raw `text/vtt` body, so neither has a JSON input model. Outputs never carry asset ids or storage keys."""
 from __future__ import annotations
 

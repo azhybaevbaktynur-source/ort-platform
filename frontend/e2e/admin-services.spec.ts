@@ -466,7 +466,7 @@ test("diagnostic gate card: unmocked, the scratch backend answers without an err
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
-// E5 (docs/phases/E5_ROLLOUT.md): «Включение функций». Mocked: both rows, the kill-switch notice, the chips, the
+// E5 (docs/designs/e5-rollout.md): «Включение функций». Mocked: both rows, the kill-switch notice, the chips, the
 // confirmation of «Для всех» and the diagnostic's 409 -> «Включить всё равно» (force). Unmocked: the admin switches the
 // exam space to «Только список», adds a seeded student by email (that student's bootstrap turns the space on), then
 // «Для всех» (another student sees it too); the switch is put back afterwards. With E5_SHOTS_DIR set it writes the

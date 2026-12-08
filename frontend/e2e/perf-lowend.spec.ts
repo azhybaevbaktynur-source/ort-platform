@@ -2,7 +2,7 @@ import { expect, test, type Browser } from "@playwright/test";
 import { seed, signIn, type SeedUser } from "./helpers";
 
 /**
- * S5 performance check on a low-end Android profile (docs/ROADMAP_EXAM_PREP.md S5): 4x CPU slowdown and Lighthouse's
+ * S5 performance check on a low-end Android profile (docs/state/ROADMAP.md S5): 4x CPU slowdown and Lighthouse's
  * mobile network ("Slow 4G": 150 ms RTT, 1.6 Mbit/s down, 750 kbit/s up), a 375 px phone, a cold cache per page.
  * Prints LCP and TBT (long tasks' time over 50 ms from the first paint until 3 s after load) for the landing, the
  * student home, the exam-prep page and the exam lobby. Not a gate: runs only with PERF=1.

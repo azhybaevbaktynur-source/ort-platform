@@ -1,5 +1,5 @@
 // Phase 7a S5: accommodations, per-assignment exceptions and the quiz access code
-// (docs/phases/PHASE_7A_DESIGN.md sections 2.4, 2.5, 2.7, 3.8 and 4.4).
+// (docs/archive/2026-10-26_PHASE_7A_DESIGN.md sections 2.4, 2.5, 2.7, 3.8 and 4.4).
 import { lmsFetch } from "./client";
 import type { PageOut, Lang } from "./types";
 import type { PreviewStartOut } from "./assessmentTypes";

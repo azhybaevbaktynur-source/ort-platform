@@ -7,7 +7,7 @@
   --background-start-rgb: 248, 250, 252;
   --background-end-rgb: 255, 255, 255;
 
-  /* Student UI U1 (docs/phases/STUDENT_UI_DESIGN.md §1): the design tokens as variables, the same values as
+  /* Student UI U1 (docs/archive/2026-11-13_STUDENT_UI_DESIGN.md §1): the design tokens as variables, the same values as
      tailwind.config.ts, for CSS outside Tailwind (the offline page, sanitizer-rendered pages). */
   --c-bg: #f8fafc;
   --c-surface: #ffffff;
@@ -49,7 +49,7 @@
   --topbar-h: 56px;
   --tabbar-h: 56px;
 
-  /* Mobile type scale and spacing (docs/MOBILE_REVIEW_2026-12.md §3; Tailwind `text-display|title|heading|ui`,
+  /* Mobile type scale and spacing (docs/rules/MOBILE_REVIEW_2026-12.md §3; Tailwind `text-display|title|heading|ui`,
      `p-card`, `px-page`, `gap-section`): phone values here, desktop values from 640 px below. */
   --fs-display: 1.75rem;
   --lh-display: 2.125rem;
@@ -144,7 +144,7 @@ body {
  * Phase 8a: typography for rendered course pages (SafeHtml). The Tailwind typography plugin is not
  * installed, so the sanitized Markdown HTML (h2-h4 only, see backend app/lms/pages/render.py) gets
  * its own rule set built from the design tokens.
- * Lesson course requests R6 / C6 (docs/phases/LESSON_COURSE_REQUESTS.md, values from the content studio's F2):
+ * Lesson course requests R6 / C6 (docs/designs/lesson-course-requests.md, values from the content studio's F2):
  * Noto Sans (`--font-noto-sans`, set by SafeHtml), 17 px / 18 px from 640 px, a 40 rem text column (tables and
  * figures up to 45 rem), and the server's lesson components: `section.lesson-card`, `aside.callout--key|tip|trap|
  * recall|check` with `p.callout__label`, «Проверь себя» `<details>`, `details.why`, `div.worked`, `figure`.

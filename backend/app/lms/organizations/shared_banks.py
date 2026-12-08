@@ -133,7 +133,7 @@ def visible_banks_stmt(db: Session, user: User, root: Organization, q: Optional[
 
 
 def require_content_reader(db: Session, user: User, root: Organization, bank: QuestionBank) -> None:
-    """CP-1 (docs/CONTENT_PROTECTION_AUDIT.md M4): a shared bank's questions and passages (stems and keys) are read by
+    """CP-1 (docs/designs/content-protection.md M4): a shared bank's questions and passages (stems and keys) are read by
     the staff (teacher, assistant) of the bank's own course and by the teachers of the tree (an active `teacher`
     membership in any organization of it). An org admin who is neither sees the list and counts only: 403
     `shared_bank_content_forbidden`. Copying is unchanged (it needs `content.manage` on a target course)."""

@@ -25,7 +25,7 @@ import { useWarningText } from "./warnings";
 const LIMIT = 50;
 
 /**
- * Staff gradebook (PHASE_4_DESIGN.md section 6; Phase 7a S5: one column per assignment, PHASE_7A_DESIGN 4.3 and 5).
+ * Staff gradebook (2026-10-23_PHASE_4_DESIGN.md section 6; Phase 7a S5: one column per assignment, PHASE_7A_DESIGN 4.3 and 5).
  * Students (cursor-paged, 50 per page) x published assignments on the design-system Table; the student column is
  * sticky and the table scrolls inside its box on phones. A cell opens the submission panel (quiz: attempts as before;
  * other kinds: hand-ins, rubric and feedback); a column header opens the assignment's grade actions. An empty cell of

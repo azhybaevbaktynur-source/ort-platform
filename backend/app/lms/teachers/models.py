@@ -21,7 +21,7 @@ class TeacherRequest(UUIDPKMixin, TimestampMixin, Base):
     )
     decided_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     reason: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
-    # Accounts (docs/phases/ACCOUNTS.md A): required by the application form, NULL on older rows; personal data, in the
+    # Accounts (docs/archive/2026-11-03_ACCOUNTS.md A): required by the application form, NULL on older rows; personal data, in the
     # registry and the export. Only the applicant and the platform admin read them; never in the audit log or logs.
     applicant_name: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
     school: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)

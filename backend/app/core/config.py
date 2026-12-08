@@ -52,7 +52,7 @@ class Settings(BaseSettings):
     # IP-keyed rate-limit rules count and log but never deny until the proxy chain is verified (IP_CHAIN.md; kill switch).
     RATE_LIMIT_IP_ENFORCE: bool = True
 
-    # --- Phase 2: files and content library (docs/phases/PHASE_2_DESIGN.md) ---
+    # --- Phase 2: files and content library (docs/archive/2026-10-22_PHASE_2_DESIGN.md) ---
     # Blob storage driver: "local" (tests/dev), "db" (asset_blobs table, production until R2), "r2".
     LMS_STORAGE_DRIVER: str = "db"
     LMS_LOCAL_STORAGE_DIR: str = ""  # empty = {LOCAL_UPLOAD_DIR}/lms
@@ -87,7 +87,7 @@ class Settings(BaseSettings):
     ASSET_ORPHAN_SWEEP_INTERVAL_SECONDS: int = 3600
     CONTENT_IMPORT_RATE_PER_HOUR: int = 60
 
-    # --- Phase 3: assessments and attempts (docs/phases/PHASE_3_DESIGN.md) ---
+    # --- Phase 3: assessments and attempts (docs/archive/2026-10-22_PHASE_3_DESIGN.md) ---
     # Grace after a deadline during which writes are still accepted (D8, P3-14)
     ATTEMPT_GRACE_S: int = 45
     # Opportunistic sweep of expired attempts (P3-26); token empty = internal sweep route returns 404
@@ -104,7 +104,7 @@ class Settings(BaseSettings):
     LMS_ADMISSION_WAIT_SECONDS: float = 20.0
     # Rate limits (P3-28): DB-backed start/manual scoring; in-process autosave token bucket per (worker, user)
     ATTEMPT_START_RATE_PER_10M: int = 20
-    # CP-1 (docs/CONTENT_PROTECTION_AUDIT.md H1, M2): a day's new student attempts across assessments (staff previews
+    # CP-1 (docs/designs/content-protection.md H1, M2): a day's new student attempts across assessments (staff previews
     # are not counted), item checks (each reveals a key) per minute and per day, and an in-process per-user limit on
     # content reads (attempt content/review/feedback, pages, modules, file downloads, video play) a minute
     ATTEMPT_START_RATE_PER_DAY: int = 150
@@ -134,7 +134,7 @@ class Settings(BaseSettings):
     PAYLOAD_CACHE_BYTES: int = 48 * 1024 * 1024
     PLAN_CACHE_BYTES: int = 16 * 1024 * 1024
 
-    # --- Phase 4: grading (docs/phases/PHASE_4_DESIGN.md) ---
+    # --- Phase 4: grading (docs/archive/2026-10-23_PHASE_4_DESIGN.md) ---
     # Caps (P4-22)
     GRADING_BANDS_MAX: int = 50
     GRADING_CURVE_SEGMENTS_MAX: int = 20
@@ -155,7 +155,7 @@ class Settings(BaseSettings):
     SCHEME_PREVIEW_RATE_PER_MIN: int = 60
 
     # --- Phase 5 S3 ---
-    # --- Phase 5 S4 settings (storage guard) --- (R2 free-tier guard, docs/phases/PHASE_5_DESIGN.md section 6;
+    # --- Phase 5 S4 settings (storage guard) --- (R2 free-tier guard, docs/archive/2026-10-23_PHASE_5_DESIGN.md section 6;
     # ASSET_MAX_UPLOAD_BYTES = 2 MiB is set above by S2)
     STORAGE_WARN_BYTES: int = 8_000_000_000  # 8 GB (decimal, like Cloudflare's 10 GB free tier): admin warning
     STORAGE_HARD_BYTES: int = 9_500_000_000  # 9.5 GB (decimal): new blobs refused (storage_full, HTTP 507)
@@ -206,12 +206,12 @@ class Settings(BaseSettings):
     ORT_SEED_SAMPLES: bool | None = None
     # --- Phase 5 S1 end ---
 
-    # --- Phase 6 S1 begin --- (organizations, docs/phases/PHASE_6_DESIGN.md section 4 step 1)
+    # --- Phase 6 S1 begin --- (organizations, docs/archive/2026-10-25_PHASE_6_DESIGN.md section 4 step 1)
     # Placeholders for the platform organization; the owner renames it with PATCH /platform/organizations/{id}.
     PLATFORM_ORG_NAME: str = "BilimSpace"
     PLATFORM_ORG_SLUG: str = "platform"
     # --- Phase 6 S1 end ---
-    # --- Phase 7a S2 begin --- (assignments and hand-ins, docs/phases/PHASE_7A_DESIGN.md 3.5, owner question Q2 b)
+    # --- Phase 7a S2 begin --- (assignments and hand-ins, docs/archive/2026-10-26_PHASE_7A_DESIGN.md 3.5, owner question Q2 b)
     SUBMISSION_FILE_MAX_BYTES: int = 5 * 1024 * 1024        # student PDF hand-ins (images: ASSET_MAX_UPLOAD_BYTES)
     SUBMISSION_COURSE_MAX_BYTES: int = 500 * 1024 * 1024    # all student hand-in files of one course
     SUBMISSION_FILES_PER_ASSIGNMENT_MAX: int = 10           # file hand-ins per student per assignment
@@ -220,22 +220,22 @@ class Settings(BaseSettings):
     SUBMISSION_UPLOAD_RATE_PER_HOUR: int = 30               # hand-in and feedback file uploads per user
     ASSIGNMENT_RUBRIC_MAX_CRITERIA: int = 30
     # --- Phase 7a S2 end ---
-    # --- Phase 8a S1 begin --- (course structure, docs/phases/PHASE_8A_DESIGN.md 5.1, 5.3, owner question Q4 a)
+    # --- Phase 8a S1 begin --- (course structure, docs/archive/2026-10-28_PHASE_8A_DESIGN.md 5.1, 5.3, owner question Q4 a)
     COURSE_FILES_MAX_BYTES: int = 500 * 1024 * 1024  # live course files of one course (413 course_files_quota)
     PAGE_PREVIEW_RATE_PER_HOUR: int = 600            # POST /pages/preview per user
     # --- Phase 8a S1 end ---
-    # --- Lesson videos begin --- (docs/phases/LESSON_VIDEOS.md V2, V3)
+    # --- Lesson videos begin --- (docs/designs/lesson-videos.md V2, V3)
     LMS_VIDEO_MAX_BYTES: int = 52_428_800  # one MP4 upload (50 MiB; 413 payload_too_large)
     LMS_VIDEO_COURSE_MAX_BYTES: int = 3_000_000_000  # live videos of one course (413 course_videos_quota; security review)
     LMS_VIDEO_URL_TTL_S: int = 300         # playback URL lifetime: R2 presign / dev stream token `exp` (CP-1 M3; the
     # player refreshes the URL 60 s before `expires_at` and on a playback error)
     # --- Lesson videos end ---
-    # --- Exam space E1 begin --- (docs/phases/EXAM_SPACE_DESIGN.md C.5, owner answer Q8 of 2026-12-07)
+    # --- Exam space E1 begin --- (docs/designs/exam-space.md C.5, owner answer Q8 of 2026-12-07)
     # `off`: `GET /courses/{exam}/space` answers 404 and `features.exam_space` is false for everyone;
     # `allowlist` (default; an empty list behaves as `off`, so the owner-first rollout needs no deploy-time env change):
     # only the user ids of the `platform_settings` row `features.exam_space.allowlist`
     # (`GET/PUT /admin/features/exam-space`); `on`: everyone. The implicit exam membership runs regardless.
-    # E5 (docs/phases/E5_ROLLOUT.md): `off` is the hard kill switch; otherwise the admin's stored mode (Admin ->
+    # E5 (docs/designs/e5-rollout.md): `off` is the hard kill switch; otherwise the admin's stored mode (Admin ->
     # Services, `platform_settings` `features.exam_space.mode`) wins over this value when set. Same rule for LMS_DIAGNOSTIC.
     LMS_EXAM_SPACE: str = "allowlist"
     # --- Exam space E1 end ---
@@ -243,10 +243,10 @@ class Settings(BaseSettings):
     # `platform_settings` row `features.diagnostic.allowlist`, empty = off) | `on`. D1 only reports it (Admin ->
     # Services, the gate card); the diagnostic itself arrives with D2-D5.
     LMS_DIAGNOSTIC: str = "allowlist"
-    # --- Phase 8b S1 begin --- (exam template preview, docs/phases/PHASE_8B_DESIGN.md 5.1, P8B-2)
+    # --- Phase 8b S1 begin --- (exam template preview, docs/archive/2026-10-28_PHASE_8B_DESIGN.md 5.1, P8B-2)
     SANDBOX_PREVIEW_KEEP: int = 20  # finished preview attempts kept per author on a template's sample quiz
     # --- Phase 8b S1 end ---
-    # --- Phase 11 S1 begin --- (docs/phases/PHASE_11_DESIGN.md 2; defaults of the owner questions in 9)
+    # --- Phase 11 S1 begin --- (docs/archive/2026-11-02_PHASE_11_DESIGN.md 2; defaults of the owner questions in 9)
     PRIVACY_UNDER14_GATE: bool = True  # restrict an under-14 account until a parent consents
     PRIVACY_LEGACY_DEADLINE: Optional[datetime] = None  # legacy accounts past this are gated; None: never
     PRIVACY_LEGACY_GRACE_DAYS: int = 30  # days before the gate closes on an existing account that turns out under 14
@@ -259,14 +259,14 @@ class Settings(BaseSettings):
     SENTRY_SELF_TEST: str = ""
     LOG_SAMPLE_2XX: float = 0.1
     # --- Phase 11 S1 end ---
-    # --- S1 admin security begin --- (docs/ROADMAP_EXAM_PREP.md S1, docs/DISCUSSION_ADMIN_CENTER.md A2/A3)
+    # --- S1 admin security begin --- (docs/state/ROADMAP.md S1, docs/archive/2026-11-06_DISCUSSION_ADMIN_CENTER.md A2/A3)
     # A platform admin without two-step login gets 403 `mfa_enrollment_required` on every platform-admin route except
     # the enrollment ones. The test suite turns it off (tests/conftest.py); the MFA tests turn it back on.
     ADMIN_MFA_REQUIRED: bool = True
     MFA_CHALLENGE_TTL_SECONDS: int = 300  # the step between the password and the code
     MFA_ISSUER: str = "BilimSpace"  # the name the authenticator app shows next to the account
     # --- S1 admin security end ---
-    # --- Social sign-in begin --- (docs/phases/AUTH_SOCIAL_DESIGN.md 7.1; app/lms/oauth). Secrets only in the host's env.
+    # --- Social sign-in begin --- (docs/archive/2026-12-04_AUTH_SOCIAL_DESIGN.md 7.1; app/lms/oauth). Secrets only in the host's env.
     # The backend's own public origin; redirect_uri = this + /api/v1/auth/<provider>/callback. Never derived from headers.
     OAUTH_PUBLIC_BASE_URL: str = ""
     GOOGLE_SIGN_IN_ENABLED: bool = True  # effective only with the client id, the secret and OAUTH_PUBLIC_BASE_URL
@@ -285,7 +285,7 @@ class Settings(BaseSettings):
     GOOGLE_OAUTH_ISSUERS: str = "https://accounts.google.com,accounts.google.com"
     # --- Social sign-in end ---
 
-    # --- I5a infrastructure panel begin --- (docs/phases/INFRA_PANEL_DESIGN.md 2, 5). Backend only; empty = the card
+    # --- I5a infrastructure panel begin --- (docs/archive/2026-11-09_INFRA_PANEL_DESIGN.md 2, 5). Backend only; empty = the card
     # says "not connected" and no call is made. Email reuses RESEND_API_KEY / BREVO_API_KEY and EMAIL_PROVIDER.
     NEON_API_KEY: str = ""
     NEON_PROJECT_ID: str = "noisy-sound-20763725"
@@ -295,7 +295,7 @@ class Settings(BaseSettings):
     CLOUDFLARE_ACCOUNT_ID: str = ""  # empty: R2_ACCOUNT_ID
     INFRA_TTL_SECONDS: int = 1200  # snapshots older than this are refreshed on GET /platform/infra
     INFRA_REFRESH_RATE_PER_HOUR: int = 6  # manual refreshes per admin (infra_refresh_1h)
-    # Usage monitoring (docs/phases/USAGE_MONITORING_DESIGN.md 3, 9): read-only tokens; empty = "not connected".
+    # Usage monitoring (docs/archive/2026-12-05_USAGE_MONITORING_DESIGN.md 3, 9): read-only tokens; empty = "not connected".
     CLOUDFLARE_WORKER_NAME: str = "ort-web"  # the Workers card reuses CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID
     WORKERS_BILLING_DAY: int = 1  # day of month the Workers Paid included usage resets (the subscription day)
     BACKUP_B2_KEY_ID: str = ""  # Backblaze B2 application key: the backup bucket, Read Only, prefix db/

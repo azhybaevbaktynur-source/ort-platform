@@ -184,7 +184,7 @@ class HomeApplicationOut(BaseModel):
 # --- Phase 9 S4 end ---
 
 
-# --- Accounts begin --- (docs/phases/ACCOUNTS.md B)
+# --- Accounts begin --- (docs/archive/2026-11-03_ACCOUNTS.md B)
 TEACHER_DECISION_SHOWN_DAYS = 14
 
 
@@ -196,7 +196,7 @@ class HomeTeacherApplicationOut(BaseModel):
 # --- Accounts end ---
 
 
-# --- Exam prep S2 begin --- (docs/ROADMAP_EXAM_PREP.md S2: "From the platform", one-tap join)
+# --- Exam prep S2 begin --- (docs/state/ROADMAP.md S2: "From the platform", one-tap join)
 PLATFORM_COURSES_MAX = 6
 
 

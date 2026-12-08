@@ -1,4 +1,4 @@
-// S3 free and paid exams (docs/phases/S3_ACCESS_DESIGN.md): the student's own pass and the platform admin's codes,
+// S3 free and paid exams (docs/archive/2026-11-06_S3_ACCESS_DESIGN.md): the student's own pass and the platform admin's codes,
 // passes and paid/free toggles. Codes are shown in full only by the reveal and export calls.
 import { getAuthHeader } from "@/lib/api";
 import { API_BASE_URL } from "@/lib/apiBase";
@@ -12,7 +12,7 @@ const A = "/platform/access";
 
 // ------------------------------------------------------------------ student
 
-// F6a Pro (docs/phases/SUBSCRIPTION_DESIGN.md): a plan is only the length a pass was granted or bought with.
+// F6a Pro (docs/designs/subscription.md): a plan is only the length a pass was granted or bought with.
 export type PlanId = "month_1" | "month_3" | "season";
 export type PassSource = "code" | "admin" | "payment";
 

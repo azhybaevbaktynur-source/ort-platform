@@ -53,7 +53,7 @@ export { StatTile, STAT_ICON_TONE } from "./StatTile";
 export type { StatTileProps, StatIconTone } from "./StatTile";
 export { FilterBar, SearchInput } from "./FilterBar";
 export type { FilterBarProps, SearchInputProps } from "./FilterBar";
-// Student UI U1 (docs/phases/STUDENT_UI_DESIGN.md §1)
+// Student UI U1 (docs/archive/2026-11-13_STUDENT_UI_DESIGN.md §1)
 export { SectionTag } from "./SectionTag";
 export type { SectionTagProps } from "./SectionTag";
 export { Meter, accuracyBand } from "./Meter";
@@ -74,7 +74,7 @@ export { Sheet } from "./Sheet";
 export type { SheetProps } from "./Sheet";
 export { UserPicker } from "./UserPicker";
 export type { UserPickerProps, PickedUser, UserSearch } from "./UserPicker";
-// FB8 S0 staff primitives (docs/phases/STAFF_UX_AUDIT.md §1)
+// FB8 S0 staff primitives (docs/archive/2026-11-08_STAFF_UX_AUDIT.md §1)
 export { OverflowMenu } from "./OverflowMenu";
 export type { OverflowMenuProps, OverflowMenuItem, MenuGroup } from "./OverflowMenu";
 export { LockToggle } from "./LockToggle";

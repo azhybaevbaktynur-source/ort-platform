@@ -50,7 +50,7 @@ def _is_control(char: str) -> bool:
 
 
 class TeacherRequestIn(BaseModel):
-    """The application form (docs/phases/ACCOUNTS.md B). Error messages never repeat the value."""
+    """The application form (docs/archive/2026-11-03_ACCOUNTS.md B). Error messages never repeat the value."""
     model_config = ConfigDict(extra="forbid")
 
     applicant_name: str = Field(min_length=1, max_length=200)

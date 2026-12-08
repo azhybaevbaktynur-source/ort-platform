@@ -1,4 +1,4 @@
-// TypeScript mirrors of the Phase 3 assessment API (docs/phases/PHASE_3_DESIGN.md sections 1, 3.3 and 5).
+// TypeScript mirrors of the Phase 3 assessment API (docs/archive/2026-10-22_PHASE_3_DESIGN.md sections 1, 3.3 and 5).
 // Builder and lobby DTOs only; attempt/player types live in attemptTypes.ts (F2).
 import type { Lang, LocalizedText } from "./types";
 import type { Difficulty, QuestionType } from "./contentTypes";

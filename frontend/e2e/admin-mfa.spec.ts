@@ -1,4 +1,4 @@
-// S1 admin security (docs/ROADMAP_EXAM_PREP.md S1): a platform admin sets up two-step login on /admin/security, ends all
+// S1 admin security (docs/state/ROADMAP.md S1): a platform admin sets up two-step login on /admin/security, ends all
 // their sessions, and signs in again with the password and a code from the "authenticator app" (computed here, RFC 6238).
 import { expect, test } from "@playwright/test";
 import { seed, tr, watchCsp } from "./helpers";

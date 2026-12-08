@@ -1,6 +1,6 @@
 "use client";
 
-// Exam space E3 (docs/phases/EXAM_SPACE_DESIGN.md B.4, B.5; owner answers Q4, Q5, Q9; MOBILE_REVIEW_2026-12 §3):
+// Exam space E3 (docs/designs/exam-space.md B.4, B.5; owner answers Q4, Q5, Q9; MOBILE_REVIEW_2026-12 §3):
 // «Прогресс», the exam's fourth tab, from one read (`GET /courses/{exam}/progress`) plus the Повторение lists.
 //
 // - Оценка: the forecast (Q4 label, its basis, «Как считается оценка» with the server's parameters) and the goal editor;

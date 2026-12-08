@@ -1,6 +1,6 @@
 # Runbook: verify the client IP chain, then enforce IP rate limits
 
-Design: `docs/phases/PHASE_11_DESIGN.md` §5.3, findings F1 and F3. Until this is done every IP rule only counts and logs (`RATE_LIMIT_IP_ENFORCE=False`). Per-email and per-user rules are always on.
+Design: `docs/archive/2026-11-02_PHASE_11_DESIGN.md` §5.3, findings F1 and F3. Until this is done every IP rule only counts and logs (`RATE_LIMIT_IP_ENFORCE=False`). Per-email and per-user rules are always on.
 
 **Why not just turn it on.** `client_ip` takes the entry `RATE_LIMIT_PROXY_HOPS` from the right of `X-Forwarded-For`. Too large a value and a client chooses its own address by sending the header. Too small and it returns a proxy's address, so all students share one bucket and one school's typos block logins for everyone. Only a request through the real chain tells which.
 

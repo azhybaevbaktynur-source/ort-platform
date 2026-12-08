@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
 
 /**
- * TEACHER_TO_STUDENT_MAP S2 (docs/phases/TEACHER_TO_STUDENT_MAP.md §2.4-§2.6): screenshots only, with
+ * TEACHER_TO_STUDENT_MAP S2 (docs/archive/2026-11-13_TEACHER_TO_STUDENT_MAP.md §2.4-§2.6): screenshots only, with
  * ITEM3_S2_SHOTS=<dir>; run it alone (it attaches two lesson courses to the seeded ORT (Russian) course and leaves
  * them published, which the other specs do not expect). The platform admin creates "Мастеркласс: математика" (a module
  * with lessons; the ORT modules student joins it) and "Мастеркласс: аналогии" (not joined), both linked to the exam.

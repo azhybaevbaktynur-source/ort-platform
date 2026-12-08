@@ -1,4 +1,4 @@
-"""Lesson videos model (docs/phases/LESSON_VIDEOS.md V1). Imported by `app/lms/models.py`; migration
+"""Lesson videos model (docs/designs/lesson-videos.md V1). Imported by `app/lms/models.py`; migration
 `0036_course_videos` creates the table (keep both in step, `alembic check`).
 
 A course video is a row over a private `assets` row (`kind='file'`, `mime='video/mp4'`, key `priv/{sha}.mp4`): blob

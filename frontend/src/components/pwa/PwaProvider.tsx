@@ -9,7 +9,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { IconButton } from "@/components/ui/IconButton";
 
 /*
- * S5 installable app (docs/ROADMAP_EXAM_PREP.md):
+ * S5 installable app (docs/state/ROADMAP.md):
  * - registers the service worker (/service-worker.js -> public/sw.js) in production builds only, after the page loaded;
  * - a waiting new version shows a small "New version: update" toast; tapping it activates the worker and reloads this
  *   tab only. Never shown on exam routes (lobby, player, result, practice), so nothing reloads during an exam;

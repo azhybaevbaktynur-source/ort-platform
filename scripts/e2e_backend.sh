@@ -20,7 +20,7 @@
 # frontend/e2e/admin-mfa-gate.spec.ts uses it (it sends its own page's API calls there); every other spec keeps the main
 # server, where the requirement is off.
 #
-# Social sign-in (docs/phases/AUTH_SOCIAL_DESIGN.md 9): the main server signs in with Google through
+# Social sign-in (docs/archive/2026-12-04_AUTH_SOCIAL_DESIGN.md 9): the main server signs in with Google through
 # scripts/e2e_oauth_stub.py (a throwaway client secret per run); the --mfa-required server has no Google keys, so
 # `GET /auth/providers` there says {"google": false} (the "buttons hidden" spec).
 set -euo pipefail

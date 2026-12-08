@@ -1,5 +1,5 @@
 /**
- * Date helpers for API timestamps (H2 guard, docs/phases/PHASE_6_DESIGN.md §8.2).
+ * Date helpers for API timestamps (H2 guard, docs/archive/2026-10-25_PHASE_6_DESIGN.md §8.2).
  * The API stores UTC. Some columns serialize without a timezone suffix ("2026-10-25T08:00:00");
  * `new Date()` would read those as local time. A datetime string without `Z` or an offset is
  * therefore treated as UTC. Date-only strings ("2026-10-25") are left as they are.

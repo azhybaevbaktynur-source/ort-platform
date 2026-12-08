@@ -1,4 +1,4 @@
-"""Lesson videos (docs/phases/LESSON_VIDEOS.md V1-V3, slice lv-a-backend): MP4 upload with the pure-Python probe
+"""Lesson videos (docs/designs/lesson-videos.md V1-V3, slice lv-a-backend): MP4 upload with the pure-Python probe
 (metadata, dedup, 413, 422), captions, the `video` module item (add, replace keeps facts), `/play` with the syllabus
 visibility (student, Pro lock, module lock, outsider, staff), the dev stream token (Range 206, expiry, tampering),
 `video_in_use`, the storage counters and `ItemStudentOut.video_file`. The MP4s are built box by box in this file."""

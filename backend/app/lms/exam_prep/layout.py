@@ -1,4 +1,4 @@
-"""Which courses use the exam-prep student page (docs/ROADMAP_EXAM_PREP.md S2), and the course's exam date.
+"""Which courses use the exam-prep student page (docs/state/ROADMAP.md S2), and the course's exam date.
 
 The course template decides (`CourseTemplate.student_layout`); ORT is the first. `exam_date` lives in
 `courses.settings` (an ISO date), written by course staff through `PATCH /courses/{id}` and read here only."""

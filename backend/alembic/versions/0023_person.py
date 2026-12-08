@@ -1,4 +1,4 @@
-"""S4 person page: last login, the admin users list index, pending email changes (docs/ROADMAP_EXAM_PREP.md S4)
+"""S4 person page: last login, the admin users list index, pending email changes (docs/state/ROADMAP.md S4)
 
 Revision ID: 0023_person
 Revises: 0022_access

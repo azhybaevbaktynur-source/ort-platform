@@ -1,4 +1,4 @@
-"""Lesson course linked to an exam course (docs/phases/TEACHER_TO_STUDENT_MAP.md 2.2, slice S1)
+"""Lesson course linked to an exam course (docs/archive/2026-11-13_TEACHER_TO_STUDENT_MAP.md 2.2, slice S1)
 
 Revision ID: 0027_exam_course_link
 Revises: 0026_course_cover

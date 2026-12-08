@@ -360,7 +360,7 @@ def send_security_notice_email(to_email: str, kind: str, lang: Optional[str] = N
 # --- S1 admin security end ---
 
 
-# --- S4 email change begin --- (docs/DISCUSSION_ADMIN_CENTER.md A9) the link to the new address; a notice to the old one
+# --- S4 email change begin --- (docs/archive/2026-11-06_DISCUSSION_ADMIN_CENTER.md A9) the link to the new address; a notice to the old one
 _EMAIL_CHANGE_TEXTS: dict[str, dict[str, str]] = {
     "en": {
         "subject": "{app}: confirm your new email address",

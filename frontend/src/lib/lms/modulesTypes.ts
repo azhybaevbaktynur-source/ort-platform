@@ -1,4 +1,4 @@
-// Phase 8a S4a: modules API shapes (docs/phases/PHASE_8A_DESIGN.md 7.1; backend app/lms/modules/schemas.py).
+// Phase 8a S4a: modules API shapes (docs/archive/2026-10-28_PHASE_8A_DESIGN.md 7.1; backend app/lms/modules/schemas.py).
 // Every `title` is a LocalizedText dict (page and file titles are wrapped as `{language: title}` by the server).
 import type { AssignmentKind, AssignmentStaffOut } from "./assignmentTypes";
 import type { LocalizedText } from "./types";

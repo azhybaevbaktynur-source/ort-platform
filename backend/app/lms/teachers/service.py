@@ -29,7 +29,7 @@ PHONE_RETENTION_DAYS = 90  # after a rejection or a revoke (owner Q3); an approv
 
 def admin_organizations(user: User) -> list[dict]:
     """UX rework 2: organizations the person administers directly, for the header's Organization area. A personal
-    organization is never listed: the area is for schools and the platform (docs/phases/ACCOUNTS.md B)."""
+    organization is never listed: the area is for schools and the platform (docs/archive/2026-11-03_ACCOUNTS.md B)."""
     from sqlalchemy.orm import object_session
 
     from app.lms.organizations.models import Organization, OrganizationMember
@@ -161,7 +161,7 @@ def _latest_request(db: Session, user_id: str) -> Optional[TeacherRequest]:
 
 
 def _locked_applicant(db: Session, user: User) -> User:
-    """Takes the user row lock and runs every check up to the age confirmation, in the order of ACCOUNTS.md B."""
+    """Takes the user row lock and runs every check up to the age confirmation, in the order of 2026-11-03_ACCOUNTS.md B."""
     from app.lms.privacy import service as privacy
 
     locked = privacy._lock_user(db, user.id)

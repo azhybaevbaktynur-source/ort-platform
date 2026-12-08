@@ -5,7 +5,7 @@ import { sectionCounts, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } fro
 import { OrtExam } from "./ort-exam";
 
 /**
- * SF-1 (docs/phases/STUDENT_UI_FIX_PLAN.md §2.1, §2.2 with the §10 overrides): an exam-prep student's lobby and result
+ * SF-1 (docs/archive/2026-11-07_STUDENT_UI_FIX_PLAN.md §2.1, §2.2 with the §10 overrides): an exam-prep student's lobby and result
  * live in the student shell (`.student-theme`, the student navigation), the player route has no chrome at all (no
  * sidebar, no tab bar) at 375 and 1440, and the result page shows the hero, the section breakdown and the actions.
  * An empty attempt (raw 0) reads "0" with the plain sentence and never "Незачёт", "Идёт в зачёт" or "Процентиль 0.0".

@@ -1,9 +1,9 @@
-"""Student plan helpers (docs/phases/STUDENT_STEP1_DESIGN.md 1.2, 4.2). No writes, no reads.
+"""Student plan helpers (docs/designs/student-lessons.md 1.2, 4.2). No writes, no reads.
 
 A module without a stored `subject` has no subject (no title guessing since 2026-12-08), and its student-facing
 title loses a leading «NN. » (the UI prints the module number itself). A module with a stored subject is shown as stored.
 
-G0/G1 (docs/phases/COURSE_GENERALITY_AUDIT.md 4.2, 6): subjects exist only in a course that resolves to an exam
+G0/G1 (docs/designs/course-generality.md 4.2, 6): subjects exist only in a course that resolves to an exam
 profile (`taxonomy.profile_for`; today ORT: the ORT template course, or a lesson course linked to it). Any other course
 has no subject at all: no stored value is shown. A stored value outside the profile reads as
 null."""

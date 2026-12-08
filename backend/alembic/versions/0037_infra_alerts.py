@@ -1,4 +1,4 @@
-"""Usage alerts dedup table (docs/phases/USAGE_MONITORING_DESIGN.md 5, slice S1)
+"""Usage alerts dedup table (docs/archive/2026-12-05_USAGE_MONITORING_DESIGN.md 5, slice S1)
 
 Revision ID: 0037_infra_alerts
 Revises: 0036_course_videos

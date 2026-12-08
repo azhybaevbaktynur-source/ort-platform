@@ -1,4 +1,4 @@
-"""G0 constant leak guard (docs/phases/COURSE_GENERALITY_AUDIT.md 5 test 4, 7).
+"""G0 constant leak guard (docs/designs/course-generality.md 5 test 4, 7).
 
 ORT part, subject and preset keys are exam rules: they live in the ORT template, rules, importers, seeds and (from
 G1) the ORT profile. Anywhere else a string literal `"math_1"`, `"math_2"`, `"analogies"`, `"grammar"` or

@@ -1,6 +1,6 @@
 "use client";
 
-// Exam space E2 (docs/phases/EXAM_SPACE_DESIGN.md B.3; owner answers Q2, Q7): «Путь», the exam's lesson courses as
+// Exam space E2 (docs/designs/exam-space.md B.3; owner answers Q2, Q7): «Путь», the exam's lesson courses as
 // step 1's plan (stages, modules, lessons with their checks), from one read (`GET /courses/{exam}/path`).
 //
 // - One block per lesson course in path order, `id="c-{course}"` (the old lesson course addresses land here); with

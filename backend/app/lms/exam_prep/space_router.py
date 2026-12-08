@@ -1,4 +1,4 @@
-"""Exam space routes (docs/phases/EXAM_SPACE_DESIGN.md C.2, slice E1).
+"""Exam space routes (docs/designs/exam-space.md C.2, slice E1).
 
 `GET /courses/{exam}/space`: 404 while the rollout flag is off for the caller (`space_flag`), then `course.read` from
 the DB (`lesson_courses.require_member`: 403 `not_enrolled`), then 404 for a course without the exam-prep page. NOTE:

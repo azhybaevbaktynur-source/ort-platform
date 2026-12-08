@@ -1,4 +1,4 @@
-"""The ORT exam profile (docs/phases/COURSE_GENERALITY_AUDIT.md 4.2, slice G1). ORT exam rules are fixed (AGENTS 6.9):
+"""The ORT exam profile (docs/designs/course-generality.md 4.2, slice G1). ORT exam rules are fixed (AGENTS 6.9):
 the parts are `ORT_MAIN_SECTIONS` in their order, so the profile adds no second copy of them. The lesson subjects and
 the legacy title words moved here from `modules/ids.py` unchanged (the `course_modules.subject` CHECK reads them back
 through `ids.MODULE_SUBJECTS`)."""

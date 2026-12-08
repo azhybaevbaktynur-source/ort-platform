@@ -1,4 +1,4 @@
-"""Accounts (docs/phases/ACCOUNTS.md): the application form, its order of checks and age rule; decision emails; the phone
+"""Accounts (docs/archive/2026-11-03_ACCOUNTS.md): the application form, its order of checks and age rule; decision emails; the phone
 purge; privacy; `/me/lms`, `/me/organizations`, `/me/home`; personal-organization invitations; `can_import_roster`;
 `revoke_impact`; the admin queue."""
 from __future__ import annotations

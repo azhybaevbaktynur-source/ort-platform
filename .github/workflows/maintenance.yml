@@ -1,6 +1,6 @@
 name: Maintenance
 
-# Daily database cleanup (docs/phases/DB_STORAGE_REVIEW.md 5, fix round 2026-11-12 D2; runbook docs/runbooks/MAINTENANCE.md).
+# Daily database cleanup (docs/archive/2026-11-12_DB_STORAGE_REVIEW.md 5, fix round 2026-11-12 D2; runbook docs/runbooks/MAINTENANCE.md).
 # Calls POST /api/v1/internal/maintenance?dry_run=0 with the header X-Sweep-Token. The repository secret SWEEP_TOKEN must
 # equal ATTEMPT_SWEEP_TOKEN on Render; without the secret the job skips with a notice instead of failing every day.
 # 04:30 UTC: after Neon's Saturday 03:00-04:00 maintenance window. Secrets are not given to fork pull requests or to

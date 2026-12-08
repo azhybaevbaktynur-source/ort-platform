@@ -1,4 +1,4 @@
-"""Topic routes (docs/phases/COURSE_GENERALITY_AUDIT.md 4.4, slice G2; DIAGNOSTIC_ONBOARDING_DESIGN C.3).
+"""Topic routes (docs/designs/course-generality.md 4.4, slice G2; DIAGNOSTIC_ONBOARDING_DESIGN C.3).
 
 - `GET /taxonomy/{profile}/topics?part=&include_archived=&cursor=&limit=`: platform admins and the staff of a course
   resolving to the profile (403 otherwise); live topics in list order, paginated. `include_archived` is honoured for

@@ -1,4 +1,4 @@
-"""Implicit exam membership (docs/phases/EXAM_SPACE_DESIGN.md B.1; owner answer Q1 of 2026-12-07).
+"""Implicit exam membership (docs/designs/exam-space.md B.1; owner answer Q1 of 2026-12-07).
 
 An active student of an exam-prep course gets a real `enrollments` row (`role = student`, `state = active`,
 `source = 'exam'`, `content_language` copied from the exam enrolment) in every ELIGIBLE lesson course of that exam.

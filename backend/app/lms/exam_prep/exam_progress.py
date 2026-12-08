@@ -1,4 +1,4 @@
-"""«Прогресс»: `GET /courses/{exam}/progress` (docs/phases/EXAM_SPACE_DESIGN.md B.4, B.5, B.6 with the owner's answers
+"""«Прогресс»: `GET /courses/{exam}/progress` (docs/designs/exam-space.md B.4, B.5, B.6 with the owner's answers
 of 2026-12-07: Q4 the forecast label, Q5 no blended mastery, Q9 Повторение as a block of this tab).
 
 Per part of the exam's profile, in the profile's order: the accuracy and lessons of «Сегодня» (one definition,

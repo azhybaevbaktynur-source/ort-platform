@@ -10,7 +10,7 @@ import { LoadingState } from "./Skeleton";
 import { useStaffDictionary, useTranslation } from "@/lib/i18n/context"; // performance audit S4
 
 /*
- * Area frame (Phase 6b S5b, PHASE_6_DESIGN.md §3 and §8.3): the sections of one area (Platform admin,
+ * Area frame (Phase 6b S5b, 2026-10-25_PHASE_6_DESIGN.md §3 and §8.3): the sections of one area (Platform admin,
  * Organization) as a side nav from `md`, and as one horizontally scrollable tab row on phones
  * (edge fade, the active section scrolled into view) so the content starts right under the header.
  *

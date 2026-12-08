@@ -1,4 +1,4 @@
-"""S3 free and paid exams (docs/phases/S3_ACCESS_DESIGN.md; section 7 overrides earlier sections).
+"""S3 free and paid exams (docs/archive/2026-11-06_S3_ACCESS_DESIGN.md; section 7 overrides earlier sections).
 
 Lock rules: a new attempt of a paid test (or a practice set) of a platform course needs an active pass; previews,
 staff, test students and other courses are never locked; a timed open attempt continues after the pass ends, an untimed

@@ -1,4 +1,4 @@
-"""Lesson videos (docs/phases/LESSON_VIDEOS.md V1, slice lv-a-backend)
+"""Lesson videos (docs/designs/lesson-videos.md V1, slice lv-a-backend)
 
 Revision ID: 0036_course_videos
 Revises: 0035_assessment_placement

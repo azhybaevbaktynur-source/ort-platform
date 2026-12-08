@@ -1,4 +1,4 @@
-/** Phase 4 grading API client (docs/phases/PHASE_4_DESIGN.md section 5). Types in gradingTypes.ts. */
+/** Phase 4 grading API client (docs/archive/2026-10-23_PHASE_4_DESIGN.md section 5). Types in gradingTypes.ts. */
 import { lmsFetch } from "./client";
 import type { PageOut } from "./types";
 import type {

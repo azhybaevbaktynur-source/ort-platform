@@ -1,4 +1,4 @@
-"""Rebuild stored study plans (docs/phases/DIAGNOSTIC_ONBOARDING_DESIGN.md C.2, C.5; slice D3).
+"""Rebuild stored study plans (docs/designs/diagnostic.md C.2, C.5; slice D3).
 
 `topic_estimates`, `study_plan_modules` and the derived columns of `study_plans` are derived data: this script
 rebuilds them from the students' answers with the same function the events use (`app.lms.plans.service.refresh`,

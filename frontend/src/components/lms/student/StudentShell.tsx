@@ -26,7 +26,7 @@ import { CourseRowMark } from "./CourseRowMark"; // S9 (V12)
 import { GettingStartedSheet, ProgressRing, useGettingStarted, type GettingStartedState } from "./gettingStarted"; // U8
 
 /*
- * Student UI U2, step 3a S3 (docs/phases/STUDENT_IA_DESIGN.md §2.1): the global frame of people who learn (and of the
+ * Student UI U2, step 3a S3 (docs/designs/student-ia.md §2.1): the global frame of people who learn (and of the
  * test student in Student view). The frame is about the person; a course space (S2, `CourseFrame`) is about one
  * course, so no global link carries a course id and there is no exam switcher or "current course".
  * - from 1024 px: a 264 px teal sidebar: brand → /home; Главная · Каталог (S7 v3: no «Мои курсы» page, V1); the «Мои

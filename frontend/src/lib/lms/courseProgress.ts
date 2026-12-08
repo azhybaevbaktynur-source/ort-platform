@@ -1,5 +1,5 @@
 /**
- * Step 3a S2 (docs/phases/STUDENT_IA_DESIGN.md §3.1): the one progress rule of a course, so the course header, the
+ * Step 3a S2 (docs/designs/student-ia.md §3.1): the one progress rule of a course, so the course header, the
  * course card and the sidebar ring never disagree: the lesson progress (`ModulesStudentOut.progress`, or the home
  * card's `progress`, which count the same requirements) when the course has modules, else tests done / published
  * tests when that is known, else nothing (no bar).

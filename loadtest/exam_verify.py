@@ -1,4 +1,4 @@
-"""Phase 3 exam load test: post-run integrity checks (design PHASE_3_DESIGN.md section 8.1).
+"""Phase 3 exam load test: post-run integrity checks (design 2026-10-22_PHASE_3_DESIGN.md section 8.1).
 
   python exam_verify.py <run_label>        # run from <worktree>/backend with DATABASE_URL set
 
@@ -54,7 +54,7 @@ class Probe:
     """Harness only (not app code). Logs every API request server-side (start time, kind, status, ms until the last
     response byte, ms waited for admission) to <LT_PROBE_DIR>/probe_<pid>.csv. With LT_ADMIT=n > 0 it also admits at
     most n requests per process into the app; the rest wait in the event loop holding neither a worker thread nor a
-    pool connection (experiment for the 'cap in-flight requests' fix of LOAD_TEST_PRE_PHASE3.md section 3.1)."""
+    pool connection (experiment for the 'cap in-flight requests' fix of 2026-10-22_LOAD_TEST_PRE_PHASE3.md section 3.1)."""
 
     def __init__(self, app, n, outdir):
         self.app, self.n, self.sem, self.rows, self.last = app, n, None, [], time.time()

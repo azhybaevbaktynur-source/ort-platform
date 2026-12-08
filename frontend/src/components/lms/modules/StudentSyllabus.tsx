@@ -1,6 +1,6 @@
 "use client";
 
-// Student UI U7 (docs/phases/STUDENT_UI_DESIGN.md §3.5) + F5b (COURSE_LESSONS_DESIGN L1, 7.1): `/courses/{c}/modules`
+// Student UI U7 (docs/archive/2026-11-13_STUDENT_UI_DESIGN.md §3.5) + F5b (COURSE_LESSONS_DESIGN L1, 7.1): `/courses/{c}/modules`
 // for a student is the **course overview**, exam-prep and teacher courses alike: the cover banner (the teacher's cover or
 // the same generated default as the course cards, `CourseCardCover`) with the one primary action ("Начать курс" / "Продолжить курс" from the server's
 // `up_next`; "Открыть доступ" in gold when only Pro lessons remain; "Повторить с начала" when everything is done),

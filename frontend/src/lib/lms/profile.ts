@@ -1,7 +1,7 @@
 "use client";
 
 /*
- * G1 (docs/phases/COURSE_GENERALITY_AUDIT.md §4.4, §4.5, §7): the course's exam profile, `course.profile` of the API.
+ * G1 (docs/designs/course-generality.md §4.4, §4.5, §7): the course's exam profile, `course.profile` of the API.
  * It replaces every frontend copy of the exam's part and subject lists: the plan chips, the module subject select,
  * the subject marks and the exam space's part names all read it. Null = a teacher course: no parts, no lesson
  * subjects (no chips, no subject select; module rows show their number).

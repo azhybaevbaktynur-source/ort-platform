@@ -1,4 +1,4 @@
-"""Lesson plan: stages, module subjects, lesson units (docs/phases/STUDENT_STEP1_DESIGN.md 2)
+"""Lesson plan: stages, module subjects, lesson units (docs/designs/student-lessons.md 2)
 
 Revision ID: 0039_lesson_plan
 Revises: 0038_platform_announcements

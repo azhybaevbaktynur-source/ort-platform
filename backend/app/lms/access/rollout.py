@@ -1,4 +1,4 @@
-"""E5 rollout switches (docs/phases/E5_ROLLOUT.md): one definition of a staged feature flag, shared by the exam space
+"""E5 rollout switches (docs/designs/e5-rollout.md): one definition of a staged feature flag, shared by the exam space
 (`exam_prep.space_flag`, `LMS_EXAM_SPACE`) and the diagnostic (`plans.gate`, `LMS_DIAGNOSTIC`).
 
 Modes: `off` | `allowlist` | `on`. Two `platform_settings` rows per feature, both edited by the platform admin in

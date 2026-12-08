@@ -16,7 +16,7 @@ five checks and the counts behind them, the block funnel of its lowest form (C.1
    `diag_gate.<course_id>.owner_phone_ok` = `{"date": "YYYY-MM-DD"}`; false removes it; audited
    `diagnostic.gate_update`).
 
-The gate never switches the flag by itself. E5 (docs/phases/E5_ROLLOUT.md): the platform admin sets the mode and the
+The gate never switches the flag by itself. E5 (docs/designs/e5-rollout.md): the platform admin sets the mode and the
 allow-list (`GET/PUT /admin/features/diagnostic`, `access.rollout` feature `DIAGNOSTIC`); a PUT of `mode=on` answers
 409 `diagnostic_gate_not_green` unless every exam course with a published diagnostic block passes this gate
 (`failing`), or the body says `force: true` (audited with the failing checks)."""

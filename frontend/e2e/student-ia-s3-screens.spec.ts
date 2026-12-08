@@ -5,7 +5,7 @@ import { api, seed, settle, signIn, tr } from "./helpers";
 import { joinEightCourses } from "./hubCourses";
 
 /**
- * Step 3a S3 (docs/phases/STUDENT_IA_DESIGN.md §2, §7.1-§7.3): screenshots of the global frame and the hub for the
+ * Step 3a S3 (docs/designs/student-ia.md §2, §7.1-§7.3): screenshots of the global frame and the hub for the
  * orchestrator's UX check (ru, 375 and 1440): the hub with 0, 1 and 8 courses, «Мои курсы» with 8, the phone «Ещё»
  * sheet and a course page with the new sidebar. Not compared with a baseline. Runs only with
  * `STUDENT_IA_S3_SHOTS=<dir>` and in its own run (it joins the seed's many-course student to eight courses and keeps

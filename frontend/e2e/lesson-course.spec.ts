@@ -6,7 +6,7 @@ import { api, E2E_DIR, goToReviewPage, seed, settle, signIn, tr, VIEWPORTS, type
 import { gradientPng } from "./png";
 
 /**
- * Lesson course requests C1–C6 (docs/phases/LESSON_COURSE_REQUESTS.md), integration walk in ru. An approved teacher
+ * Lesson course requests C1–C6 (docs/designs/lesson-course-requests.md), integration walk in ru. An approved teacher
  * builds a general course (no exam) through the API: module 1 = a page with every lesson component (two screens split
  * by `---`, Главное / Приём / Ловушка / Вспомни callouts, «Проверь себя» with a hidden answer, «Почему так?», a «Разбор»
  * with steps and an answer, an image with a caption, a table, inline and display math) and a lesson quiz

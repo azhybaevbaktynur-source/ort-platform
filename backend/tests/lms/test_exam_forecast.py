@@ -1,4 +1,4 @@
-"""The forecast band (docs/phases/EXAM_SPACE_DESIGN.md B.4; owner answer Q4 of 2026-12-07): a pure function."""
+"""The forecast band (docs/designs/exam-space.md B.4; owner answer Q4 of 2026-12-07): a pure function."""
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone

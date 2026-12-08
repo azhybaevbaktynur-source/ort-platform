@@ -1,4 +1,4 @@
-"""Purge of teacher applicants' phone numbers (docs/phases/ACCOUNTS.md C, owner Q3): `phone_purge_after <= now` nulls the
+"""Purge of teacher applicants' phone numbers (docs/archive/2026-11-03_ACCOUNTS.md C, owner Q3): `phone_purge_after <= now` nulls the
 phone and the timestamp; the row stays. Idempotent and bounded; on PostgreSQL rows are claimed with `FOR UPDATE SKIP LOCKED`.
 
 Scheduled like `enrollment_forms/purge.py`: production has no cron, so a successful application and the admin's queue start

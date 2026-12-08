@@ -1,4 +1,4 @@
-"""Admin fix round session 2 (docs/phases/ADMIN_REVIEW_2026-12.md #9, #10).
+"""Admin fix round session 2 (docs/archive/2026-12-06_ADMIN_REVIEW_2026-12.md #9, #10).
 
 #9 Admin → person → «Курсы»: the person's enrollments (every state, paginated, never test students or template
 sandboxes); add to a course as a student with every enrollment rule (published course, student limit, one enrollment,

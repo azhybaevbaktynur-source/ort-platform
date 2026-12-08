@@ -1,4 +1,4 @@
-"""Inline lesson checks (docs/phases/STUDENT_STEP1_DESIGN.md 5, slice S2).
+"""Inline lesson checks (docs/designs/student-lessons.md 5, slice S2).
 
 A lesson check (`assessments.placement = lesson`, at most `INLINE_MAX_QUESTIONS` questions, untimed, free navigation)
 is answered on the lesson page one question at a time. It is a normal attempt of the attempt engine: start/resume,

@@ -1,5 +1,5 @@
 # Usage alerts by email
-Design: `docs/phases/USAGE_MONITORING_DESIGN.md` §5. Code: `backend/app/lms/infra/alerts.py` (evaluate, dedup, mail),
+Design: `docs/archive/2026-12-05_USAGE_MONITORING_DESIGN.md` §5. Code: `backend/app/lms/infra/alerts.py` (evaluate, dedup, mail),
 `alerts_router.py` (token route), email texts `backend/app/services/email_service.py` (`_USAGE_ALERT_TEXTS`,
 `_METRIC_NAMES`). Workflow: `.github/workflows/usage-alerts.yml`.
 

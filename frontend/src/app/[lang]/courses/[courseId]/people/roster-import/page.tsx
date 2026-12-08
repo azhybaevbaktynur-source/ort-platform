@@ -9,7 +9,7 @@ import { useTabCrumbs } from "@/components/lms/course/StaffCourseUi";
 import { RosterImportWizard } from "@/components/lms/org/RosterImportWizard";
 import { EmptyState, LinkButton, PageHeader } from "@/components/ui";
 
-/** Accounts (docs/phases/ACCOUNTS.md D): the organization's roster import, for this course's students. The org routes decide. */
+/** Accounts (docs/archive/2026-11-03_ACCOUNTS.md D): the organization's roster import, for this course's students. The org routes decide. */
 export default function CourseRosterImportPage() {
   const { lang, t } = useTranslation();
   const { course } = useCourse();

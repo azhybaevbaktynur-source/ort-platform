@@ -1,4 +1,4 @@
-"""S3 free and paid exams (docs/phases/S3_ACCESS_DESIGN.md 2): access passes, activation code batches and codes.
+"""S3 free and paid exams (docs/archive/2026-11-06_S3_ACCESS_DESIGN.md 2): access passes, activation code batches and codes.
 Migration 0022 creates the tables.
 
 A pass is active when it is not revoked and `starts_at <= now < ends_at`. Passes stay as tombstones when their owner's

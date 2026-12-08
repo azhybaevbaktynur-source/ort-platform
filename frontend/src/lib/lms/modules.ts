@@ -1,4 +1,4 @@
-// Phase 8a S4a: modules API client (docs/phases/PHASE_8A_DESIGN.md 7.1). Types in modulesTypes.ts.
+// Phase 8a S4a: modules API client (docs/archive/2026-10-28_PHASE_8A_DESIGN.md 7.1). Types in modulesTypes.ts.
 // The add-item pickers read the pages and course-files lists through the small helpers at the end (minimal shapes);
 // file downloads reuse `downloadCourseFile` of courseFiles.ts (S4b).
 import { getAuthHeader } from "@/lib/api";

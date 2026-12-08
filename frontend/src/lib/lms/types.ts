@@ -1,7 +1,7 @@
 import type { StorageLevel } from "./storage";
 import type { HomeTeacherApplicationOut } from "./homeTypes";
 import type { ExamProfileOut } from "./profile";
-// TypeScript mirrors of the Phase 1 API schemas (docs/phases/PHASE_1_DESIGN.md section 5).
+// TypeScript mirrors of the Phase 1 API schemas (docs/archive/2026-10-22_PHASE_1_DESIGN.md section 5).
 // Single source of truth for S4 and S5.
 
 export type Lang = "en" | "ru" | "ky";
@@ -43,7 +43,7 @@ export interface MeOut {
 export interface MePatchIn {
   locale: Lang;
 }
-/** The application form (docs/phases/ACCOUNTS.md B). */
+/** The application form (docs/archive/2026-11-03_ACCOUNTS.md B). */
 export interface TeacherRequestIn {
   applicant_name: string;
   school: string;
@@ -462,7 +462,7 @@ export const LMS_ERROR_CODES = [
 export type LmsErrorCode = (typeof LMS_ERROR_CODES)[number];
 
 // --- Phase 6 S4 begin ---
-// Phase 6a fields (docs/phases/PHASE_6_DESIGN.md §2.1, §5.3), merged into the interfaces above
+// Phase 6a fields (docs/archive/2026-10-25_PHASE_6_DESIGN.md §2.1, §5.3), merged into the interfaces above
 // (declaration merging). Optional so that an older backend without them still works.
 
 /** `CourseOut.template` (null = general course). Read it only through `templateUi()` in templates.ts. */
@@ -494,7 +494,7 @@ export interface CourseCreateIn {
 }
 // --- Phase 6 S4 end ---
 
-// --- Phase 8a S4a begin --- (course home and student tabs, docs/phases/PHASE_8A_DESIGN.md 5.5, 8.2; optional so an
+// --- Phase 8a S4a begin --- (course home and student tabs, docs/archive/2026-10-28_PHASE_8A_DESIGN.md 5.5, 8.2; optional so an
 // older backend keeps today's layout)
 export type HomeKind = "modules" | "page" | "assignments";
 
@@ -635,7 +635,7 @@ export interface TodoOut {
 }
 // --- Phase 8c S1 end ---
 
-// --- Phase 9 S1 begin --- (docs/phases/PHASE_9_DESIGN.md §2, §4, §10 "Interfaces fixed by S1"; S2-S4 build on these)
+// --- Phase 9 S1 begin --- (docs/archive/2026-10-31_PHASE_9_DESIGN.md §2, §4, §10 "Interfaces fixed by S1"; S2-S4 build on these)
 
 /** Organization kinds; departments sit under a root (depth <= 2), personal organizations are always roots. */
 export type OrgKind = "platform" | "school" | "personal" | "department";

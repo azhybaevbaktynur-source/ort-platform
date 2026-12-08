@@ -12,7 +12,7 @@ import { E2E_DIR, seed, signIn, type SeedUser } from "./helpers";
  *
  * Not a gate: runs only with PERF_RUN=1, against servers that are already up (frontend/playwright.perf.config.ts;
  * no webServer). Writes $E2E_DIR/perf/<PERF_LABEL>.json and .md and prints the summary. Method:
- *   docs/phases/PERFORMANCE_AUDIT.md "Measurement script".
+ *   docs/archive/2026-11-12_PERFORMANCE_AUDIT.md "Measurement script".
  *   PERF_RUN=1 PERF_LABEL=after PERF_WEB=http://127.0.0.1:3031 E2E_DIR=... \
  *     npx playwright test -c playwright.perf.config.ts e2e/perf-waterfall.spec.ts
  */

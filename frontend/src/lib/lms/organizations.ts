@@ -1,4 +1,4 @@
-// Organizations API (docs/phases/PHASE_6_DESIGN.md §2.3): platform admin `/platform/organizations/*`,
+// Organizations API (docs/archive/2026-10-25_PHASE_6_DESIGN.md §2.3): platform admin `/platform/organizations/*`,
 // org admin `/org/{orgId}/*`, and `/me/organizations`. Snake_case DTOs like the rest of lib/lms.
 import { lmsFetch } from "./client";
 import type {
@@ -249,7 +249,7 @@ export async function searchOrgMembers(orgId: string, q: string, role?: OrgRole)
   return page.items.filter((m) => memberMatches(m, q) && !isSystemAccount(m.user)).slice(0, 10).map((m) => m.user);
 }
 
-// --- Phase 9 S2 begin --- (docs/phases/PHASE_9_DESIGN.md §4.1-4.3, §5: departments, settings, usage, shared banks)
+// --- Phase 9 S2 begin --- (docs/archive/2026-10-31_PHASE_9_DESIGN.md §4.1-4.3, §5: departments, settings, usage, shared banks)
 
 /** A node of `GET /org/{orgId}/departments` (subtree, depth-first, the organization itself first). */
 export interface DepartmentOut extends DepartmentBaseOut {

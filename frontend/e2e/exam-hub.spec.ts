@@ -4,7 +4,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { api, E2E_DIR, seed, settle, signIn, tr, VIEWPORTS, type Lang, type SeedUser } from "./helpers";
 
 /**
- * Exam space E4 (docs/phases/EXAM_SPACE_DESIGN.md B.1 «Sidebar and hub», «Catalog», «URLs»; owner answer Q6), at 1440
+ * Exam space E4 (docs/designs/exam-space.md B.1 «Sidebar and hub», «Catalog», «URLs»; owner answer Q6), at 1440
  * and 375 px, with the flag on for the student (the platform admin's allow-list):
  * - the hub `/home`: «Продолжить» names the exam's «Далее» (the first lesson); «Мои экзамены» with one card for the exam
  *   (its «Далее» line), no card of the linked lesson course; the card's «Открыть» leads to «Сегодня»; the sidebar (1440)

@@ -1,4 +1,4 @@
-"""The catalog listing of a course (docs/phases/CATALOG_AND_TEACHERS_DESIGN.md 2.3, step 3b S1).
+"""The catalog listing of a course (docs/archive/2026-11-13_CATALOG_AND_TEACHERS_DESIGN.md 2.3, step 3b S1).
 
 `courses.visibility` is link access (course staff); `courses.listing` is "in the platform catalog list", decided by the
 platform admin: `off` → (request) `pending` → (approve) `listed` / (decline) `declined`; `pending` / `listed` →

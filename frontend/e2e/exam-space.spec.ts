@@ -4,7 +4,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { acceptPolicies, api, E2E_DIR, seed, settle, tr, VIEWPORTS, type Lang, type SeedUser } from "./helpers";
 
 /**
- * Exam space E2 (docs/phases/EXAM_SPACE_DESIGN.md B.1-B.3, C.4; owner answers Q3, Q5, Q7, Q10): the journey of a new
+ * Exam space E2 (docs/designs/exam-space.md B.1-B.3, C.4; owner answers Q3, Q5, Q7, Q10): the journey of a new
  * student with the flag on (the platform admin's allow-list, `PUT /admin/features/exam-space`), at 1440 and 375 px:
  * sign-up → catalog → the exam's landing → «Записаться» → «Сегодня» (the exam frame with four tabs, «Далее» naming the
  * first lesson, the empty mock card, the parts strip in the server's order, the forecast hint) → «Путь» (the lesson

@@ -1,4 +1,4 @@
-"""Exam prep S2 (docs/ROADMAP_EXAM_PREP.md S2): the exam-prep page of an ORT course, the student's target score, the
+"""Exam prep S2 (docs/state/ROADMAP.md S2): the exam-prep page of an ORT course, the student's target score, the
 test library with its module filter, "From the platform" on the student home, the course's exam date.
 
 Visibility (students of an exam-prep course only), isolation between students, release rules (no unreleased score

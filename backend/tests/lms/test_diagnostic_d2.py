@@ -1,4 +1,4 @@
-"""Diagnostic slice D2 (docs/phases/DIAGNOSTIC_ONBOARDING_DESIGN.md Part D row D2, C.0 (b), C.3, C.4, C.6, C.10).
+"""Diagnostic slice D2 (docs/designs/diagnostic.md Part D row D2, C.0 (b), C.3, C.4, C.6, C.10).
 
 The `kind: diagnostic` bundle import (one block per part, quiz banks, topic links, the coverage report, 409 by (form,
 part), re-upload by stored ids), the student's set (continuous start = resume / next block / done / missing, skip,

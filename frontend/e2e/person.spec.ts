@@ -4,7 +4,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { E2E_DIR, seed, settle, signIn, tr, type SeedUser } from "./helpers";
 
 /**
- * S4 person page (docs/ROADMAP_EXAM_PREP.md S4): the platform admin finds a student by part of the address, opens the
+ * S4 person page (docs/state/ROADMAP.md S4): the platform admin finds a student by part of the address, opens the
  * person page, sees the open attempt in the lookup (status and saved-answer count only), changes the student's email;
  * the confirmation link from the new address's email changes it; the student signs in with the new address and opens
  * their own email-change form.

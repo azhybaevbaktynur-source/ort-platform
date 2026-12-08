@@ -1,4 +1,4 @@
-"""G0 «stop the leak» (docs/phases/COURSE_GENERALITY_AUDIT.md 5 test 1 (partial) and 3 (partial), 6).
+"""G0 «stop the leak» (docs/designs/course-generality.md 5 test 1 (partial) and 3 (partial), 6).
 
 A general teacher course (no template, not linked to an exam) gets no ORT lesson subjects: the student outline has
 `subject: null` everywhere (no title guess, a stored legacy value is not shown), a subject write is 422

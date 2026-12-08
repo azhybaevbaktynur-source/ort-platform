@@ -1,6 +1,6 @@
 "use client";
 
-// Student UI U8 (docs/phases/STUDENT_UI_DESIGN.md §3.4, §5.1 a): Сохранённые `/courses/{c}/saved`, the one place for the
+// Student UI U8 (docs/archive/2026-11-13_STUDENT_UI_DESIGN.md §3.4, §5.1 a): Сохранённые `/courses/{c}/saved`, the one place for the
 // questions a student flagged during tests (tab Сохранённые, `GET /courses/{c}/my/saved`) and the mistakes notebook
 // (tab Ошибки, `?tab=mistakes`; `/progress?tab=mistakes` redirects here). A saved row shows only questions whose results
 // are visible (the server sends the question only then): section tag, test, date, the stem in two lines, "Открыть".

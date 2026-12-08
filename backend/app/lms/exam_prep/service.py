@@ -1,4 +1,4 @@
-"""The exam-prep page of a student (docs/ROADMAP_EXAM_PREP.md S2): one read for the page, one paginated read for the
+"""The exam-prep page of a student (docs/state/ROADMAP.md S2): one read for the page, one paginated read for the
 test library, and the student's target score.
 
 Only the caller's own rows, scoped by user and course in every statement, never by request input. A fixed number of

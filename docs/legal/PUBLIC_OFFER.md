@@ -8,7 +8,7 @@
 auto-renewal), opening every paid test and Pro lesson. Accepted by paying or by activating a code. Payment through a
 licensed payment provider (QR or card; the provider is planned, described generically) or by an activation code.
 Minors: a parent or another adult pays or confirms (open question for the lawyer). Cancellation at any time with a
-pro-rata refund of unused full days (Digital Code Art. 116(4) as cited in `docs/PLATFORM_STRATEGY.md` §3.9), price
+pro-rata refund of unused full days (Digital Code Art. 116(4) as cited in `docs/archive/2026-12-03_PLATFORM_STRATEGY.md` §3.9), price
 changes with one month's notice (Art. 114), fiscal receipts through the provider.
 
 ---

@@ -41,7 +41,7 @@ BATCH = 500  # rows per task and run (DB_STORAGE_REVIEW 5)
 USER_BATCH = 100  # accounts per run: each one deletes a few rows in several tables
 CODE_GRACE = timedelta(days=7)  # expired pairing codes and email changes stay a week (support questions)
 
-# Owner decision 2026-11-12 (docs/PRODUCT_DECISIONS.md "Owner 2026-11-12: storage retention answers", Q-S1..Q-S3):
+# Owner decision 2026-11-12 (docs/rules/PRODUCT_DECISIONS.md "Owner 2026-11-12: storage retention answers", Q-S1..Q-S3):
 # - Q-S1: a never-verified account goes after UNVERIFIED_DAYS when nothing but its own sign-up consent is attached;
 # - Q-S2: staff preview attempts are not kept: every one that is not in progress, and in-progress ones started more
 #   than OPEN_ATTEMPT_GRACE ago (a preview being taken is never cut off);

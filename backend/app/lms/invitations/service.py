@@ -155,7 +155,7 @@ def item_out(inv: Invitation, course_title: Optional[dict], inviter: Optional[Us
 
 
 def _refuse_personal_org(org: Organization) -> None:
-    """Accounts (ACCOUNTS.md B): a personal organization has one member. Invitations already open stay acceptable, and
+    """Accounts (2026-11-03_ACCOUNTS.md B): a personal organization has one member. Invitations already open stay acceptable, and
     course staff invitations are untouched: they are how a course is shared."""
     if org.kind == "personal":
         raise Conflict("A personal organization has no other members", code="personal_org_no_members")

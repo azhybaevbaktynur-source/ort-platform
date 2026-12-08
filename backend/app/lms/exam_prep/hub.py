@@ -1,4 +1,4 @@
-"""The hub's exam cards (docs/phases/EXAM_SPACE_DESIGN.md B.1 «Sidebar and hub», slice E4): with the exam space on for
+"""The hub's exam cards (docs/designs/exam-space.md B.1 «Sidebar and hub», slice E4): with the exam space on for
 the caller, `/home` shows one card per exam the caller is a student of, in enrolment order (`activated_at`): progress =
 the lessons done over the exam's linked lesson courses, next step = the space's «Далее», last result = the newest
 released mock.

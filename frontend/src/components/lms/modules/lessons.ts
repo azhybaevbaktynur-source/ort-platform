@@ -1,4 +1,4 @@
-// Student UI U7 (docs/phases/STUDENT_UI_DESIGN.md §3.5, §4.4): pure helpers of the syllabus and the lesson page:
+// Student UI U7 (docs/archive/2026-11-13_STUDENT_UI_DESIGN.md §3.5, §4.4): pure helpers of the syllabus and the lesson page:
 // the lessons in course order, where each one opens, the progress counts and the click-to-load player's address.
 // Locks come from the server (`ItemStudentOut.locked`, the module state); nothing here unlocks anything.
 // F5b (COURSE_LESSONS_DESIGN 4, 8): done, progress and "up next" are the server's; these helpers only read them.

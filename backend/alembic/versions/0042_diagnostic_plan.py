@@ -1,4 +1,4 @@
-"""Diagnostic and study plan, data model (docs/phases/DIAGNOSTIC_ONBOARDING_DESIGN.md C.2, slice D1)
+"""Diagnostic and study plan, data model (docs/designs/diagnostic.md C.2, slice D1)
 
 Revision ID: 0042_diagnostic_plan
 Revises: 0041_taxonomy_topics

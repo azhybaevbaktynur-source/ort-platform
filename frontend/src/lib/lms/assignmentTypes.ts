@@ -1,4 +1,4 @@
-// Phase 7a S5: TypeScript mirrors of the assignments API (docs/phases/PHASE_7A_DESIGN.md sections 2 and 4).
+// Phase 7a S5: TypeScript mirrors of the assignments API (docs/archive/2026-10-26_PHASE_7A_DESIGN.md sections 2 and 4).
 // snake_case as on the wire. Decimal columns may arrive as strings (`Num`). Phase 7a S6: reconciled field by field with
 // backend/app/lms/assignments/schemas.py and grading/serializers.py (the backend is the source of truth).
 import type { AssessmentPreset, AssessmentStatus } from "./assessmentTypes";

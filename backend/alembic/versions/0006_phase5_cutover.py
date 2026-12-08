@@ -4,7 +4,7 @@ Revision ID: 0006_phase5_cutover
 Revises: 0005_phase4_grading
 Create Date: 2026-10-23
 
-Design: docs/phases/PHASE_5_DESIGN.md section 3.1 (P5-1, P5-2, P5-8, P5-10). Core SQL only: the ORM models of the
+Design: docs/archive/2026-10-23_PHASE_5_DESIGN.md section 3.1 (P5-1, P5-2, P5-8, P5-10). Core SQL only: the ORM models of the
 old tables are deleted with this phase. Every exam set that has questions is copied into `legacy_ort_export` in the
 same transaction as the drops, so the drop can never lose content; questions in no exam set are copied too, one
 `legacy_unassigned_<lang>` practice_bank row per language. `app.lms.ort.seed.ensure_ort_courses()` turns the export

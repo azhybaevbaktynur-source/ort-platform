@@ -1,4 +1,4 @@
-"""The contract the frontend builds against (docs/phases/AUTH_SOCIAL_DESIGN.md 1.4-1.7, 7.2): the callback page URL, the
+"""The contract the frontend builds against (docs/archive/2026-12-04_AUTH_SOCIAL_DESIGN.md 1.4-1.7, 7.2): the callback page URL, the
 ticket payload it reads without verifying, the answers of POST /auth/oauth/complete and GET /auth/providers, and the
 error codes the login page translates (`auth.errors.<code>`)."""
 from __future__ import annotations

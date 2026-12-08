@@ -4,7 +4,7 @@
 > Опубликован вместе с условиями оферты как живая версия 2 (`backend/app/lms/privacy/policies/terms.*.md`), 2026-12-08.
 
 **English summary (for the owner).** The mandatory user agreement for a digital service (Digital Code Arts. 114–116 as
-cited in `docs/PLATFORM_STRATEGY.md` §4.3): who the provider is, accounts and ages, free and paid parts (paid = the
+cited in `docs/archive/2026-12-03_PLATFORM_STRATEGY.md` §4.3): who the provider is, accounts and ages, free and paid parts (paid = the
 Public Offer), courses owned by teachers and organizations, honest work and exam-content confidentiality, uploads,
 recommendations and the score estimate are not official results, availability (saved answers survive), one month's
 notice of changes, leaving and deletion, Kyrgyz law. It is accepted separately from the data consent.

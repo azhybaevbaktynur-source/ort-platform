@@ -6,7 +6,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { api, E2E_DIR, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
 
 /**
- * Lesson videos (docs/phases/LESSON_VIDEOS.md), integration walk in ru. An approved teacher builds a course through the
+ * Lesson videos (docs/designs/lesson-videos.md), integration walk in ru. An approved teacher builds a course through the
  * API: module 1 = two `video` items of one uploaded MP4 (fixtures/lesson-video.mp4: 20 s, 320×180, H.264, no audio,
  * faststart, 65 KB) with WebVTT captions, module 2 = a page. The student: the lesson shows <video> with the dev stream
  * address and our control bar (STUDENT_STEP1 S4: no native controls; play / pause, mute, the speed menu sets

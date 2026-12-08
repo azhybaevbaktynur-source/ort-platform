@@ -1,4 +1,4 @@
-"""Course lessons: lesson durations and Pro modules (docs/phases/COURSE_LESSONS_DESIGN.md, slice F5a)
+"""Course lessons: lesson durations and Pro modules (docs/archive/2026-11-12_COURSE_LESSONS_DESIGN.md, slice F5a)
 
 Revision ID: 0024_course_lessons
 Revises: 0023_person

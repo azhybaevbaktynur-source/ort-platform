@@ -1,5 +1,5 @@
-"""I5a infrastructure panel (docs/phases/INFRA_PANEL_DESIGN.md 7) and usage monitoring S1
-(docs/phases/USAGE_MONITORING_DESIGN.md 11): provider clients, the snapshot cache, levels and reset dates, the backup
+"""I5a infrastructure panel (docs/archive/2026-11-09_INFRA_PANEL_DESIGN.md 7) and usage monitoring S1
+(docs/archive/2026-12-05_USAGE_MONITORING_DESIGN.md 11): provider clients, the snapshot cache, levels and reset dates, the backup
 card, the alerts block, exams that fit, the cost rows. Every provider call goes through `httpx.MockTransport`; nothing
 here reaches the network."""
 from __future__ import annotations

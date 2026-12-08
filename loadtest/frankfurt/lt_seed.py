@@ -1,4 +1,4 @@
-"""Frankfurt load test, seed step: synthetic data only (docs/phases/FRANKFURT_LOADTEST_PLAN.md section 4).
+"""Frankfurt load test, seed step: synthetic data only (docs/designs/frankfurt-loadtest-plan.md section 4).
 
   run_frankfurt.sh seed <students>          # cwd: backend (the wrapper does it); env: API_ORIGIN, LT_DATABASE_URL
 

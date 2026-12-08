@@ -1,5 +1,5 @@
 /**
- * Client engine for the attempt player (docs/phases/PHASE_3_DESIGN.md section 6).
+ * Client engine for the attempt player (docs/archive/2026-10-22_PHASE_3_DESIGN.md section 6).
  *
  * Framework-free on purpose: only `import type` from other modules, all I/O (network, timers, storage,
  * wall clock) injected, so it runs under plain node for `attemptClient.check.ts`.

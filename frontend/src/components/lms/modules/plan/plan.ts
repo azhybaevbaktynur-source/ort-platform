@@ -1,4 +1,4 @@
-// Student step 1 S3 (docs/phases/STUDENT_STEP1_DESIGN.md §6.2): pure helpers of the plan on the «Уроки» tab: which rows
+// Student step 1 S3 (docs/designs/student-lessons.md §6.2): pure helpers of the plan on the «Уроки» tab: which rows
 // are lessons (own rows; attached videos and checks live inside their lesson), the subjects present, the stage and the
 // module that are current, the check chip of a lesson and the stage status. Dependency-free (type imports only), so
 // `plan.check.ts` runs under node: `cd frontend && npx tsx src/components/lms/modules/plan/plan.check.ts`.

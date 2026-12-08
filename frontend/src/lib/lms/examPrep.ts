@@ -1,4 +1,4 @@
-// Exam prep S2 (docs/ROADMAP_EXAM_PREP.md S2): the exam-prep page of a student, the test library and the target score.
+// Exam prep S2 (docs/state/ROADMAP.md S2): the exam-prep page of a student, the test library and the target score.
 import { lmsFetch } from "./client";
 import type { LocalizedText, PageOut } from "./types";
 

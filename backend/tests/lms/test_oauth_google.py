@@ -1,4 +1,4 @@
-"""Google sign-in (docs/phases/AUTH_SOCIAL_DESIGN.md section 9, items 1-10, 12-13).
+"""Google sign-in (docs/archive/2026-12-04_AUTH_SOCIAL_DESIGN.md section 9, items 1-10, 12-13).
 
 Google is mocked at the HTTP layer: `app.lms.oauth.transport.http_client` returns an `httpx.Client` on a MockTransport
 that plays the token endpoint and the JWKS. The RSA key is generated per test run; nothing secret is in the repository.

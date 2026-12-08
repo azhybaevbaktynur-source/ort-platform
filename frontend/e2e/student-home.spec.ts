@@ -5,7 +5,7 @@ import { api, seed, settle, signIn, tr, VIEWPORTS } from "./helpers";
 import { joinEightCourses } from "./hubCourses";
 
 /**
- * Step 3a S3, S7 (docs/phases/STUDENT_IA_DESIGN.md §2.2, §7.1-§7.3, v3 V1, V3, V7, V8): Главная `/home` is a hub only.
+ * Step 3a S3, S7 (docs/designs/student-ia.md §2.2, §7.1-§7.3, v3 V1, V3, V7, V8): Главная `/home` is a hub only.
  * With no course: the greeting and the empty state with one button «Открыть каталог», no to-do, no «Мои курсы» group in
  * the sidebar; the phone bar's «Продолжить» leads to the catalog. With one course: the «Продолжить» card (the course's
  * Обзор, then the remembered last place), one group with one card, «К выполнению». With eight courses: groups ОРТ · НЦТ

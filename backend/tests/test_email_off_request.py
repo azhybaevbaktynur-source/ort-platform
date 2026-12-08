@@ -1,4 +1,4 @@
-"""Z2 (docs/PLATFORM_STRATEGY.md 5.3 item 2): auth emails go out after the commit and the response, with the request's
+"""Z2 (docs/archive/2026-12-03_PLATFORM_STRATEGY.md 5.3 item 2): auth emails go out after the commit and the response, with the request's
 database connection back in the pool; a provider failure is logged without the address or the code, never a 5xx."""
 import logging
 import uuid

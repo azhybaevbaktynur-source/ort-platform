@@ -1,4 +1,4 @@
-"""Lesson videos use cases (docs/phases/LESSON_VIDEOS.md V1-V3). Services own the transaction.
+"""Lesson videos use cases (docs/designs/lesson-videos.md V1-V3). Services own the transaction.
 
 - Staff (`A.CONTENT_MANAGE`; writes refused in a template sandbox): upload an MP4 (pure-Python probe `mp4.probe`:
   422 `video_invalid`; > `LMS_VIDEO_MAX_BYTES` 413 `payload_too_large`; the R2 free-tier guard through

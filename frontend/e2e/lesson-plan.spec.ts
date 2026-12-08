@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { api, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
 
 /**
- * Student step 1 S3 (docs/phases/STUDENT_STEP1_DESIGN.md §6.2, §7; approved mock_lessons_{1440,375}): the «Уроки» tab
+ * Student step 1 S3 (docs/designs/student-lessons.md §6.2, §7; approved mock_lessons_{1440,375}): the «Уроки» tab
  * as a plan. The platform admin builds on the seeded ORT course (a platform course; the ORT modules student has no
  * pass): three stages, five modules with stored subjects (one ungrouped, one Pro in stage 3), page lessons and a lesson
  * check (`placement = lesson`) attached to the first math lesson. The student has seen the stage 1 lesson. The tab: one

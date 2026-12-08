@@ -1,6 +1,6 @@
 "use client";
 
-// Step 3a S2 (docs/phases/STUDENT_IA_DESIGN.md §3.7): an old student URL of a course leads to its new place (client-side,
+// Step 3a S2 (docs/designs/student-ia.md §3.7): an old student URL of a course leads to its new place (client-side,
 // replace; the query is kept, and the fragment unless the target names its own). Students only: staff keep their pages.
 import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";

@@ -4,7 +4,7 @@ import { expect, test, type Page, type Response } from "@playwright/test";
 import { api, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
 
 /**
- * Student step 1 S4 (docs/phases/STUDENT_STEP1_DESIGN.md §6.3, §5.1, mock_lesson_*), integration walk in ru. An approved
+ * Student step 1 S4 (docs/designs/student-lessons.md §6.3, §5.1, mock_lesson_*), integration walk in ru. An approved
  * teacher builds a course through the API (a general course: no module subject, G0): module 1 = lesson 1 (a page with an attached video and an
  * attached lesson check of three single-choice questions with explanations) and lesson 2 (a page with an attached
  * check of eleven questions: too long to play inline). The student: the lesson page shows the video with our control

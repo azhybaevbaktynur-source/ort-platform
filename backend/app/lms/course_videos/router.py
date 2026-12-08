@@ -1,4 +1,4 @@
-"""Lesson videos routes (prefix /courses; docs/phases/LESSON_VIDEOS.md V2, V3). Policies: course_videos/policies.py.
+"""Lesson videos routes (prefix /courses; docs/designs/lesson-videos.md V2, V3). Policies: course_videos/policies.py.
 
 Upload is multipart (`file`, optional `title`), Content-Length required, streamed with its own cap
 (`LMS_VIDEO_MAX_BYTES`; exempt from the API body cap like the other upload routes). Captions are a raw `text/vtt`

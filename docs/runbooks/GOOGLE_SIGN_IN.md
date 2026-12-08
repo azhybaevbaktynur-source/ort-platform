@@ -1,5 +1,5 @@
 # Google sign-in: keys, rotation, what to check
-Design: `docs/phases/AUTH_SOCIAL_DESIGN.md` (sections 1, 7). Code: `backend/app/lms/oauth/`. The button appears only when the
+Design: `docs/archive/2026-12-04_AUTH_SOCIAL_DESIGN.md` (sections 1, 7). Code: `backend/app/lms/oauth/`. The button appears only when the
 backend says so (`GET /api/v1/auth/providers`); the frontend holds no Google value at all.
 
 **Create the client for BilimSpace (owner, Google Cloud Console; once, about 15 minutes; 2026-12-04)**

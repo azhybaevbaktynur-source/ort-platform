@@ -1,4 +1,4 @@
-"""Emails about a teacher decision (docs/phases/ACCOUNTS.md C): approved, rejected, revoked; in the person's language, the
+"""Emails about a teacher decision (docs/archive/2026-11-03_ACCOUNTS.md C): approved, rejected, revoked; in the person's language, the
 existing HTML wrapper. Sent after the commit: a failed send never undoes or fails the decision, and nothing about the
 person reaches the logs. Never to a disabled or deleted account or a test student."""
 from __future__ import annotations

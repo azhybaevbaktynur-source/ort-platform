@@ -1,4 +1,4 @@
-"""Pro subscription: plan of a pass and the owner's Pro settings (docs/phases/SUBSCRIPTION_DESIGN.md 2, slice F6a)
+"""Pro subscription: plan of a pass and the owner's Pro settings (docs/designs/subscription.md 2, slice F6a)
 
 Revision ID: 0025_pro
 Revises: 0024_course_lessons

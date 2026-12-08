@@ -5,7 +5,7 @@ import { sectionCounts, seed, settle, signIn, tr, type SeedUser } from "./helper
 import { OrtExam } from "./ort-exam";
 
 /**
- * Exam prep S2 (docs/ROADMAP_EXAM_PREP.md S2), Student UI U4 (docs/phases/STUDENT_UI_DESIGN.md §3.2): a newcomer finds
+ * Exam prep S2 (docs/state/ROADMAP.md S2), Student UI U4 (docs/archive/2026-11-13_STUDENT_UI_DESIGN.md §3.2): a newcomer finds
  * ORT (Russian) under "From the platform" on the home, joins it with one tap, lands on the course's Тесты page (title
  * with the count, status chips, cards), starts the seeded test from its card, and back on the course sees it done with
  * the best score and "Результат" (the lobby). The exam player and the result page are the ORT ones, unchanged (OrtExam

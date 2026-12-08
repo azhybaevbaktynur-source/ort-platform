@@ -5,8 +5,8 @@
 > оплаты и возврата), новый вид `consent` v1, guardian_consent v2, на ru/ky/en. Юрист может проверить позже.
 
 **English summary (for the owner).** Drafts for the owner's Kyrgyz lawyer, in Russian, written against Chapter 11 of
-the Digital Code (Law No. 178 of 2025-07-31) as summarised in `docs/PLATFORM_STRATEGY.md` §4.3 (every article citation
-there is from research, not verified by a lawyer). Owner order: `docs/PRODUCT_DECISIONS.md` «Owner 2026-12-07:
+the Digital Code (Law No. 178 of 2025-07-31) as summarised in `docs/archive/2026-12-03_PLATFORM_STRATEGY.md` §4.3 (every article citation
+there is from research, not verified by a lawyer). Owner order: `docs/rules/PRODUCT_DECISIONS.md` «Owner 2026-12-07:
 diagnostic onboarding and course generality», step 3, before G2. They already describe data that G2/D1 will add
 (topic estimates, study plans). Below: the files, a table «code fact → clause» so the lawyer can check each claim
 against the code, mismatches found between today's live texts and the code, and the questions for the lawyer.
@@ -60,19 +60,19 @@ against the code, mismatches found between today's live texts and the code, and 
 | Запись согласия: версия, вид, действие, язык, источник, кто дал, время (`privacy/models.py` `ConsentRecord`) | Согласие, таблица |
 | Один флажок «принимаю политику и условия» (`components/privacy/PolicyAccept.tsx`) | Согласие, таблица (нужен отдельный) |
 | Перечень персональных данных (`docs/PERSONAL_DATA.md`, генерируется из `privacy/registry.py`) | Политика §3 |
-| Новое: `topic_estimates`, `study_plans` (дата экзамена, минуты в неделю, состояние диагностики, время показа и пропуска), `study_plan_modules` (отметки, причины, выбор ученика); ответы диагностики — обычные попытки (`DIAGNOSTIC_ONBOARDING_DESIGN.md` C.2, C.12) | Согласие А п.1; Политика §3, §4 |
+| Новое: `topic_estimates`, `study_plans` (дата экзамена, минуты в неделю, состояние диагностики, время показа и пропуска), `study_plan_modules` (отметки, причины, выбор ученика); ответы диагностики — обычные попытки (`diagnostic.md` C.2, C.12) | Согласие А п.1; Политика §3, §4 |
 | Оценки не ставят «уже знаешь» по одной диагностике; ответы старше 270 дней выпадают; ученик может изменить план; учителю — план ученика на его странице (C.5, C.9, C.6) | Политика §4, §5 |
-| Неявная запись `source='exam'` в открытые курсы с уроками экзамена; снимается при выходе из экзамена; преподаватели курса видят ученика с пометкой «Через экзамен» (`enrollments/exam_membership.py`, `EXAM_SPACE_DESIGN.md` B.1) | Политика §3, §5; Соглашение 4.2 |
-| Оценка балла — диапазон по ≤ 3 полным пробным за 60 дней, рассчитывается при показе (`exam_prep/forecast.py`, `EXAM_SPACE_DESIGN.md` B.4) | Политика §3, §4; Соглашение 4.4; Оферта 2.5 |
+| Неявная запись `source='exam'` в открытые курсы с уроками экзамена; снимается при выходе из экзамена; преподаватели курса видят ученика с пометкой «Через экзамен» (`enrollments/exam_membership.py`, `exam-space.md` B.1) | Политика §3, §5; Соглашение 4.2 |
+| Оценка балла — диапазон по ≤ 3 полным пробным за 60 дней, рассчитывается при показе (`exam_prep/forecast.py`, `exam-space.md` B.4) | Политика §3, §4; Соглашение 4.4; Оферта 2.5 |
 | Экспорт: ученик сам скачивает JSON; удаление: запрос с паролем, выполняет администратор, срок 7 дней (`privacy/service.py`, `DATA_REQUEST_DUE_DAYS=7` с legal-l1; было 30) | Политика §7, §8 |
 | При удалении: имя, email, телефон, тексты, файлы стираются; ответы и оценки остаются без имени (`privacy/anonymize.py`, `PERSONAL_DATA.md` «Kept unchanged: immutable record») | Политика §7; Согласие А п.5 |
-| Телефон заявки преподавателя — 90 дней после отказа (`docs/phases/ACCOUNTS.md`, `phone_purge_after`); заметка о покупателе кода — 90 дней (`activation_codes.given_note`); ответы форм — по сроку курса (`enrollment_forms/purge.py`) | Политика §7; Оферта §7 |
+| Телефон заявки преподавателя — 90 дней после отказа (`docs/archive/2026-11-03_ACCOUNTS.md`, `phone_purge_after`); заметка о покупателе кода — 90 дней (`activation_codes.given_note`); ответы форм — по сроку курса (`enrollment_forms/purge.py`) | Политика §7; Оферта §7 |
 | Удаление старых тренировочных попыток выключено (`PRACTICE_RETENTION_DAYS=0`) | Политика §7 (не упомянуто как срок: пока хранятся с аккаунтом) |
 | Особые условия: заметка «may be medical» (`enrollment_accommodations.note`, `assignment_overrides.note`) | Политика §3 |
 | Хостинг: Render Франкфурт, Neon Франкфурт (`eu-central-1`), Cloudflare (Workers + R2), Brevo (`EMAIL_PROVIDER=brevo`, `runbooks/EMAIL_DOMAIN.md`), Sentry ЕС (`SENTRY_API_BASE=de.sentry.io`, включён 2026-12-03), Google вход (`oauth/google.py`, scope `openid email profile`), Backblaze B2 US East (`runbooks/BACKUP.md`), GitHub Actions (`backup.yml`), видео youtube-nocookie / Vimeo `dnt=1` после нажатия (`lessons.ts`). Apple вход построен, выключен (`APPLE_SIGN_IN_ENABLED=False`) | Политика §6; Согласие А п.4 |
 | Резервные копии: 8 еженедельных, зашифрованы `age`, около 56 дней (`runbooks/BACKUP.md`); история Neon по тарифу (бесплатный: 6 ч, `COSTS.md`) | Политика §7 |
 | Журналы без email, IP, паролей, ответов; Sentry без тела, cookies и заголовков (`core/sentry.py`, `LAUNCH_CHECKLIST.md` D) | Политика §3 «Безопасность» |
-| Pro: доступ на срок или до даты, конец дня по Бишкеку, коды активации, выдача администратором ≤ 400 дней, отзыв сдвигает следующие доступы, тест с таймером завершается после конца доступа (`phases/EXAM_PREP.md`, `lms/access`) | Оферта §2, §4 |
+| Pro: доступ на срок или до даты, конец дня по Бишкеку, коды активации, выдача администратором ≤ 400 дней, отзыв сдвигает следующие доступы, тест с таймером завершается после конца доступа (`archive/2026-11-06_EXAM_PREP.md`, `lms/access`) | Оферта §2, §4 |
 | Нет оплаты на сайте; «способы оплаты скоро появятся», код у команды платформы (`ru.json` `access.howToPay`); провайдер Finik запланирован (`PRODUCT_DECISIONS.md` шаг 5) | Оферта §3 |
 | Преподаватель 18+ по своему заявлению (`teachers/service.py`, `LAUNCH_CHECKLIST.md` A) | Соглашение 2.2; Политика §9 |
 

@@ -1,4 +1,4 @@
-// Phase 7a S5: assignments API client (docs/phases/PHASE_7A_DESIGN.md sections 4.1-4.3). Types in assignmentTypes.ts.
+// Phase 7a S5: assignments API client (docs/archive/2026-10-26_PHASE_7A_DESIGN.md sections 4.1-4.3). Types in assignmentTypes.ts.
 import { getAuthHeader, studentViewUnauthorized } from "@/lib/api";
 import { API_BASE_URL } from "@/lib/apiBase";
 import { LmsApiError, lmsFetch } from "./client";

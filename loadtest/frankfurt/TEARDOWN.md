@@ -1,11 +1,11 @@
 # Frankfurt load test: teardown checklist
 
-Do this the same day the last run ends (`docs/phases/FRANKFURT_LOADTEST_PLAN.md` §8). Every line is one click or one
+Do this the same day the last run ends (`docs/designs/frankfurt-loadtest-plan.md` §8). Every line is one click or one
 command; tick it in the PR or the decision log. Nothing here touches production.
 
 1. **Results are safe first** (agent, laptop, from a worktree without `backend/.env`):
    `API_ORIGIN=<temp API URL> LT_DATABASE_URL=<load-test direct URL> loadtest/frankfurt/run_frankfurt.sh fetch`
-   then `... summary`. Commit `loadtest/results/frankfurt_*.json` and the table in `docs/phases/PHASE_11_LOADTEST.md`.
+   then `... summary`. Commit `loadtest/results/frankfurt_*.json` and the table in `docs/archive/2026-12-03_PHASE_11_LOADTEST.md`.
 2. **Render: delete the web service `ort-loadtest-api`** (owner, dashboard: service > Settings > Delete). Deleting
    stops billing; suspending a paid service may still bill (UNVERIFIED), so delete.
 3. **Render: delete the cron job `ort-loadtest-generator`** (owner). Check no run is in progress first (Events tab).
@@ -20,5 +20,5 @@ command; tick it in the PR or the decision log. Nothing here touches production.
 8. **Billing check after 24 h** (owner): Render > Billing shows the instance hours of both services stopping on the
    test day; Neon > Billing shows the load-test project gone.
 
-If any step is skipped, the worst case is in `FRANKFURT_LOADTEST_PLAN.md` §7 (a forgotten Pro Plus API costs
+If any step is skipped, the worst case is in `frankfurt-loadtest-plan.md` §7 (a forgotten Pro Plus API costs
 about $5.75 per day).

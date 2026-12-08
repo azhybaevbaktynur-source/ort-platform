@@ -968,7 +968,7 @@ def seed_catalog_listing(api: Api, log: Path, admin_tok: str) -> dict:
 
 # --- lesson course requests begin --- (frontend/e2e/lesson-course.spec.ts; people only, the spec builds its courses)
 def seed_lesson_course(api: Api, log: Path, admin_tok: str) -> dict:
-    """An approved teacher and one student in no course (docs/phases/LESSON_COURSE_REQUESTS.md integration walk)."""
+    """An approved teacher and one student in no course (docs/designs/lesson-course-requests.md integration walk)."""
     teacher = register(api, log, "e2e-lc-teacher@example.com", "Lesson Teacher")
     tp = profile(api, teacher["token"])
     api.call("POST", f"/platform/users/{tp['id']}/teacher-status", admin_tok, {"status": "approved"})
@@ -982,7 +982,7 @@ def seed_lesson_course(api: Api, log: Path, admin_tok: str) -> dict:
 # --- lesson videos begin --- (frontend/e2e/lesson-video.spec.ts; people only, the spec builds its courses)
 def seed_lesson_video(api: Api, log: Path, admin_tok: str) -> dict:
     """An approved teacher, a student (joins the spec's courses), and an outsider in no course
-    (docs/phases/LESSON_VIDEOS.md integration walk)."""
+    (docs/designs/lesson-videos.md integration walk)."""
     teacher = register(api, log, "e2e-lv-teacher@example.com", "Video Teacher")
     tp = profile(api, teacher["token"])
     api.call("POST", f"/platform/users/{tp['id']}/teacher-status", admin_tok, {"status": "approved"})

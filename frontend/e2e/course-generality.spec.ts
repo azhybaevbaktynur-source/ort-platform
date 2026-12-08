@@ -4,7 +4,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { api, expectNoRawKeys, seed, settle, signIn, tr, type SeedUser } from "./helpers";
 
 /**
- * G0 «stop the leak» (docs/phases/COURSE_GENERALITY_AUDIT.md §5, §6) in ru. An approved teacher builds a general course
+ * G0 «stop the leak» (docs/designs/course-generality.md §5, §6) in ru. An approved teacher builds a general course
  * through the API: modules whose titles start with ORT subject words («Математика: разминка», «Чтение задач»), a page
  * lesson, a quiz whose questions use the teacher's own section «Органика». A module subject is refused (422
  * `subject_not_available`). The student answers wrong; at 375 and 1440 px: the Уроки plan has no subject chips and the

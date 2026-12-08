@@ -1,4 +1,4 @@
-"""Topics of an exam profile (docs/phases/COURSE_GENERALITY_AUDIT.md 4.3, slice G2; migration 0041_taxonomy_topics).
+"""Topics of an exam profile (docs/designs/course-generality.md 4.3, slice G2; migration 0041_taxonomy_topics).
 
 - `TaxonomyTopic`: one row per topic of a profile (`profile_key` is a code profile key, `part_key` one of its parts:
   service checks, no FK). Topics are content: platform admins and the content studio write them over

@@ -1,4 +1,4 @@
-"""Migration 0022 (S3 free and paid exams, docs/phases/S3_ACCESS_DESIGN.md 2) on the production-like fixture DB of
+"""Migration 0022 (S3 free and paid exams, docs/archive/2026-11-06_S3_ACCESS_DESIGN.md 2) on the production-like fixture DB of
 0013/0014 (ORT courses with a published exam, a general course with a draft quiz, grades), migrated through 0021.
 
 After 0022: every existing assessment is `free` (nothing locks on deploy); the three new tables are empty and their

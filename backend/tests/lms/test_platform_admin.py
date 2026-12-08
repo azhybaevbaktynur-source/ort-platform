@@ -200,7 +200,7 @@ async def test_audit_log_pagination_and_filters(client, db):
 
 
 async def test_audit_log_page_loads_actors_in_one_statement(client, db):
-    """Fix round 2026-11-12 P1 (PERFORMANCE_AUDIT.md 10.2 item 4): 50 rows by 10 distinct actors. The page answer
+    """Fix round 2026-11-12 P1 (2026-11-12_PERFORMANCE_AUDIT.md 10.2 item 4): 50 rows by 10 distinct actors. The page answer
     must not cost one `users` statement per row (was 42 statements in production for 50 rows)."""
     admin = make_user(db, platform_admin=True)
     actors = [make_user(db) for _ in range(10)]

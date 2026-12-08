@@ -1,4 +1,4 @@
-"""Phase 3 exam load test (design PHASE_3_DESIGN.md section 8.1): one national ORT exam window.
+"""Phase 3 exam load test (design 2026-10-22_PHASE_3_DESIGN.md section 8.1): one national ORT exam window.
 
   python exam_load.py <label> <students> [ramp_s section_s last_min_s procs]      # run from <worktree>/backend
   python exam_load.py calib <label> <students> <concurrency>    # CPU per request, one request kind at a time

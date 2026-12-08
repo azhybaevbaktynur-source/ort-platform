@@ -1,4 +1,4 @@
-"""Step 3b S1 (docs/phases/CATALOG_AND_TEACHERS_DESIGN.md 2, 4.2, 5): the catalog listing.
+"""Step 3b S1 (docs/archive/2026-11-13_CATALOG_AND_TEACHERS_DESIGN.md 2, 4.2, 5): the catalog listing.
 
 The catalog list shows `listing = 'listed'` courses only; the landing, open join and form applications work by link
 for every state but `blocked`; code join ignores the listing. Staff request / withdraw, the platform admin approves /

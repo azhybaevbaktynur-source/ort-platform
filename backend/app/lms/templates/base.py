@@ -61,7 +61,7 @@ class CourseTemplate:
     # --- Phase 8a S1 end ---
     # --- Phase 10 S1 --- (PHASE_10_DESIGN 2: question types this template refuses; ORT refuses the structured ones)
     refused_question_types: tuple[str, ...] = ()
-    # --- Exam prep S2 begin --- (docs/ROADMAP_EXAM_PREP.md S2: the students' course page layout)
+    # --- Exam prep S2 begin --- (docs/state/ROADMAP.md S2: the students' course page layout)
     # `exam_prep`: students open the course on the exam-prep page (goal, history, section bars, next, library).
     student_layout: Literal["standard", "exam_prep"] = "standard"
     # The preset whose scaled result is "the exam score" (history, latest score, the target's range) and the section

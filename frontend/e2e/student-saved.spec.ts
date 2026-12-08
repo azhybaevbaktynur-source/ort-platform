@@ -4,7 +4,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { seed, settle, signIn, tr, type SeedUser } from "./helpers";
 
 /**
- * Student UI U8 (docs/phases/STUDENT_UI_DESIGN.md §3.4, §3.6, §5.1): Повторение (flagged questions and the mistakes
+ * Student UI U8 (docs/archive/2026-11-13_STUDENT_UI_DESIGN.md §3.4, §3.6, §5.1): Повторение (flagged questions and the mistakes
  * notebook, `/progress?tab=mistakes` redirects there), the history-only analytics cards, the "Начало работы" checklist
  * (sidebar pill, phone "More", home card), the practice list and /pro in the student shell, at 375, 1440 and 1920 px
  * in ru; fails on sideways page scroll. One student without flags, one who takes the seeded ORT exam through the API and

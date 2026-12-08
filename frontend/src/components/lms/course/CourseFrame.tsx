@@ -1,6 +1,6 @@
 "use client";
 
-// Step 3a S2 (docs/phases/STUDENT_IA_DESIGN.md §3.1, §3.2, §3.5, §6.7): the frame of one course space for its students
+// Step 3a S2 (docs/designs/student-ia.md §3.1, §3.2, §3.5, §6.7): the frame of one course space for its students
 // (Student view included), above every page of the course except the player (`PLAYER_FRAME`).
 //
 // - `full` (Обзор): cover strip, the course title as the page's h1, the meta line (provider, language, counts), «К

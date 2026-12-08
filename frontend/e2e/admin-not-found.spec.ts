@@ -1,4 +1,4 @@
-// Admin fix round 2026-12, slice B (docs/phases/ADMIN_REVIEW_2026-12.md #5, #7): unknown URLs render the 404 page with
+// Admin fix round 2026-12, slice B (docs/archive/2026-12-06_ADMIN_REVIEW_2026-12.md #5, #7): unknown URLs render the 404 page with
 // no hydration error (React #418 fails the test), an unknown admin URL keeps the admin navigation, and a wrong or old
 // user / organization / gift-code batch id shows the admin not-found state (no Retry, no email or form message).
 // With ADMIN_NF_SHOTS=1 it also writes ru/ky/en screenshots at 375 and 1440 px to $E2E_DIR/admin-not-found/.

@@ -2,7 +2,7 @@ import type { Config } from "tailwindcss";
 import colors from "tailwindcss/colors";
 
 /*
- * Design tokens (Phase 6b S5a, docs/UX_GUIDELINES.md §5, PHASE_6_DESIGN.md §8.3).
+ * Design tokens (Phase 6b S5a, docs/rules/UX_GUIDELINES.md §5, 2026-10-25_PHASE_6_DESIGN.md §8.3).
  * - brand-*: primary actions and links. The values are Tailwind blue, the same as the
  *   brand blue used since Phase 1 (50/100/500/600/700/800/900 unchanged).
  * - slate: text and borders (Tailwind slate + the two extra dark shades used before).
@@ -11,7 +11,7 @@ import colors from "tailwindcss/colors";
  * - gold: achievements only (for example the ORT golden certificate).
  * Spacing is the Tailwind default 4 px scale. One font family (`font-sans`).
  *
- * Student UI U1 (docs/phases/STUDENT_UI_DESIGN.md §1): navy, tag, acc, heat and chart colours, the `control` and
+ * Student UI U1 (docs/archive/2026-11-13_STUDENT_UI_DESIGN.md §1): navy, tag, acc, heat and chart colours, the `control` and
  * `card` radii, and Inter for the student shell only (see `fontFamily`). The same values are CSS variables on
  * `:root` in styles/globals.css.
  */
@@ -85,7 +85,7 @@ const config: Config = {
         sans: ["var(--font-inter, system-ui)", ...SYSTEM_STACK.slice(1)],
         system: SYSTEM_STACK,
       },
-      // Mobile type scale and spacing (docs/MOBILE_REVIEW_2026-12.md §3): semantic names that read CSS variables
+      // Mobile type scale and spacing (docs/rules/MOBILE_REVIEW_2026-12.md §3): semantic names that read CSS variables
       // from styles/globals.css, phone values below 640 px and desktop values from 640 px. Use these for new screens
       // instead of raw `text-2xl`/`p-6`, so every screen gets the phone sizes automatically.
       //   display  hero titles (landing)      28/34 phone, 36/40 desktop

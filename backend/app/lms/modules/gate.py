@@ -117,7 +117,7 @@ def _page_group_ids(db: Session, page: Any) -> list:
 
 
 def _platform_unplaced(db: Session, course: Any, *, page_targets: Optional[list]) -> bool:
-    """CP-1 (docs/CONTENT_PROTECTION_AUDIT.md M5, agent decision 2026-12-08): in a course of the platform organization
+    """CP-1 (docs/designs/content-protection.md M5, agent decision 2026-12-08): in a course of the platform organization
     a page or file that no published item of a published module references is not for students (404): an unpublished
     Pro module, or a paid PDF uploaded but not placed, must not be readable by every student. The course home page
     (`home_kind = page`, any language variant) stays readable. Teacher and organization courses are unchanged."""

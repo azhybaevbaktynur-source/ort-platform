@@ -1,4 +1,4 @@
-"""Course listing state (docs/phases/CATALOG_AND_TEACHERS_DESIGN.md 4.1, step 3b slice S1)
+"""Course listing state (docs/archive/2026-11-13_CATALOG_AND_TEACHERS_DESIGN.md 4.1, step 3b slice S1)
 
 Revision ID: 0034_course_listing
 Revises: 0033_course_exam_family

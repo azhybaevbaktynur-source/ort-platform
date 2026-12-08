@@ -1,4 +1,4 @@
-"""Infrastructure panel snapshots (docs/phases/INFRA_PANEL_DESIGN.md 5, slice I5a)
+"""Infrastructure panel snapshots (docs/archive/2026-11-09_INFRA_PANEL_DESIGN.md 5, slice I5a)
 
 Revision ID: 0031_infra
 Revises: 0029_user_identities

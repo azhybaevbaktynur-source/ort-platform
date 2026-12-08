@@ -1,6 +1,6 @@
 "use client";
 
-// F6b Pro settings, platform admin (docs/phases/SUBSCRIPTION_DESIGN.md 7): the season end (no date: no season plan),
+// F6b Pro settings, platform admin (docs/designs/subscription.md 7): the season end (no date: no season plan),
 // a price per plan (empty: «уточняйте») and the "how to pay" text per language (ky/en fall back to ru at read time;
 // all empty: the `access.howToPay` placeholder). Save sends only what changed (the API merges, audited).
 import React, { useCallback, useEffect, useState } from "react";

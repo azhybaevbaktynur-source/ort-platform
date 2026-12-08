@@ -1,5 +1,5 @@
-"""The exam space rollout flag (docs/phases/EXAM_SPACE_DESIGN.md C.5; owner answer Q8 of 2026-12-07; E5 switches:
-docs/phases/E5_ROLLOUT.md).
+"""The exam space rollout flag (docs/designs/exam-space.md C.5; owner answer Q8 of 2026-12-07; E5 switches:
+docs/designs/e5-rollout.md).
 
 Effective mode (`access.rollout`, feature `EXAM_SPACE`): `settings.LMS_EXAM_SPACE` `off` is the hard kill switch;
 otherwise the platform admin's stored mode (`platform_settings` `features.exam_space.mode`) when set, else the env

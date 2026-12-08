@@ -1,4 +1,4 @@
-"""Canonical e-mail for the accounts-per-mailbox cap (docs/CONTENT_PROTECTION_AUDIT.md H2, slice CP-1)
+"""Canonical e-mail for the accounts-per-mailbox cap (docs/designs/content-protection.md H2, slice CP-1)
 
 Revision ID: 0044_email_canonical
 Revises: 0043_separate_consent

@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useSyncExternalStore } from "react";
 import "katex/dist/katex.min.css";
 
 /*
- * Mobile review P9 (docs/MOBILE_REVIEW_2026-12.md): KaTeX is ~76 kB compressed. It is loaded only when a text
+ * Mobile review P9 (docs/rules/MOBILE_REVIEW_2026-12.md): KaTeX is ~76 kB compressed. It is loaded only when a text
  * actually contains $…$, as its own chunk after the page is interactive; until it arrives the formula shows as its
  * source text. Components that render rich text subscribe with `useMathReady()` (MathRenderer does) so they re-render
  * once it is loaded. Pages that will certainly show math (the exam player) may call `preloadMath()` early.

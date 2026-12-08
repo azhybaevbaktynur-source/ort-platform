@@ -6,7 +6,7 @@ Create Date: 2026-11-01
 
 Additive. `assessments.is_practice` / `attempts.is_practice` (false for every existing row), three partial indexes on
 final non-preview attempts, `ix_module_progress_module_id_state`, `course_goals`, `assessment_version_stats`,
-`assessment_item_stats`. See docs/phases/PHASE_10_DESIGN.md section 1.
+`assessment_item_stats`. See docs/archive/2026-11-01_PHASE_10_DESIGN.md section 1.
 """
 from typing import Sequence, Union
 

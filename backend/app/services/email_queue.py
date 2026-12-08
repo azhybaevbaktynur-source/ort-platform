@@ -1,4 +1,4 @@
-"""Email off the request path (docs/PLATFORM_STRATEGY.md 5.3 item 2, slice Z2).
+"""Email off the request path (docs/archive/2026-12-03_PLATFORM_STRATEGY.md 5.3 item 2, slice Z2).
 
 A handler commits first, then `queue` hands the send to FastAPI `BackgroundTasks`: it runs after the response is sent,
 with the request's database session already closed (FastAPI closes `get_db` only after the background tasks, so the

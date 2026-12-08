@@ -5,7 +5,7 @@ import type { NextConfig } from "next";
 const rawBackend = (process.env.BACKEND_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
 const BACKEND_URL = rawBackend.endsWith("/api/v1") ? rawBackend.slice(0, -7) : rawBackend;
 
-// --- Phase 11 S4 begin --- (PHASE_11_DESIGN 5.5; docs/SECURITY_AUDIT.md)
+// --- Phase 11 S4 begin --- (PHASE_11_DESIGN 5.5; docs/rules/SECURITY_AUDIT.md)
 function originOf(url: string | undefined): string {
   try {
     return url ? new URL(url).origin : "";

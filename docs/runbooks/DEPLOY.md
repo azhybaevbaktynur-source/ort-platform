@@ -7,4 +7,4 @@ Production: Cloudflare Worker `ort-web` at `https://bilimspace.org` (frontend; W
 4. Wait for Render. Open `https://ort-platform-w77q.onrender.com/health` (cold start can take up to 90 s). The `commit` field must show the new commit. If not after 10 min, see `ROLLBACK.md`.
 5. Frontend changed: Cloudflare → `ort-web` → Deployments shows a Workers Builds deployment of the commit, and `curl -s https://bilimspace.org/service-worker.js` shows its first 12 characters (`SW_VERSION`). Then open `https://bilimspace.org/ru/login` and log in with a QA account. A bad frontend deploy: `CUSTOM_DOMAIN.md` "Rollback".
 6. Read-only check of production data (row counts) if a migration ran.
-7. Note the deploy in `docs/HANDOFF_NEXT_AGENT.md`.
+7. Note the deploy in `docs/state/HANDOFF_NEXT_AGENT.md`.

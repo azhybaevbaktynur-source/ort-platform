@@ -15,7 +15,7 @@ const MODES: RolloutMode[] = ["off", "allowlist", "on"];
 const FEATURES: RolloutFeature[] = ["exam_space", "diagnostic"];
 const ENV: Record<RolloutFeature, string> = { exam_space: "LMS_EXAM_SPACE", diagnostic: "LMS_DIAGNOSTIC" };
 
-/** Admin -> Services: «Включение функций» (E5, docs/phases/E5_ROLLOUT.md). One row per staged feature (the exam space,
+/** Admin -> Services: «Включение функций» (E5, docs/designs/e5-rollout.md). One row per staged feature (the exam space,
  *  the diagnostic): who sees it (Выкл. · Только список · Для всех), the server's kill switch, the test list as chips
  *  with «Добавить по email». «Для всех» asks first; for the diagnostic the server refuses (409) while the go-live gate
  *  is not green, and a second confirmation turns it on anyway (`force`, audited). */

@@ -1,4 +1,4 @@
-"""Sign in with Apple, built and switched off (docs/phases/AUTH_SOCIAL_DESIGN.md 6; section 9 item 11).
+"""Sign in with Apple, built and switched off (docs/archive/2026-12-04_AUTH_SOCIAL_DESIGN.md 6; section 9 item 11).
 
 The `.p8` key is an EC P-256 key generated per test run; nothing secret is in the repository.
 """

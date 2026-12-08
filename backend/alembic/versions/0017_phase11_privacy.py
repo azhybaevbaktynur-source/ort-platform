@@ -5,7 +5,7 @@ Revises: 0016_phase10_practice_analytics
 Create Date: 2026-11-02
 
 Additive. Every existing account reads `consent_state='legacy'` (nothing restricted); test students read `exempt`.
-See docs/phases/PHASE_11_DESIGN.md section 2.
+See docs/archive/2026-11-02_PHASE_11_DESIGN.md section 2.
 """
 from typing import Sequence, Union
 

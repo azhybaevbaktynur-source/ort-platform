@@ -1,6 +1,6 @@
 "use client";
 
-// Exam space E2 (docs/phases/EXAM_SPACE_DESIGN.md B.1 URLs, B.3): `/courses/{exam}/path` is «Путь» inside the exam
+// Exam space E2 (docs/designs/exam-space.md B.1 URLs, B.3): `/courses/{exam}/path` is «Путь» inside the exam
 // space; anywhere else (the flag off, a course that is not an exam, staff) it leads to the course's Уроки.
 import React from "react";
 import { useCourse } from "@/components/lms/CourseContext";

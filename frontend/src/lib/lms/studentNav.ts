@@ -1,5 +1,5 @@
 /**
- * Step 3a S3 (docs/phases/STUDENT_IA_DESIGN.md §2.1, §2.5): the links of the student frame. The global frame is about
+ * Step 3a S3 (docs/designs/student-ia.md §2.1, §2.5): the links of the student frame. The global frame is about
  * the person, a course space about one course (S2), so no global link carries a course id. S7 (v3, V1, V7, V8): Главная
  * `/home` and Каталог `/courses/catalog` (no «Мои курсы» page any more), then the «Мои курсы» rows (recent first, 6 +
  * «Все курсы (N)» → `/home#courses`; no course: no rows, the shell hides the group). Dependency-free (structural types;

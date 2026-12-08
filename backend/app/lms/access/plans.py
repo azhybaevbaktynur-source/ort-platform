@@ -1,4 +1,4 @@
-"""F6a Pro plans (docs/phases/SUBSCRIPTION_DESIGN.md 1.2, 3): configuration, not rows. A plan is only the length a pass
+"""F6a Pro plans (docs/designs/subscription.md 1.2, 3): configuration, not rows. A plan is only the length a pass
 is granted (or later bought) with; Pro itself is an active pass chain (`service.chain`).
 
 `month_1` = 30 days, `month_3` = 90 days, `season` = until the end of the season-end day (Asia/Bishkek). The season end

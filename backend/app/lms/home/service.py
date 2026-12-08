@@ -759,7 +759,7 @@ def _pending_applications(db: Session, uid: str) -> list:
 # --- Phase 9 S4 end ---
 
 
-# --- Exam prep S2 begin --- (docs/ROADMAP_EXAM_PREP.md S2: "From the platform"; one statement)
+# --- Exam prep S2 begin --- (docs/state/ROADMAP.md S2: "From the platform"; one statement)
 def _platform_courses(db: Session, user: User) -> list[sch.HomePlatformCourseOut]:
     """Open courses of the platform organization in the catalog (published, catalog-visible, not unlisted, live
     organization tree: `courses.scopes._catalog_select`), the caller holds no active enrollment in, newest first. A
@@ -789,7 +789,7 @@ def _platform_courses(db: Session, user: User) -> list[sch.HomePlatformCourseOut
 # --- Exam prep S2 end ---
 
 
-# --- Accounts begin --- (docs/phases/ACCOUNTS.md B: the dashboard's one line; what the person already sees elsewhere)
+# --- Accounts begin --- (docs/archive/2026-11-03_ACCOUNTS.md B: the dashboard's one line; what the person already sees elsewhere)
 def _teacher_application(db: Session, user: User, now: datetime) -> Optional[sch.HomeTeacherApplicationOut]:
     from app.lms.teachers.models import TeacherRequest
     from app.lms.teachers.service import reapply_available_at

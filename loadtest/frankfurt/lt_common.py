@@ -1,4 +1,4 @@
-"""Shared guards and storage for the Frankfurt load test (docs/phases/FRANKFURT_LOADTEST_PLAN.md). No secrets here.
+"""Shared guards and storage for the Frankfurt load test (docs/designs/frankfurt-loadtest-plan.md). No secrets here.
 
 Every step calls `guard()` first. It refuses to run unless:
   * there is no `.env` in the working directory (the generator must never pick up live credentials);

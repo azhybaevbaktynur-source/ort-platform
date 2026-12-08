@@ -1,6 +1,6 @@
 "use client";
 
-// F6b Pro, platform admin (docs/phases/SUBSCRIPTION_DESIGN.md 7): the one "Выдать Pro" dialog (person search unless
+// F6b Pro, platform admin (docs/designs/subscription.md 7): the one "Выдать Pro" dialog (person search unless
 // the person is given, plan / days / end date, reason, a preview of the new end computed here; the server re-checks)
 // and the "Отменить Pro" dialog (reason, danger). Used by the Pro tab and the person page.
 import React, { useEffect, useMemo, useState } from "react";

@@ -1,4 +1,4 @@
-// G2 (docs/phases/COURSE_GENERALITY_AUDIT.md §4.3–4.5): the topics of an exam profile. Staff of a course that
+// G2 (docs/designs/course-generality.md §4.3–4.5): the topics of an exam profile. Staff of a course that
 // resolves to the profile read them (`GET /taxonomy/{profile}/topics`, paginated); platform admins write them over
 // `/admin/taxonomy/{profile}/topics` (the content studio imports the approved list there). A teacher course has no
 // profile and no topics.

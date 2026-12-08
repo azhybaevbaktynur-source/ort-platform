@@ -4,7 +4,7 @@ import { expect, test, type Page, type Request } from "@playwright/test";
 import { seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
 
 /**
- * Student UI U7 (docs/phases/STUDENT_UI_DESIGN.md §3.5, §4.4) + F5b (docs/phases/COURSE_LESSONS_DESIGN.md L1-L7, 7):
+ * Student UI U7 (docs/archive/2026-11-13_STUDENT_UI_DESIGN.md §3.5, §4.4) + F5b (docs/archive/2026-11-12_COURSE_LESSONS_DESIGN.md L1-L7, 7):
  * course lessons. The platform admin adds three modules to the seeded ORT course (exam-prep, a platform course):
  * "Видеоуроки E2E" (a YouTube lesson with "mark as done", a Vimeo lesson, a page lesson, a plain link, a lookalike
  * host; with durations), "Закрытый модуль E2E" behind it (prerequisite) and "Pro модуль E2E" (`access_tier = paid`;

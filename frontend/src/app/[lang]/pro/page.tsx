@@ -1,6 +1,6 @@
 "use client";
 
-// F6b Pro (docs/phases/SUBSCRIPTION_DESIGN.md 6): the student's plan (Pro until a date, or Free), what Free and Pro
+// F6b Pro (docs/designs/subscription.md 6): the student's plan (Pro until a date, or Free), what Free and Pro
 // include (from `/me/access/offer`), the plans (the season plan and the prices only when the admin set them), how to pay
 // (the owner's text, or the `access.howToPay` placeholder); a plan without a price says «уточняйте» and the gift-code field under a disclosure. No payment yet:
 // choosing a plan only shows the "how to pay" text for it. The exam countdown is not here.

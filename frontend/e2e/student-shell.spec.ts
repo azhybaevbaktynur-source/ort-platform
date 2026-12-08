@@ -4,7 +4,7 @@ import { api, seed, settle, signIn, tr, VIEWPORTS } from "./helpers";
 import { gradientPng } from "./png";
 
 /**
- * Step 3a S3, S7 (docs/phases/STUDENT_IA_DESIGN.md §2.1, v3 V1, V5, V6): the global frame. One navigation: the sidebar
+ * Step 3a S3, S7 (docs/designs/student-ia.md §2.1, v3 V1, V5, V6): the global frame. One navigation: the sidebar
  * has Главная · Каталог (no course id in either, no exam switcher) and the «Мои курсы» rows; inside every course page
  * there is no second sidebar (the course tabs navigate the course); the phone bar Главная · Продолжить · Каталог · Ещё
  * is on every page (the «Ещё» sheet has no «Войти по коду»); «Продолжить» leads to the last place; the «Ещё» sheet opens and closes with Esc

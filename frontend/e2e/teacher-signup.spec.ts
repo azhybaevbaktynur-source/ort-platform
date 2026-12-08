@@ -4,7 +4,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { acceptPolicies, E2E_DIR, seed, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
 
 /**
- * Accounts and teacher sign-up (docs/phases/ACCOUNTS.md D, E). Every test has its own person from `seed_teacher_signup`
+ * Accounts and teacher sign-up (docs/archive/2026-11-03_ACCOUNTS.md D, E). Every test has its own person from `seed_teacher_signup`
  * (seed_backend.py) or creates one, so no test depends on another. Phone first: the apply page is walked at 375 px.
  */
 

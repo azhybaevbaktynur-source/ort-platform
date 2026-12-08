@@ -1,6 +1,6 @@
 "use client";
 
-// F6b Pro, platform admin (docs/phases/SUBSCRIPTION_DESIGN.md 7), the default tab of /admin/access: the summary
+// F6b Pro, platform admin (docs/designs/subscription.md 7), the default tab of /admin/access: the summary
 // (active / ending within 14 days / ended in the last 90), a status filter, a name or email search and the list of
 // people with Pro (person page link, chain end, days left, plan, source) with "Продлить" (the grant dialog with the
 // row's plan) and "Отменить Pro" (reason, danger). The header's "Выдать Pro" opens the same dialog with a person search.

@@ -1,4 +1,4 @@
-"""Two-step login for platform admins (S1 admin security; docs/DISCUSSION_ADMIN_CENTER.md A2).
+"""Two-step login for platform admins (S1 admin security; docs/archive/2026-11-06_DISCUSSION_ADMIN_CENTER.md A2).
 
 Secrets
 - The TOTP secret is stored only encrypted: AES-256-GCM, key derived with HKDF-SHA256 from SECRET_KEY, the user id as

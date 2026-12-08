@@ -1,5 +1,5 @@
 # Daily database maintenance
-Design: `docs/phases/DB_STORAGE_REVIEW.md` §5 and the D2 note; owner rules in `docs/PRODUCT_DECISIONS.md`
+Design: `docs/archive/2026-11-12_DB_STORAGE_REVIEW.md` §5 and the D2 note; owner rules in `docs/rules/PRODUCT_DECISIONS.md`
 ("Owner 2026-11-12: storage retention answers"). Code: `backend/app/lms/maintenance/`.
 
 **What runs** (in this order, each bounded and in its own transaction; a failed task is listed in `errors`, the others still run):

@@ -1,4 +1,4 @@
-"""S3 free and paid exams (docs/phases/S3_ACCESS_DESIGN.md; section 7 overrides the earlier sections).
+"""S3 free and paid exams (docs/archive/2026-11-06_S3_ACCESS_DESIGN.md; section 7 overrides the earlier sections).
 
 Who is locked: a student (not staff, not a preview, not a test student of Student view) of a **platform-organization
 course** without an active pass, on a test whose `access_tier` is `paid`, or on a practice set unless the course has

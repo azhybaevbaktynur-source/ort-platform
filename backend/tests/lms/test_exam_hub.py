@@ -1,4 +1,4 @@
-"""Exam space E4 (docs/phases/EXAM_SPACE_DESIGN.md B.1 «Sidebar and hub», «Catalog», C.5 E4; owner answer Q6): the hub's
+"""Exam space E4 (docs/designs/exam-space.md B.1 «Sidebar and hub», «Catalog», C.5 E4; owner answer Q6): the hub's
 exam cards, the bootstrap without `lesson_courses`, the catalog rule and the landing's redirect data.
 
 Flag off for the caller: every answer as before E4 (no `exams` key, `lesson_courses` kept, the lesson course a course

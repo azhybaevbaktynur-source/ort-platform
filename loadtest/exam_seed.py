@@ -1,4 +1,4 @@
-"""Phase 3 exam load test: seed (design PHASE_3_DESIGN.md section 8.1). No secrets; run from <worktree>/backend.
+"""Phase 3 exam load test: seed (design 2026-10-22_PHASE_3_DESIGN.md section 8.1). No secrets; run from <worktree>/backend.
 
   python exam_seed.py base <students>      # DB: approved teacher, published ru course, <students> enrolled students,
                                            #     hook-counter table; HTTP: import tests/fixtures/bundles/tsoomo19.zip
@@ -7,7 +7,7 @@
 Env: DATABASE_URL (local scratch Postgres), LMS_STORAGE_DRIVER=db, LOCAL_UPLOAD_DIR, LT_STATE (state json, outside
 the repo), LT_BASE (default http://127.0.0.1:8111). The API server must be running for the HTTP part. Tokens are
 minted with the app's own create_access_token (same default dev key as the local server; no .env is involved).
-Students get an unusable password hash: they never log in (login cost was measured in LOAD_TEST_PRE_PHASE3.md).
+Students get an unusable password hash: they never log in (login cost was measured in 2026-10-22_LOAD_TEST_PRE_PHASE3.md).
 """
 import json
 import os

@@ -4,7 +4,7 @@ from app.api.v1.endpoints import auth
 api_router = APIRouter()
 
 api_router.include_router(auth.router, prefix="/auth", tags=["Authentication & Profile"])
-# Social sign-in (docs/phases/AUTH_SOCIAL_DESIGN.md): Google, Apple (off), the login ticket
+# Social sign-in (docs/archive/2026-12-04_AUTH_SOCIAL_DESIGN.md): Google, Apple (off), the login ticket
 from app.lms.oauth.router import router as _oauth_router  # noqa: E402
 
 api_router.include_router(_oauth_router, prefix="/auth", tags=["Authentication & Profile"])
@@ -101,7 +101,7 @@ api_router.include_router(_pages_router, prefix="/courses", tags=["Pages"])
 api_router.include_router(_course_files_router, prefix="/courses", tags=["Course Files"])
 api_router.include_router(_announcements_router, prefix="/courses", tags=["Announcements"])
 # --- Phase 8a S3 end ---
-# --- Lesson videos begin --- (docs/phases/LESSON_VIDEOS.md V2, V3)
+# --- Lesson videos begin --- (docs/designs/lesson-videos.md V2, V3)
 from app.lms.course_videos.router import router as _course_videos_router  # noqa: E402
 
 api_router.include_router(_course_videos_router, prefix="/courses", tags=["Course Videos"])

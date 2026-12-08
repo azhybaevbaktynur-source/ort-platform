@@ -1,4 +1,4 @@
-// Invitations API (docs/phases/PHASE_6_DESIGN.md §2.3, §7).
+// Invitations API (docs/archive/2026-10-25_PHASE_6_DESIGN.md §2.3, §7).
 import { getAuthHeader } from "@/lib/api";
 import { API_BASE_URL } from "@/lib/apiBase";
 import { LmsApiError, lmsFetch } from "./client";

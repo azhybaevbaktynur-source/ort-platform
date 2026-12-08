@@ -1,4 +1,4 @@
-"""B2 (PHASE_3_LOADTEST.md): `SubmitOut.saved` / `SubmitOut.rejected` report the fate of every submit-body answer,
+"""B2 (2026-10-23_PHASE_3_LOADTEST.md): `SubmitOut.saved` / `SubmitOut.rejected` report the fate of every submit-body answer,
 on every path: normal submit, per-answer failures, lazy timeout finalize, repeat submit, forward-only closed sections."""
 import pytest
 from fastapi.testclient import TestClient

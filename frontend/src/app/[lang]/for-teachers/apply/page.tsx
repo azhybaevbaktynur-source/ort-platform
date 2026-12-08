@@ -13,7 +13,7 @@ import { ApplicationStep } from "@/components/teacherApply/ApplicationStep";
 import { ApplySteps, type ApplyStepKey } from "@/components/teacherApply/ApplySteps";
 
 /**
- * "I'm a teacher" (docs/phases/ACCOUNTS.md D). Signed out: account, emailed code, application, on one page; the form
+ * "I'm a teacher" (docs/archive/2026-11-03_ACCOUNTS.md D). Signed out: account, emailed code, application, on one page; the form
  * stays in this component's state, never in the URL or browser storage. Signed in: straight to the application.
  * Someone who leaves after the code has a normal account and continues here after logging in.
  */

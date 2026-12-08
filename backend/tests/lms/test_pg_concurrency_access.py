@@ -1,4 +1,4 @@
-"""S3 access races on real Postgres (docs/phases/S3_ACCESS_DESIGN.md 3, 7.2): one code redeemed by many people at once
+"""S3 access races on real Postgres (docs/archive/2026-11-06_S3_ACCESS_DESIGN.md 3, 7.2): one code redeemed by many people at once
 is used exactly once; a person's redeem and an admin grant at the same moment never overlap or lose days (the user row
 lock serializes them). Set LMS_PG_TEST_DATABASE_URL (an empty database)."""
 import os

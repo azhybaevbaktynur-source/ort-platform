@@ -1,6 +1,6 @@
 "use client";
 
-// Exam space E2 (docs/phases/EXAM_SPACE_DESIGN.md B.1, C.3; mock_exam_space_{1440,375}; MOBILE_REVIEW_2026-12 §3.4):
+// Exam space E2 (docs/designs/exam-space.md B.1, C.3; mock_exam_space_{1440,375}; MOBILE_REVIEW_2026-12 §3.4):
 // the frame of one exam space, above every page of the exam and of its lesson courses' object pages (for a student
 // with `features.exam_space`). It replaces `CourseFrame` there; every other course keeps `CourseFrame`.
 //

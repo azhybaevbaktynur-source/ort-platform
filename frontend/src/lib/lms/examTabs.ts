@@ -1,5 +1,5 @@
 /**
- * Exam space E2 (docs/phases/EXAM_SPACE_DESIGN.md B.1 URLs, C.3; owner answer Q10): the four tabs of an exam space,
+ * Exam space E2 (docs/designs/exam-space.md B.1 URLs, C.3; owner answer Q10): the four tabs of an exam space,
  * Сегодня · Путь · Тесты · Прогресс, and which one a path belongs to. Dependency-free (structural types only).
  *
  * - The exam's own pages: `""` Сегодня; `/path`, `/lessons`, `/modules`, `/pages` Путь; `/tests`, `/assessments`,

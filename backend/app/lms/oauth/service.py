@@ -1,4 +1,4 @@
-"""Social sign-in flow and account rules (docs/phases/AUTH_SOCIAL_DESIGN.md 1-5).
+"""Social sign-in flow and account rules (docs/archive/2026-12-04_AUTH_SOCIAL_DESIGN.md 1-5).
 
 start -> the provider -> callback (cookie + state + PKCE + ID token + verified email) -> a ticket in the URL fragment ->
 POST /auth/oauth/complete, which recomputes login / link / signup from the database and ends in `auth._sign_in`, so

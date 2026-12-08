@@ -1,4 +1,4 @@
-"""The diagnostic bundle import (DIAGNOSTIC_ONBOARDING_DESIGN C.0 (b), C.3, C.8; docs/BUNDLE_FORMAT.md §9).
+"""The diagnostic bundle import (DIAGNOSTIC_ONBOARDING_DESIGN C.0 (b), C.3, C.8; docs/rules/BUNDLE_FORMAT.md §9).
 
 A zip whose `manifest.json` says `"kind": "diagnostic", "form": N` goes through the ordinary bundle import
 (`POST /courses/{exam}/imports[/preview]`, `course:content.manage`) and becomes **one published block per part**

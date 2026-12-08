@@ -1,6 +1,6 @@
 name: Usage alerts
 
-# Service usage alerts by email (docs/phases/USAGE_MONITORING_DESIGN.md 5; runbook docs/runbooks/USAGE_ALERTS.md).
+# Service usage alerts by email (docs/archive/2026-12-05_USAGE_MONITORING_DESIGN.md 5; runbook docs/runbooks/USAGE_ALERTS.md).
 # Calls POST /api/v1/internal/infra/alerts with the header X-Sweep-Token. The repository secret SWEEP_TOKEN must equal
 # ATTEMPT_SWEEP_TOKEN on Render; without the secret the job skips with a notice instead of failing every run.
 # Every 2 hours at :20 (GitHub may delay scheduled runs). Each run wakes Neon for about 5 minutes (~0.02 CU-h): 12 runs a

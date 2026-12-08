@@ -1,6 +1,6 @@
 "use client";
 
-// Step 3a S2 (docs/phases/STUDENT_IA_DESIGN.md §3.2, D3, N4): the Аналитика tab of a course for its students,
+// Step 3a S2 (docs/designs/student-ia.md §3.2, D3, N4): the Аналитика tab of a course for its students,
 // `/courses/{c}/analytics` (staff keep the quiz statistics page at the same URL). Block «Оценки» (`#grades`: released
 // grades, feedback, the course total; today's `StudentGrades`) when the course has hand-ins or is not an exam course,
 // then today's analytics (sections, weak topics, activity, heatmap, streak, score history) when it has tests or lesson

@@ -1,4 +1,4 @@
-"""Lesson quizzes (docs/phases/LESSON_COURSE_REQUESTS.md C1, C2; slice lc-a-placement): `assessments.placement`
+"""Lesson quizzes (docs/designs/lesson-course-requests.md C1, C2; slice lc-a-placement): `assessments.placement`
 `tests | lesson`. A lesson quiz lives inside its lesson: it never counts as a test (`features.tests`, the student
 assignments list, the home's next_up / todo / in_progress / course-card resume, the exam-prep library, the student's
 own grades), while its module item, `done` and link keep working. Existing quizzes (`tests`) are unchanged."""

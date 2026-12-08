@@ -1,4 +1,4 @@
-"""The study plan tables (docs/phases/DIAGNOSTIC_ONBOARDING_DESIGN.md C.2, C.12; migration 0042_diagnostic_plan).
+"""The study plan tables (docs/designs/diagnostic.md C.2, C.12; migration 0042_diagnostic_plan).
 
 Slice D1 creates them empty; slice D3 writes them (events only, C.5). All three are personal data of the student
 (privacy registry: deleted with the account, exported), keyed by (user, exam course):

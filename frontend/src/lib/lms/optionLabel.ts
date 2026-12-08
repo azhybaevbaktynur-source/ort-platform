@@ -1,5 +1,5 @@
 /*
- * Lesson course requests R5 / C4 (docs/phases/LESSON_COURSE_REQUESTS.md): option letters for display.
+ * Lesson course requests R5 / C4 (docs/designs/lesson-course-requests.md): option letters for display.
  * The real ORT labels options А Б В Г Д, and explanations say «Правильный ответ: В», so ru and ky content shows
  * Cyrillic letters; en content keeps Latin. Stored keys (choice ids, comparison A–D) and keyboard keys never change.
  */

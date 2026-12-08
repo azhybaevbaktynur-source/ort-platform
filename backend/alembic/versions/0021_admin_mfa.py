@@ -1,4 +1,4 @@
-"""S1 admin security: two-step login for platform admins (docs/ROADMAP_EXAM_PREP.md S1)
+"""S1 admin security: two-step login for platform admins (docs/state/ROADMAP.md S1)
 
 Revision ID: 0021_admin_mfa
 Revises: 0020_exam_goals

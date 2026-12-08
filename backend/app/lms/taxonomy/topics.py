@@ -1,4 +1,4 @@
-"""Topics of an exam profile (docs/phases/COURSE_GENERALITY_AUDIT.md 4.3-4.4, slice G2).
+"""Topics of an exam profile (docs/designs/course-generality.md 4.3-4.4, slice G2).
 
 - Admin writes (`/admin/taxonomy/{profile}/topics`, platform admin, audited by the router): create, patch, archive,
   import of the approved list (JSON, upsert by key). Topics are never deleted.

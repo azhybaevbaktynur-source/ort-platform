@@ -1,7 +1,7 @@
 "use client";
 
 /*
- * Diagnostic onboarding D5a (docs/phases/DIAGNOSTIC_ONBOARDING_DESIGN.md C.4, C.6): the student's study plan
+ * Diagnostic onboarding D5a (docs/designs/diagnostic.md C.4, C.6): the student's study plan
  * (`GET/PUT /courses/{exam}/plan`), the diagnostic set (`GET /courses/{exam}/plan/diagnostic`, `POST …/start`, `…/skip`)
  * and the staff read of one student's plan (`GET /courses/{c}/people/{u}/plan`).
  *

@@ -1,6 +1,6 @@
 "use client";
 
-// Exam space E2 (docs/phases/EXAM_SPACE_DESIGN.md B.2; owner answers Q3, Q5; mock_exam_space_{1440,375}): «Сегодня»,
+// Exam space E2 (docs/designs/exam-space.md B.2; owner answers Q3, Q5; mock_exam_space_{1440,375}): «Сегодня»,
 // the exam's first tab, from one read (`GET /courses/{exam}/space`).
 //
 // - «Далее»: one card with one primary button for `next` (resume an open attempt, the next lesson, the mock, or «Откройте

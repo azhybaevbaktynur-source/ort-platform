@@ -68,7 +68,7 @@ def attempt_start_limit() -> Limit:
     return Limit("attempt_start_10m", settings.ATTEMPT_START_RATE_PER_10M, 600)
 
 
-# --- CP-1 begin --- (docs/CONTENT_PROTECTION_AUDIT.md H1, M2; built per call so settings overrides apply)
+# --- CP-1 begin --- (docs/designs/content-protection.md H1, M2; built per call so settings overrides apply)
 def attempt_start_day_limit() -> Limit:
     """New student attempts a day across every assessment, per user (staff previews are not counted)."""
     return Limit("attempt_start_24h", settings.ATTEMPT_START_RATE_PER_DAY, 86400)

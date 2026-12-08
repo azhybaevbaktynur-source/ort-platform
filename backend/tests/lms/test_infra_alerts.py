@@ -1,4 +1,4 @@
-"""Usage alerts (docs/phases/USAGE_MONITORING_DESIGN.md 5, 11 "Alerts"): `alerts.evaluate`, the dedup insert, one email
+"""Usage alerts (docs/archive/2026-12-05_USAGE_MONITORING_DESIGN.md 5, 11 "Alerts"): `alerts.evaluate`, the dedup insert, one email
 per admin per run in the admin's language, dry run, the token route, the admin's refresh, the 90-day purge."""
 from __future__ import annotations
 

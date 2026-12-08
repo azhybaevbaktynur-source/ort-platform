@@ -1,4 +1,4 @@
-// Phase 9 S4: enrollment form builder (docs/phases/PHASE_9_DESIGN.md §2.4, §4.6, §5).
+// Phase 9 S4: enrollment form builder (docs/archive/2026-10-31_PHASE_9_DESIGN.md §2.4, §4.6, §5).
 import { lmsFetch } from "./client";
 import type { EnrollmentFormIn, EnrollmentFormOut, FormStatus } from "./types";
 

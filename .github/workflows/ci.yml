@@ -167,7 +167,7 @@ jobs:
           WRANGLER_SEND_METRICS: "false"
         run: npx wrangler deploy --dry-run --outdir /tmp/cf_dry
 
-  # Phase 11 S4: findings are fixed or accepted with a reason in docs/SECURITY_AUDIT.md
+  # Phase 11 S4: findings are fixed or accepted with a reason in docs/rules/SECURITY_AUDIT.md
   audit:
     runs-on: ubuntu-latest
     steps:

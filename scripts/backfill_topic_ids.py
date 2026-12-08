@@ -1,4 +1,4 @@
-"""Backfill `bank_questions.topic_id` from the free-text `topic` (docs/phases/COURSE_GENERALITY_AUDIT.md 4.3, slice G2).
+"""Backfill `bank_questions.topic_id` from the free-text `topic` (docs/designs/course-generality.md 4.3, slice G2).
 
 Matching is the import's (`app.lms.taxonomy.topics`): the text, case-folded with whitespace runs collapsed, equals a
 topic's key, a title value or an alias. Exact only. Only courses that resolve to the profile are read (its template

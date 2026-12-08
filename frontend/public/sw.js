@@ -1,5 +1,5 @@
 /*
- * S5 installable app (docs/ROADMAP_EXAM_PREP.md): the service worker, hand-written, no library.
+ * S5 installable app (docs/state/ROADMAP.md): the service worker, hand-written, no library.
  *
  * Loaded by /service-worker.js (src/app/service-worker.js/route.ts), a one-line loader that sets self.SW_VERSION to
  * the build and imports this file: a new deploy changes the loader's bytes, so the browser installs a new worker.

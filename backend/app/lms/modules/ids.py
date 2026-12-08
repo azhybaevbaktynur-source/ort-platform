@@ -103,7 +103,7 @@ HTTP_STATUS = {
 # ------------------------------------------------------------------ audit actions
 AUDIT_MODULE_REAPPLY = "module.reapply"
 
-# --- STUDENT_STEP1 S1 begin --- (docs/phases/STUDENT_STEP1_DESIGN.md 2, 4.2: stages, subjects, lesson units)
+# --- STUDENT_STEP1 S1 begin --- (docs/designs/student-lessons.md 2, 4.2: stages, subjects, lesson units)
 # G1 (COURSE_GENERALITY_AUDIT 4.2, 4.4): the subjects live in the exam profiles (`taxonomy/profiles`); the
 # `course_modules.subject` CHECK (models.py / 0039) is the union of their keys, today the ORT list.
 MODULE_SUBJECTS = tuple(dict.fromkeys(k for p in PROFILES.values() for k in p.subject_keys))

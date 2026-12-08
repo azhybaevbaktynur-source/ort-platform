@@ -1,4 +1,4 @@
-"""«Путь»: `GET /courses/{exam}/path` (docs/phases/EXAM_SPACE_DESIGN.md B.3, C.2, C.4; owner answers Q2, Q7). Slice E2.
+"""«Путь»: `GET /courses/{exam}/path` (docs/designs/exam-space.md B.3, C.2, C.4; owner answers Q2, Q7). Slice E2.
 
 The flag (404 while off for the caller), course.read from the DB, exam-prep courses only; the implicit-enrolment
 student sees every eligible lesson course in path order with step 1's plan (stages, modules, progress); Pro locks; a

@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
 
 /**
- * SF-1 F3 (docs/phases/STUDENT_UI_FIX_PLAN.md §3): the link audit of the student area. Every new student page (home,
+ * SF-1 F3 (docs/archive/2026-11-07_STUDENT_UI_FIX_PLAN.md §3): the link audit of the student area. Every new student page (home,
  * Тесты, Аналитика, Повторение with both tabs, Видеоуроки, Практика, /pro, a result) is opened, and every internal
  * link on it is visited: each must land on a page inside the student frame (`.student-theme`; the player route has
  * only that frame) without the old course header, breadcrumbs or "Назад к заданию". The rows of Повторение and of

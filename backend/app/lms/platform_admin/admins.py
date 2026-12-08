@@ -1,4 +1,4 @@
-"""S1 admin security: who is a platform admin (docs/DISCUSSION_ADMIN_CENTER.md A3). Shared by the admin user page and
+"""S1 admin security: who is a platform admin (docs/archive/2026-11-06_DISCUSSION_ADMIN_CENTER.md A3). Shared by the admin user page and
 `make_admin.py`. The platform is never left without an active platform admin."""
 from __future__ import annotations
 

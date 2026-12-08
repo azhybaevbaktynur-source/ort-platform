@@ -1,4 +1,4 @@
-"""CP-1 (docs/CONTENT_PROTECTION_AUDIT.md M2): a light per-user limit on content reads.
+"""CP-1 (docs/designs/content-protection.md M2): a light per-user limit on content reads.
 
 Attempt content / review / practice feedback, pages, the modules outline, course file downloads and video play call
 `check(user_id)`. The limit (`CONTENT_READ_RATE_PER_MIN`, default 300 a minute) is far above real use (a student opens

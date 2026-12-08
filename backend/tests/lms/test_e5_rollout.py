@@ -1,4 +1,4 @@
-"""E5 rollout switches (docs/phases/E5_ROLLOUT.md): the stored mode per feature next to the env value, the platform
+"""E5 rollout switches (docs/designs/e5-rollout.md): the stored mode per feature next to the env value, the platform
 admin's `GET/PUT /admin/features/exam-space` and `/admin/features/diagnostic`, the diagnostic gate's 409 and `force`.
 
 Effective mode: env `off` beats a stored `on`; a stored mode overrides env `allowlist`/`on`; no stored row -> the env.

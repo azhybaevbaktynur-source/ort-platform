@@ -1,4 +1,4 @@
-// Student step 1 S4 (docs/phases/STUDENT_STEP1_DESIGN.md §5.1): the inline check of a lesson page. Only these three
+// Student step 1 S4 (docs/designs/student-lessons.md §5.1): the inline check of a lesson page. Only these three
 // routes are used; the question comes without its key, the key and the explanation only with the answer's verdict.
 import { lmsFetch } from "./client";
 import type { InlineAnswerOut, InlineStateOut } from "./inlineTypes";

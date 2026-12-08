@@ -5,7 +5,7 @@ from GitHub, its last build redirects `ort-platform-nu.vercel.app` to `https://b
 deleted on 2026-12-11. Deploys: Workers Builds from `main` (§8). Previews and tests: §9. Rollback: an earlier Worker
 version (`CUSTOM_DOMAIN.md` "Rollback"). Sections 3–5 below are the record of the switch.
 
-Owner decision 2026-12-03 (decision 1 on `docs/PLATFORM_STRATEGY.md`, end state B): keep Render, Neon and R2; move the
+Owner decision 2026-12-03 (decision 1 on `docs/archive/2026-12-03_PLATFORM_STRATEGY.md`, end state B): keep Render, Neon and R2; move the
 frontend from Vercel to Cloudflare Workers with the OpenNext adapter **before launch**. Built on branch `cf-workers`;
 Vercel stays production and the rollback for two weeks after the switch. **Production does not switch until the owner
 says OK.** Nothing in this runbook has been deployed yet.

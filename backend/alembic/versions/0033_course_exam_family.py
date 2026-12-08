@@ -1,4 +1,4 @@
-"""Course exam family and subject (docs/phases/STUDENT_IA_DESIGN.md 6.1, step 3a slice S1)
+"""Course exam family and subject (docs/designs/student-ia.md 6.1, step 3a slice S1)
 
 Revision ID: 0033_course_exam_family
 Revises: 0032_teacher_notice_dismissed

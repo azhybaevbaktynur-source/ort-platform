@@ -5,7 +5,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { E2E_DIR, seed, settle, signIn, tr, type SeedUser } from "./helpers";
 
 /**
- * Student UI U6 (docs/phases/STUDENT_UI_DESIGN.md §3.3): the analytics page of the ORT (Russian) course, empty and
+ * Student UI U6 (docs/archive/2026-11-13_STUDENT_UI_DESIGN.md §3.3): the analytics page of the ORT (Russian) course, empty and
  * with data, at 375, 1440 and 1920 px; fails on sideways page scroll. The data student takes the seeded ORT exam
  * through the API, then its answers are spread over the last weeks straight in the scratch e2e database (U9: the
  * charts need a few active days). With UX_SCREENS_DIR set the bank questions also get topics, so the screenshots show

@@ -1,4 +1,4 @@
-"""S3 platform-admin side of free and paid exams (docs/phases/S3_ACCESS_DESIGN.md 4, 7.6, 7.7): code batches, codes,
+"""S3 platform-admin side of free and paid exams (docs/archive/2026-11-06_S3_ACCESS_DESIGN.md 4, 7.6, 7.7): code batches, codes,
 the paid/free toggles of platform tests, practice in platform courses, and a person's passes. Every write is audited in
 its own transaction. A code is shown again only on demand, one at a time (audited); the CSV export is audited with the
 batch and the count; more than REVEAL_ALERT_PER_HOUR reveals in an hour put an item on the overview's attention list."""

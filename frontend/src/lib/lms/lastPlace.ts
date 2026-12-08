@@ -1,5 +1,5 @@
 /**
- * Step 3a S2 (docs/phases/STUDENT_IA_DESIGN.md §2.5, decision N2): the student's last place inside a course and the
+ * Step 3a S2 (docs/designs/student-ia.md §2.5, decision N2): the student's last place inside a course and the
  * recent courses, stored on the device per user (no server field):
  *
  * - `ort_last_place:{userId}` = `{courseId, path, kind, at}`, written on every student navigation inside a course

@@ -1,4 +1,4 @@
-"""Frankfurt load test runner (docs/phases/FRANKFURT_LOADTEST_PLAN.md). Call it through run_frankfurt.sh.
+"""Frankfurt load test runner (docs/designs/frankfurt-loadtest-plan.md). Call it through run_frankfurt.sh.
 
   run_frankfurt.sh guard                                   # guards + handshake + /health of API_ORIGIN, nothing else
   run_frankfurt.sh seed <students>                         # synthetic seed (lt_seed.py)

@@ -1,4 +1,4 @@
-/** Staff attempt API (docs/phases/PHASE_3_DESIGN.md section 5, staff table). snake_case as on the wire. */
+/** Staff attempt API (docs/archive/2026-10-22_PHASE_3_DESIGN.md section 5, staff table). snake_case as on the wire. */
 import { lmsFetch } from "./client";
 import type { Lang, PageOut } from "./types";
 import type { AttemptGradeOut, AttemptResultOut, AttemptStatus, ReviewItemOut, SubmitReason } from "./attemptTypes";

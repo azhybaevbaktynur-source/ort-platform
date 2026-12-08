@@ -1,6 +1,6 @@
 "use client";
 
-// Student step 1 S4 (docs/phases/STUDENT_STEP1_DESIGN.md §6.3, mock_lesson_*): our control bar inside the lesson video
+// Student step 1 S4 (docs/designs/student-lessons.md §6.3, mock_lesson_*): our control bar inside the lesson video
 // frame (no native controls): seek bar (buffered + played; ←/→ 5 s, Home / End), play / pause, sound, current / total
 // time, speed menu 0.75–2, captions (only with a captions file) and full screen. Every control is a button with its
 // `aria-label`; at 375 px the bar is one row of 44 px targets.

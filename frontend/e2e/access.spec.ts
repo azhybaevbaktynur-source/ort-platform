@@ -5,11 +5,11 @@ import { sectionCounts, seed, settle, signIn, tr, type SeedUser } from "./helper
 import { OrtExam } from "./ort-exam";
 
 /**
- * S3 free and paid exams (docs/phases/S3_ACCESS_DESIGN.md): the platform admin creates a batch of codes (F6b: tab
+ * S3 free and paid exams (docs/archive/2026-11-06_S3_ACCESS_DESIGN.md): the platform admin creates a batch of codes (F6b: tab
  * «Ваучеры»), shows one and marks it sold; a student of a platform ORT course sees the paid test locked in the library,
  * opens the Pro page (`/unlock` redirects there), redeems the code under «Есть подарочный код?» and takes the paid test
  * in the ORT player (unchanged; OrtExam asserts it). The admin then sees the pass on the user page.
- * F6b Pro (docs/phases/SUBSCRIPTION_DESIGN.md 6-7): the Pro page without a season end and prices (no season plan, no
+ * F6b Pro (docs/designs/subscription.md 6-7): the Pro page without a season end and prices (no season plan, no
  * price line), the admin's settings (season end, a price) then show both; "Выдать Pro" from the Pro tab -> the student's
  * pill and page say "Pro до …"; "Отменить Pro" -> Free again. Pro screens at 375 / 1440 (ru) go to $F6B_SHOTS.
  *

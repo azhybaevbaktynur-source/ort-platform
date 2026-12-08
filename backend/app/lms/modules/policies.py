@@ -46,7 +46,7 @@ MODULE_POLICIES.update({
 })
 # --- Phase 8c S1 end ---
 
-# --- STUDENT_STEP1 S1 begin --- (docs/phases/STUDENT_STEP1_DESIGN.md 3: course plan stages; staff only)
+# --- STUDENT_STEP1 S1 begin --- (docs/designs/student-lessons.md 3: course plan stages; staff only)
 _S = _C + "/stages"
 MODULE_POLICIES.update({
     ("GET", _S): "course:content.manage",

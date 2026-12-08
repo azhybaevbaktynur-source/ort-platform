@@ -1,4 +1,4 @@
-"""S1 admin security (docs/ROADMAP_EXAM_PREP.md S1): two-step login for platform admins, recovery codes, the enrollment
+"""S1 admin security (docs/state/ROADMAP.md S1): two-step login for platform admins, recovery codes, the enrollment
 gate, making and removing platform admins, ending sessions, make_admin.py, and the health checks."""
 from __future__ import annotations
 

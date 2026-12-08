@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A tiny stand-in for Google's OAuth endpoints, for the browser e2e suite only (docs/phases/AUTH_SOCIAL_DESIGN.md 9).
+"""A tiny stand-in for Google's OAuth endpoints, for the browser e2e suite only (docs/archive/2026-12-04_AUTH_SOCIAL_DESIGN.md 9).
 
 `scripts/e2e_backend.sh` starts it on 127.0.0.1 and points the backend's GOOGLE_OAUTH_{AUTHORIZE,TOKEN,JWKS}_URL and
 GOOGLE_OAUTH_ISSUERS at it (production refuses to start with those changed: config.refuse_unsafe_oauth_urls).

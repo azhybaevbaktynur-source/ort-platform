@@ -1,4 +1,4 @@
-"""Course cover image (docs/phases/STUDENT_UI_FIX_PLAN.md 7.1, slice F7a)
+"""Course cover image (docs/archive/2026-11-07_STUDENT_UI_FIX_PLAN.md 7.1, slice F7a)
 
 Revision ID: 0026_course_cover
 Revises: 0025_pro

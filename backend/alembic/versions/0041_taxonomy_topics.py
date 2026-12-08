@@ -1,4 +1,4 @@
-"""Taxonomy topics (docs/phases/COURSE_GENERALITY_AUDIT.md 4.3, slice G2)
+"""Taxonomy topics (docs/designs/course-generality.md 4.3, slice G2)
 
 Revision ID: 0041_taxonomy_topics
 Revises: 0040_exam_space

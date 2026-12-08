@@ -94,10 +94,10 @@ class Assessment(UUIDPKMixin, TimestampMixin, SoftDeleteMixin, Base):
     # --- Phase 7b S1 end ---
     # --- Phase 10 S0 --- (PHASE_10_DESIGN 1: practice quizzes write no grades; never an ORT preset)
     is_practice: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
-    # --- S3 access --- (docs/phases/S3_ACCESS_DESIGN.md 1-2: `paid` needs a pass, in platform courses only; elsewhere
+    # --- S3 access --- (docs/archive/2026-11-06_S3_ACCESS_DESIGN.md 1-2: `paid` needs a pass, in platform courses only; elsewhere
     # the column is ignored. New tests of platform courses start `paid` (builder); migration 0022 set the rest `free`)
     access_tier: Mapped[str] = mapped_column(String(8), nullable=False, default="free", server_default="free")
-    # --- lesson placement --- (docs/phases/LESSON_COURSE_REQUESTS.md C1: a `lesson` quiz is never listed as a test)
+    # --- lesson placement --- (docs/designs/lesson-course-requests.md C1: a `lesson` quiz is never listed as a test)
     placement: Mapped[str] = mapped_column(String(16), nullable=False, default="tests", server_default="tests")
     # --- diagnostic --- (DIAGNOSTIC_ONBOARDING_DESIGN C.0, C.2; 0042): a diagnostic block is one published assessment
     # per profile part (`diagnostic_part`, == its items' section) and form (`diagnostic_form` 1, 2, ...); both set iff

@@ -29,7 +29,7 @@ SEQ_PCT = 1.0
 WATCHED = {"attempts", "attempt_items", "enrollments", "submissions"}
 SLOW_PLAN_MS = 20
 REPLAYS = 3
-# Reviewed exceptions (docs/phases/PHASE_11_EXPLAIN.md): the design's rule still reports them; each is named by case and
+# Reviewed exceptions (docs/archive/2026-11-02_PHASE_11_EXPLAIN.md): the design's rule still reports them; each is named by case and
 # failure text, so a new failure elsewhere stays a FAIL. These queries read the rows because the answer needs the rows.
 ACCEPTED = {
     "statistics.refresh_compute_4000": ("ms >",),

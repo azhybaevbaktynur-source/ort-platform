@@ -1,6 +1,6 @@
 "use client";
 
-// Exam space E2 (docs/phases/EXAM_SPACE_DESIGN.md B.1, C.3): whether a student's course page is part of an exam space.
+// Exam space E2 (docs/designs/exam-space.md B.1, C.3): whether a student's course page is part of an exam space.
 // An exam-prep course is one for a student with `features.exam_space`; a linked lesson course is part of its exam's
 // space when that student is in the exam (the exam is among the shell's courses). Everything else: null (today's
 // course space, `CourseFrame`). The server decides every read; this only picks the frame and the redirects.

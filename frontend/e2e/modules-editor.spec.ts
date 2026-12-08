@@ -4,7 +4,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
 
 /**
- * F5c (docs/phases/COURSE_LESSONS_DESIGN.md §6, §7.3, §9): the teacher's module editor on the Course page.
+ * F5c (docs/archive/2026-11-12_COURSE_LESSONS_DESIGN.md §6, §7.3, §9): the teacher's module editor on the Course page.
  * - a teacher course: the module's one "+ Добавить" menu (FB8 S2: video, page, file, test, link, ...), "Видео" (dialog
  *   with the YouTube / Vimeo hint and minutes), "Ссылка" inline with minutes, the publish switch (`role="switch"`), ↑ ↓
  *   reorder by keyboard (focus stays on the pressed button), the minutes chip (set, change, clear), the drag handle

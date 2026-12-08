@@ -8,7 +8,7 @@ GMAIL_DOMAINS = frozenset({"gmail.com", "googlemail.com"})
 
 
 def canonical_email(email):
-    """CP-1 (docs/CONTENT_PROTECTION_AUDIT.md H2): the mailbox an address delivers to, for the accounts-per-mailbox cap
+    """CP-1 (docs/designs/content-protection.md H2): the mailbox an address delivers to, for the accounts-per-mailbox cap
     check only (sign-in and mail use the stored address unchanged). Lowercase; `+tag` dropped for every provider;
     Gmail / Googlemail also ignore dots and are one domain. Must match migration 0044_email_canonical's backfill."""
     if email is None:

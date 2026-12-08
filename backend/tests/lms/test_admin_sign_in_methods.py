@@ -1,4 +1,4 @@
-"""Item 3 slice C (docs/phases/AUTH_SOCIAL_DESIGN.md 10): the admin person page lists how a person signs in: the password
+"""Item 3 slice C (docs/archive/2026-12-04_AUTH_SOCIAL_DESIGN.md 10): the admin person page lists how a person signs in: the password
 (only a usable one) and the linked Google / Apple accounts with the link date. Never the provider's email or subject."""
 from __future__ import annotations
 

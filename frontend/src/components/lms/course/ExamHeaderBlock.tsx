@@ -1,6 +1,6 @@
 "use client";
 
-// Step 3a S2 (docs/phases/STUDENT_IA_DESIGN.md §3.1, D9): the exam-course part of the full course header, the only
+// Step 3a S2 (docs/designs/student-ia.md §3.1, D9): the exam-course part of the full course header, the only
 // template-specific part of the course pattern: the countdown tiles (exam date from the course settings; «Сегодня» on
 // the day; nothing without a date or once the day has passed) and the goal line (latest released scaled score, the
 // student's target, edited in place with the same `PUT /my/goal`). Data: the exam-prep page (SWR cache, shared with

@@ -5,7 +5,7 @@ import { expect, test, type Browser, type Locator, type Page, type Request } fro
 import { api, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
 
 /**
- * TEACHER_TO_STUDENT_MAP S5 (docs/phases/TEACHER_TO_STUDENT_MAP.md §1, §3; owner 2026-11-08: "create a lesson course
+ * TEACHER_TO_STUDENT_MAP S5 (docs/archive/2026-11-13_TEACHER_TO_STUDENT_MAP.md §1, §3; owner 2026-11-08: "create a lesson course
  * with 2 modules (video, page, file, test), publish, check every student page"). The platform admin builds the seeded
  * lesson course "Мастеркласс E2E" (`seed.item3`, a draft of the platform organization) in the browser: cover, publish,
  * the exam link (Settings → Доступ и Pro), module "Математика I" (video, page, PDF file, test) and module "Аналогии"

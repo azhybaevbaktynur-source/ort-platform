@@ -1,4 +1,4 @@
-"""Exam prep S2: a student's target score per exam-prep course (docs/ROADMAP_EXAM_PREP.md S2). Migration 0020 creates
+"""Exam prep S2: a student's target score per exam-prep course (docs/state/ROADMAP.md S2). Migration 0020 creates
 the table. Keyed by user and course (not the enrollment), so leaving and joining again keeps the target; it is the
 person's own data (privacy registry: deleted with the account)."""
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""STUDENT_STEP1 S1 (docs/phases/STUDENT_STEP1_DESIGN.md 2, 3): course plan stages and module subject/stage.
+"""STUDENT_STEP1 S1 (docs/designs/student-lessons.md 2, 3): course plan stages and module subject/stage.
 
 Stage CRUD (positions dense, `limit_reached`), `PUT stages/order` (`order_incomplete`), delete detaches its modules;
 staff only (`course:content.manage`); a module's `subject` and `stage_id` (stage of another course 422, unknown 404,

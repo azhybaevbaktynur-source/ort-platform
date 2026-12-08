@@ -1,4 +1,4 @@
-// Admin review 2026-12 #1-#3 (docs/phases/ADMIN_REVIEW_2026-12.md): the audit log in ru shows a label for every action
+// Admin review 2026-12 #1-#3 (docs/archive/2026-12-06_ADMIN_REVIEW_2026-12.md): the audit log in ru shows a label for every action
 // (no raw `x.y` codes), the object is named with a link to its admin page, «Детали» are labelled rows with the raw JSON
 // only behind «Для разработчиков», and Organization → Журнал lists the school's member additions
 // (`details.organization_id`). With AUDIT_SHOTS_DIR set it writes ru / ky / en screenshots at 375 and 1440.

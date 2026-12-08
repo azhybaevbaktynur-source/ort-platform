@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""G0 constant leak guard, frontend (docs/phases/COURSE_GENERALITY_AUDIT.md 5 test 5, 7).
+"""G0 constant leak guard, frontend (docs/designs/course-generality.md 5 test 5, 7).
 
 ORT part, subject and preset keys belong to the ORT exam rules. In `frontend/src/**/*.ts(x)` a string literal
 "math_1", "math_2", "analogies", "grammar" or "ort_main" outside `ALLOWED` is a leak: a general course would inherit

@@ -1,4 +1,4 @@
-"""Diagnostic slice D1 (docs/phases/DIAGNOSTIC_ONBOARDING_DESIGN.md Part D row D1, C.1-C.3, C.11, C.12).
+"""Diagnostic slice D1 (docs/designs/diagnostic.md Part D row D1, C.1-C.3, C.11, C.12).
 
 The profile's diagnostic spec, `weight` / `diag_items` on the admin topic API and the import (an upsert by key that
 fills them), link roles on module and lesson topics, `GET /courses/{exam}/plan-coverage`, the admin gate

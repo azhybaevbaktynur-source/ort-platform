@@ -1,4 +1,4 @@
-"""Assessment placement (docs/phases/LESSON_COURSE_REQUESTS.md C1, slice lc-a-placement)
+"""Assessment placement (docs/designs/lesson-course-requests.md C1, slice lc-a-placement)
 
 Revision ID: 0035_assessment_placement
 Revises: 0034_course_listing

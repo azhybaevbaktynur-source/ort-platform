@@ -1,6 +1,6 @@
 "use client";
 
-// Student step 1 S4 (docs/phases/STUDENT_STEP1_DESIGN.md §6.3, §5.1; mock_lesson_*): «Проверь себя» inside the lesson
+// Student step 1 S4 (docs/designs/student-lessons.md §6.3, §5.1; mock_lesson_*): «Проверь себя» inside the lesson
 // page. One question at a time: choose → «Ответить» → the server's verdict (the chosen option green or red, the
 // correct one green) and the explanation → «Следующий вопрос»; dots show the progress; after the last answer the
 // result line, «Ещё раз» (a new attempt; 429 → «Сегодня попыток больше нет») and «Разобрать ошибки» (the result page).

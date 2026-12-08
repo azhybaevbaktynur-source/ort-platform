@@ -1,4 +1,4 @@
-"""exam prep S2: a student's target score per exam-prep course (docs/ROADMAP_EXAM_PREP.md S2)
+"""exam prep S2: a student's target score per exam-prep course (docs/state/ROADMAP.md S2)
 
 Revision ID: 0020_exam_goals
 Revises: 0019_teacher_applications

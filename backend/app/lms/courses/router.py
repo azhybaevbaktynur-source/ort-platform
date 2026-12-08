@@ -46,7 +46,7 @@ def _out(ctx: AuthzContext, course: Course):
 
 
 def _can_import_roster(ctx: AuthzContext, course: Course) -> bool:
-    """Accounts (ACCOUNTS.md B): the caller administers the course's organization (tree rule); never a sandbox or a locked
+    """Accounts (2026-11-03_ACCOUNTS.md B): the caller administers the course's organization (tree rule); never a sandbox or a locked
     template (ORT) course. A suspended organization refuses the import (`roster._ensure_writable`), so it isn't offered."""
     if course.is_sandbox or course.template_locked:
         return False

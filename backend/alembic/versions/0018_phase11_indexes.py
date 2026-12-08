@@ -1,4 +1,4 @@
-"""phase 11: two indexes proven by the EXPLAIN review (docs/phases/PHASE_11_EXPLAIN.md)
+"""phase 11: two indexes proven by the EXPLAIN review (docs/archive/2026-11-02_PHASE_11_EXPLAIN.md)
 
 Revision ID: 0018_phase11_indexes
 Revises: 0017_phase11_privacy

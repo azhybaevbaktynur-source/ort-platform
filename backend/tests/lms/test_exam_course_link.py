@@ -1,4 +1,4 @@
-"""Lesson courses linked to an exam course (docs/phases/TEACHER_TO_STUDENT_MAP.md 2.2-2.3, slice S1).
+"""Lesson courses linked to an exam course (docs/archive/2026-11-13_TEACHER_TO_STUDENT_MAP.md 2.2-2.3, slice S1).
 
 `courses.exam_course_id`: set by platform admins only, a platform lesson course without a template -> a live platform
 exam-prep course; null clears. `GET /courses/{exam}/lesson-courses`: enrolled or staff of the exam course, published

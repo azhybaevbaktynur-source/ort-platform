@@ -1,4 +1,4 @@
-// Student step 1 S4 (docs/phases/STUDENT_STEP1_DESIGN.md §5.1, §6.3): the inline «Проверь себя» on a lesson page and
+// Student step 1 S4 (docs/designs/student-lessons.md §5.1, §6.3): the inline «Проверь себя» on a lesson page and
 // the lesson-unit fields of the outline it reads (§4). Pure: types and helpers only, checked by inlineTypes.check.ts.
 // The browser never holds a key or an explanation before the student answered: the question comes from the student
 // payload (no key), the key and the explanation only in the answer's feedback.

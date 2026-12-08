@@ -1,10 +1,10 @@
 # Load test handoff (written 2026-10-22, for the next agent)
 
-Read `docs/LOAD_TEST_PRE_PHASE3.md` first (results, verdict, recommendations). This file is only the state and the rerun steps. No secrets here.
+Read `docs/archive/2026-10-22_LOAD_TEST_PRE_PHASE3.md` first (results, verdict, recommendations). This file is only the state and the rerun steps. No secrets here.
 
 ## What exists
 
-- Uncommitted new files (nothing committed): `docs/LOAD_TEST_PRE_PHASE3.md`, `loadtest/{db_bench.py,http_load.py,seed.py,run_http.sh,HANDOFF.md}`, `loadtest/results/*.json`. The main working tree also has unrelated uncommitted edits by another implementer (phase-3 branch): do not touch them, do not run the app from the main tree.
+- Uncommitted new files (nothing committed): `docs/archive/2026-10-22_LOAD_TEST_PRE_PHASE3.md`, `loadtest/{db_bench.py,http_load.py,seed.py,run_http.sh,HANDOFF.md}`, `loadtest/results/*.json`. The main working tree also has unrelated uncommitted edits by another implementer (phase-3 branch): do not touch them, do not run the app from the main tree.
 - Neon project `noisy-sound-20763725`, branch `loadtest-2026-10-22` (`br-late-recipe-b27d2jz0`, endpoint `ep-small-hall-b2185rda`, 0.25-2 CU like production, migrated to head 0003). It still holds the seed data (2,000 `lt_*@loadtest.example` students, 1 teacher, 1 published course, 150-question bank, 5 images; ~240 MB). The `loadtest` schema (bench tables) is dropped. Never touch branch `production` (`br-cool-firefly-b227gbuy`). Do not delete branches (owner does).
 - Removed/cleaned: the worktree, the env file with the branch URL, the local scratch Postgres data dir, the Neon seed state file. The seed state for the Neon branch is gone (seed again, or re-create it, before an HTTP run against Neon). Get a fresh connection string with the Neon MCP `get_connection_string` (pooled host contains `-pooler`; the direct one does not); keep it in an env var or a file OUTSIDE the repo, never print it.
 

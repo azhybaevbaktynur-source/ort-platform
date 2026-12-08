@@ -1,4 +1,4 @@
-// Course templates (docs/phases/PHASE_6_DESIGN.md §5.3-§5.6). Components never test for "ort":
+// Course templates (docs/archive/2026-10-25_PHASE_6_DESIGN.md §5.3-§5.6). Components never test for "ort":
 // they read `templateUi(course)` (or `useTemplateUi()` inside a course route).
 import { useContext } from "react";
 import { lmsFetch } from "./client";

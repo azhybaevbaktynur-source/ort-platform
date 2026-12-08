@@ -1,4 +1,4 @@
-# Frankfurt load test: TEMPORARY Render services (docs/phases/FRANKFURT_LOADTEST_PLAN.md).
+# Frankfurt load test: TEMPORARY Render services (docs/designs/frankfurt-loadtest-plan.md).
 # The owner creates them from this file (Render dashboard: New > Blueprint, path loadtest/render-loadtest.yaml) on the
 # day of the test and deletes them the same day (loadtest/frankfurt/TEARDOWN.md). It never touches the production
 # service: separate names, no shared env group, no R2 keys, no email keys, its own random SECRET_KEY, its own

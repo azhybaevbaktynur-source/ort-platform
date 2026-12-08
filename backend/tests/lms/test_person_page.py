@@ -1,4 +1,4 @@
-"""S4 person page (docs/ROADMAP_EXAM_PREP.md S4, docs/DISCUSSION_ADMIN_CENTER.md part B, A4, A9).
+"""S4 person page (docs/state/ROADMAP.md S4, docs/archive/2026-11-06_DISCUSSION_ADMIN_CENTER.md part B, A4, A9).
 
 Users list: email/name substring search, filters, one query per page, test students never listed. Person page: last
 login (a full sign-in and the two-step login step, never a refresh), age and consent, parent links, the pending email

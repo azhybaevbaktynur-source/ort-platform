@@ -1,4 +1,4 @@
-"""Exam space: implicit exam membership (docs/phases/EXAM_SPACE_DESIGN.md B.1, C.1; owner answer Q1 of 2026-12-07)
+"""Exam space: implicit exam membership (docs/designs/exam-space.md B.1, C.1; owner answer Q1 of 2026-12-07)
 
 Revision ID: 0040_exam_space
 Revises: 0039_lesson_plan

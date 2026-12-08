@@ -1,7 +1,7 @@
 import { Inter, Noto_Sans } from "next/font/google";
 
 /*
- * Student UI U1 (docs/phases/STUDENT_UI_DESIGN.md §1): Inter for the student shell only. Self-hosted by Next at build
+ * Student UI U1 (docs/archive/2026-11-13_STUDENT_UI_DESIGN.md §1): Inter for the student shell only. Self-hosted by Next at build
  * time (served from /_next/static, CSP `font-src 'self'`). `cyrillic-ext` carries the Kyrgyz letters ң ө ү.
  *
  * `inter.variable` defines `--font-inter`; the shell puts it next to `font-sans` (tailwind.config.ts), so only the
@@ -18,7 +18,7 @@ export const inter = Inter({
 });
 
 /*
- * Lesson course requests R6 / C6 (docs/phases/LESSON_COURSE_REQUESTS.md): Noto Sans for rendered pages and lessons
+ * Lesson course requests R6 / C6 (docs/designs/lesson-course-requests.md): Noto Sans for rendered pages and lessons
  * only (`.page-body`, SafeHtml). Variable weight (the page CSS uses 400–700); `cyrillic-ext` carries ң ө ү.
  * `noto.variable` defines `--font-noto-sans`; SafeHtml puts it on its own element and `.page-body` reads it
  * (globals.css), falling back to "PT Sans", system-ui. `preload: false` like Inter: fetched only where a page renders.

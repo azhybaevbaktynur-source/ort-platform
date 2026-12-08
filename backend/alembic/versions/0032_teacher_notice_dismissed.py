@@ -1,4 +1,4 @@
-"""Teacher application notice dismissed (docs/phases/FIX_ROUND_2026-11-12.md 1c)
+"""Teacher application notice dismissed (docs/archive/2026-11-13_FIX_ROUND_2026-11-12.md 1c)
 
 Revision ID: 0032_teacher_notice_dismissed
 Revises: 0031_infra

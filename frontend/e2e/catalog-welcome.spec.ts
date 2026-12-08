@@ -5,7 +5,7 @@ import { acceptPolicies, api, E2E_DIR, seed, settle, signIn, tr, VIEWPORTS, type
 import { ortKyrgyzId } from "./hubCourses";
 
 /**
- * Step 3a S7 (docs/phases/STUDENT_IA_DESIGN.md v3 V3, V4, V5, V14, V15; was `choose-courses.spec.ts` of S4): a new
+ * Step 3a S7 (docs/designs/student-ia.md v3 V3, V4, V5, V14, V15; was `choose-courses.spec.ts` of S4): a new
  * account lands in the catalog with the welcome line, and the catalog's family chips, in a real browser against the
  * scratch backend.
  *

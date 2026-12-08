@@ -1,10 +1,10 @@
 # Diagnostic onboarding: UI/UX research (2026-12-08)
 
-Input for building C.6 of `docs/phases/DIAGNOSTIC_ONBOARDING_DESIGN.md` (OnboardingView, DiagnosticRunner, block-end
+Input for building C.6 of `docs/designs/diagnostic.md` (OnboardingView, DiagnosticRunner, block-end
 sheet, PlanResult, «Сегодня», «Путь», «Прогресс», teacher summary). Part B there covers the *mechanism*; this file is
 only about screens, copy and drop-off. Constraints: phones at 375 px on slow 4G, ages 15–18, ru/ky/en (ky/ru ~30–40 %
-longer), one colour family + gold, one primary button per screen (`docs/UX_GUIDELINES.md`), mobile rules
-(`docs/MOBILE_REVIEW_2026-12.md` §3), existing components only (`Button`, `Card`, `Sheet`, `Meter`, `Badge`, `Skeleton`,
+longer), one colour family + gold, one primary button per screen (`docs/rules/UX_GUIDELINES.md`), mobile rules
+(`docs/rules/MOBILE_REVIEW_2026-12.md` §3), existing components only (`Button`, `Card`, `Sheet`, `Meter`, `Badge`, `Skeleton`,
 `EmptyState`, `Toast`). No new libraries.
 
 **Evidence quality.** Western products have public teardowns and help pages (links below). CIS/KZ exam-prep products

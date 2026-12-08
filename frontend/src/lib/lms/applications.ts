@@ -1,4 +1,4 @@
-// Phase 9 S4: enrollment applications (docs/phases/PHASE_9_DESIGN.md §4.7, §4.9, §5, §6).
+// Phase 9 S4: enrollment applications (docs/archive/2026-10-31_PHASE_9_DESIGN.md §4.7, §4.9, §5, §6).
 // Answers are PII of possible minors: never log them, never keep them in browser storage.
 import { lmsFetch, isLmsApiError } from "./client";
 import { thenMeStale } from "./meStale";

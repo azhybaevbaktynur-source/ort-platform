@@ -1,5 +1,5 @@
 /**
- * Pure helpers for the staff gradebook (PHASE_4_DESIGN.md sections 3.7, 5, 6): cell state derivation,
+ * Pure helpers for the staff gradebook (2026-10-23_PHASE_4_DESIGN.md sections 3.7, 5, 6): cell state derivation,
  * value formatting, page merging, event diffs and the regrade loop. No React, no DOM: checked by
  * gradebookModel.check.ts. Relative imports only so the check compiles without the `@/` path alias.
  */

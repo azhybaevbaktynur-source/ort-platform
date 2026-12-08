@@ -1,4 +1,4 @@
-> **Archived 2026-12-08.** This is the old `docs/HANDOFF_NEXT_AGENT.md` with every resume note up to session 4 (2026-12-08). Current state: `docs/HANDOFF_NEXT_AGENT.md`.
+> **Archived 2026-12-08.** This is the old `docs/state/HANDOFF_NEXT_AGENT.md` with every resume note up to session 4 (2026-12-08). Current state: `docs/state/HANDOFF_NEXT_AGENT.md`.
 
 # Handoff for the next agent
 
@@ -8,7 +8,7 @@
 
 **>>> RESUME HERE (2026-12-08, session 4 END: owner disconnected; content protection CP-1 waiting to deploy, landing building) <<<**
 Production = `main` a667fc3 (D4/D5, E4, E5 switches, legal; Neon head `0043_separate_consent`). Since then on `lms`:
-- **CP-1 content protection** (`docs/CONTENT_PROTECTION_AUDIT.md` + «CP-1 status» table; decisions in
+- **CP-1 content protection** (`docs/designs/content-protection.md` + «CP-1 status» table; decisions in
   PRODUCT_DECISIONS «Agent 2026-12-08: content protection CP-1»): practice `/check` 30/min + 600/day, student attempt
   starts 150/day (+20/10 min), content reads 300/min in-process, register 300/IP/day; migration
   **`0044_email_canonical`** (canonical e-mail, non-unique index; a 4th live verified account on one mailbox is refused
@@ -45,14 +45,14 @@ Production = `main` a667fc3 (D4/D5, E4, E5 switches, legal; Neon head `0043_sepa
   Owner inputs still missing: public contact address (`landing.contacts.body`), Pro prices + season end, ORT exam
   date, quotes later. Deploy needs a Neon backup slot (owner OK to delete an old backup: Neon will be 10/10 after the
   CP-1 backup).
-- (old note) **Landing 3c** (`docs/phases/LANDING_DESIGN.md` Direction A + owner answers D2/D5; platform name BilimSpace) was
+- (old note) **Landing 3c** (`docs/archive/2026-11-13_LANDING_DESIGN.md` Direction A + owner answers D2/D5; platform name BilimSpace) was
   being built by an implementer on branch **`landing-3c`** (worktree `.claude/worktrees/agent-a2da9ec6960f6dfdc`) when
   the owner disconnected: S1 copy/structure, S2 real exam-space screenshots via `e2e/landing-screens.spec.ts`, S3
   metadata/OG/sitemap/robots, D5 first-party visit counter (migration `0045_landing_counts`, `POST /public/visit`,
   admin overview). Check `git log origin/landing-3c` and the worktree for uncommitted work; finish or restart the
   slice from that brief; UX check at 375/1440/1920 ru+ky (screens in scratchpad `landing_shots/` of session
   b7faffd8 if they exist); needs its own Neon backup (owner OK to free a branch slot first).
-- **Owner to-do (unchanged):** E5 switch-on per `docs/phases/E5_ROLLOUT.md` (Admin → Services «Включение функций»:
+- **Owner to-do (unchanged):** E5 switch-on per `docs/designs/e5-rollout.md` (Admin → Services «Включение функций»:
   add own + test accounts, phone journey, then «Для всех»; diagnostic «Для всех» only with the gate green per language
   AND the studio unpublishing ru m00 l04/l05 lesson quizzes in the same step); fill
   `backend/app/lms/privacy/policies/operator.json` (legal name+form, ИНН, address, data e-mail, support e-mail, phone;
@@ -81,7 +81,7 @@ Production = `main` a667fc3 (D4/D5, E4, E5 switches, legal; Neon head `0043_sepa
   teacher plan summary; ru «вы» / ky «сиз»), E4 (hub exam cards `HomeOut.exams`, catalog folds linked lesson courses for
   flag-on viewers, bootstrap `student.exams`), E5 (Admin → Services «Включение функций»: stored mode per feature +
   allowlist by email, env `off` = kill switch, diagnostic «Для всех» 409 unless gate green or force;
-  `docs/phases/E5_ROLLOUT.md`), legal (`docs/legal/REVIEW_2026-12.md`; privacy v3, terms v2 with paid access/refunds,
+  `docs/designs/e5-rollout.md`), legal (`docs/legal/REVIEW_2026-12.md`; privacy v3, terms v2 with paid access/refunds,
   separate `consent` v1, guardian v2; two sign-up checkboxes; one-time re-consent screen (client-side); 14+ withdrawal
   in settings → restricted + deletion request in 7 days; `DATA_REQUEST_DUE_DAYS` 7; operator details in
   `backend/app/lms/privacy/policies/operator.json`, empty → «[будет указано]»). Also: generic start/lobby 404 for
@@ -93,14 +93,14 @@ Production = `main` a667fc3 (D4/D5, E4, E5 switches, legal; Neon head `0043_sepa
   moving B2 backups to EU Central. Open legal follow-ups: server-side re-consent gate, guardian re-consent for v2,
   inactive-account deletion (Art. 118(2)).
 - **Next:** content protection audit, then landing; Finik when the owner has the contract. Flag code removal one
-  release after «Для всех» (E5_ROLLOUT.md).
+  release after «Для всех» (e5-rollout.md).
 
 **Previous resume note (session 3, done):** **>>> RESUME HERE (2026-12-08, session 3: diagnostic onboarding + course generality) <<<**
 Owner brief 2026-12-07: (a) orchestrate ~/ort-content-studio (session `ort-content-studio-22` leads the studio; message it
 with SendMessage; production writes it makes need the owner's OK typed in ITS window); (b) smart diagnostic onboarding →
 automatic study plan; (c) ORT-specific vs general features systematized. Designs (approved, owner answers recorded):
-`docs/phases/DIAGNOSTIC_ONBOARDING_DESIGN.md` (v2), `docs/phases/COURSE_GENERALITY_AUDIT.md`; decisions
-`docs/PRODUCT_DECISIONS.md` «Owner 2026-12-07: diagnostic onboarding and course generality» (+ «Diagnostic follow-up»,
+`docs/designs/diagnostic.md` (v2), `docs/designs/course-generality.md`; decisions
+`docs/rules/PRODUCT_DECISIONS.md` «Owner 2026-12-07: diagnostic onboarding and course generality» (+ «Diagnostic follow-up»,
 «Topic list»). Legal drafts for the owner's lawyer: `docs/legal/` (README has 21 lawyer questions + live-text gaps).
 - **Deployed** (production `main`): E2+E3 exam space (frame, Сегодня, Путь, Прогресс; flag `LMS_EXAM_SPACE` allowlist,
   EMPTY = off), G0 (no ORT subjects/sections leak into ordinary courses; leak guards `scripts/check_ort_constants.py`,
@@ -135,13 +135,13 @@ automatic study plan; (c) ORT-specific vs general features systematized. Designs
   (CI green); CI flake student-home P2. Worktree cleanup: remove a subagent worktree after merge.
 
 **Previous resume note (2026-12-07, session 2, done):** **>>> RESUME HERE (2026-12-07, session 2: owner jobs 1 + 2) <<<** Owner brief 2026-12-07 (in the chat): job 1 mobile,
-job 2 exam space step 2 with answers to `EXAM_SPACE_DESIGN.md` Part D (recorded in its **Part E**).
+job 2 exam space step 2 with answers to `exam-space.md` Part D (recorded in its **Part E**).
 - **Job 1 mobile: DONE and DEPLOYED** (`main` def11d6, Worker `SW_VERSION` def11d6; frontend only). Doc
-  `docs/MOBILE_REVIEW_2026-12.md` (audit, rules §3, fixes §4, speed), before/after composites
-  `docs/MOBILE_REVIEW_2026-12_screens/<screen>_{360,390}.png`. Tokens `text-display/title/heading/body/ui/meta`,
+  `docs/rules/MOBILE_REVIEW_2026-12.md` (audit, rules §3, fixes §4, speed), before/after composites
+  `docs/screens/mobile-review-2026-12/<screen>_{360,390}.png`. Tokens `text-display/title/heading/body/ui/meta`,
   `p-card`, `px-page`, `gap-section` (tailwind.config.ts + globals.css; `cn()` knows them). Gates: full e2e 275 passed,
   13 + 8 ORT phone baselines re-approved, journey 13/13 at 360/390/1440. The owner's bug screenshot is dropped (owner 2026-12-07: lost, skip it).
-  Studio tasks (finish + open both lesson courses via API, upload ≥ 2 mocks per language): `docs/CONTENT_STUDIO_GUIDE.md` §8. Speed follow-up proposed (cached bootstrap; LCP 3–5 s on Slow 4G is
+  Studio tasks (finish + open both lesson courses via API, upload ≥ 2 mocks per language): `docs/rules/CONTENT_STUDIO_GUIDE.md` §8. Speed follow-up proposed (cached bootstrap; LCP 3–5 s on Slow 4G is
   data-bound), not built.
 - **Job 2 step 2: E1 DEPLOYED** (`main` 33abdf1, Render /health 33abdf1, Neon head `0040_exam_space`, backup
   `backup-2026-12-07-before-exam-space-0040` br-rough-resonance-b27twu0i, Neon 6/10; fill inserted 0 rows because both
@@ -154,9 +154,9 @@ job 2 exam space step 2 with answers to `EXAM_SPACE_DESIGN.md` Part D (recorded 
   journey e2e) **mobile-first with the §3 rules**; then E3 (Прогресс, Q5 display proposed in Part E, forecast label
   «Оценка по пробным тестам BilimSpace … не прогноз официального результата ОРТ»), E4 (hub/catalog/duplicates), E5.
   Rollout (owner Q8): after E2+E3, put the owner's and test accounts' user ids in the allowlist (admin endpoint),
-  owner checks, then `LMS_EXAM_SPACE=on`. Mocks: production has none: `docs/phases/ORT_MOCK_UPLOAD.md` (≥ 2 per
+  owner checks, then `LMS_EXAM_SPACE=on`. Mocks: production has none: `docs/designs/ort-mock-upload.md` (≥ 2 per
   language, 1 free) tells the owner what to upload. Load test: scenario 4 «Сегодня» burst in
-  `docs/phases/FRANKFURT_LOADTEST_PLAN.md` (space read measured 18 statements on SQLite, design said ≤ 12: measure on PG).
+  `docs/designs/frankfurt-loadtest-plan.md` (space read measured 18 statements on SQLite, design said ≤ 12: measure on PG).
 - Local review stack: prod-copy DB `sux` (local PG 55432, now at 0039: run `alembic upgrade head` before E2 checks),
   backend script + journey/audit/player/perf scripts in this session's scratchpad `mob/` (backend.sh allows ports
   3140, 3141, 3150–3153); worktree `agent-a644f9246c3597d16` (mobile-a, merged) is locked by a dead agent pid: remove
@@ -164,8 +164,8 @@ job 2 exam space step 2 with answers to `EXAM_SPACE_DESIGN.md` Part D (recorded 
 
 **Previous resume note (2026-12-07, session 1):** (was RESUME HERE) **Student step 1 DEPLOYED** (`main` = `lms` 1a89cd8 + docs; Neon head
 `0039_lesson_plan`; backup `backup-2026-12-07-before-step1-0039` br-patient-sound-b2p5anfb; Neon 5/10 after the owner's
-cleanup). Results: `docs/STUDENT_UX_REVIEW_2026-12.md` "Step 1 results"; decisions `PRODUCT_DECISIONS.md` "Agent
-2026-12-07". **Next: wait for the owner's review of step 2 (`docs/phases/EXAM_SPACE_DESIGN.md`, 10 questions in Part
+cleanup). Results: `docs/archive/2026-12-07_STUDENT_UX_REVIEW_2026-12.md` "Step 1 results"; decisions `PRODUCT_DECISIONS.md` "Agent
+2026-12-07". **Next: wait for the owner's review of step 2 (`docs/designs/exam-space.md`, 10 questions in Part
 D); build step 2 only after the OK.** Still open: tell the owner when the ru lesson videos are uploaded (step 1 is now
 live) so they open «Подготовка к ОРТ (рус.)» / publish «ЖРТга даярдоо (кырг.)»; studio re-upload with the contract
 (stages, subjects, lesson links) and the module 4 «Обзор модуля 02/03» numbering; 2026-12-11 Vercel delete clicks +
@@ -179,7 +179,7 @@ before/after at 1440 + 375 in ru, ky, en. Requirements: (1) inline checks never 
 answer; server returns verdict+explanation; keep attempts; rate-limit retries; tests/mocks stay in the full player with
 ORT rules; (2) subject + stage = real module data (migration, Neon backup first), stored stage names, title fallback only
 for existing content; strategy lessons never «Математика»; (3) lesson = one unit (page+video+check) + studio upload
-contract in `docs/CONTENT_STUDIO_GUIDE.md`; (4) Pro «first module free» kept; locked lessons look locked, one Pro button;
+contract in `docs/rules/CONTENT_STUDIO_GUIDE.md`; (4) Pro «first module free» kept; locked lessons look locked, one Pro button;
 (5) **step 2 design first, shown to the owner before building**; «Прогноз» only after ≥1 full mock, labelled an
 estimate, a range; explain the calculation. Data: delete «1st quarter/watch» + «l02_pace» (DONE); keep «Подготовка к
 ОРТ (рус.)» private and «ЖРТга даярдоо (кырг.)» draft until their videos are uploaded AND step 1 is live — **tell the
@@ -192,7 +192,7 @@ State at stop:
   `backup-2026-12-06-before-cleanup-and-step1` (br-small-hall-b2x47oao; this backup also covers migration 0039 if
   deployed soon; Neon 9/10 branches; review copy `review-2026-12-06-student-ux` br-patient-bread-b22yvabc can go with
   the owner's OK).
-- **`lms` (pushed) holds step 1**: designs `docs/phases/STUDENT_STEP1_DESIGN.md`, `docs/phases/EXAM_SPACE_DESIGN.md`
+- **`lms` (pushed) holds step 1**: designs `docs/designs/student-lessons.md`, `docs/designs/exam-space.md`
   (step 2, NOT yet shown to the owner: show it with the step 1 result; 10 owner questions in its Part D);
   slices S1 (migration `0039_lesson_plan`: `course_stages`, `course_modules.subject/stage_id`,
   `module_items.lesson_item_id`; staff API; read model), S2 (inline checks `attempts/inline.py` + security fixes 64e3f23:
@@ -212,9 +212,9 @@ State at stop:
   lesson-inline-check, lessons, lesson-course, teacher-to-student, pro-courses, access, modules), merge into lms, rerun the
   FULL e2e suite (last full run on 08f1df5: 257 passed, 3 failed = the three above), redo the journey at 375/1440
   (scripts in scratchpad `sux/journey/`; the old run found everything else passing incl. mock save-and-exit/resume and
-  timers), refresh `docs/STUDENT_UX_REVIEW_2026-12_screens/step1/` after-shots if the fixes changed those screens (72
+  timers), refresh `docs/archive/2026-12-07_STUDENT_UX_REVIEW_2026-12_screens/step1/` after-shots if the fixes changed those screens (72
   before/after files exist, uncommitted), then CI green → `git push origin <lms sha>:main` → `/health` + Worker
-  `SW_VERSION` → write "Step 1 results" in `docs/STUDENT_UX_REVIEW_2026-12.md` → report to the owner with the step 2
+  `SW_VERSION` → write "Step 1 results" in `docs/archive/2026-12-07_STUDENT_UX_REVIEW_2026-12.md` → report to the owner with the step 2
   design for review.
 - Content findings to pass to the owner/studio: module 4's review quizzes are numbered «Обзор модуля 02/03» (off by
   one); production lesson course has no stored subjects/stages/links until the studio re-uploads with the contract
@@ -229,11 +229,11 @@ State at stop:
   build` shows raw keys). Scratchpad = `/private/tmp/claude-501/-Users-baktynurazhybaev-ort-platform/ac4284c6-.../scratchpad/`.
 
 **Student UX review (owner 2026-12-06): Part 1 DEPLOYED, Part 2 WAITS for the owner.** Doc
-`docs/STUDENT_UX_REVIEW_2026-12.md` (items 1–9, options + recommendations: 3B→3C, 4C, 5C, 7B, direction 9 «один
-экзамен — одно пространство»; mockups in `docs/STUDENT_UX_REVIEW_2026-12_screens/`). Part 1 (decisions SUX-1..5):
+`docs/archive/2026-12-07_STUDENT_UX_REVIEW_2026-12.md` (items 1–9, options + recommendations: 3B→3C, 4C, 5C, 7B, direction 9 «один
+экзамен — одно пространство»; mockups in `docs/archive/2026-12-07_STUDENT_UX_REVIEW_2026-12_screens/`). Part 1 (decisions SUX-1..5):
 stable sidebar order, joinable lesson courses only + join message, no «0 тестов», no breadcrumb position, full outline
 titles, required video name, «Сохранить и выйти» in the player, Kyrgyz month names. Studio rules:
-`docs/CONTENT_STUDIO_GUIDE.md` (owner passes it to ~/ort-content-studio). Data questions for the owner (doc "Data
+`docs/rules/CONTENT_STUDIO_GUIDE.md` (owner passes it to ~/ort-content-studio). Data questions for the owner (doc "Data
 findings"): delete «1st quarter / watch» in ОРТ (на русском), open «Подготовка к ОРТ (рус.)» (private), publish the
 Kyrgyz lesson course, rename `l02_pace`. Neon review branch `review-2026-12-06-student-ux` (br-patient-bread-b22yvabc,
 8/10 branches) is a read copy for the review; delete only with the owner's OK. **Next: build what the owner picks,
@@ -242,7 +242,7 @@ design for step (1) first.**
 **Latest (2026-12-05, end of session): `main` = `lms` = e0edb66** (Render `/health` and the Worker's `SW_VERSION`
 both e0edb66). Vercel removal done: disconnected, frozen build 308-redirects to bilimspace.org, removed from code, CI,
 docs and Admin → Services; privacy policy v2 live (host Cloudflare, no re-consent). **Next: the owner's admin fixes
-message** (builds on `docs/phases/ADMIN_REVIEW_2026-12.md`). **2026-12-11:** give the owner the Vercel deletion clicks
+message** (builds on `docs/archive/2026-12-06_ADMIN_REVIEW_2026-12.md`). **2026-12-11:** give the owner the Vercel deletion clicks
 and the new `ALLOWED_ORIGINS` (`runbooks/CUSTOM_DOMAIN.md` Phase 3). Open: `usage-alerts.yml` fails with 404 until the
 owner sets the item-9 tokens on Render (issue #27); a Postgres flake `test_capacity_fallbacks_below_1000_rows` seen once.
 
@@ -254,7 +254,7 @@ results"; decisions `PRODUCT_DECISIONS.md` "Agent 2026-12-06". **Next: wait for 
 Finik work; then landing 3c, load test day). Lesson: never `git add -A` in a worktree with symlinked `backend/venv` /
 `frontend/node_modules` (a tracked symlink replaced the main checkout's venv once; `.gitignore` now covers symlinks).
 
-**Admin fix round (owner 2026-12-05, accepts `docs/phases/ADMIN_REVIEW_2026-12.md`; two sessions).**
+**Admin fix round (owner 2026-12-05, accepts `docs/archive/2026-12-06_ADMIN_REVIEW_2026-12.md`; two sessions).**
 Session 1 (2026-12-05): rows #1–#7 and #15–#26 (all broken + small) **DEPLOYED** (`main` 49de81c; Render `/health` and Worker `SW_VERSION` both 49de81c; before/after in the review doc "Session 1 results"). **Session 2 starts only on the owner's command.** Neon: 5 old branches deleted (owner: "delete not
 required branches"; kept the 4 newest backups), backup `backup-2026-12-05-before-org-rename`
 (br-billowing-firefly-b2oow9af), platform organization renamed «Platform» → «BilimSpace» in production.
@@ -280,19 +280,19 @@ project deleted 2026-12-11 if the site runs cleanly until then (give the owner t
 (`runbooks/CUSTOM_DOMAIN.md` "Rollback").
 Done today: backup + drill, Sentry, `main` ruleset, email `no-reply@`/`support@bilimspace.org`, zone settings, the
 switch, the name BilimSpace, Google client steps (`runbooks/GOOGLE_SIGN_IN.md`, owner creates it). Tracker:
-`docs/phases/PLATFORM_DECISIONS_2026-12.md`. Frontend deploys: Workers Builds (`runbooks/CLOUDFLARE_WORKERS.md` §8);
+`docs/designs/platform-decisions-2026-12.md`. Frontend deploys: Workers Builds (`runbooks/CLOUDFLARE_WORKERS.md` §8);
 the owner's Cloudflare token `~/.config/ort/cf-token` (manual deploy/rollback by CLI only) expires 2026-12-18.
 
 **Item 9 DONE and DEPLOYED 2026-12-05** (`main` 14acffa, Neon head `0037_infra_alerts`, backup branch
 `backup-2026-12-05-before-infra-alerts-0037`; Neon branches now **10/10**: the next migration needs the owner's OK to
-delete an old backup). Design + token list: `docs/phases/USAGE_MONITORING_DESIGN.md` (§9 tokens, §8 defaults Q1–Q8 in
+delete an old backup). Design + token list: `docs/archive/2026-12-05_USAGE_MONITORING_DESIGN.md` (§9 tokens, §8 defaults Q1–Q8 in
 `PRODUCT_DECISIONS.md`); alerts runbook `docs/runbooks/USAGE_ALERTS.md`; workflow `usage-alerts.yml` every 2 h.
 Waiting on the owner: create the §9 tokens on Render. Then the agent checks each card turns `ok` and confirms the
 unverified points (Workers `sum.cpuTimeUs` else `workers.CPU_SOURCE = "p50"`; Cloudflare token covers Workers; Render
 bandwidth unit; Sentry `de.sentry.io`), runs `usage-alerts.yml` once with dry_run=1, then for real.
 Original brief: **Item 9: usage and cost monitoring in Admin → Services** (owner's words: "I never want to pass a free or included
 limit by surprise"). Builds on the existing panel: `backend/app/lms/infra/` (`cards.py` levels, `providers/`,
-`costs.py`, `capacity.py`, snapshots in `InfraSnapshot`), design `docs/phases/INFRA_PANEL_DESIGN.md`.
+`costs.py`, `capacity.py`, snapshots in `InfraSnapshot`), design `docs/archive/2026-11-09_INFRA_PANEL_DESIGN.md`.
 - Every service against its plan limit with % used and the reset date: Cloudflare Workers (requests of 10 M, CPU ms
   of 30 M per month, Workers Paid), Render, Neon (storage, compute hours, data transfer), R2 (storage, class A/B
   operations), Backblaze B2 (storage), Brevo (emails today of 300/day), Sentry (events of the plan quota). (The Vercel card
@@ -316,46 +316,46 @@ short ranked list of what is missing, confusing or broken, one line of fix each.
 chooses.
 
 After that: landing page step 3c (unblocked by the name), Frankfurt load test when the owner names the day (option a,
-extra free Neon projects; `docs/phases/FRANKFURT_LOADTEST_PLAN.md`).
+extra free Neon projects; `docs/designs/frankfurt-loadtest-plan.md`).
 
 ## 1. Mission (one paragraph)
 
-**Direction changed 2026-11-06 (owner): an exam-prep platform for individual students in Kyrgyzstan.** ORT first, then olympiads and НЦТ tests (Национальный центр тестирования), on one exam-prep course layout. One platform ORT course per language. Some exams free; a payment (activation codes first) unlocks all exams. Tutors and schools come later, once there are enough students. The plan and its slices S1–S6 are in **`docs/ROADMAP_EXAM_PREP.md`**; it replaces `IMPLEMENTATION_PLAN.md` for what comes next. The LMS built in Phases 0–11 (organizations, teacher courses, exam templates, gradebook, parents) stays as the foundation. ORT itself must not change (locked `ort` course template): player, imports, scoring, result page. Strategy research lives outside the public repo in `docs/strategy/` (git-excluded, local only). The owner is a cost-sensitive founder; budget ~$30/month; target ~6,000 concurrent students.
+**Direction changed 2026-11-06 (owner): an exam-prep platform for individual students in Kyrgyzstan.** ORT first, then olympiads and НЦТ tests (Национальный центр тестирования), on one exam-prep course layout. One platform ORT course per language. Some exams free; a payment (activation codes first) unlocks all exams. Tutors and schools come later, once there are enough students. The plan and its slices S1–S6 are in **`docs/state/ROADMAP.md`**; it replaces `2026-11-12_IMPLEMENTATION_PLAN.md` for what comes next. The LMS built in Phases 0–11 (organizations, teacher courses, exam templates, gradebook, parents) stays as the foundation. ORT itself must not change (locked `ort` course template): player, imports, scoring, result page. Strategy research lives outside the public repo in `docs/strategy/` (git-excluded, local only). The owner is a cost-sensitive founder; budget ~$30/month; target ~6,000 concurrent students.
 
 ## 2. First 15 minutes checklist
 
 1. Memory loads automatically; read `task-progress.md` first.
 2. `git status`, `git branch --show-current`, `git log --oneline -5` (expected: branch `lms`, head = the "Phase 7b" merge or later docs).
-3. Read in this order (only what you need): `AGENTS.md` → this file → `docs/PRODUCT_DECISIONS.md` (owner rounds + implementation decisions I/J/K and the **open owner questions**) → `docs/IMPLEMENTATION_PLAN.md` (the next phase's section only) → `docs/UX_GUIDELINES.md` → the latest `docs/phases/PHASE_7B.md` / `PHASE_7A.md`.
+3. Read in this order (only what you need): `AGENTS.md` → this file → `docs/rules/PRODUCT_DECISIONS.md` (owner rounds + implementation decisions I/J/K and the **open owner questions**) → `docs/archive/2026-11-12_IMPLEMENTATION_PLAN.md` (the next phase's section only) → `docs/rules/UX_GUIDELINES.md` → the latest `docs/archive/2026-10-26_PHASE_7B.md` / `2026-10-26_PHASE_7A.md`.
 4. Baseline tests (scratch DB only, `AGENTS.md` §5): SQLite ~3046 passed / 31 skipped; PG ~3104 passed.
 
 ## 3. Current state (2026-10-26)
 
-**Update 2026-11-13: step 3b S1–S3 deployed.** The student catalog shows platform courses and teacher courses the platform admin approved (`courses.listing`: off, pending, listed, declined, blocked); a course page can be open by link without being listed. Admin → Каталог reviews requests (approve, decline with a comment, remove, return); Admin → Преподаватели lists teachers and their requests. Design: `docs/phases/CATALOG_AND_TEACHERS_DESIGN.md`; slice S4 is text and polish.
+**Update 2026-11-13: step 3b S1–S3 deployed.** The student catalog shows platform courses and teacher courses the platform admin approved (`courses.listing`: off, pending, listed, declined, blocked); a course page can be open by link without being listed. Admin → Каталог reviews requests (approve, decline with a comment, remove, return); Admin → Преподаватели lists teachers and their requests. Design: `docs/archive/2026-11-13_CATALOG_AND_TEACHERS_DESIGN.md`; slice S4 is text and polish.
 
 | Phase | State | Docs |
 |---|---|---|
 | 0–5 | Done, deployed (ORT cutover 2026-10-23) | `docs/phases/PHASE_0..5.md` |
-| 6a organizations, course templates (ORT locked), invitations | Deployed 2026-10-25 (`main` 77923cf, migration 0008) | `PHASE_6A.md` |
-| 6b design system, AppHeader with areas, student home, ORT player part 1, ORT browser suite | Deployed 2026-10-25 (`main` 89050a4) + landing fix 4771318 | `PHASE_6B.md` |
-| 7a assignments, hand-ins, manual grading, general gradebook, accommodations, access codes | Deployed 2026-10-26 (`main` 95b040f, migration 0009) | `PHASE_7A.md`, `PHASE_7A_DESIGN.md` |
-| 7b exam templates I (templates + versions, create from template, save as template, general import format, block catalog) | **Deployed 2026-10-26** (`main` 77c5b32, migration 0010) — verify `/health` + Neon if the previous session could not | `PHASE_7B.md`, `PHASE_7B_DESIGN.md`, `EXAM_TEMPLATES_DESIGN.md` |
+| 6a organizations, course templates (ORT locked), invitations | Deployed 2026-10-25 (`main` 77923cf, migration 0008) | `2026-10-25_PHASE_6A.md` |
+| 6b design system, AppHeader with areas, student home, ORT player part 1, ORT browser suite | Deployed 2026-10-25 (`main` 89050a4) + landing fix 4771318 | `2026-10-26_PHASE_6B.md` |
+| 7a assignments, hand-ins, manual grading, general gradebook, accommodations, access codes | Deployed 2026-10-26 (`main` 95b040f, migration 0009) | `2026-10-26_PHASE_7A.md`, `2026-10-26_PHASE_7A_DESIGN.md` |
+| 7b exam templates I (templates + versions, create from template, save as template, general import format, block catalog) | **Deployed 2026-10-26** (`main` 77c5b32, migration 0010) — verify `/health` + Neon if the previous session could not | `2026-10-26_PHASE_7B.md`, `2026-10-26_PHASE_7B_DESIGN.md`, `2026-10-25_EXAM_TEMPLATES_DESIGN.md` |
 | Owner checkpoint after 7b | Closed 2026-10-28 (owner approved 7c and continuing to 8a) | `PRODUCT_DECISIONS.md` 7c-9 |
-| 7c quiz editor (owner, 2026-10-28) | **Deployed 2026-10-28** (`main` 0177705, migration 0011) | `PHASE_7C.md`, `PHASE_7C_DESIGN.md`, `PHASE_7C_PROPOSAL.md` |
-| 8a modules, pages, files, announcements, gating | **Deployed 2026-10-28** (`main` 027d408, migration 0012) | `PHASE_8A.md`, `PHASE_8A_DESIGN.md` |
-| 8b exam templates II | **Deployed 2026-10-28** (`main` b716d78, migration 0013) | `PHASE_8B.md`, `PHASE_8B_DESIGN.md` |
-| Owner checkpoint after 8b | Closed 2026-10-31: owner asked for a navigation redesign first (8c) | `CHECKPOINT_8B.md`, `PHASE_8C_NAVIGATION_PROPOSAL.md` |
-| 8c teacher navigation | **Deployed 2026-10-31** (`main` ff508a8, no migration) | `PHASE_8C.md`, `PHASE_8C_DESIGN.md` |
-| 9 organizations completion, enrollment forms, invitations | **Deployed 2026-11-01** (`main` 636d14a, migration 0014) | `PHASE_9.md`, `PHASE_9_DESIGN.md` |
-| UX rework (UR-1…8) | **Deployed 2026-11-01** (`main` ace2476, migration 0015) | `UX_REWORK.md`, `UX_REWORK_DESIGN.md` |
-| 10 practice, notebook, progress, statistics, analytics, new question types | **Deployed 2026-11-01** (migration 0016); **waiting for the owner's review** | `PHASE_10.md`, `PHASE_10_DESIGN.md` |
-| Bluebook player (BB-1) | **Deployed 2026-11-02** (`main` 10c0855, frontend only) | `BLUEBOOK_PLAYER.md` |
-| 11 parents, privacy, hardening, performance, operations | **Deployed 2026-11-02** (migrations 0017, 0018). **Launch waits for the owner** | `PHASE_11.md`, `LAUNCH_CHECKLIST.md` |
-| UX rework part 2 (items 7–12) | **Deployed 2026-11-03** (`main` 06c7d4e, no migration) | `UX_REWORK_2.md` |
-| Accounts and teacher sign-up | **Deployed 2026-11-03** (`main` 061bf6a, migration 0019) | `ACCOUNTS.md`, `DISCUSSION_ACCOUNTS.md` |
-| Admin control center review | Written 2026-11-03, revised 2026-11-06 for the new direction (A1–A11) | `DISCUSSION_ADMIN_CENTER.md` |
-| **Fix round 2026-11-12, step 3a: one student interface** | S1–S4 deployed 2026-11-13 (migration 0033 `course_exam_family`); S5 cleanup (removals only, no visual change) on `lms`. Students: `/home` is a hub (continue card, courses grouped by exam, to-do); every course is its own space (`CourseFrame`: Обзор · Уроки · Тесты · Аналитика · Сохранённые), no exam switcher, no global per-course links; the sidebar lists the student's courses; choose step `/courses/choose`, catalog by exam and subject | `phases/STUDENT_IA_DESIGN.md`, `phases/FIX_ROUND_2026-11-12.md` |
-| **Exam-prep roadmap** (owner 2026-11-06) | S2 deployed (`main` d13fde2, migration 0020), S1 deployed (`main` 3846718, migration 0021); S3 deployed (`main` 7dbe770, migration 0022); S4 deployed (`main` e48715d, migration 0023); S5 deployed (`main` 41a53ac, frontend only). **Stopped: S6 AI chat waits for the owner's D5** | `ROADMAP_EXAM_PREP.md`, `phases/EXAM_PREP.md`, `phases/S3_ACCESS_DESIGN.md` |
+| 7c quiz editor (owner, 2026-10-28) | **Deployed 2026-10-28** (`main` 0177705, migration 0011) | `2026-10-28_PHASE_7C.md`, `2026-10-28_PHASE_7C_DESIGN.md`, `2026-10-28_PHASE_7C_PROPOSAL.md` |
+| 8a modules, pages, files, announcements, gating | **Deployed 2026-10-28** (`main` 027d408, migration 0012) | `2026-10-28_PHASE_8A.md`, `2026-10-28_PHASE_8A_DESIGN.md` |
+| 8b exam templates II | **Deployed 2026-10-28** (`main` b716d78, migration 0013) | `2026-10-28_PHASE_8B.md`, `2026-10-28_PHASE_8B_DESIGN.md` |
+| Owner checkpoint after 8b | Closed 2026-10-31: owner asked for a navigation redesign first (8c) | `2026-10-28_CHECKPOINT_8B.md`, `2026-10-31_PHASE_8C_NAVIGATION_PROPOSAL.md` |
+| 8c teacher navigation | **Deployed 2026-10-31** (`main` ff508a8, no migration) | `2026-10-31_PHASE_8C.md`, `2026-10-31_PHASE_8C_DESIGN.md` |
+| 9 organizations completion, enrollment forms, invitations | **Deployed 2026-11-01** (`main` 636d14a, migration 0014) | `2026-10-31_PHASE_9.md`, `2026-10-31_PHASE_9_DESIGN.md` |
+| UX rework (UR-1…8) | **Deployed 2026-11-01** (`main` ace2476, migration 0015) | `2026-11-01_UX_REWORK.md`, `2026-11-03_UX_REWORK_DESIGN.md` |
+| 10 practice, notebook, progress, statistics, analytics, new question types | **Deployed 2026-11-01** (migration 0016); **waiting for the owner's review** | `2026-11-01_PHASE_10.md`, `2026-11-01_PHASE_10_DESIGN.md` |
+| Bluebook player (BB-1) | **Deployed 2026-11-02** (`main` 10c0855, frontend only) | `2026-11-02_BLUEBOOK_PLAYER.md` |
+| 11 parents, privacy, hardening, performance, operations | **Deployed 2026-11-02** (migrations 0017, 0018). **Launch waits for the owner** | `2026-11-02_PHASE_11.md`, `LAUNCH_CHECKLIST.md` |
+| UX rework part 2 (items 7–12) | **Deployed 2026-11-03** (`main` 06c7d4e, no migration) | `2026-11-03_UX_REWORK_2.md` |
+| Accounts and teacher sign-up | **Deployed 2026-11-03** (`main` 061bf6a, migration 0019) | `2026-11-03_ACCOUNTS.md`, `2026-11-03_DISCUSSION_ACCOUNTS.md` |
+| Admin control center review | Written 2026-11-03, revised 2026-11-06 for the new direction (A1–A11) | `2026-11-06_DISCUSSION_ADMIN_CENTER.md` |
+| **Fix round 2026-11-12, step 3a: one student interface** | S1–S4 deployed 2026-11-13 (migration 0033 `course_exam_family`); S5 cleanup (removals only, no visual change) on `lms`. Students: `/home` is a hub (continue card, courses grouped by exam, to-do); every course is its own space (`CourseFrame`: Обзор · Уроки · Тесты · Аналитика · Сохранённые), no exam switcher, no global per-course links; the sidebar lists the student's courses; choose step `/courses/choose`, catalog by exam and subject | `designs/student-ia.md`, `archive/2026-11-13_FIX_ROUND_2026-11-12.md` |
+| **Exam-prep roadmap** (owner 2026-11-06) | S2 deployed (`main` d13fde2, migration 0020), S1 deployed (`main` 3846718, migration 0021); S3 deployed (`main` 7dbe770, migration 0022); S4 deployed (`main` e48715d, migration 0023); S5 deployed (`main` 41a53ac, frontend only). **Stopped: S6 AI chat waits for the owner's D5** | `ROADMAP.md`, `archive/2026-11-06_EXAM_PREP.md`, `archive/2026-11-06_S3_ACCESS_DESIGN.md` |
 
 Production since 2026-12-04: **https://bilimspace.org** (Cloudflare Worker `ort-web`; API https://api.bilimspace.org); since 2026-12-05 the only frontend (Vercel disconnected, redirects to bilimspace.org, deleted 2026-12-11). Before: Vercel https://ort-platform-nu.vercel.app + Render https://ort-platform-w77q.onrender.com (`/health` shows `commit`; Render deploys only when backend files change) + Neon project `noisy-sound-20763725` (production branch `br-cool-firefly-b227gbuy`, Alembic head `0018_phase11_indexes`) + Cloudflare R2. Production data is small: 6 users, 3 courses (2 ORT + the owner's draft), 299 question versions, ~4 attempts, 1 submission; one organization "Platform".
 
@@ -363,8 +363,8 @@ Neon backups (free plan: **max 10 branches, 1 manual snapshot**): before-ux-rewo
 
 ## 3b. Waiting for the owner
 
-- **Checkpoint review of 6a, 6b, 7a, 7b** (review lists were given in chat; screenshots in `docs/phases/PHASE_6_screens/{6a,6b}/`, `PHASE_7_screens/{7a,7b}/`).
-- **Open questions with defaults in effect** (`PRODUCT_DECISIONS.md`): Q1 extra time on ORT exams (default: not applied; one switch `APPLY_EXTRA_TIME_TO_PRESET_EXAMS`), Q2 upload storage (5 MB/file, 500 MB/course), Q3 who sets accommodations (teachers), Q4 access codes on ORT (blocked), Q5 homework inside ORT courses (blocked), Q6 ORT gradebook total column (unchanged), 7b-Q1 save-as-template on ORT (refused), P8 Kyrgyz comparison answer labels sentence case (`ORT_PLAYER_IDEAS.md`).
+- **Checkpoint review of 6a, 6b, 7a, 7b** (review lists were given in chat; screenshots in `docs/archive/2026-10-25_PHASE_6_screens/{6a,6b}/`, `2026-10-26_PHASE_7_screens/{7a,7b}/`).
+- **Open questions with defaults in effect** (`PRODUCT_DECISIONS.md`): Q1 extra time on ORT exams (default: not applied; one switch `APPLY_EXTRA_TIME_TO_PRESET_EXAMS`), Q2 upload storage (5 MB/file, 500 MB/course), Q3 who sets accommodations (teachers), Q4 access codes on ORT (blocked), Q5 homework inside ORT courses (blocked), Q6 ORT gradebook total column (unchanged), 7b-Q1 save-as-template on ORT (refused), P8 Kyrgyz comparison answer labels sentence case (`2026-11-01_ORT_PLAYER_IDEAS.md`).
 - Older: one click "Run R2 check" in `/admin/storage`; Kyrgyz ORT content; Render `EMAIL_FROM_NAME` may still be ORT-branded; R2 presigned downloads were only tested with the `db` driver (7a hand-ins now return `{url}` JSON, no CORS needed); before the first real exam: Render plan + custom domain for R2.
 
 ## 4. How the work is done (proven in 6a–7b)
@@ -389,12 +389,12 @@ Neon backups (free plan: **max 10 branches, 1 manual snapshot**): before-ux-rewo
 
 ## 5. What to do next
 
-1. Follow **`docs/ROADMAP_EXAM_PREP.md`**: S1 protect control → S2 exam-prep home and ORT page → S3 free and paid exams (`phases/S3_ACCESS_DESIGN.md`) → S4 person page and payments control → S5 installable app → S6 AI chat (owner decision D5 first). Defaults D2–D4 apply until the owner changes them.
-1b. **Owner feedback round 2026-11-07 (problems 1–7) deployed**: brief `docs/phases/STUDENT_UI_FEEDBACK_2026-11-07.md`, plan + results `docs/phases/STUDENT_UI_FIX_PLAN.md` §11, designs `COURSE_LESSONS_DESIGN.md`, `SUBSCRIPTION_DESIGN.md`. Model rule from the owner: Fable for design/reviews, Opus for data/access/shell/ORT/lessons/covers and anything that failed once, Sonnet only simple styling/i18n/deletions; a Sonnet slice that comes back wrong is redone on Opus.
-1c. **Owner feedback round 2026-11-08 (items 0–5) deployed**: brief + results `docs/phases/STAFF_FEEDBACK_2026-11-08.md`; designs `ADMIN_ORGS_DESIGN.md` (platform admin controls every organization, `acting_as` audit), `STAFF_UX_AUDIT.md` (staff primitives in `components/ui`, course menu Content/Students/Grades/Analytics/Settings + More, grouped admin menu, `/platform/overview`), `TEACHER_TO_STUDENT_MAP.md` (lesson courses = separate platform courses linked by `courses.exam_course_id`, migration 0027; e2e `teacher-to-student.spec.ts`). E2E agents in parallel need their own `E2E_API_PORT`/`E2E_WEB_PORT`/`E2E_DIR` (admin-mfa-gate uses port+1).
-1a. **Student area redesign (owner 2026-11-06/07)**: `docs/phases/STUDENT_UI_DESIGN.md` (plan, §1.1 palette, §5.1 coherence), `docs/phases/STUDENT_UI_REVIEW.md` (review; LATER items open). Student frame = `components/lms/student/StudentShell.tsx` (theme class `.student-theme` overrides the CSS-variable `brand`/`navy`); ORT lobby/attempt routes keep the old frame. The owner's reference screenshots are local only (`docs/oneprep_design/`, git-excluded).
+1. Follow **`docs/state/ROADMAP.md`**: S1 protect control → S2 exam-prep home and ORT page → S3 free and paid exams (`archive/2026-11-06_S3_ACCESS_DESIGN.md`) → S4 person page and payments control → S5 installable app → S6 AI chat (owner decision D5 first). Defaults D2–D4 apply until the owner changes them.
+1b. **Owner feedback round 2026-11-07 (problems 1–7) deployed**: brief `docs/archive/2026-11-07_STUDENT_UI_FEEDBACK_2026-11-07.md`, plan + results `docs/archive/2026-11-07_STUDENT_UI_FIX_PLAN.md` §11, designs `2026-11-12_COURSE_LESSONS_DESIGN.md`, `subscription.md`. Model rule from the owner: Fable for design/reviews, Opus for data/access/shell/ORT/lessons/covers and anything that failed once, Sonnet only simple styling/i18n/deletions; a Sonnet slice that comes back wrong is redone on Opus.
+1c. **Owner feedback round 2026-11-08 (items 0–5) deployed**: brief + results `docs/archive/2026-11-08_STAFF_FEEDBACK_2026-11-08.md`; designs `2026-11-12_ADMIN_ORGS_DESIGN.md` (platform admin controls every organization, `acting_as` audit), `2026-11-08_STAFF_UX_AUDIT.md` (staff primitives in `components/ui`, course menu Content/Students/Grades/Analytics/Settings + More, grouped admin menu, `/platform/overview`), `2026-11-13_TEACHER_TO_STUDENT_MAP.md` (lesson courses = separate platform courses linked by `courses.exam_course_id`, migration 0027; e2e `teacher-to-student.spec.ts`). E2E agents in parallel need their own `E2E_API_PORT`/`E2E_WEB_PORT`/`E2E_DIR` (admin-mfa-gate uses port+1).
+1a. **Student area redesign (owner 2026-11-06/07)**: `docs/archive/2026-11-13_STUDENT_UI_DESIGN.md` (plan, §1.1 palette, §5.1 coherence), `docs/archive/2026-11-07_STUDENT_UI_REVIEW.md` (review; LATER items open). Student frame = `components/lms/student/StudentShell.tsx` (theme class `.student-theme` overrides the CSS-variable `brand`/`navy`); ORT lobby/attempt routes keep the old frame. The owner's reference screenshots are local only (`docs/oneprep_design/`, git-excluded).
 2. Content is the owner's: ORT (Russian) has one published test on production, ORT (Kyrgyz) none.
-3. Launch still waits on `docs/LAUNCH_CHECKLIST.md` (lawyer, keys, paid plan, 6,000-student test).
+3. Launch still waits on `docs/state/LAUNCH_CHECKLIST.md` (lawyer, keys, paid plan, 6,000-student test).
 4. Local Postgres in `/tmp/agy_pg` can vanish (macOS cleanup): re-run initdb. A suite that fails on everything: check that first.
 5. Older open items: flaky PG test `test_ip_failure_limit_counts_failures_only`; sweep retired test students' hand-in files; QA accounts disabled (remove after the owner's final check).
 
@@ -417,7 +417,7 @@ No subagents for single-file lookups. A *new* session only has files, so keep `t
 **Token-saving rules (follow them)**
 1. Work in short sessions, one phase slice per session. `/clear` between unrelated tasks; `/compact` when a task runs long. Do not carry a finished phase's context into the next.
 2. Never re-explore. Use this file, `codebase-map.md` (memory) and the docs. Read only the file ranges you need (`Read` with offset/limit, `grep -n`), never whole large files (the exam player is 1,778 lines; the old mock-test service is 1,293).
-3. Do not open `docs/research/*` or `PROJECT_UNDERSTANDING.md` in full; they total ~25k tokens. Use the section pointers above.
+3. Do not open `docs/research/*` or `2026-10-22_PROJECT_UNDERSTANDING.md` in full; they total ~25k tokens. Use the section pointers above.
 4. Hard design/review goes to the `architect` (Fable); implementation to the `implementer` (Opus by default, Sonnet for simple well-specified work) with a precise brief (goal, exact files, schema/API shape, tests that must pass), independent slices in parallel; mechanical edits also to the `implementer` on Sonnet. Escalate on failure sonnet → opus → fable. The orchestrator reviews every diff. Never use a subagent for a single-file lookup.
 5. Batch independent tool calls in one turn; avoid read-after-edit verification (the tools report errors).
 6. Run only the tests you need while developing (`pytest path::test -q`), the full suite once before commit. Keep command output short (`| tail -20`, `-q`).
@@ -451,4 +451,4 @@ No subagents for single-file lookups. A *new* session only has files, so keep `t
 
 ## 9. If something is unclear
 
-Prefer the latest owner statement over any document; prefer code over documents; prefer `LMS_ARCHITECTURE.md` over older design notes. Record any new owner decision in `docs/PRODUCT_DECISIONS.md` the moment it is made.
+Prefer the latest owner statement over any document; prefer code over documents; prefer `LMS_ARCHITECTURE.md` over older design notes. Record any new owner decision in `docs/rules/PRODUCT_DECISIONS.md` the moment it is made.

@@ -112,7 +112,7 @@ ROUTE_POLICIES.update(PAGE_POLICIES)
 ROUTE_POLICIES.update(COURSE_FILE_POLICIES)
 ROUTE_POLICIES.update(ANNOUNCEMENT_POLICIES)
 # --- Phase 8a S1 end ---
-# --- Lesson videos begin --- (docs/phases/LESSON_VIDEOS.md V2, V3; the dev stream is `public`: HMAC token)
+# --- Lesson videos begin --- (docs/designs/lesson-videos.md V2, V3; the dev stream is `public`: HMAC token)
 from app.lms.course_videos.policies import COURSE_VIDEO_POLICIES  # noqa: E402
 
 ROUTE_POLICIES.update(COURSE_VIDEO_POLICIES)
@@ -217,7 +217,7 @@ def find_unlisted_routes(app) -> list[tuple[str, str]]:
 
 def find_stale_policies(app) -> list[tuple[str, str]]:
     return sorted(set(ROUTE_POLICIES) - _actual(app))
-# --- S3 access begin --- (free and paid exams, docs/phases/S3_ACCESS_DESIGN.md 4)
+# --- S3 access begin --- (free and paid exams, docs/archive/2026-11-06_S3_ACCESS_DESIGN.md 4)
 from app.lms.access.policies import ACCESS_POLICIES  # noqa: E402
 
 ROUTE_POLICIES.update(ACCESS_POLICIES)

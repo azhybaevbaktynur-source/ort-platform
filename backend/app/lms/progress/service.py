@@ -90,7 +90,7 @@ def visible_assessments_in(db: Session, course_ids: list, user_id: str, now: dat
 
 def _prefer_item_index(db: Session) -> None:
     """For this transaction only. With the default random_page_cost (4) a student with about 300 attempts tips the
-    planner into a Seq Scan of all of `attempt_items`: 200-460 ms instead of 7 ms (docs/phases/PHASE_11_EXPLAIN.md)."""
+    planner into a Seq Scan of all of `attempt_items`: 200-460 ms instead of 7 ms (docs/archive/2026-11-02_PHASE_11_EXPLAIN.md)."""
     if db.get_bind().dialect.name == "postgresql":
         db.execute(text("SET LOCAL random_page_cost = 1.1"))
 
@@ -104,7 +104,7 @@ def _course_list(course_ids) -> list:
 
 def _final_attempts(user_id: str, course_ids, visible: list[uuid.UUID]):
     """The student's final attempts on the visible assessments, read first through `ix_attempts_user_course_final`.
-    Materialized so one student's page never turns into a parallel scan of `attempts` (PHASE_11_EXPLAIN.md).
+    Materialized so one student's page never turns into a parallel scan of `attempts` (2026-11-02_PHASE_11_EXPLAIN.md).
     `course_ids`: one course id or a list (exam space E3)."""
     return (select(_A.c.id, _A.c.course_id, _A.c.submitted_at, _A.c.assessment_id, _A.c.assessment_version_id,
                    _A.c.language)

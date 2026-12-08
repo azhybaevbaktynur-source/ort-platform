@@ -1,4 +1,4 @@
-"""STUDENT_STEP1 S2 (docs/phases/STUDENT_STEP1_DESIGN.md 5, 7): inline lesson checks.
+"""STUDENT_STEP1 S2 (docs/designs/student-lessons.md 5, 7): inline lesson checks.
 
 Owner requirements, each proven here: no key or explanation of a question reaches the browser before that question is
 answered (inline state, attempt state/content/result/review/practice-feedback, assessment GET); the verdict, key and

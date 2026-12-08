@@ -1,6 +1,6 @@
 "use client";
 
-// Student UI U4 (docs/phases/STUDENT_UI_DESIGN.md §3.2): the Тесты page of an exam-prep course, `/courses/{c}/tests`.
+// Student UI U4 (docs/archive/2026-11-13_STUDENT_UI_DESIGN.md §3.2): the Тесты page of an exam-prep course, `/courses/{c}/tests`.
 // Title "Тесты · N", filter chips (sources from the server, statuses over the loaded cards), then the library as cards
 // in a 3 / 2 / 1 grid: status pill, title, questions and duration, best score and one action. Every card opens the
 // unchanged lobby; a paid test without a pass shows a "Платный" lock pill, a blurred score and "Открыть доступ"

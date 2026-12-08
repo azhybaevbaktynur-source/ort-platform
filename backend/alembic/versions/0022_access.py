@@ -1,5 +1,5 @@
 """S3 free and paid exams: access tier of a test, access passes, activation code batches and codes
-(docs/phases/S3_ACCESS_DESIGN.md 2)
+(docs/archive/2026-11-06_S3_ACCESS_DESIGN.md 2)
 
 Revision ID: 0022_access
 Revises: 0021_admin_mfa

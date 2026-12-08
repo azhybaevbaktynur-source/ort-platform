@@ -1,4 +1,4 @@
-"""Прогноз: the score band of the exam space (docs/phases/EXAM_SPACE_DESIGN.md B.4; owner answer Q4 of 2026-12-07).
+"""Прогноз: the score band of the exam space (docs/designs/exam-space.md B.4; owner answer Q4 of 2026-12-07).
 
 Pure: no DB. The caller passes the student's USABLE full mocks (the definition of B.4: `ort_main`, tests placement, not
 practice, graded, five closed sections each with at least `SECTION_MIN_GRADED` answers, released and visible; void

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** Old route (S3 access): the Pro page replaced it (docs/phases/SUBSCRIPTION_DESIGN.md 6); links from e-mails keep
+/** Old route (S3 access): the Pro page replaced it (docs/designs/subscription.md 6); links from e-mails keep
  *  working and keep their query. */
 export default async function UnlockRedirect({ params, searchParams }: {
   params: Promise<{ lang: string }>;

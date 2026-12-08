@@ -61,7 +61,7 @@ export function TeacherRequestsPanel({ filter, onFilterChange, onChanged }: {
     }
   };
 
-  // Q6 (docs/DISCUSSION_ACCOUNTS.md): a revoke says who it freezes. If the numbers can't load, the general wording still warns.
+  // Q6 (docs/archive/2026-11-03_DISCUSSION_ACCOUNTS.md): a revoke says who it freezes. If the numbers can't load, the general wording still warns.
   const openRevoke = async (req: TeacherRequestAdminOut) => {
     setDialogError(null);
     setBusyId(req.id);

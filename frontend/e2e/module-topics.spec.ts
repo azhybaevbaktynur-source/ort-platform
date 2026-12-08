@@ -4,7 +4,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { api, seed, signIn, tr, type SeedUser } from "./helpers";
 
 /**
- * G2 «topics in the DB» (docs/phases/COURSE_GENERALITY_AUDIT.md §4.5–4.6) in ru. The platform admin imports a synthetic
+ * G2 «topics in the DB» (docs/designs/course-generality.md §4.5–4.6) in ru. The platform admin imports a synthetic
  * topic list (`POST /admin/taxonomy/ort/topics/import`; the approved ORT list never lives in this repo). In the ORT course
  * (Структура tab) the module settings dialog shows «Темы» grouped by the exam's parts; picking one and saving stores `topic_ids`. A
  * general teacher course shows no topic field (and no subject select). 375 and 1440 px, no sideways scroll. With

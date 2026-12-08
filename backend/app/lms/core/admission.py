@@ -1,4 +1,4 @@
-"""Pure-ASGI admission gate per process (B1, docs/phases/PHASE_3_LOADTEST.md section 3).
+"""Pure-ASGI admission gate per process (B1, docs/archive/2026-10-23_PHASE_3_LOADTEST.md section 3).
 
 FastAPI runs the sync auth dependency, the endpoint and the `get_db` teardown as separate threadpool hops and holds
 the request's pool connection between them. Under overload, requests that own connections wait for a thread token

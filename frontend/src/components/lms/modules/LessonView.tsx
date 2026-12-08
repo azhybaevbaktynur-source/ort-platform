@@ -1,11 +1,11 @@
 "use client";
 
-// Student UI U7 (docs/phases/STUDENT_UI_DESIGN.md §3.5) + F5b (COURSE_LESSONS_DESIGN L3, 4, 7.2): the lesson page
+// Student UI U7 (docs/archive/2026-11-13_STUDENT_UI_DESIGN.md §3.5) + F5b (COURSE_LESSONS_DESIGN L3, 4, 7.2): the lesson page
 // `/courses/{c}/modules/{m}/items/{i}`. A video gets the click-to-load player, a page its content inline
 // (`GET /pages/{id}`), a link or a file a small card. The view fact is recorded when the student reaches the content:
 // video on the play tap, page on open, file on the download click, link on the open click (idempotent on the server).
 // LESSON_VIDEOS V4: a hosted `video` item plays in `LessonVideo`; its view fact is sent at 90 %.
-// Student step 1 S4 (docs/phases/STUDENT_STEP1_DESIGN.md §6.3, mock_lesson_*): one lesson = one page. A lesson unit (a
+// Student step 1 S4 (docs/designs/student-lessons.md §6.3, mock_lesson_*): one lesson = one page. A lesson unit (a
 // page owning a video and / or a check) shows the video on top with our control bar, then the title with «Предмет ·
 // Урок n из N в модуле · 10 мин», the text, the inline «Проверь себя» (≤ 10 questions; a longer one keeps the quiz
 // card) and previous / next lesson. An attached item's address opens its lesson. The module's lessons sit beside it
