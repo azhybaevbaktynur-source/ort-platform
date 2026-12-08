@@ -14,6 +14,7 @@ import { NeedsAttention } from "@/components/lms/admin/NeedsAttention";
 import { failedHealthChecks, usePlatformHealth } from "@/components/lms/admin/HealthLine";
 import { CardBoundary } from "@/components/lms/admin/CardBoundary";
 import { TrendChart } from "@/components/lms/admin/TrendChart";
+import { LandingCounts } from "@/components/lms/admin/LandingCounts";
 import { RecentExamsCard, useAccessOverview } from "@/components/lms/access/AdminAccessUi";
 import { LinkButton, PageHeader, STAFF_WIDTH, cn } from "@/components/ui";
 
@@ -83,6 +84,12 @@ export default function AdminOverviewPage() {
         {!overview.error && (
           <CardBoundary onRetry={() => void overview.reload()} resetKey={overview.data}>
             <TrendChart days={overview.data ? overview.data.trend ?? [] : null} error={null} onRetry={() => void overview.reload()} />
+          </CardBoundary>
+        )}
+        {/* step 3c D5: the landing page's own counters (visits without cookies, sign-ups) */}
+        {!overview.error && (
+          <CardBoundary resetKey={overview.data}>
+            <LandingCounts data={overview.data ? overview.data.landing ?? null : undefined} />
           </CardBoundary>
         )}
         <CardBoundary onRetry={() => void access.reload()} resetKey={access.data}>

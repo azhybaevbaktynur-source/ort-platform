@@ -53,6 +53,11 @@ test("admin overview: metrics, attention, no health line, and the health page", 
   await expect(page.getByRole("button", { name: t("ui.overflow") })).toHaveCount(0);
   await expect(page.getByTestId("health-checks")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: t("access.admin.recent.title") })).toBeVisible();
+  // step 3c D5: the landing counters (the seed's sign-ups were counted at registration)
+  const landing = page.getByTestId("overview-landing");
+  await expect(landing.getByRole("heading", { name: t("platformAdmin.overview.landing.title") })).toBeVisible();
+  await expect(landing.getByRole("row")).toHaveCount(4); // the header and ky, ru, en
+  await expect(landing.getByText(t("platformAdmin.overview.landing.signups")).first()).toBeVisible();
   await expectNoRawKeys(page); // S4: the staff dictionary has arrived
   await shots(page, "01-overview");
 

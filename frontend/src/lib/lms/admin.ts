@@ -35,7 +35,16 @@ export interface PlatformOverviewOut {
   deletion_requests?: { overdue: number; due_soon: number } | null;
   /** Admin review #12: 30 UTC days, oldest first, zero-filled. */
   trend?: PlatformOverviewTrendDay[];
+  /** Step 3c D5: landing visits and sign-ups of 30 UTC days; null when it could not be read. */
+  landing?: PlatformOverviewLanding | null;
   computed_at: string;
+}
+export interface PlatformOverviewLanding {
+  views: number;
+  signups: number;
+  by_lang: Record<string, { views: number; signups: number }>;
+  /** Oldest first, zero-filled; `day` is YYYY-MM-DD (UTC). */
+  days: { day: string; views: number; signups: number }[];
 }
 export interface PlatformOverviewUsage {
   provider: string;
