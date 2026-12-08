@@ -3,12 +3,12 @@
 // Phase 10 S3 (PHASE_10_DESIGN 3): "Check" under a practice question: correct / partial / wrong, the key, the explanation.
 // Mounted by PlayerShell only when `state.is_practice`; ORT and other attempts never render it.
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Check, X } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { ErrorMessage } from "@/components/lms/ErrorMessage";
 import { Button } from "@/components/ui";
 import { checkPracticeItem, getPracticeFeedback } from "@/lib/lms/practice";
 import { isLmsApiError } from "@/lib/lms/client";
+import { VerdictBox } from "@/components/lms/question/VerdictBox";
 import type { PracticeFeedback, StudentQuestion } from "@/lib/lms/attemptTypes";
 
 /** Feedback of the checked items of a practice attempt; loaded once on mount (reload keeps the checks). */
@@ -36,23 +36,12 @@ export function usePracticeFeedback(attemptId: string, enabled: boolean) {
   return { fb, add, lockedRef: ref };
 }
 
-const asArr = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : v === null || v === undefined ? [] : [String(v)]);
-
-function entryText(a: unknown): string {
-  if (a === null || a === undefined) return "";
-  if (typeof a === "object") {
-    const o = a as Record<string, unknown>;
-    if (o.kind === "range" || ("min" in o && "max" in o)) return `${o.min ?? o.low ?? ""} – ${o.max ?? o.high ?? ""}`;
-    if ("value" in o) return o.tolerance ? `${String(o.value)} ± ${String(o.tolerance)}` : String(o.value);
-    return JSON.stringify(a);
-  }
-  return String(a);
-}
-
-export function PracticeCheck({ attemptId, position, question, feedback, answered, flush, onChecked }: {
+export function PracticeCheck({ attemptId, position, question, choiceOrder, feedback, answered, flush, onChecked }: {
   attemptId: string;
   position: number;
   question: StudentQuestion;
+  /** the item's display order (the key's letters match the rows) */
+  choiceOrder?: string[] | null;
   feedback: PracticeFeedback | undefined;
   /** the student has given an answer (an empty one is refused by the server anyway) */
   answered: boolean;
@@ -90,30 +79,12 @@ export function PracticeCheck({ attemptId, position, question, feedback, answere
     );
   }
 
-  const c = feedback.correctness;
-  const tone = c === "correct" ? "border-emerald-300 bg-emerald-50 text-emerald-900" : c === "partial" ? "border-amber-300 bg-amber-50 text-amber-900" : "border-red-300 bg-red-50 text-red-900";
-  const key = feedback.key ?? {};
-  const choices = question.data.choices ?? [];
-  const choiceText = (id: string) => choices.find((x) => x.id === id)?.text ?? id;
-  let keyLine = "";
-  if (Array.isArray(key.answers) && key.answers.length) keyLine = key.answers.map(entryText).join(" ; ");
-  else if (typeof key.correct === "boolean") keyLine = key.correct ? t("results.true") : t("results.false");
-  else if (key.correct !== undefined && key.correct !== null) {
-    keyLine = question.type === "comparison" && typeof key.correct === "string"
-      ? t(`bank.types.comparison.labels.${key.correct}`)
-      : asArr(key.correct).map(choiceText).join("; ");
-  }
-
+  // Session A2: the one VerdictBox (the key as option letters, the explanation through MathRenderer, never raw LaTeX);
+  // the option rows above show the verdict too (ItemView in feedback mode)
   return (
-    <div className={`mt-3 rounded-xl border p-4 text-sm ${tone}`} role="status" data-testid="practice-feedback" data-correctness={c}>
-      <p className="flex items-center gap-2 font-semibold">
-        {c === "correct" ? <Check className="h-4 w-4" aria-hidden="true" /> : <X className="h-4 w-4" aria-hidden="true" />}
-        {t(`results.correctness.${c}`)}
-      </p>
-      {c !== "correct" && keyLine && (
-        <p className="mt-2"><span className="font-medium">{t("results.correctAnswer")}: </span>{keyLine}</p>
-      )}
-      {feedback.explanation && <p className="mt-2 whitespace-pre-line">{feedback.explanation}</p>}
+    <div className="mt-3">
+      <VerdictBox question={question} choiceOrder={choiceOrder ?? null} testId="practice-feedback"
+        verdict={{ correctness: feedback.correctness, key: feedback.key ?? null, explanation: feedback.explanation }} />
     </div>
   );
 }

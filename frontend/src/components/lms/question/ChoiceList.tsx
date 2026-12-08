@@ -62,10 +62,48 @@ function OptionBody({ option }: { option: QuestionOption }) {
 }
 
 /**
- * The answer options of a choice-like question. `tones[i]` is the tone of `options[i]`; `onPick` makes the rows
- * buttons (radio, or checkbox with `multi`), else they are a read-only list. `note(i)`: a short label at the end of a
- * row (the review's «Ваш ответ · Правильный ответ»). `centered`: true / false sits as two centred buttons in a row.
+ * One option row: a button (radio, or checkbox with `multi`) when `onPick` is given, else a read-only list item.
+ * `note`: a short label at the end of the row (the review's «Ваш ответ · Правильный ответ»). `centered`: true / false
+ * (the label only, centred, no letter).
  */
+export function OptionRow({ option, tone, language, multi, centered, disabled, onPick, note }: {
+  option: QuestionOption;
+  tone: OptionTone;
+  language: string | null | undefined;
+  multi?: boolean;
+  centered?: boolean;
+  disabled?: boolean;
+  onPick?: (value: string) => void;
+  note?: string | null;
+}) {
+  const { t } = useTranslation();
+  const on = isOn(tone);
+  const verdict = tone === "chosen-correct" || tone === "correct" ? t("modules.inline.optionCorrect")
+    : tone === "chosen-wrong" ? t("modules.inline.optionWrong") : null;
+  const inner = (
+    <>
+      {centered ? null : <OptionBadge on={on} square={multi} tone={tone}>{optionLabel(option.letter, language)}</OptionBadge>}
+      {centered ? t(option.labelKey ?? "") : <OptionBody option={option} />}
+      {/* S7b, P12: the letter stays when selected; the filled badge and the check mark show the choice. */}
+      {multi && onPick && (tone === "selected" || tone === "idle")
+        ? <Check className={`h-5 w-5 shrink-0 text-brand-700 ${on ? "" : "invisible"}`} aria-hidden="true" /> : null}
+      {note ? <span className="min-w-0 max-w-[45%] text-right text-xs font-medium text-slate-600">{note}</span> : null}
+      {tone === "chosen-correct" || tone === "correct" ? <Check aria-hidden="true" className="h-5 w-5 shrink-0 text-success-700" /> : null}
+      {tone === "chosen-wrong" ? <X aria-hidden="true" className="h-5 w-5 shrink-0 text-danger-600" /> : null}
+      {verdict ? <span className="sr-only">{`, ${verdict}`}</span> : null}
+    </>
+  );
+  const cls = `${OPTION_BASE}${centered ? " justify-center" : ""} ${TONE[tone]}${onPick && disabled && tone !== "idle" && tone !== "selected" ? " disabled:cursor-default" : ""}`;
+  if (!onPick) return <li className={cls}>{inner}</li>;
+  return (
+    <button type="button" role={multi ? "checkbox" : "radio"} aria-checked={on} disabled={disabled}
+      onClick={() => onPick(option.value)} className={cls}>
+      {inner}
+    </button>
+  );
+}
+
+/** The answer options of a choice-like question; `tones[i]` is the tone of `options[i]`, `note(i)` its end label. */
 export function ChoiceList({ options, tones, language, multi, centered, disabled, onPick, note, label }: {
   options: QuestionOption[];
   tones: OptionTone[];
@@ -78,50 +116,16 @@ export function ChoiceList({ options, tones, language, multi, centered, disabled
   label: string;
 }) {
   const { t } = useTranslation();
-  const verdictText = (tone: OptionTone) => (tone === "chosen-correct" || tone === "correct" ? t("modules.inline.optionCorrect")
-    : tone === "chosen-wrong" ? t("modules.inline.optionWrong") : null);
-
-  const row = (o: QuestionOption, i: number) => {
-    const tone = tones[i] ?? "idle";
-    const on = isOn(tone);
-    const verdict = verdictText(tone);
-    const inner = (
-      <>
-        {centered ? null : <OptionBadge on={on} square={multi} tone={tone}>{optionLabel(o.letter, language)}</OptionBadge>}
-        {centered ? t(o.labelKey ?? "") : <OptionBody option={o} />}
-        {/* S7b, P12: the letter stays when selected; the filled badge and the check mark show the choice. */}
-        {multi && onPick && (tone === "selected" || tone === "idle")
-          ? <Check className={`h-5 w-5 shrink-0 text-brand-700 ${on ? "" : "invisible"}`} aria-hidden="true" /> : null}
-        {note?.(i) ? <span className="min-w-0 max-w-[45%] text-right text-xs font-medium text-slate-600">{note(i)}</span> : null}
-        {tone === "chosen-correct" || tone === "correct" ? <Check aria-hidden="true" className="h-5 w-5 shrink-0 text-success-700" /> : null}
-        {tone === "chosen-wrong" ? <X aria-hidden="true" className="h-5 w-5 shrink-0 text-danger-600" /> : null}
-        {verdict ? <span className="sr-only">{`, ${verdict}`}</span> : null}
-      </>
-    );
-    const cls = `${OPTION_BASE}${centered ? " justify-center" : ""} ${TONE[tone]}${onPick && disabled && tone !== "idle" && tone !== "selected" ? " disabled:cursor-default" : ""}`;
-    if (!onPick) return <li key={o.value} className={cls}>{inner}</li>;
-    return (
-      <button
-        key={o.value}
-        type="button"
-        role={multi ? "checkbox" : "radio"}
-        aria-checked={on}
-        disabled={disabled}
-        onClick={() => onPick(o.value)}
-        className={cls}
-      >
-        {inner}
-      </button>
-    );
-  };
-
-  if (!onPick) {
-    return <ul aria-label={label} className={centered ? "grid grid-cols-2 gap-3" : "space-y-2"}>{options.map(row)}</ul>;
-  }
+  const rows = options.map((o, i) => (
+    <OptionRow key={o.value} option={o} tone={tones[i] ?? "idle"} language={language} multi={multi} centered={centered}
+      disabled={disabled} onPick={onPick} note={note?.(i) ?? null} />
+  ));
+  if (!onPick) return <ul aria-label={label} className={centered ? "grid grid-cols-2 gap-3" : "space-y-2"}>{rows}</ul>;
   return (
     <div role={multi ? "group" : "radiogroup"} aria-label={label} className={centered ? "grid grid-cols-2 gap-3" : "space-y-2"}>
       {multi ? <p className="text-xs font-medium text-slate-500">{t("player.multipleHint")}</p> : null}
-      {options.map(row)}
+      {rows}
     </div>
   );
 }
+
