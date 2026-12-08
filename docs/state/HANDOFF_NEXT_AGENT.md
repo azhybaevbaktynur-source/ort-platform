@@ -5,8 +5,10 @@
 
 ## 1. Where we are
 
-- **Production = `main` = `lms` 315df23** (deployed 2026-12-08: CP-1 content protection; Render `/health` and Worker
-  `SW_VERSION` both 315df23). Neon head **`0044_email_canonical`**; the one mailbox with 3 accounts is allowed by the cap.
+- **Production = `main` 53dfe3a** (deployed 2026-12-08: **session A** = A1 quick fixes, A2 one question card + passage
+  numbers, A3 player settings + diagnostic in the player, A4 `assessments.code`; Render `/health` and Worker `SW_VERSION`
+  53dfe3a). Neon head **`0045_assessment_code`** (368 codes, 0 duplicates); backup `backup-2026-12-08-before-code-0045`
+  (br-summer-unit-b2wam0kt). Results: `docs/rules/PRODUCT_DECISIONS.md` «Agent 2026-12-08: session A».
   Product: BilimSpace, https://bilimspace.org (Worker `ort-web`) + https://api.bilimspace.org (Render) + Neon + R2.
 - **Owner answered the audit 2026-12-08 (D1–D6, `docs/rules/PRODUCT_DECISIONS.md`); build plan running.**
   `docs/state/CONSISTENCY_AUDIT_2026-12.md`, mockups `docs/screens/consistency-audit-2026-12/`, rules
@@ -18,8 +20,8 @@
   verified 0 left; mock №1 bank 30e7f3ff kept). **8 orphaned R2 objects (~19.8 MB)** remain: keys in D2 plan §4
   (scratchpad `d2/D2_PLAN.md`): 2 `img/` (public bucket) + 6 `priv/` (private); delete by exact key from the Cloudflare
   dashboard or a one-off `R2StorageService.delete_object_unsafe` run (the agent cannot read `backend/.env`).
-- **Neon branches:** deleted `backup-2026-12-05-before-org-rename` (owner OK: keep the 4 newest); now production +
-  9 backups incl. `before-junk-delete`. Next backup: delete the next oldest (`backup-2026-12-06-before-announcements-0038`).
+- **Neon branches** (owner OK: delete the oldest as needed, keep the 4 newest): deleted `before-org-rename` and
+  `before-announcements-0038`; now production + 9 backups. Next to delete: `backup-2026-12-06-before-cleanup-and-step1`.
 - **Do NOT merge `landing-3c`** (owner): rebuilt in session C. Worktrees kept (uncommitted work, owner to decide):
   `agent-a659d828a9fe2f6f9` (phase-10-s6, differing Histogram.tsx), `agent-aa2cdb431a67a3e62` (old diag-d5b, 21 files).
 - **Feature flags:** exam space and diagnostic are allowlist-only (Admin → Services «Включение функций»). Switching
@@ -27,12 +29,14 @@
 
 ## 2. Next
 
-1. **Studio data fix** (`ort-content-studio-22`; dry run done and matches: 316 checks, 45 reviews, m00 l04/l05 ru+ky,
-   47 titles; plus 2 ky diagnostic videos): waits for the owner's OK typed in the studio window. Afterwards re-run the
-   production counts («привязано проверок: N из 365») and show the owner.
-2. **Session A (building):** A1 quick fixes (`sa-a1`), A4 code + display title (`sa-a4`, migration 0045), A2
-   QuestionView + PassageView (`sa-a2`), then A3 player settings + diagnostic in the player (no «Не знаю», D1). Deploy
-   after the gates and the studio counts; end with "done, safe to /clear".
+1. **Studio data fix: DONE** (owner OK in the studio window): production now 316/316 lesson checks linked, 22/22 videos,
+   45 reviews in «Тесты», 0 numbered module titles, m00 diagnostics gone from modules. **Open:** the 2 ru diagnostic
+   quizzes 6d7fd073 / 092f43f0 cannot be deleted while the owner's test account (usr_12395e6e1460) has an open attempt
+   on each; until then plan-coverage shows leaked_items 13 (blocks diagnostic «Для всех»). Owner: finish them or say
+   «удали эти 2 попытки» (Neon backup first), then the studio retries the DELETEs.
+2. **Session A: DONE and deployed** (above). Not done: production journey with the test account (needs the owner or
+   re-enabled QA accounts: owner decision); comparison labels in the test language (ky wording); code on
+   QuizStatsOut/import summary.
 3. **Session B:** course page (tabs, no reorder, one «Начните здесь», Сегодня/Уроки mockups, helper texts).
 4. **Session C:** Finik behind a flag with a fake provider, then the landing (mascot at most once; renumber landing's
    migration after 0045).

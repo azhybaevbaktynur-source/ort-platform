@@ -1223,3 +1223,28 @@ Implements the owner's «Internal names» rule (audit §5.3).
   student models of the mixed staff/student routes (no field `code`, `source_id`, `source_ref`, `external_id`,
   `bank_title`; the guardian `PairingCodeOut.code` is the one allowed `code`); the canary `zz_canary_code_1` /
   «Пробный ОРТ №1» over every student GET route; the publish refusals.
+
+## Agent 2026-12-08: session A (one test-taking experience; audit `docs/state/CONSISTENCY_AUDIT_2026-12.md`)
+
+- **Passage line numbers (owner addition):** a passage with `[N]` markers is always numbered from them and the markers
+  are always stripped, on every screen and in every course (every cited production passage has markers: 46/46);
+  without markers the server-resolved `passage_display` decides, falling back to the **exam profile** (a lesson course
+  linked to ORT gets ORT's numbered style), and un-marked text is numbered only when it looks printed (≥ 10 lines,
+  median ≤ 70 chars) so paragraph texts never show a misleading «5». Fixed a live bug: 24 lesson quizzes and the ru
+  diagnostic showed raw «[5]».
+- **Language (A1):** `/` sends to the saved language through a tiny inline script (pages are static on Workers; the
+  preference already lives in localStorage); the installed app starts at `/?go=home` → `/{saved}/home` (it was fixed to
+  `/ru/home`).
+- **Staff link warnings (A1):** `GET /courses/{c}/content-links` (staff) and the plan-coverage/gate card count
+  unattached lesson checks, reviews filed as lesson and unattached videos; the teacher course page shows one warning line.
+- **Internal code (A4):** migration `0045_assessment_code` backfilled 368 codes from the single sourced bank; publish
+  refuses an empty title (`title_required`) or a code-like one (`title_looks_like_code`); 0 of 229 live published tests
+  were affected. ORT part names live in the ORT profile (`Part.titles`).
+- **Player settings (A3):** the server sends `player` on every attempt (modes exam / test / practice / diagnostic; ORT
+  pinned by a contract test). Practice hides the flag. In the diagnostic block-end sheet the secondary button is
+  «Продолжить позже» (it submits the block); the top-bar «Сохранить и выйти» keeps a block open. A resumed block opens
+  at its first unanswered question. `DiagnosticRunner` deleted.
+- **Baselines:** ORT answer-review baselines (4) re-approved for the А–Г review rows; the general scrolling-player
+  baseline re-recorded (stale since 2026-11-02: palette, type tokens, Save-and-exit, Cyrillic letters).
+- **Kept for later:** comparison answer labels in the test's language (would change the ky ORT baselines; needs the
+  owner's ky wording), code on `QuizStatsOut` and the import summary.
