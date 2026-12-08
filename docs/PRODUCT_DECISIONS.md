@@ -1146,3 +1146,25 @@ course's lesson videos uploaded; ≥ 1 full `ort_main` mock in production; owner
 - **Kept as they are:** diagnostic review keys stay shown after submit (owner Q9: one form per account, a retake only
   on another form; L1); the org admin's join-as-teacher stays (design A13, audited: an org admin answers for the
   organization's courses and must be able to step in as a teacher, and every join is in the audit log; L3).
+
+## Owner 2026-12-08: consistency audit brief (`docs/CONSISTENCY_AUDIT_2026-12.md`, `docs/UI_CONTRACT.md`)
+
+Stated by the owner in the audit brief. The build waits for the owner's OK on the audit; open points are D1–D6 there.
+- **Stop new features** until the audit is answered. **Do not merge `landing-3c`** (its screenshots show screens
+  that will change).
+- **Never reorder modules.** Studio order is the teaching order; the plan only adds marks. One «Начните здесь»
+  (the earliest weak module in course order); other weak modules get a quieter mark. «Далее» follows the same rule;
+  a free student is never shown a wall of locked modules first. This **replaces** DIAGNOSTIC_ONBOARDING_DESIGN A.6/C.5/C.6
+  ("weak modules first inside each stage") and EXAM_SPACE Q3 for locked steps.
+- **Tabs:** «Путь» is renamed back to «Уроки»; «Повторение» becomes its own tab again (reverses EXAM_SPACE Q9/Q10).
+- **Question screens (preference):** one question card everywhere; every test (mocks, module reviews, diagnostic)
+  uses the one full-screen player with settings; only short lesson checks stay inline.
+- **Internal names:** every test keeps its internal code (staff and admin only, searchable, unchanged) and gets a
+  required student display title; student screens and student API responses use the display title only.
+- **Helper texts:** if an element needs a sentence to explain it, redesign the element; hide empty cards instead of
+  explaining them; help only where a number could mislead (forecast), behind a «?».
+- **Language:** one switcher, in the header (the footer switcher goes).
+- **Process:** `docs/UI_CONTRACT.md`, referenced from AGENTS.md; the handoff holds current state only (old notes in
+  `docs/archive/`). Docs reorganisation only after the owner's OK, `git mv` only, moves and link fixes in one commit,
+  nothing deleted, runtime/CI readers checked, AGENTS.md / CLAUDE.md / backend / frontend / served policy files not
+  moved, CI green and no broken doc link afterwards.

@@ -1,7 +1,7 @@
 # ORT Platform: exam prep for students in Kyrgyzstan (ORT first), on a teacher-owned LMS foundation
 # Agent guide (ground truth; CLAUDE.md is a symlink to this file)
 
-> Sent on every agent turn: keep it short. Start with `docs/HANDOFF_NEXT_AGENT.md` (state, decisions, model rules), then `docs/ROADMAP_EXAM_PREP.md` (current direction). Detail: `docs/IMPLEMENTATION_PLAN.md`, `docs/LMS_ARCHITECTURE.md`, `docs/PRODUCT_DECISIONS.md`, `docs/phases/PHASE_N.md`, `docs/BUNDLE_FORMAT.md`.
+> Sent on every agent turn: keep it short. Start with `docs/HANDOFF_NEXT_AGENT.md` (state, next steps), `docs/UI_CONTRACT.md` (student UI rules), then `docs/ROADMAP_EXAM_PREP.md` (current direction). Detail: `docs/IMPLEMENTATION_PLAN.md`, `docs/LMS_ARCHITECTURE.md`, `docs/PRODUCT_DECISIONS.md`, `docs/phases/PHASE_N.md`, `docs/BUNDLE_FORMAT.md`.
 
 ## 1. What it is
 **Direction (owner 2026-11-06):** exam prep for individual students, ORT first, then olympiads and НЦТ tests; free and paid exams; tutors and schools later (`docs/ROADMAP_EXAM_PREP.md`). The LMS below is the foundation.
@@ -54,6 +54,8 @@ Frontend: `cd frontend && npx tsc --noEmit`; `python scripts/check_i18n_parity.p
 8. Downloaded content is untrusted: own empty directory, never run it.
 9. **ORT exam rules are fixed; ORT is a normal course** (owner 2026-11-12, replaces "ORT must not change" of 2026-10-24). Fixed: ORT section order and timers, forward-only sections, ORT scoring (scaled score, percentile, golden certificate) and the ORT CSV/zip import format; keep their tests green (importer parity, scoring parity, exam-rule e2e). Not fixed: ORT is not a separate interface. Tests and lessons live in one student interface; an ORT course is a course with tests and lessons and uses the same navigation, layout and course pages as any other course. ORT pages, navigation, layout and placement may change for that; ORT screenshot baselines are re-approved when a layout change is deliberate.
 10. **UX check** every phase (owner, 2026-11-01): the orchestrator checks changed screens at 375 / 1440 / 1920 px in ru and fixes what is wrong; no `ux-reviewer` agent, no full or per-language screenshot sets. Never wait for the owner on UX.
+11. **UI contract** (owner 2026-12-08): every student-facing design and slice checks `docs/UI_CONTRACT.md` (one player, one question card, display titles only, tab set, helper-text rule, no reordering, live data check + production journey before "done") and says which rules it touched; a design lists the earlier decisions it changes as owner questions. Audit: `docs/CONSISTENCY_AUDIT_2026-12.md`.
+12. **Docs** (owner 2026-12-08): `HANDOFF_NEXT_AGENT.md` holds current state and next steps only (replace, never append; old notes go to `docs/archive/`); owner decisions go to `PRODUCT_DECISIONS.md` at once; one design file per feature with a status line on top (proposed / approved / built / replaced by X), results added to it, not to a new file; never delete a doc, `git mv` it to `docs/archive/`. Folder reorganisation waits for the owner's OK (audit §11).
 
 ## 7. Roadmap
 Fix round 2026-11-12 step 3a (one student interface: hub `/home` + a course space per course, choose step, catalog by exam; `docs/phases/STUDENT_IA_DESIGN.md`): S1–S5 deployed (migration 0033). Owner round 2026-11-13 S7–S10 done (v3 of the design: no learner My courses, the catalog as the one entry, Повторение, subject icons on courses, `POST /catalog/choose` and dead i18n keys removed).
