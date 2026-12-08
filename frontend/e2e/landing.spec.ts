@@ -222,6 +222,32 @@ test.describe("landing page", () => {
     expect(signed).toHaveLength(0);
   });
 
+  test("S3: the prerendered HTML has the title, description, canonical, hreflang x4 and the OG image per language", async ({ page, baseURL }) => {
+    for (const lang of ["ru", "ky", "en"] as const) {
+      const html = await (await page.request.get(`${baseURL}/${lang}`)).text();
+      const app = tr(lang, "common.appName");
+      const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+      expect(html).toContain(`<title>${tr(lang, "landing.seo.title", { app })}</title>`);
+      expect(html).toContain(`<meta name="description" content="${esc(tr(lang, "landing.seo.description"))}"/>`);
+      expect(html).toContain(tr(lang, "landing.hero.title")); // the copy is in the HTML, not only after hydration
+      expect(html).toMatch(new RegExp(`<link rel="canonical" href="https://[^"]+/${lang}"/>`));
+      for (const l of ["ky", "ru", "en", "x-default"]) expect(html, `${lang}: hreflang ${l}`).toContain(`hrefLang="${l}"`);
+      expect(html).toMatch(new RegExp(`<meta property="og:image" content="https://[^"]+/og/landing-${lang}.png"/>`));
+      expect(html).toContain('"@type":"Organization"');
+      expect(html).not.toMatch(/AggregateRating|"Review"/);
+      const og = await page.request.get(`${baseURL}/og/landing-${lang}.png`);
+      expect(og.status()).toBe(200);
+      expect((await og.body()).length).toBeLessThanOrEqual(120_000);
+    }
+    const sitemap = await (await page.request.get(`${baseURL}/sitemap.xml`)).text();
+    for (const p of ["/ru", "/ky/about", "/en/policies/privacy"]) expect(sitemap).toContain(`${p}</loc>`);
+    expect(sitemap).not.toContain("/courses");
+    const robots = await (await page.request.get(`${baseURL}/robots.txt`)).text();
+    expect(robots).toContain("Disallow: /ru/courses");
+    expect(robots).toContain("Sitemap: ");
+    expect(robots).not.toContain("Disallow: /ru/policies");
+  });
+
   test("signed in: my courses and the name in the header, one continue button in the hero", async ({ page }) => {
     const user = seed().students["flow-ru"];
     await signIn(page, user);

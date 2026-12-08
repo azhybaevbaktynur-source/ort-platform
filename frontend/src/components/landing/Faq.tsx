@@ -14,9 +14,9 @@ export function Faq() {
   const { lang, t } = useTranslation();
   return (
     <section aria-labelledby="landing-faq" className="bg-white">
-      <div className={cn(LANDING_INNER, "max-w-3xl py-8 sm:py-14")}>
+      <div className={cn(LANDING_INNER, "py-8 sm:py-14")}>
         <h2 id="landing-faq" className="text-title font-bold tracking-tight text-slate-900 sm:text-3xl">{t("landing.faq.title")}</h2>
-        <div className="mt-4 divide-y divide-slate-200 border-y border-slate-200 sm:mt-6">
+        <div className="mt-4 max-w-3xl divide-y divide-slate-200 border-y border-slate-200 sm:mt-6">
           {QUESTIONS.map((n) => (
             <details key={n} className="group">
               <summary className={cn("flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 text-base font-semibold text-slate-900 [&::-webkit-details-marker]:hidden", focusRing)}>

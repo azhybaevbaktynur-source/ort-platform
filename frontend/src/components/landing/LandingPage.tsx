@@ -53,7 +53,7 @@ function Hero() {
         </div>
         <div className="relative hidden lg:block">
           <PhoneShot name="today" alt={t("landing.hero.shotAlt")} className="w-[17rem] xl:w-[18.5rem]" />
-          <Mascot pose="hello" size={160} className="absolute -bottom-4 -left-24 h-36 w-auto xl:h-40" />
+          <Mascot pose="hello" size={160} className="absolute -bottom-4 -left-32 h-32 w-auto xl:-left-36 xl:h-36" />
         </div>
       </div>
     </section>
