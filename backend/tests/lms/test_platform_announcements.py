@@ -61,7 +61,7 @@ def student(db, locale=None, **kw):
 
 def make(db, *, starts=None, ends=None, archived=False, email_state="none", ky=None, en=None, level="info",
          ru="Новый тест ОРТ"):
-    a = PlatformAnnouncement(text_ru=ru, text_ky=ky, text_en=en, level=level, starts_at=starts or T0 - timedelta(days=1),
+    a = PlatformAnnouncement(text_ru=ru, text_ky=ky, text_en=en, level=level, starts_at=starts or datetime.now(timezone.utc) - timedelta(hours=1),
                              ends_at=ends, archived_at=T0 if archived else None, email_state=email_state,
                              send_email=email_state != "none")
     db.add(a)
