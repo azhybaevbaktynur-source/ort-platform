@@ -1,6 +1,7 @@
 # Landing page: directions and recommendation (fix round 2026-11-12, step 3c)
 
-**Status**: design only (architect on Fable, 2026-11-12). Base: `lms` 15fffb8. Owner brief: `FIX_ROUND_2026-11-12.md`
+**Status**: built 2026-12-08 on branch `landing-3c` (S1–S3 + the D5 counters; decisions as built in
+`PRODUCT_DECISIONS.md` «step 3c landing page built»). Design by the architect on Fable, 2026-11-12. Base: `lms` 15fffb8. Owner brief: `FIX_ROUND_2026-11-12.md`
 step 3c. Direction: `ROADMAP_EXAM_PREP.md` (individual students, ORT first, then olympiads and НЦТ; free and paid;
 tutors and schools later). The page leads into the one student interface of step 3a (`STUDENT_IA_DESIGN.md`).
 

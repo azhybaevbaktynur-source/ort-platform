@@ -1146,3 +1146,34 @@ course's lesson videos uploaded; ≥ 1 full `ort_main` mock in production; owner
 - **Kept as they are:** diagnostic review keys stay shown after submit (owner Q9: one form per account, a retake only
   on another form; L1); the org admin's join-as-teacher stays (design A13, audited: an org admin answers for the
   organization's courses and must be able to step in as a teacher, and every join is in the audit log; L3).
+
+## Agent 2026-12-08: step 3c landing page built (branch `landing-3c`; `phases/LANDING_DESIGN.md`)
+
+Built as the owner decided (direction A with B's road; D2 `/register` without automatic enrolment; D5 first-party
+counts). Platform name BilimSpace (`common.appName`, already set). Decisions taken while building:
+
+- **Path after sign-up (D2, no auto-enrolment).** Landing «Начать бесплатный тест» → `/register` (age band, name,
+  e-mail, password, consents) → e-mail code → `/courses/catalog?welcome=1` (welcome line, ОРТ chip first, the main ORT
+  course in both languages at the top) → the course's catalog page → «Записаться» → the exam («Сегодня» with the
+  exam space flag, else Обзор) → «Начать пробный тест» → the lobby → start. That is the shortest the product allows
+  without joining anyone automatically: the catalog is the one entry for choosing an exam (S10 removed
+  `/courses/choose`), so nothing was changed in the sign-up flow.
+- **D5 counters.** Table `landing_counts` (migration `0045_landing_counts`): one row per UTC day, kind
+  (`landing_view`, `signup`) and language with a count; nothing about a person. `POST /public/visit` (public, 120 a
+  client address an hour, 429 over it and nothing counted) takes only `{kind: "landing_view", lang}`; the landing
+  sends it once per page load for signed-out visitors, without cookies. Sign-ups are counted when an account is created
+  (password registration of a new address, social sign-up), by the form's language; a failure never breaks the
+  registration. The admin overview shows the 30 days (visits, sign-ups, per language, sign-ups per 100 visits).
+- **Pro price (D4).** The beacon's answer carries the lowest Pro price the owner has set (`pro_from_kgs`); the landing
+  shows «Pro — от N сом» only then, otherwise «Цены появятся к началу сезона.» (prices are unset today).
+- **Screens.** Four phone shots (Сегодня, Путь, the player on a comparison question, the result with the scaled
+  score), recorded by `e2e/landing-screens.spec.ts` from the fictional landing student with the exam space flag on for
+  that student only; the flag and the lesson course of Путь are set inside the spec and undone after it, so no other
+  spec sees them. One mascot per phone screen: the steps show numbers on phones and the poses from 768 px.
+- **SEO.** Per-language title and description, canonical, hreflang ky/ru/en/x-default, OG image per language
+  (`public/og/`, `scripts/og_images.mjs`), JSON-LD Organization + WebSite only, `sitemap.xml` (7 public pages × 3),
+  `robots.txt` (signed-in areas and auth forms disallowed per language). Site URL `NEXT_PUBLIC_SITE_URL`, default
+  `https://bilimspace.org`.
+- **Still needed from the owner:** the public contact address (`landing.contacts.body` is still the placeholder), Pro
+  prices and the season end (Pro settings), the ORT exam date (hero countdown, S4 later), real quotes with permission
+  later, optionally the illustrator's mascot SVGs.
