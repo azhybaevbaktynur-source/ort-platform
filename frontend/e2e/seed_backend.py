@@ -49,6 +49,8 @@ STUDENTS = [
     "result-zero-ru", "result-data-ru",
     # SF-1 F3 (STUDENT_UI_FIX_PLAN §3): the link audit of the student pages
     "links-ru",
+    # Session A2: passage line numbers in a lesson course linked to an ORT exam (passage-numbers.spec.ts)
+    "passage-ru",
 ]
 
 
@@ -317,7 +319,10 @@ def seed_scrolling(api: Api, log: Path, admin_tok: str) -> dict:
         "language": "ru", "title": "Текст о горах",
         "body": "Горы Тянь-Шаня тянутся на тысячи километров.\nВысочайшая вершина — пик Победы.\n"
                 "Летом на пастбищах пасут скот.\nЗимой в горах много снега.\nРеки начинаются у ледников.\n"
-                "Озеро Иссык-Куль не замерзает зимой."})
+                "Озеро Иссык-Куль не замерзает зимой.\n"
+                # Session A2: ten printed lines, so a numbered passage without markers counts every 5th line
+                "На берегах озера много санаториев.\nОсенью в горах выпадает первый снег.\n"
+                "Весной реки становятся полноводными.\nГорные дороги весной часто закрыты."})
     pq = [question("Как называется высочайшая вершина?", "Пик Победы", "Хан-Тенгри", passage["id"]),
           question("Что делают летом на пастбищах?", "Пасут скот", "Сеют рис", passage["id"])]
     api.call("POST", f"{base}/sections/{s2}/items", tok, {"kind": "passage", "passage_id": passage["id"], "question_ids": pq})

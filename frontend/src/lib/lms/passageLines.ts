@@ -1,7 +1,7 @@
 // Session A2 (docs/rules/UI_CONTRACT.md §1.6, audit 12_passage_numbers §5): which stored lines of a reading passage carry
 // a margin number. Pure: checked by passageLines.check.ts.
 //
-// 1. A passage with `[N]` markers (the printed-line contract of the import format, docs/BUNDLE_FORMAT.md) is always
+// 1. A passage with `[N]` markers (the printed-line contract of the import format, docs/rules/BUNDLE_FORMAT.md) is always
 //    numbered from the markers, and the markers are always stripped, on every screen and in every course.
 // 2. Without markers the server-resolved `passage_display` decides: `numbered` counts every 5th stored line, but only
 //    when the text looks printed (at least 10 lines, median line length at most 70 characters); paragraph text stays
