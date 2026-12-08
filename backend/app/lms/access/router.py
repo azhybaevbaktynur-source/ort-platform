@@ -191,8 +191,9 @@ def revoke_pass(pass_id: uuid.UUID, body: sch.ReasonIn, request: Request,
 @admin_router.get(f"{_A}/exams", response_model=PageOut[sch.ExamOut])
 def list_exams(cursor: Optional[str] = None, limit: Optional[int] = Query(None),
                course_id: Optional[uuid.UUID] = None, tier: Optional[Literal["free", "paid"]] = None,
+               q: Optional[str] = Query(None, max_length=120),
                admin: User = Depends(require_platform_admin), db: Session = Depends(get_db)):
-    items, nxt = adm.list_exams(db, cursor=cursor, limit=limit, course_id=course_id, tier=tier)
+    items, nxt = adm.list_exams(db, cursor=cursor, limit=limit, course_id=course_id, tier=tier, q=q)
     return PageOut[sch.ExamOut](items=items, next_cursor=nxt)
 
 

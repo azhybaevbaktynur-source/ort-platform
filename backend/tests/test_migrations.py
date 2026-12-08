@@ -547,3 +547,56 @@ def test_0036_course_videos_on_pg(alembic_engine):
         _upgrade(cfg, conn, "0036_course_videos")
         assert "course_videos" in inspect(conn).get_table_names()
     engine.dispose()
+
+
+def test_0045_assessment_code_backfill_on_pg(alembic_engine):
+    """Session A4: `assessments.code` is added; the single sourced bank of a test gives its code (a pick item here),
+    then an «ОРТ: <code>» title does; a code goes to one row only, live rows first (the deleted twin stays null);
+    the format check and the live unique index refuse bad and duplicate codes; down drops the column, up again
+    repeats the backfill."""
+    from alembic import command
+
+    from app.db.migrate import _config
+    from tests.test_migration_0014 import _migrate
+    from tests.test_migration_0015 import _upgrade
+
+    live_sourced, live_titled, deleted_titled = (f"00000000-0000-4000-9000-00000000000{i}" for i in (1, 2, 3))
+    engine = _migrate(TEST_URL)[0]
+    cfg = _config(TEST_URL)
+
+    def codes(conn) -> dict:
+        return {str(r[0]): r[1] for r in conn.execute(text("SELECT id, code FROM assessments"))}
+
+    with engine.connect() as conn:
+        cfg.attributes["connection"] = conn
+        _upgrade(cfg, conn, "0044_email_canonical")
+        bank = conn.execute(text("SELECT id FROM question_banks WHERE source_id = 'ort_ru_main'")).scalar_one()
+        sec = "00000000-0000-4000-9100-000000000001"
+        conn.execute(text("INSERT INTO assessment_sections (id, created_at, updated_at, assessment_id, position, rules) "
+                          "VALUES (:id, now(), now(), :a, 1, '{}')"), {"id": sec, "a": live_sourced})
+        conn.execute(text("INSERT INTO assessment_items (id, created_at, updated_at, assessment_id, section_id, "
+                          "position, kind, pick_bank_id, pick_count) VALUES "
+                          "('00000000-0000-4000-9200-000000000001', now(), now(), :a, :s, 1, 'pick', :b, 2)"),
+                     {"a": live_sourced, "s": sec, "b": bank})
+        conn.execute(text("UPDATE assessments SET title = CAST(:t AS jsonb) WHERE id IN (:x, :y)"),
+                     {"t": '{"ru": "ОРТ: ort_legacy_7"}', "x": live_titled, "y": deleted_titled})
+        conn.commit()
+        _upgrade(cfg, conn, "0045_assessment_code")
+        expected = {live_sourced: "ort_ru_main", live_titled: "ort_legacy_7", deleted_titled: None}
+        assert codes(conn) == expected
+        for sql in (f"UPDATE assessments SET code = 'Bad Code' WHERE id = '{live_sourced}'",
+                    f"UPDATE assessments SET code = 'ort_legacy_7' WHERE id = '{live_sourced}'"):
+            with pytest.raises(Exception):
+                conn.execute(text(sql))
+            conn.rollback()
+        # a soft-deleted row may repeat a live code
+        conn.execute(text(f"UPDATE assessments SET code = 'ort_legacy_7' WHERE id = '{deleted_titled}'"))
+        conn.rollback()
+        idx = {i["name"]: i for i in inspect(conn).get_indexes("assessments")}
+        assert idx["uq_assessments_code_live"]["unique"] and "ix_assessments_code_lower" in idx
+        command.downgrade(cfg, "0044_email_canonical")
+        conn.commit()
+        assert "code" not in {c["name"] for c in inspect(conn).get_columns("assessments")}
+        _upgrade(cfg, conn, "0045_assessment_code")
+        assert codes(conn) == expected
+    engine.dispose()

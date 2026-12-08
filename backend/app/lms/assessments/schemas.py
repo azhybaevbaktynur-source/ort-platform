@@ -23,6 +23,13 @@ Navigation = Literal["free", "section_forward_only"]
 ResultsPolicy = Literal["never", "after_submit", "after_close"]
 GradeRelease = Literal["auto", "manual"]
 Placement = Literal["tests", "lesson"]  # LESSON_COURSE_REQUESTS C1: a `lesson` quiz is never listed as a test
+# session A4: the internal test code (staff and admin only; never in a student schema). Lower case, digits, `_.-`.
+CODE_RE = r"^[a-z0-9][a-z0-9_.-]*$"
+
+
+def _code_field():
+    return Field(default=None, min_length=1, max_length=120, pattern=CODE_RE)
+
 
 
 class _In(BaseModel):
@@ -41,6 +48,7 @@ def _check_languages(languages: list[str]) -> list[str]:
 
 class AssessmentCreateIn(_In):
     title: Title
+    code: Optional[str] = _code_field()  # session A4
     description: Optional[Description] = None
     preset: Preset = "none"
     languages: list[Lang] = Field(min_length=1, max_length=3)
@@ -71,6 +79,7 @@ class AssessmentCreateIn(_In):
 class AssessmentUpdateIn(_In):
     draft_rev: int = Field(ge=1)
     title: Optional[Title] = None
+    code: Optional[str] = _code_field()  # session A4: set while empty; a change or null (clear) needs a platform admin
     description: Optional[Description] = None
     languages: Optional[list[Lang]] = Field(default=None, min_length=1, max_length=3)
     time_limit_s: Optional[int] = Field(default=None, ge=60, le=86400)
@@ -375,6 +384,7 @@ class SectionOut(BaseModel):
 class AssessmentStaffSummaryOut(BaseModel):
     id: uuid.UUID
     title: dict
+    code: Optional[str] = None  # session A4: staff only
     preset: str
     status: str
     languages: list[str]

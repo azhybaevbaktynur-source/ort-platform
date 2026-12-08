@@ -18,6 +18,11 @@ class Part:
     label_key: str     # i18n, the full name ("sections.math_1")
     short_key: str     # i18n, the short name of the exam space ("exam.parts.math_1")
     icon: str          # icon name
+    # session A4: the full name per language for server-written titles (a copy of the `label_key` texts), pairs
+    titles: tuple = ()
+
+    def title(self, lang: str) -> str | None:
+        return dict(self.titles).get(lang)
 
 
 @dataclass(frozen=True)

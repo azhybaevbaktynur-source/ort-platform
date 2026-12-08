@@ -113,6 +113,7 @@ class QuizQuestionCreateIn(_In):
 class UsageAssessmentOut(BaseModel):
     id: uuid.UUID
     title: dict
+    code: Optional[str] = None  # session A4: staff only
     status: str
     is_this: bool = False
 

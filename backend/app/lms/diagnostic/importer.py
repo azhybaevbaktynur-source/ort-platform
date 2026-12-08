@@ -39,7 +39,8 @@ from app.lms.taxonomy.base import ExamProfile
 from app.lms.taxonomy.models import TaxonomyTopic
 from app.lms.taxonomy.topics import matcher_for
 
-# staff-facing default title of a block without `titles[part]` in the manifest (students see the part's i18n name)
+# default title of a block without `titles[part]` in the manifest: «Диагностика: <part name>» in the course language
+# (session A4; never the part key; the names come from the exam profile's `Part.titles`)
 DEFAULT_TITLE = {"ru": "Диагностика", "ky": "Диагностика", "en": "Diagnostic"}
 ROWS_SHOWN = 50
 
@@ -187,9 +188,23 @@ def _coverage(db: Session, profile: ExamProfile, b: ParsedBundle, parts: list[st
 
 # ------------------------------------------------------------------ commit
 
-def _title(dp: DiagPlan, part: str) -> dict:
+def default_title(profile: ExamProfile, part: str, lang: str) -> str:
+    base = DEFAULT_TITLE.get(lang, DEFAULT_TITLE["en"])
+    p = next((x for x in profile.parts if x.key == part), None)
+    label = p.title(lang) if p is not None else None
+    return f"{base}: {label}" if label else base
+
+
+def _old_default(a: Assessment, part: str) -> bool:
+    """A title the importer wrote before session A4 («Диагностика · math_1»): a re-upload replaces it."""
+    return any(v == f"{DEFAULT_TITLE.get(k, DEFAULT_TITLE['en'])} · {part}" for k, v in (a.title or {}).items())
+
+
+def _title(dp: DiagPlan, part: str, course: Any) -> dict:
+    """The block title in the bundle language and in the course default language (publish needs both, A4)."""
     t = dp.titles.get(part)
-    return {dp.language: t[:200] if t else f"{DEFAULT_TITLE.get(dp.language, DEFAULT_TITLE['en'])} · {part}"}
+    langs = [dp.language] + ([course.default_language] if course.default_language != dp.language else [])
+    return {lang: t[:200] if t else default_title(dp.profile, part, lang) for lang in langs}
 
 
 def ensure_blocks(db: Session, actor_id: str, course: Any, dp: DiagPlan) -> None:
@@ -207,7 +222,7 @@ def ensure_blocks(db: Session, actor_id: str, course: Any, dp: DiagPlan) -> None
                                        .where(Assessment.course_id == course.id)).scalar() or 0)
             position += 1
             a = Assessment(
-                course_id=course.id, created_by_id=actor_id, title=_title(dp, part), preset="none",
+                course_id=course.id, created_by_id=actor_id, title=_title(dp, part, course), preset="none",
                 languages=[dp.language], status="draft", position=position, navigation="free",
                 results_policy="after_submit", show_correct_answers=True, allowed_attempts=1, score_policy="highest",
                 shuffle_choices=True, omit_from_total=True, access_tier="free", placement=PLACEMENT,
@@ -216,8 +231,11 @@ def ensure_blocks(db: Session, actor_id: str, course: Any, dp: DiagPlan) -> None
             db.flush()
             db.add(AssessmentSection(assessment_id=a.id, position=1, key=part, rules={}))
             db.flush()
-        elif dp.titles.get(part):
-            a.title = _title(dp, part)
+        elif dp.titles.get(part) or _old_default(a, part):
+            a.title = _title(dp, part, course)
+        from app.lms.assessments.builder import assign_import_code
+
+        assign_import_code(db, a, f"{dp.source_id}.{part}" if dp.source_id else None)  # session A4
         bank = live_quiz_bank(db, a, for_update=True)
         if bank is None:
             bank = QuestionBank(owner_id=actor_id, course_id=course.id, assessment_id=a.id,
@@ -246,7 +264,7 @@ def _current_question_ids(db: Session, aid: uuid.UUID) -> list:
     return out
 
 
-def _publish(db: Session, actor_id: str, a: Assessment) -> None:
+def _publish(db: Session, actor_id: str, course: Any, a: Assessment) -> None:
     """Publish without the quiz-assignment mirror (as practice sets do): a new version only when the content changed;
     an attempt keeps the version it started on."""
     from decimal import Decimal
@@ -254,6 +272,7 @@ def _publish(db: Session, actor_id: str, a: Assessment) -> None:
     from app.lms.assessments import publish as pub
     from app.lms.assessments.snapshot import build_snapshot, canonical_hash
 
+    pub.check_title(course, a)  # session A4
     snap, problems = build_snapshot(db, a, now=clock.now())
     pub._raise_invalid(problems)
     content_hash = canonical_hash(snap)
@@ -304,7 +323,7 @@ def finish(db: Session, actor_id: str, course: Any, dp: DiagPlan, issues, *, wri
                                f"'{part}' block.", params={"part": part, "count": len(skipped),
                                                             "codes": sorted({s.code for s in skipped})})
             a.draft_rev += 1
-        _publish(db, actor_id, a)
+        _publish(db, actor_id, course, a)
         out_blocks.append(DiagnosticBlockImportOut(part=part, items=len(ordered), assessment_id=str(a.id),
                                                    replaces=part in dp.existing, version_no=a.last_version_no))
     dp.out.blocks = out_blocks

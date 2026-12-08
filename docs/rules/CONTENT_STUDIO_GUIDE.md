@@ -38,6 +38,19 @@ to it, and the student sees two different numbers for one thing.
 - A video and the page it belongs to may share the title only if they are the same lesson; otherwise make the video
   title name what the video shows («Темп на примере: 6 заданий за 9 минут»).
 
+**Tests: code vs title** (session A4, owner 2026-12-08; `docs/rules/BUNDLE_FORMAT.md` §3.3)
+- Every test has an internal **`code`** (staff and admin only, searchable, never shown to students) and a student
+  **`title`**. Send both when you create a test: `POST /api/v1/courses/{c}/assessments {"code": "ort_coomo_15_ru_mf_y",
+  "title": {"ru": "Пробный ОРТ №1"}, ...}`. `code` = the key in `state/tests.json` (for a mock: the bundle
+  `source_id`); `title` = its `student_title`.
+- `code`: lower-case Latin letters, digits, `_ . -`, ≤ 120 characters, unique among live tests (409 `code_taken`).
+  Once set it is fixed; only a platform admin changes it (`PATCH` with `code`; 403 `code_locked` otherwise).
+- `title` is required in the course language and in every language of the test before publishing (422
+  `title_required`); a title equal to the code or shaped like a key (`ort_mock_1`) is refused (422
+  `title_looks_like_code`). Students only ever see the title.
+- A bundle manifest may carry `title: {"ru": …, "ky": …}`; where an import fills a test (exam-template attach,
+  diagnostic blocks) it sets the title and the bundle `source_id` becomes the code.
+
 **Modules**
 - Target **≤ 35 characters**, hard maximum **45**. Form: «Математика: дроби и проценты» (subject, colon, topic).
 - **No «NN.» prefix.** The platform already prints the module number in front of the title, so today students read
@@ -246,8 +259,8 @@ Per mock (`{c}` = the ORT course id: ru `f2a2186b-f8b4-5c06-af1f-7205b865c48f`, 
 1. `POST /api/v1/courses/{c}/imports/preview` (multipart: `file` = the zip, `language`, `exam_type=full_main`;
    send a Content-Length header); fix every error it lists; then the same body to `POST /api/v1/courses/{c}/imports`.
    Note the bank id it returns. Re-importing a corrected zip updates the questions (no duplicates).
-2. `POST /api/v1/courses/{c}/assessments {"title": {"ru": "Пробный ОРТ №1"}, "preset": "ort_main",
-   "languages": ["ru"], "placement": "tests"}` (ky: Kyrgyz title, `["ky"]`). The five sections with the official
+2. `POST /api/v1/courses/{c}/assessments {"code": "<the bundle source_id>", "title": {"ru": "Пробный ОРТ №1"},
+   "preset": "ort_main", "languages": ["ru"], "placement": "tests"}` (§2: code vs title) (ky: Kyrgyz title, `["ky"]`). The five sections with the official
    timers are created automatically; do not change them.
 3. For each of the five sections: `POST .../assessments/{a}/sections/{s}/items/bulk {"bank_id": <bank>,
    "filter": {"section": "math_1"}, "group_passages": true}` (the section key matches the section). Check that each

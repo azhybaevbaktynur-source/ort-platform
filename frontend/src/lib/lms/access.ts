@@ -242,6 +242,8 @@ export interface ExamOut {
   course_id: string;
   course_title: LocalizedText;
   title: LocalizedText;
+  /** Session A4: the internal code (staff and admin only). */
+  code?: string | null;
   preset: string;
   status: string;
   access_tier: AccessTier;
@@ -252,7 +254,7 @@ export interface PlatformCourseOut { id: string; title: LocalizedText; status: s
 export interface AccessOverviewOut { recent_exams: ExamOut[]; reveals_last_hour: number; reveal_alert: boolean }
 
 export const getAccessOverview = () => lmsFetch<AccessOverviewOut>(`${A}/overview`);
-export const listExams = (p: { cursor?: string | null; limit?: number; course_id?: string; tier?: AccessTier | "" } = {}) =>
+export const listExams = (p: { cursor?: string | null; limit?: number; course_id?: string; tier?: AccessTier | ""; q?: string } = {}) =>
   lmsFetch<PageOut<ExamOut>>(`${A}/exams`, { params: { limit: 25, ...p } });
 export const setExamTier = (id: string, access_tier: AccessTier) =>
   lmsFetch<ExamOut>(`${A}/exams/${enc(id)}`, { method: "PATCH", body: { access_tier } });

@@ -119,6 +119,8 @@ class ParsedBundle:
     diagnostic: Optional[dict] = None
     part: Optional[str] = None
     fixed_bank: Any = None
+    # session A4: the manifest's optional `title` ({ru, ky?, en?}): the student title of the test the import fills
+    test_title: Optional[dict] = None
 
 
 @dataclass

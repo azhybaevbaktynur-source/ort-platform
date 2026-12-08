@@ -125,10 +125,29 @@ The platform must render this content:
 | `questions[].fixed` | the digitizer corrected a defect in the source question. Informational; store it if there is a natural place |
 | `images[].sha256` | verify the file, and use it as the storage key (deduplication) |
 | `images[].used_by_rows` | rows that use this image (an image may be shared) |
+| `title` | optional `{"ru": "Пробный ОРТ №1", "ky": "…"}`: the **student title** of the test the import fills (session A4, §3.3). Each value non-empty, ≤ 200 characters, keys `ru`/`ky`/`en`; anything else is the error `manifest_title_invalid` |
 
 Ignore unknown extra fields. Refuse `format_version` greater than 1 with a clear message.
 Bundles from ort-digitizer always contain a manifest. Zips made by hand may not, so section 5
 has a fallback for that case.
+
+### 3.3 Test code and student title (session A4, owner 2026-12-08)
+
+Every test (`assessments`) has two names:
+- **`code`**: the internal code, staff and admin only, never in a student response. Lower-case Latin letters,
+  digits and `_ . -`, starting with a letter or digit, ≤ 120 characters, unique among live tests. Set while empty by
+  anyone who edits the test; once set, only a platform admin changes or clears it (403 `code_locked`); a duplicate is
+  409 `code_taken`. Staff lists search it (`?q=`).
+- **`title`**: the student display title. Publishing needs a non-empty title in the course's default language and in
+  every language of the test (422 `title_required`) and refuses a title equal to the code or shaped like a key
+  (`^[a-z0-9]+(_[a-z0-9]+)+$`, 422 `title_looks_like_code`).
+
+The bundle **`source_id` becomes the test's `code`** wherever an import creates or fills a test: the attach step of an
+exam-template import (`attach_to_assessment_id`; the code is set while the test has none and the value is free) and
+the diagnostic blocks (`<source_id>.<part>`, e.g. `diag_ort_ru_f1.math_1`). The manifest `title` sets the student
+title there. A plain bundle import fills a bank, not a test: the test is created afterwards through the API with
+`code` (the bundle's `source_id`) and `title` in the same call (`docs/rules/CONTENT_STUDIO_GUIDE.md` §2). No import
+creates a test without a title: the diagnostic blocks always get one (below), and the create endpoints require it.
 
 ## 4. Admin flow (what the user sees)
 
@@ -255,7 +274,7 @@ diag_ru_form1.zip
 | `kind` | `diagnostic` (absent or `questions` = an ordinary bundle). Any other value is an error. |
 | `form` | 1..99. Form 1 is the first diagnostic; form 2 (later) enables retakes. |
 | `questions_file` | `questions.jsonl` (default when present) or `questions.csv`. JSONL is accepted only in a diagnostic bundle. |
-| `titles` | optional `{part: title}`: the staff-facing block titles (students see the part's name). |
+| `titles` | optional `{part: title}`: the block titles. Without one a block is titled «Диагностика: <part name>» in the course language (e.g. «Диагностика: Математика I (Сравнение)»; never the part key; a re-upload replaces the old default «Диагностика · math_1»). Each block's `code` is `<source_id>.<part>` (§3.3). |
 | `assessments` | `{part: assessment id}` of the blocks stored by an earlier upload of this form (the ids come back in the response). Required to replace a block: without it a second upload of a (form, part) is **409 `diagnostic_exists`** (`details.blocks` lists the stored ids). A wrong id is the error `diagnostic_assessment_mismatch`. |
 | `question_count` | optional for JSONL (checked when present). |
 

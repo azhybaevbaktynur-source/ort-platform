@@ -19,6 +19,10 @@ import { AccessCodeField, accessCodeError } from "@/components/lms/accommodation
 import { templateLockedFields } from "@/lib/lms/assessmentTypes"; // Phase 7b S4
 import { DISPLAY_MODES, PASSAGE_DISPLAYS, RESULT_VIEWS, type DisplayMode, type PassageDisplay, type ResultView } from "@/lib/lms/blocks"; // Phase 8b S3
 import { Select, cn } from "@/components/ui"; // Phase 8b S3
+import { useLmsMe } from "@/lib/lms/useLmsMe"; // session A4
+
+// session A4: the internal code's format (the server checks it too)
+const CODE_RE = /^[a-z0-9][a-z0-9_.-]*$/;
 
 // --- Phase 8b S3 begin --- (PHASE_8B_DESIGN 8.3): stored display values; "" = inherit from the course (null)
 const asDisplayMode = (v: string | undefined): DisplayMode => (DISPLAY_MODES as readonly string[]).includes(v ?? "") ? (v as DisplayMode) : "one_per_page";
@@ -51,6 +55,12 @@ export function SettingsPanel({
   const { t } = useTranslation();
   const a = assessment;
   const [title, setTitle] = useState<LocalizedText>(a.title);
+  // --- session A4: internal code (staff only); editable while empty, then by a platform admin only ---
+  const { me } = useLmsMe();
+  const [code, setCode] = useState(a.code ?? "");
+  const codeEditable = !a.code || !!me?.is_platform_admin;
+  const codeTrim = code.trim();
+  const codeBad = codeTrim !== "" && (codeTrim.length > 120 || !CODE_RE.test(codeTrim));
   const [description, setDescription] = useState<LocalizedText>(a.description ?? {});
   const [languages, setLanguages] = useState<Lang[]>(a.languages);
   const [attempts, setAttempts] = useState(String(a.allowed_attempts === -1 ? 1 : a.allowed_attempts));
@@ -95,6 +105,7 @@ export function SettingsPanel({
   // Re-seed when the server copy changes (after reload).
   useEffect(() => {
     setTitle(a.title); setDescription(a.description ?? {}); setLanguages(a.languages);
+    setCode(a.code ?? ""); // session A4
     setAttempts(String(a.allowed_attempts === -1 ? 1 : a.allowed_attempts)); setUnlimited(a.allowed_attempts === -1);
     setLimit(secToMin(a.time_limit_s)); setNavigation(a.navigation); setResults(a.results_policy);
     setShowCorrect(a.show_correct_answers); setScorePolicy(a.score_policy); setShuffleItems(a.shuffle_items);
@@ -110,7 +121,7 @@ export function SettingsPanel({
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (accessCodeBad) return; // Phase 7a S5
+    if (accessCodeBad || codeBad) return; // Phase 7a S5, session A4
     setBusy(true);
     setError(null);
     setSaved(false);
@@ -135,6 +146,8 @@ export function SettingsPanel({
         due_at: fromLocalInput(grading.dueAt),
         grade_release: grading.release,
         omit_from_total: grading.omit,
+        // session A4: the code is sent only when changed (absent = unchanged; "" clears, admins only)
+        ...(codeEditable && codeTrim !== (a.code ?? "") ? { code: codeTrim || null } : {}),
         // Phase 7a S5: sent only when changed (absent = unchanged)
         ...(accessCode === null ? { access_code: null } : typeof accessCode === "string" && accessCode.trim() ? { access_code: accessCode.trim() } : {}),
         // Phase 8b S3: general exams only (unchanged values pass the lock guards)
@@ -160,6 +173,16 @@ export function SettingsPanel({
     <form onSubmit={save} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4">
       <LocalizedTextInput label={t("assessments.settings.title")} languages={courseLanguages} defaultLanguage={defaultLanguage}
         value={title} onChange={setTitle} maxLength={200} required disabled={disabled} />
+      <div>
+        <label className={labelCls} htmlFor="as-code">{t("assessments.settings.code")}</label>
+        <input id="as-code" className={cn(inputCls, "font-mono")} value={code} maxLength={120} autoComplete="off"
+          spellCheck={false} disabled={disabled || !codeEditable} aria-invalid={codeBad || undefined}
+          aria-describedby="as-code-hint" onChange={(e) => setCode(e.target.value.toLowerCase())} />
+        <p id="as-code-hint" className={cn("mt-1 text-xs", codeBad ? "text-red-700" : "text-slate-500")}>
+          {codeBad ? t("assessments.settings.codeInvalid")
+            : codeEditable ? t("assessments.settings.codeHint") : t("assessments.settings.codeLocked")}
+        </p>
+      </div>
       <LocalizedTextInput label={t("assessments.settings.description")} languages={courseLanguages} defaultLanguage={defaultLanguage}
         value={description} onChange={setDescription} multiline disabled={disabled} />
       <fieldset disabled={disabled}>

@@ -241,7 +241,7 @@ async def test_cross_quiz_variant_link_is_ignored_at_add_and_publish(db, api):
     w.q1.translation_group_id = g.id
     ru_a.translation_group_id = g.id
     db.commit()
-    quiz_c = make_assessment(db, w.course, w.O, title={"en": "Quiz C"}, languages=["ru"])
+    quiz_c = make_assessment(db, w.course, w.O, title={"en": "Quiz C", "ru": "Тест C"}, languages=["ru"])
     sc = default_section(db, quiz_c)
     r = await api.call(w.O, "POST", f"{A(w, quiz_c)}/sections/{sc.id}/items",
                        json={"kind": "question", "question_id": str(w.q1.id)})

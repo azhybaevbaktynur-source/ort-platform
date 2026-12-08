@@ -17,6 +17,8 @@ from app.db.session import Base
 from app.lms.core.models import SoftDeleteMixin, TimestampMixin, UUIDPKMixin, utcnow
 from app.lms.core.types import JSONType
 
+CODE_PATTERN = "^[a-z0-9][a-z0-9_.-]*$"  # session A4: assessments.code (0045_assessment_code)
+
 
 class Assessment(UUIDPKMixin, TimestampMixin, SoftDeleteMixin, Base):
     __tablename__ = "assessments"
@@ -104,6 +106,9 @@ class Assessment(UUIDPKMixin, TimestampMixin, SoftDeleteMixin, Base):
     # `placement = 'diagnostic'`, one live block per (course, form, part)
     diagnostic_part: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
     diagnostic_form: Mapped[Optional[int]] = mapped_column(SmallInteger, nullable=True)
+    # --- session A4 (0045) --- internal code: staff and admin only, never in a student schema; `title` is the
+    # student display title. Unique among live tests; fixed once set (only a platform admin changes it).
+    code: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
 
     __table_args__ = (
         CheckConstraint("NOT is_practice OR preset = 'none'", name="practice_preset_none"),
@@ -137,6 +142,14 @@ class Assessment(UUIDPKMixin, TimestampMixin, SoftDeleteMixin, Base):
         CheckConstraint("preset = 'none' OR exam_template_version_id IS NULL", name="preset_template_exclusive"),
         Index("ix_assessments_exam_template_version_id", "exam_template_version_id"),
         # --- Phase 7b S1 end ---
+        # --- session A4 (0045): `code` format (Postgres regex; the SQLite equivalent with GLOB), live uniqueness,
+        # case-insensitive search ---
+        CheckConstraint(f"code ~ '{CODE_PATTERN}'", name="code_format").ddl_if(dialect="postgresql"),
+        CheckConstraint("code GLOB '[a-z0-9]*' AND code NOT GLOB '*[^a-z0-9_.-]*'",
+                        name="code_format_sqlite").ddl_if(dialect="sqlite"),
+        Index("uq_assessments_code_live", "code", unique=True, postgresql_where=text("deleted_at IS NULL"),
+              sqlite_where=text("deleted_at IS NULL")),
+        Index("ix_assessments_code_lower", text("lower(code)")),
     )
 
 

@@ -1197,3 +1197,29 @@ Stated by the owner in the audit brief. The build waits for the owner's OK on th
   reasons.)
 - **Studio brief now** (`ort-content-studio-22`): audit §1 data fix; afterwards the agent re-runs the production
   counts («привязано проверок: N из 365») for the owner.
+
+## Agent 2026-12-08: session A4 (internal test code and required display title; migration `0045_assessment_code`)
+
+Implements the owner's «Internal names» rule (audit §5.3).
+- **`assessments.code`** VARCHAR(120) NULL; Postgres CHECK `^[a-z0-9][a-z0-9_.-]*$` (SQLite: the GLOB equivalent),
+  partial unique index on live rows, `lower(code)` index. Set while empty by any editor; once set only a platform
+  admin (the DB flag) changes or clears it (403 `code_locked`); 409 `code_taken` on create, patch and restore. A
+  code-only change needs no republish. Staff responses carry it (`AssessmentStaffSummaryOut`/`AssessmentStaffOut`,
+  quiz-editor usage rows, admin «Платные экзамены» rows); student schemas never do. Staff test list and the admin
+  exam list search code and title (`?q=`). `QuizStatsOut` carries no title, so it did not gain the code.
+- **Backfill** (in the migration): the single sourced bank's `source_id` (question items' banks plus pick banks),
+  then «ОРТ: <code>» titles; one row per code, live rows first. Measured on production 2026-12-08 before writing it:
+  368 rows would be filled (222 live published, 143 live drafts, 3 deleted drafts), 0 collisions, 0 rows drawing
+  from two sources, 0 «ОРТ: <code>» titles left (the 3 code-titled mocks were deleted today).
+- **Publish refusals** (staff publish and the diagnostic import publish; practice sets are untouched): 422
+  `title_required` (course default language and every `assessment.languages`), 422 `title_looks_like_code` (title
+  equals the code, or fully matches `^[a-z0-9]+(_[a-z0-9]+)+$`). Checked on production first: 0 of 229 live
+  published tests would fail at their next republish.
+- **Diagnostic** default block titles «Диагностика: <part name>» in the bundle and course language (labels copied from
+  the frontend `sections.*`); a re-upload replaces the old «Диагностика · math_1» default; block code
+  `<source_id>.<part>`.
+- **Bundle/studio contract**: `docs/rules/BUNDLE_FORMAT.md` §3.3, `docs/rules/CONTENT_STUDIO_GUIDE.md` §2.
+- **Guards** (`backend/tests/lms/test_assessment_code.py`): the schema walk over every student-policy route plus the
+  student models of the mixed staff/student routes (no field `code`, `source_id`, `source_ref`, `external_id`,
+  `bank_title`; the guardian `PairingCodeOut.code` is the one allowed `code`); the canary `zz_canary_code_1` /
+  «Пробный ОРТ №1» over every student GET route; the publish refusals.

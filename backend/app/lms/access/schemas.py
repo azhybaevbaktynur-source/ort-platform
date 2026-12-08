@@ -192,6 +192,7 @@ class ExamOut(BaseModel):
     course_id: uuid.UUID
     course_title: dict
     title: dict
+    code: Optional[str] = None  # session A4: the internal code (admin only)
     preset: str
     status: str
     access_tier: Literal["free", "paid"]

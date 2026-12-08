@@ -539,8 +539,13 @@ def _parse_general_zip(zf: SafeZip, manifests: list[tuple[str, dict]], opts: Imp
             issues.error("questions_file_missing", f"Questions file '{str(qf)[:120]}' named in manifest.json was "
                          "not found.", bundle=bd, file=path)
             continue
+        from .bundle import manifest_test_title
+
+        test_title = manifest_test_title(m, issues, bd, path)  # session A4
+        if test_title is False:
+            continue
         found.append((ParsedBundle(root=root, has_manifest=True, source_id=source_id.strip(), language=language,
-                                   questions_path=qpath, title=source_id.strip()), m))
+                                   questions_path=qpath, title=source_id.strip(), test_title=test_title), m))
     seen: dict[str, str] = {}
     for b, _ in found:
         if b.source_id in seen:

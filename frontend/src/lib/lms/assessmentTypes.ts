@@ -85,6 +85,8 @@ export interface AttemptCounts {
 export interface AssessmentStaffSummaryOut {
   id: string;
   title: LocalizedText;
+  /** Session A4: the internal code (staff and admin only; never sent to students). */
+  code?: string | null;
   preset: AssessmentPreset;
   status: AssessmentStatus;
   languages: Lang[];
@@ -208,6 +210,8 @@ export function isStaffAssessment(a: AssessmentDetailOut): a is AssessmentStaffO
 
 export interface AssessmentCreateIn {
   title: LocalizedText;
+  /** Session A4: the internal code (lower case, digits, `_.-`). */
+  code?: string | null;
   description?: LocalizedText | null;
   preset: AssessmentPreset;
   languages: Lang[];
@@ -218,6 +222,8 @@ export interface AssessmentCreateIn {
 
 export interface AssessmentUpdateIn extends AssessmentGradingUpdate {
   draft_rev: number;
+  /** Session A4: set while empty; changing a set code needs a platform admin (403 `code_locked`). */
+  code?: string | null;
   /** Lesson course requests C1 */
   placement?: AssessmentPlacement;
   title?: LocalizedText;
@@ -335,6 +341,7 @@ export const ASSESSMENT_ERROR_CODES = [
   "confirm_required", "not_published", "attempts_in_progress", "assessment_not_available", "attempts_exhausted",
   "language_not_available", "question_not_found", "bank_not_found", "passage_not_found", "not_deleted",
   "not_implemented", "validation_failed", "unsupported_type", "access_code_too_short",
+  "title_required", "title_looks_like_code", "code_taken", "code_locked", // session A4
 ] as const;
 export type AssessmentErrorCode = (typeof ASSESSMENT_ERROR_CODES)[number];
 

@@ -30,7 +30,7 @@ from app.lms.content import repository as content_repo
 from app.lms.content.models import BankQuestion, Passage, PassageVersion, QuestionBank, QuestionVersion
 from app.lms.content.types import TYPE_NAMES
 from app.lms.core import clock
-from app.lms.core.errors import Conflict, NotFound, ValidationFailed
+from app.lms.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.lms.courses.models import Course
 from app.lms.courses.service import assert_not_sandbox, require_course
 from app.lms.grading import repository as grading_repo
@@ -80,6 +80,47 @@ def _commit(db: Session, a: Assessment) -> None:
 
 # =========================================================================== assessments
 
+# --- session A4 begin --- (internal code: staff and admin only; unique among live tests; fixed once set)
+def code_taken(db: Session, code: str, exclude_id: Optional[uuid.UUID] = None) -> bool:
+    stmt = select(Assessment.id).where(Assessment.code == code, Assessment.deleted_at.is_(None))
+    if exclude_id is not None:
+        stmt = stmt.where(Assessment.id != exclude_id)
+    return db.execute(stmt.limit(1)).first() is not None
+
+
+def _code_taken_error(code: str) -> Conflict:
+    return Conflict("Another test already has this code", code="code_taken", details={"code": code})
+
+
+def set_code(db: Session, ctx: AuthzContext, a: Assessment, code: Optional[str]) -> bool:
+    """Set `a.code`. An empty code may be set by the caller (who already holds content.manage); changing or clearing a
+    set code needs a platform admin (the DB flag): 403 `code_locked`. 409 `code_taken` for a live duplicate. Returns
+    whether the code changed."""
+    if code == a.code:
+        return False
+    if a.code is not None and not bool(getattr(ctx.user, "is_platform_admin", False)):
+        raise Forbidden("Only a platform admin can change a test code", code="code_locked")
+    if code is not None and code_taken(db, code, a.id):
+        raise _code_taken_error(code)
+    a.code = code
+    return True
+
+
+def assign_import_code(db: Session, a: Assessment, code: Optional[str]) -> bool:
+    """An import's bundle `source_id` becomes the test's code: only while the test has none, the value fits the
+    format and no live test holds it (never an error: the import goes on without a code). Flushes."""
+    import re
+
+    if a.code is not None or not code or len(code) > 120 or not re.fullmatch(sch.CODE_RE, code):
+        return False
+    if code_taken(db, code, a.id):
+        return False
+    a.code = code
+    db.flush()
+    return True
+# --- session A4 end ---
+
+
 def default_access_tier(db: Session, course: Course) -> str:
     """S3 access (design 1.2): new tests of platform-organization courses start `paid`; everywhere else `free`."""
     from app.lms.access.service import is_platform_path
@@ -124,6 +165,8 @@ def create_assessment(db: Session, ctx: AuthzContext, course: Course, data: sch.
                                             version_id=data.exam_template_version_id)
         a = _inst.instantiate(db, ctx, course, version, data.parameters or {}, title=data.title,
                               description=data.description, languages=list(data.languages))
+        if data.code is not None:  # session A4
+            set_code(db, ctx, a, data.code)
         if data.placement == "lesson":  # LESSON_COURSE_REQUESTS C1 (a template exam is preset none)
             a.placement = "lesson"
             _apply_lesson_placement(a)
@@ -136,11 +179,14 @@ def create_assessment(db: Session, ctx: AuthzContext, course: Course, data: sch.
     # --- Phase 6 S2b end ---
     if set(data.languages) - set(course.languages or []):
         raise ValidationFailed("Languages must be a subset of the course languages", code="languages_not_in_course")
+    if data.code is not None and code_taken(db, data.code):  # session A4
+        raise _code_taken_error(data.code)
     position = (db.execute(select(func.max(Assessment.position)).where(Assessment.course_id == course.id)).scalar()
                 or 0) + 1
     ort = data.preset in ORT_PRESETS
     a = Assessment(
         course_id=course.id, created_by_id=ctx.user.id, title=data.title, description=data.description,
+        code=data.code,  # session A4
         preset=data.preset, languages=list(data.languages), status="draft", position=position,
         navigation="section_forward_only" if ort else "free", results_policy="after_submit",
         show_correct_answers=ort, allowed_attempts=1, score_policy="highest",
@@ -188,6 +234,10 @@ def update_assessment(db: Session, ctx: AuthzContext, course: Course, aid: uuid.
 
         assert_no_lesson_link(db, a.id)  # STUDENT_STEP1: 409 `lesson_linked` while a lesson owns the check
     placement_only = "placement" in fields and fields <= {"placement", "omit_from_total"}
+    code_only = fields == {"code"}  # session A4: the code is not snapshot content; nothing to republish
+    if "code" in fields:
+        fields = fields - {"code"}
+        set_code(db, ctx, a, data.code)
     was_in_sync = a.published_version_id is not None and a.published_draft_rev == a.draft_rev
     # --- Phase 10 S2 --- (PHASE_10_DESIGN 3)
     if a.is_practice and fields & PRACTICE_FIXED_FIELDS:
@@ -247,7 +297,7 @@ def update_assessment(db: Session, ctx: AuthzContext, course: Course, aid: uuid.
         a.grading_changed_at = clock.now()  # drives the gradebook's stale_count (P4-12, P4-15)
     if not a.is_practice:  # Phase 10 S2: mirroring would create the assignments row a practice set must not have
         assignment_sync.mirror_from_assessment(db, a)  # --- Phase 7a S1 --- (mirror rule, 3.2)
-    if placement_only and was_in_sync:
+    if (placement_only or code_only) and was_in_sync:
         a.published_draft_rev = a.draft_rev + 1  # C1: placement is not snapshot content; nothing to republish
     _commit(db, a)
     return a
@@ -290,6 +340,8 @@ def restore_assessment(db: Session, ctx: AuthzContext, course: Course, aid: uuid
     a = load_assessment(db, course.id, aid, for_update=True, include_deleted=True)
     if a.deleted_at is None:
         raise Conflict("Assessment is not deleted", code="not_deleted")
+    if a.code is not None and code_taken(db, a.code, a.id):  # session A4: a live test took the code meanwhile
+        raise _code_taken_error(a.code)
     a.restore()
     if not a.is_practice:  # Phase 10 S2
         assignment_sync.mirror_from_assessment(db, a)  # --- Phase 7a S1 --- (mirror rule, 3.2)
@@ -933,7 +985,7 @@ def section_out(db: Session, a: Assessment, section: AssessmentSection) -> sch.S
 def _summary_fields(a: Assessment, totals: dict, counts: dict, version_nos: dict) -> dict:
     n, pts = totals.get(a.id, (0, 0.0))
     return dict(
-        id=a.id, title=a.title, preset=a.preset, status=a.status, languages=list(a.languages or []),
+        id=a.id, title=a.title, code=a.code, preset=a.preset, status=a.status, languages=list(a.languages or []),
         item_count=n, points_possible=pts,
         has_unpublished_changes=a.published_version_id is not None and a.published_draft_rev != a.draft_rev,
         current_version_no=version_nos.get(a.published_version_id) if a.published_version_id else None,
@@ -1047,12 +1099,19 @@ def exam_template_refs(db: Session, assessments: list[Assessment]) -> dict[uuid.
 # --- Phase 7b S2 end ---
 
 
-def list_staff(db: Session, course: Course, *, cursor: Optional[str], limit: Optional[int], deleted: bool):
+def list_staff(db: Session, course: Course, *, cursor: Optional[str], limit: Optional[int], deleted: bool,
+               q: Optional[str] = None):
+    from sqlalchemy import String, cast, or_
+
     from app.lms.courses.service import paginate_rows
 
     stmt = select(Assessment).where(Assessment.course_id == course.id,
                                     Assessment.is_practice.is_(False),  # Phase 10 S2
                                     Assessment.deleted_at.is_not(None) if deleted else Assessment.deleted_at.is_(None))
+    term = (q or "").strip().lower()[:120]
+    if term:  # session A4: a substring of the internal code or of the title, case-insensitive
+        stmt = stmt.where(or_(func.lower(Assessment.code).contains(term, autoescape=True),
+                              func.lower(cast(Assessment.title, String)).contains(term, autoescape=True)))
     rows, nxt = paginate_rows(db, stmt, sort_col=Assessment.position, id_col=Assessment.id,
                               entity_of=lambda r: r[0], cursor=cursor, limit=limit, descending=False)
     return staff_summaries(db, [r[0] for r in rows]), nxt

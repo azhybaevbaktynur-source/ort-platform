@@ -5,6 +5,7 @@ never locked here; attempt tables are only read.
 """
 from __future__ import annotations
 
+import re
 import uuid
 from dataclasses import dataclass
 from decimal import Decimal
@@ -102,10 +103,33 @@ def _raise_invalid(issues: list[Issue]) -> None:
                                details=[e.as_dict() for e in errors])
 
 
+# --- session A4 begin --- (owner 2026-12-08: `title` is the student display title; `code` stays internal)
+CODE_LIKE_TITLE = re.compile(r"^[a-z0-9]+(_[a-z0-9]+)+$")
+
+
+def check_title(course: Course, a: Assessment) -> None:
+    """422 `title_required` when the title is empty in the course default language or in a language of the test;
+    422 `title_looks_like_code` when a title equals the code or looks like a key (`ort_math_1`)."""
+    title = {k: (v or "").strip() for k, v in (a.title or {}).items() if isinstance(v, str)}
+    need = [course.default_language] + [x for x in (a.languages or []) if x != course.default_language]
+    missing = [lang for lang in need if not title.get(lang)]
+    if missing:
+        raise ValidationFailed("The test needs a title in every one of its languages", code="title_required",
+                               details=[{"loc": ["title", lang], "msg": "required"} for lang in missing])
+    bad = [lang for lang, v in title.items()
+           if v and ((a.code and v.casefold() == a.code.casefold()) or CODE_LIKE_TITLE.fullmatch(v))]
+    if bad:
+        raise ValidationFailed("The title looks like an internal code; students see the title",
+                               code="title_looks_like_code",
+                               details=[{"loc": ["title", lang], "msg": "looks like a code"} for lang in bad])
+# --- session A4 end ---
+
+
 def publish(db: Session, ctx: AuthzContext, course: Course, aid: uuid.UUID, *, confirm: bool = False) -> PublishResult:
     require_course(ctx, A.CONTENT_MANAGE, course)
     assert_not_sandbox(course)  # Phase 8b fix L1: the sample quiz is never published; no other assessments
     a = repo.load_assessment(db, course.id, aid, for_update=True)
+    check_title(course, a)  # session A4
     snap, issues = build_snapshot(db, a, now=clock.now())
     _raise_invalid(issues)
     content_hash = canonical_hash(snap)

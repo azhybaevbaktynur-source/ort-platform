@@ -11,8 +11,8 @@ const e = encodeURIComponent;
 const a = (courseId: string) => `/courses/${e(courseId)}/assessments`;
 const one = (courseId: string, id: string) => `${a(courseId)}/${e(id)}`;
 
-export const listAssessments = (courseId: string, opts: { deleted?: boolean; cursor?: string | null; limit?: number } = {}) =>
-  lmsFetch<PageOut<AssessmentSummaryOut>>(a(courseId), { params: { deleted: opts.deleted, cursor: opts.cursor, limit: opts.limit } });
+export const listAssessments = (courseId: string, opts: { deleted?: boolean; cursor?: string | null; limit?: number; q?: string } = {}) =>
+  lmsFetch<PageOut<AssessmentSummaryOut>>(a(courseId), { params: { deleted: opts.deleted, cursor: opts.cursor, limit: opts.limit, q: opts.q || undefined } });
 export const createAssessment = (courseId: string, body: AssessmentCreateIn) =>
   lmsFetch<AssessmentStaffOut>(a(courseId), { method: "POST", body });
 export const getAssessment = (courseId: string, id: string) => lmsFetch<AssessmentDetailOut>(one(courseId, id));

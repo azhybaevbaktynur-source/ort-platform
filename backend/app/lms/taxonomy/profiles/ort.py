@@ -13,7 +13,17 @@ ORT_MOCK_PRESET = "ort_main"
 _PART_ICONS = {"math_1": "calculator", "math_2": "calculator", "analogies": "link", "reading": "book",
                "grammar": "pencil"}
 
-ORT_PARTS = tuple(Part(key=k, label_key=f"sections.{k}", short_key=f"exam.parts.{k}", icon=_PART_ICONS[k])
+# session A4: the frontend's `sections.*` names, for titles the server writes (the diagnostic blocks)
+_PART_TITLES = {
+    "math_1": {"ru": "Математика I (Сравнение)", "ky": "Математика I (Салыштыруу)", "en": "Math I (Comparison)"},
+    "math_2": {"ru": "Математика II", "ky": "Математика II", "en": "Math II"},
+    "analogies": {"ru": "Аналогии и дополнения", "ky": "Аналогиялар жана сүйлөмдөр", "en": "Analogies and completions"},
+    "reading": {"ru": "Чтение и понимание", "ky": "Окуу жана түшүнүү", "en": "Reading comprehension"},
+    "grammar": {"ru": "Практическая грамматика", "ky": "Практикалык грамматика", "en": "Practical grammar"},
+}
+
+ORT_PARTS = tuple(Part(key=k, label_key=f"sections.{k}", short_key=f"exam.parts.{k}", icon=_PART_ICONS[k],
+                       titles=tuple(_PART_TITLES[k].items()))
                   for k, _minutes in ORT_MAIN_SECTIONS)
 
 # STUDENT_STEP1 4.2: the module subjects (chip order, then the neutral `general`); `math` covers М1 and М2, an

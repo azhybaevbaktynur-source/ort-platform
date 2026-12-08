@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta
 from typing import Optional
 
 from fastapi import Request
-from sqlalchemy import case, func, or_, select, update
+from sqlalchemy import String, case, cast, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.lms.access import codes
@@ -397,14 +397,16 @@ def pro_summary(db: Session, *, now: datetime) -> dict:
 # ------------------------------------------------------------------ paid/free toggles
 
 def _exam_row(a: Assessment, course_title) -> dict:
-    return dict(id=a.id, course_id=a.course_id, course_title=course_title, title=a.title, preset=a.preset,
+    return dict(id=a.id, course_id=a.course_id, course_title=course_title, title=a.title, code=a.code,
+                preset=a.preset,
                 status=a.status, access_tier=a.access_tier, published_at=as_utc(a.published_at),
                 created_at=as_utc(a.created_at))
 
 
 def list_exams(db: Session, *, cursor: Optional[str], limit: Optional[int], course_id: Optional[uuid.UUID],
-               tier: Optional[str]) -> tuple[list[dict], Optional[str]]:
-    """Every live test (not a practice set) in a live platform course, newest first."""
+               tier: Optional[str], q: Optional[str] = None) -> tuple[list[dict], Optional[str]]:
+    """Every live test (not a practice set) in a live platform course, newest first. `q` (session A4): a substring
+    of the internal code or of the title, case-insensitive."""
     stmt = (select(Assessment, Course.title)
             .join(Course, Course.id == Assessment.course_id)
             .join(Organization, Organization.id == Course.organization_id)
@@ -414,6 +416,10 @@ def list_exams(db: Session, *, cursor: Optional[str], limit: Optional[int], cour
         stmt = stmt.where(Course.id == course_id)
     if tier in ("free", "paid"):
         stmt = stmt.where(Assessment.access_tier == tier)
+    term = (q or "").strip().lower()[:120]
+    if term:
+        stmt = stmt.where(or_(func.lower(Assessment.code).contains(term, autoescape=True),
+                              func.lower(cast(Assessment.title, String)).contains(term, autoescape=True)))
     rows, nxt = paginate_rows(db, stmt, sort_col=Assessment.created_at, id_col=Assessment.id,
                               entity_of=lambda r: r[0], cursor=cursor, limit=limit, descending=True)
     return [_exam_row(a, t) for a, t in rows], nxt

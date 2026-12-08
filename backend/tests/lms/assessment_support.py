@@ -72,7 +72,7 @@ def bump_version(db, q, stem="edited stem", actor=None):
 
 
 async def mk(api, user, cid, **body):
-    body.setdefault("title", {"en": "Quiz"})
+    body.setdefault("title", {"en": "Quiz", "ru": "Тест", "ky": "Тест"})  # A4: a title in every language
     body.setdefault("preset", "none")
     body.setdefault("languages", ["en"])
     res = await api.call(user, "POST", f"/courses/{cid}/assessments", json=body)

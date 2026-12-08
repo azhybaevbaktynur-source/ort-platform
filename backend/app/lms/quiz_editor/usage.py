@@ -75,14 +75,14 @@ def question_usage(db: Session, course, q, *, this_assessment_id: Optional[uuid.
     """`with_published=False` skips `published_pins` (`published_anywhere` is then False); the commit path computes it
     itself only when it matters (M3)."""
     rows = db.execute(
-        select(Assessment.id, Assessment.title, Assessment.status, Assessment.published_version_id)
+        select(Assessment.id, Assessment.title, Assessment.code, Assessment.status, Assessment.published_version_id)
         .join(AssessmentItem, AssessmentItem.assessment_id == Assessment.id)
         .where(AssessmentItem.question_id == q.id, Assessment.deleted_at.is_(None), Assessment.course_id == course.id)
         .distinct()
         .order_by(Assessment.id)
     ).all()
     rows = sorted(rows, key=lambda r: (r.id != this_assessment_id, str(r.id)))
-    outs = [UsageAssessmentOut(id=r.id, title=r.title or {}, status=r.status, is_this=r.id == this_assessment_id)
+    outs = [UsageAssessmentOut(id=r.id, title=r.title or {}, code=r.code, status=r.status, is_this=r.id == this_assessment_id)
             for r in rows]
     return QuestionUsageOut(other_count=sum(1 for o in outs if not o.is_this), assessments=outs,
                             published_anywhere=published_pins(db, course.id, q) if with_published else False)

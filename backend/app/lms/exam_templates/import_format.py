@@ -349,6 +349,14 @@ def attach_imported(db: Session, target: ImportTarget, up: Any, summaries: list,
             qid = by_ref.get(it.source_ref) if it.source_ref else new_by_pos.get(base + it.position)
             if qid is not None and idx is not None:
                 per_index.setdefault(idx, []).append(qid)
+    # --- session A4 --- (the bundle `source_id` becomes the test's code while it has none; the manifest `title`
+    # sets the student title)
+    sources = {b.source_id for b in up.bundles if getattr(b, "source_id", None)}
+    if len(sources) == 1:
+        builder.assign_import_code(db, a, next(iter(sources)))
+    for b in up.bundles:
+        if getattr(b, "test_title", None):
+            a.title = {**(a.title or {}), **b.test_title}
     out = ImportAttachSummary(assessment_id=str(a.id))
     for idx in sorted(per_index):
         if idx >= len(sections):

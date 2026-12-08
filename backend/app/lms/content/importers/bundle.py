@@ -66,6 +66,21 @@ DIAGNOSTIC_KIND = "diagnostic"
 DIAGNOSTIC_FORM_MAX = 99
 
 
+def manifest_test_title(manifest: dict, issues: Issues, bd: str, path: str):
+    """Session A4: the optional manifest `title` ({lang: student title}) of the test an import fills; None when
+    absent, False after an error (`manifest_title_invalid`)."""
+    value = manifest.get("title")
+    if value is None:
+        return None
+    if not (isinstance(value, dict) and value and all(
+            k in SUPPORTED_LANGUAGES and isinstance(v, str) and v.strip() and len(v.strip()) <= 200
+            for k, v in value.items())):
+        issues.error("manifest_title_invalid", "manifest.json title must be an object {language: title} with "
+                     "non-empty titles of at most 200 characters.", bundle=bd, file=path)
+        return False
+    return {k: v.strip() for k, v in value.items()}
+
+
 def diagnostic_of(manifest: dict, issues: Issues, bd: str, path: str):
     """None for an ordinary bundle; {"form", "assessments", "titles"} for `kind: diagnostic`; False after an error.
     `assessments` ({part: stored assessment id}) makes a re-upload replace those blocks; `titles` ({part: title})
@@ -193,8 +208,12 @@ def find_bundles(zf: SafeZip, issues: Issues, opts: ImportOptions) -> list[tuple
                          f"Questions file '{manifest.get('questions_file') or 'questions.csv'}' named in manifest.json was not found.",
                          bundle=bd, file=path)
             continue
+        test_title = manifest_test_title(manifest, issues, bd, path)  # session A4
+        if test_title is False:
+            continue
         found.append((ParsedBundle(root=root, has_manifest=True, source_id=source_id.strip(), language=language,
-                                   questions_path=qpath, title=source_id.strip(), diagnostic=diagnostic), manifest))
+                                   questions_path=qpath, title=source_id.strip(), diagnostic=diagnostic,
+                                   test_title=test_title), manifest))
 
     if found or issues.errors:
         seen: dict[str, str] = {}

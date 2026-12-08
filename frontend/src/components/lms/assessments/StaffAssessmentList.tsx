@@ -13,7 +13,7 @@ import { Pager } from "@/components/lms/Pager";
 import { useCanEditContent } from "@/components/lms/content/StaffGate";
 import { AssessmentStatusBadge, useListCount } from "@/components/lms/course/StaffCourseUi";
 import {
-  Badge, Button, ConfirmDialog, EmptyState, LoadingState, OverflowMenu, PageHeader, Table, type MenuGroup, type TableColumn,
+  Badge, Button, ConfirmDialog, EmptyState, LoadingState, OverflowMenu, PageHeader, SearchInput, Table, type MenuGroup, type TableColumn,
 } from "@/components/ui";
 import { AssessmentError } from "./AssessmentError";
 import { CreateAssessmentDialog } from "./CreateAssessmentDialog";
@@ -44,6 +44,12 @@ export function StaffAssessmentList({ embedded = false }: { embedded?: boolean }
   // Phase 8c S2: from the Course page the builder's Back leads to it (`from`, §5.3)
   const editHref = (id: string) => (embedded ? withFrom(`${base}/${id}/edit`, `/${lang}/courses/${course.id}`) : `${base}/${id}/edit`);
   const [trash, setTrash] = useState(false);
+  const [q, setQ] = useState("");
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    const id = window.setTimeout(() => setQuery(q.trim()), 300);
+    return () => window.clearTimeout(id);
+  }, [q]);
   const [items, setItems] = useState<AssessmentStaffSummaryOut[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -65,7 +71,7 @@ export function StaffAssessmentList({ embedded = false }: { embedded?: boolean }
     setLoading(true);
     setError(null);
     try {
-      const page = await listAssessments(course.id, { deleted: trash, cursor: next, limit: 50 });
+      const page = await listAssessments(course.id, { deleted: trash, cursor: next, limit: 50, q: query });
       const rows = page.items as AssessmentStaffSummaryOut[];
       setItems((p) => (next ? [...p, ...rows] : rows));
       setCursor(page.next_cursor);
@@ -74,7 +80,7 @@ export function StaffAssessmentList({ embedded = false }: { embedded?: boolean }
     } finally {
       setLoading(false);
     }
-  }, [course.id, trash]);
+  }, [course.id, trash, query]);
   useEffect(() => { void load(); }, [load]);
 
   const flow = usePublishFlow(course.id, () => load());
@@ -143,6 +149,7 @@ export function StaffAssessmentList({ embedded = false }: { embedded?: boolean }
           <div className="min-w-0">
             {a.deleted_at ? <span className="break-words font-semibold text-slate-900">{title}</span>
               : <Link href={`${base}/${a.id}`} className="break-words font-semibold text-slate-900 hover:text-brand-700">{title}</Link>}
+            {a.code && <p className="break-all font-mono text-xs leading-5 text-slate-500" data-testid="assessment-code">{a.code}</p>}
             <p className="mt-0.5 text-xs font-normal leading-5 text-slate-600">
               {t("assessments.list.counts", { items: a.item_count, points: fmtPoints(a.points_possible) })}
               {a.languages.length > 0 && <>{" · "}{a.languages.map((l) => l.toUpperCase()).join(", ")}</>}
@@ -193,8 +200,14 @@ export function StaffAssessmentList({ embedded = false }: { embedded?: boolean }
       {!toDelete && <AssessmentError error={actionError} />}
       <AssessmentError error={flow.error} />
       <IssueList issues={flow.issues} kind="error" />
+      {(items.length > 0 || query) && (
+        <SearchInput label={t("assessments.list.search")} value={q} onChange={setQ} containerClassName="w-full sm:max-w-sm" />
+      )}
       {loading && items.length === 0 && !error && <LoadingState rows={3} />}
-      {!loading && !error && items.length === 0 && (
+      {!loading && !error && items.length === 0 && query && (
+        <EmptyState variant="plain" title={t("assessments.list.noMatches")} />
+      )}
+      {!loading && !error && items.length === 0 && !query && (
         <EmptyState mascot="working" title={trash ? t("assessments.list.emptyTrash") : t("assessments.list.empty")}
           description={trash ? undefined : t("teaching.assessmentsEmptyHint")} action={create} />
       )}

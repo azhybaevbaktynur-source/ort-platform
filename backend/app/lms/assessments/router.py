@@ -4,7 +4,7 @@ from __future__ import annotations
 import uuid
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Query, Response
 
 from app.core.authz import A, AuthzContext, get_authz
 from app.lms.assessments import builder
@@ -42,11 +42,11 @@ def _staff(ctx: AuthzContext, a):
 
 @router.get("/{course_id}/assessments", response_model=None)
 def list_assessments(course_id: uuid.UUID, cursor: Optional[str] = None, limit: int = 25, deleted: bool = False,
-                     ctx: AuthzContext = Depends(get_authz)):
+                     q: Optional[str] = Query(None, max_length=120), ctx: AuthzContext = Depends(get_authz)):
     course = _course(ctx, course_id)
     course_svc.require_course(ctx, A.CONTENT_READ, course)
     if _is_staff(ctx, course):
-        items, nxt = builder.list_staff(ctx.db, course, cursor=cursor, limit=limit, deleted=deleted)
+        items, nxt = builder.list_staff(ctx.db, course, cursor=cursor, limit=limit, deleted=deleted, q=q)
         return PageOut[sch.AssessmentStaffSummaryOut](items=items, next_cursor=nxt)
     items, nxt = builder.list_student(ctx.db, ctx, course, cursor=cursor, limit=limit)
     return PageOut[sch.AssessmentStudentSummaryOut](items=items, next_cursor=nxt)

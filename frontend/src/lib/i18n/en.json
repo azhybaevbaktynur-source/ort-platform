@@ -378,7 +378,10 @@
       "exam_date_past": "The exam date is in the past.",
       "module_not_in_plan": "This module is not in your plan any more. Reload the page.",
       "diagnostic_gate_not_green": "The diagnostic readiness check is not passed.",
-      "email_mailbox_limit": "This email address already has the maximum number of accounts. Sign in to one of them."
+      "email_mailbox_limit": "This email address already has the maximum number of accounts. Sign in to one of them.",
+      "title_looks_like_code": "The title looks like an internal code. Students see the title: give it a readable name.",
+      "code_taken": "Another test already has this code.",
+      "code_locked": "Only a platform administrator can change the code."
     },
     "lessonCourses": {
       "joinFailedTitle": "Couldn't enroll",
@@ -1831,7 +1834,9 @@
       "colAttempts": "Attempts",
       "colAvailable": "Available",
       "actionsFor": "Actions: {title}",
-      "always": "Always"
+      "always": "Always",
+      "search": "Title or code",
+      "noMatches": "No tests match this search."
     },
     "student": {
       "title": "Quizzes",
@@ -1940,7 +1945,11 @@
           },
           "ortHint": "The scaled score appears only with a scaled grading scheme."
         }
-      }
+      },
+      "code": "Internal code",
+      "codeHint": "For staff and search only; students never see it. Lower-case letters, digits, _ . -; fixed once saved.",
+      "codeLocked": "Only a platform administrator can change the code.",
+      "codeInvalid": "Use lower-case Latin letters, digits and _ . - ; start with a letter or digit."
     },
     "section": {
       "add": "Add section",
@@ -7466,7 +7475,8 @@
           "free": "Free",
           "paid": "Paid"
         },
-        "practiceEmpty": "There are no platform courses yet."
+        "practiceEmpty": "There are no platform courses yet.",
+        "search": "Title or code"
       },
       "user": {
         "title": "Pro",
