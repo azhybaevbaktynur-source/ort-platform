@@ -8,38 +8,36 @@
 - **Production = `main` = `lms` 315df23** (deployed 2026-12-08: CP-1 content protection; Render `/health` and Worker
   `SW_VERSION` both 315df23). Neon head **`0044_email_canonical`**; the one mailbox with 3 accounts is allowed by the cap.
   Product: BilimSpace, https://bilimspace.org (Worker `ort-web`) + https://api.bilimspace.org (Render) + Neon + R2.
-- **Owner 2026-12-08: STOP new features.** This session wrote the consistency audit; **nothing is built until the owner
-  answers it**:
-  - `docs/state/CONSISTENCY_AUDIT_2026-12.md`: owner summary, points 1–11, decisions D1–D6, build plan A/B/C.
-  - Mockups: `docs/screens/consistency-audit-2026-12/`.
-  - Rules: `docs/rules/UI_CONTRACT.md` (proposed; referenced from AGENTS.md rules 11–12).
-- **Do NOT merge `landing-3c`** (owner): its screenshots show screens that will change. Branch head dadcd024, worktree
-  `.claude/worktrees/agent-a2da9ec6960f6dfdc`. It is rebuilt in session C on the new screens.
+- **Owner answered the audit 2026-12-08 (D1–D6, `docs/rules/PRODUCT_DECISIONS.md`); build plan running.**
+  `docs/state/CONSISTENCY_AUDIT_2026-12.md`, mockups `docs/screens/consistency-audit-2026-12/`, rules
+  `docs/rules/UI_CONTRACT.md` (approved). Session A slice plan: scratchpad `sessionA/PLAN.md` of session 0098037f.
+- **Done this session:** docs reorganised (`docs/README.md`, map `docs/archive/2026-12-08_DOCS_MOVE_MAP.md`, link check
+  `scripts/check_doc_links.py` in CI); D2 test junk **permanently deleted on production** (3 old mocks with 10 attempts,
+  bank ort_coomo_101, course «цоомо», the teacher-deleted course «орт секом подготовка», 2 code-named files in
+  «основной орт тест цоомо», video l02_pace; backup `backup-2026-12-08-before-junk-delete` br-dark-star-b2aff68l;
+  verified 0 left; mock №1 bank 30e7f3ff kept). **8 orphaned R2 objects (~19.8 MB)** remain: keys in D2 plan §4
+  (scratchpad `d2/D2_PLAN.md`): 2 `img/` (public bucket) + 6 `priv/` (private); delete by exact key from the Cloudflare
+  dashboard or a one-off `R2StorageService.delete_object_unsafe` run (the agent cannot read `backend/.env`).
+- **Neon branches:** deleted `backup-2026-12-05-before-org-rename` (owner OK: keep the 4 newest); now production +
+  9 backups incl. `before-junk-delete`. Next backup: delete the next oldest (`backup-2026-12-06-before-announcements-0038`).
+- **Do NOT merge `landing-3c`** (owner): rebuilt in session C. Worktrees kept (uncommitted work, owner to decide):
+  `agent-a659d828a9fe2f6f9` (phase-10-s6, differing Histogram.tsx), `agent-aa2cdb431a67a3e62` (old diag-d5b, 21 files).
 - **Feature flags:** exam space and diagnostic are allowlist-only (Admin → Services «Включение функций»). Switching
   them on for everyone is the owner's step (`docs/designs/e5-rollout.md`).
 
-## 2. Next (after the owner's OK on the audit)
+## 2. Next
 
-1. **Studio data fix** (no code; studio `ort-content-studio-22` via SendMessage; its production writes need the owner's
-   OK typed in its window). Audit §1:
-   - link the 316 lesson checks and 24 ky videos (`lesson_item_id`);
-   - set 45 reviews and finals to `placement: tests`;
-   - delete m00 l04/l05 in ru and ky (this also closes the 13-question leak into ru diagnostic form 1);
-   - strip «NN.» from 47 module titles.
-2. **Session A:** one test-taking experience.
-   - Quick fixes: URL language wins, footer switcher removed, deleted-mock mistakes hidden, Bishkek dates, the
-     unlinked-check warning, «NN.» strip.
-   - `QuestionView` with 0 pixel difference on the ORT baselines.
-   - Player settings from the server; the diagnostic moves into the player.
-   - `assessments.code` + display title.
-3. **Session B:** course page.
-   - Tabs Сегодня · Уроки · Тесты · Повторение · Прогресс.
-   - Plan: no reorder, one «Начните здесь».
-   - Сегодня and Уроки per the mockups.
-   - Helper texts per audit Appendix B.
-4. **Session C:** Finik preparation behind a flag with a fake provider, then the landing redesign (the mascot at most
-   once; migration 0045 needs a Neon slot).
-5. **Docs move** (audit §11): only after the owner's OK (D5). One `git mv` commit with link fixes only.
+1. **Studio data fix** (`ort-content-studio-22`; dry run done and matches: 316 checks, 45 reviews, m00 l04/l05 ru+ky,
+   47 titles; plus 2 ky diagnostic videos): waits for the owner's OK typed in the studio window. Afterwards re-run the
+   production counts («привязано проверок: N из 365») and show the owner.
+2. **Session A (building):** A1 quick fixes (`sa-a1`), A4 code + display title (`sa-a4`, migration 0045), A2
+   QuestionView + PassageView (`sa-a2`), then A3 player settings + diagnostic in the player (no «Не знаю», D1). Deploy
+   after the gates and the studio counts; end with "done, safe to /clear".
+3. **Session B:** course page (tabs, no reorder, one «Начните здесь», Сегодня/Уроки mockups, helper texts).
+4. **Session C:** Finik behind a flag with a fake provider, then the landing (mascot at most once; renumber landing's
+   migration after 0045).
+5. **Mocks:** ru «Пробный ОРТ №1» (free, bank 30e7f3ff) ready the day the owner OKs it in the studio window; №2 (paid,
+   coomo_16, AI-solved key, re-solve first) ≈ Dec 10–11; ky №1/№2 ≈ Dec 12–13 (old 20/40 math split: validate first).
 
 ## 3. Waiting on the owner
 
