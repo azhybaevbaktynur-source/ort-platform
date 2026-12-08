@@ -35,11 +35,14 @@ export function PublicFooter() {
             <span className="text-base font-bold text-white">{t("common.appName")}</span>
           </div>
           <p className="mt-3 text-sm leading-6 text-slate-400">{t("landing.badge")}</p>
+          {/* step 3c (LANDING_DESIGN D7): true, and parents read it */}
+          <p className="mt-1 text-sm leading-6 text-slate-400">{t("landing.footer.madeIn")}</p>
         </div>
         <nav aria-label={t("landing.footer.platform")}>
           <h2 className={HEADING}>{t("landing.footer.platform")}</h2>
           <ul className="mt-2">
             <FooterLink href={`/${lang}/about`}>{t("landing.footer.about")}</FooterLink>
+            <FooterLink href={`/${lang}/pro`}>{t("landing.footer.pro")}</FooterLink>
             <FooterLink href={`/${lang}/for-teachers`}>{t("landing.footer.forTeachers")}</FooterLink>
           </ul>
         </nav>

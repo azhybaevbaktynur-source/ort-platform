@@ -752,6 +752,15 @@
         "summary": "Last 30 days: {signups} sign-ups, {submitted} submitted tests, at most {active} active students in one day",
         "point": "{date}: sign-ups {signups}, active students {active}, submitted tests {submitted}",
         "empty": "No sign-ups or activity in the last 30 days yet"
+      },
+      "landing": {
+        "title": "Landing page, 30 days",
+        "subtitle": "Home page visits (no cookies) and new accounts per day (UTC).",
+        "views": "Visits",
+        "signups": "Sign-ups",
+        "lang": "Language",
+        "empty": "No visits or sign-ups in the last 30 days yet",
+        "conversion": "Sign-ups per 100 visits: {value}"
       }
     },
     "reasonRequired": "Reason (required)",
@@ -2833,61 +2842,89 @@
     "badge": "A learning platform for teachers and students",
     "myCourses": "My courses",
     "hero": {
-      "title": "One place to learn and to teach",
-      "subtitle": "Courses with clear modules, timed tests and understandable grades. Practice exams in the ORT format and tools for teachers.",
-      "rolesLabel": "Choose where to start",
-      "roles": {
-        "student": "I'm a student",
-        "teacher": "I'm a teacher"
-      },
-      "continue": "Continue"
+      "title": "Online ORT preparation. Your first practice test is free.",
+      "subtitle": "Full practice tests in the ORT format: a timer for each section, scores like on the real exam and an explanation for every question. In Kyrgyz and Russian.",
+      "cta": "Start a free test",
+      "ctaHint": "No card · on your phone · 2 minutes to sign up",
+      "continue": "Continue",
+      "shotAlt": "The Today screen on a phone: the next step and the five ORT sections."
     },
-    "why": {
-      "title": "Why it works",
-      "structure": {
-        "title": "Structured courses",
-        "text": "Modules lead from one topic to the next, with materials, assignments and tests in order. You always see what comes next."
+    "steps": {
+      "title": "How it works",
+      "s1": {
+        "title": "Take the test like the real exam",
+        "text": "Five sections in the official order, each with its own timer. No going back to a finished section, as at the ORT."
       },
-      "practice": {
-        "title": "Real exam practice",
-        "text": "Timed tests with autosave. Practice exams in the ORT format keep its section order and give a scaled score."
+      "s2": {
+        "title": "See your score and weak sections",
+        "text": "Right after the test: your score on the ORT scale, your percentile and an explanation for every question."
       },
-      "teachers": {
-        "title": "Tools for teachers",
-        "text": "Question banks, a gradebook and analytics. Check work in one place and see which topics need more time."
+      "s3": {
+        "title": "Work on topics and repeat",
+        "text": "Practise your weak topics and repeat your mistakes, all in one place."
       }
     },
-    "students": {
-      "title": "Students and learners",
-      "body": "Join a course with a code from your teacher or pick one from the catalog. Your courses, tasks and results are on one page.",
-      "p1": "See what is due and what to do next",
-      "p2": "Practice questions at your own pace",
-      "p3": "Grades and result reviews",
-      "button": "Students, start here"
+    "screens": {
+      "title": "What it looks like on a phone",
+      "today": {
+        "caption": "Today: your next step and your ORT sections.",
+        "alt": "The Today screen: the next step card and the five ORT sections."
+      },
+      "path": {
+        "caption": "Path: lessons in order, topic by topic.",
+        "alt": "The Path screen: the lesson plan by stage and module."
+      },
+      "player": {
+        "caption": "Test: the question, the section timer and the question numbers.",
+        "alt": "An ORT practice test on a phone: a comparison question, the section timer and a chosen answer."
+      },
+      "result": {
+        "caption": "Result: your score on the ORT scale and per section.",
+        "alt": "The result page: the ORT-scale score, the percentile and the scores per section."
+      }
     },
-    "exam": {
-      "title": "Exam practice in the ORT format",
-      "body": "A practice exam runs section by section with a timer. Flag questions, check your answers on the review page, and get a scaled score with results for each section."
+    "facts": {
+      "title": "What is real here",
+      "f1": "5 sections in the official order, with exam timers",
+      "f2": "Scores on the ORT scale, percentile and the golden certificate threshold",
+      "f3": "An explanation for every question",
+      "f4": "In Kyrgyz and Russian, on your phone"
     },
-    "teachers": {
-      "title": "Teachers",
-      "body": "Build a course from modules, pages, assignments and tests. Invite students with a code and keep their work in one gradebook.",
-      "p1": "Question banks and exam templates",
-      "p2": "Grading and a gradebook",
-      "p3": "Analytics and question statistics",
-      "button": "Teachers, start here"
+    "pro": {
+      "title": "Free and Pro",
+      "note": "Prices will be announced before the season starts.",
+      "priceFrom": "Pro from {price} KGS",
+      "link": "More about Pro"
+    },
+    "faq": {
+      "title": "Questions",
+      "q1": "Is this the real ORT format?",
+      "a1": "Yes. The five sections come in the official order, each with its own timer, and you cannot go back to a finished section. The score uses the ORT scale, with the percentile and the golden certificate threshold.",
+      "q2": "What is free and what is in Pro?",
+      "a2": "Free tests, analytics by topic and the review of your attempts are free. Pro opens all paid tests and the courses with lessons. Your results stay with you after Pro ends.",
+      "q3": "Can I take it in Kyrgyz?",
+      "a3": "Yes. The ORT in Kyrgyz and the ORT in Russian are two separate courses; you choose yours after signing up. The site language is switched at the top of the page.",
+      "q4": "Does it work on a phone?",
+      "a4": "Yes. The test runs in the phone's browser and your answers save themselves. You can install the site on your home screen as an app.",
+      "q5": "How is a child's data kept?",
+      "a5": "We keep only what learning needs: the name, the email and the results. There are no ads and no third-party trackers here. Students under 14 need a parent's consent.",
+      "privacyLink": "Privacy policy"
+    },
+    "teachersLine": {
+      "text": "A teacher or a school? Create your own courses and tests.",
+      "link": "For teachers"
     },
     "final": {
-      "title": "Ready to start?",
-      "body": "Create an account and join your first course.",
-      "button": "Create an account",
+      "title": "Ready for your first test?",
+      "body": "Create an account and start a free ORT practice test.",
+      "button": "Start for free",
       "titleSignedIn": "Welcome back",
-      "bodySignedIn": "Your courses are one click away."
+      "bodySignedIn": "Your exams and tests are one click away."
     },
-    "shots": {
-      "studentDashboard": "A student's home page with courses, upcoming tasks and results.",
-      "examPlayer": "A practice exam in the ORT format: a question, a timer and the question list.",
-      "teacherCourse": "A teacher's course page with modules and the work to check."
+    "seo": {
+      "title": "Online ORT preparation: a free practice test | {app}",
+      "description": "ORT practice tests in the exam format: section timers, a score on the ORT scale and an explanation for every question. The first test is free.",
+      "ogAlt": "{app}: online ORT preparation, the first practice test is free"
     },
     "footer": {
       "platform": "Platform",
@@ -2901,7 +2938,9 @@
         "en": "English",
         "ky": "Кыргызча",
         "ru": "Русский"
-      }
+      },
+      "pro": "Pro",
+      "madeIn": "Made in Kyrgyzstan"
     },
     "forTeachers": {
       "title": "How to become a teacher",
