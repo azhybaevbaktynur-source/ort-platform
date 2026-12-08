@@ -29,7 +29,20 @@ Production = `main` a667fc3 (D4/D5, E4, E5 switches, legal; Neon head `0043_sepa
   `select version_num from alembic_version` = `0044_email_canonical` and
   `SELECT email_canonical, count(*) FROM users WHERE deleted_at IS NULL GROUP BY 1 HAVING count(*) > 1;` (expect the
   one mailbox with 3).
-- **Landing 3c** (`docs/phases/LANDING_DESIGN.md` Direction A + owner answers D2/D5; platform name BilimSpace) was
+- **Landing 3c FINISHED on branch `landing-3c`** (head dadcd024, pushed, NOT merged): S1 copy (ru first screen
+  «Подготовка к ОРТ онлайн. Первый пробный тест — бесплатно.», one button «Начать бесплатный тест» → /register), S2
+  real screens (Сегодня, Путь, player, result; WebP 30–40 kB, en/ky/ru), S3 metadata/OG/sitemap/robots, D5 counter
+  (migration `0045_landing_counts`, `POST /public/visit` 120/IP/h, sign-ups counted at registration, admin overview
+  30-day card), «Pro — от N сом» only when a price is set. Post-sign-up path unchanged (catalog?welcome=1 → course →
+  Записаться → Сегодня → mock), recorded in PRODUCT_DECISIONS. Agent gates: backend SQLite 5495 passed, **3 failed in
+  `test_platform_announcements.py` which ALSO fail on origin/lms (likely date-dependent: fix on lms first)**; PG
+  `test_database_line_remeasures_when_older_than_an_hour` fails locally (known local-only). Lighthouse not run
+  (Playwright estimate LCP ~0.57 s, CLS 0, first view 412 kB > 250 kB budget, mostly shared JS). Screens:
+  scratchpad `landing_shots/` (session b7faffd8) — do the orchestrator UX check (ru+ky 375/1440/1920) before merge.
+  Owner inputs still missing: public contact address (`landing.contacts.body`), Pro prices + season end, ORT exam
+  date, quotes later. Deploy needs a Neon backup slot (owner OK to delete an old backup: Neon will be 10/10 after the
+  CP-1 backup).
+- (old note) **Landing 3c** (`docs/phases/LANDING_DESIGN.md` Direction A + owner answers D2/D5; platform name BilimSpace) was
   being built by an implementer on branch **`landing-3c`** (worktree `.claude/worktrees/agent-a2da9ec6960f6dfdc`) when
   the owner disconnected: S1 copy/structure, S2 real exam-space screenshots via `e2e/landing-screens.spec.ts`, S3
   metadata/OG/sitemap/robots, D5 first-party visit counter (migration `0045_landing_counts`, `POST /public/visit`,
