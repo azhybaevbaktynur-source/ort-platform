@@ -25,7 +25,9 @@ export const PlayerTopBar = React.forwardRef<HTMLElement, {
   onPopup: (popup: BarPopup) => void;
   /** Opens the save-and-exit confirmation; undefined hides the button. */
   onExit?: () => void;
-}>(function PlayerTopBar({ sectionTitle, sectionOf, instructions, timer, save, saveProblem, popup, onPopup, onExit }, ref) {
+  /** Session A3: a line under the bar, inside the sticky header (the diagnostic block's progress). */
+  below?: React.ReactNode;
+}>(function PlayerTopBar({ sectionTitle, sectionOf, instructions, timer, save, saveProblem, popup, onPopup, onExit, below }, ref) {
   const { t } = useTranslation();
   return (
     <header ref={ref} data-testid="player-top-bar" className="sticky top-0 z-20 shrink-0 border-b border-slate-200 bg-white">
@@ -39,7 +41,7 @@ export const PlayerTopBar = React.forwardRef<HTMLElement, {
         ) : <span className="sm:hidden" />}
         <div className="min-w-0">
           <p title={sectionTitle} className={cn("text-[13px] font-bold leading-4 text-slate-900 break-words sm:truncate sm:text-sm sm:leading-5", instructions ? "line-clamp-1" : "line-clamp-2")}>{sectionTitle}</p>
-          <div className={cn("flex-wrap items-center gap-x-3 sm:flex sm:min-h-7", instructions ? "flex min-h-5" : "hidden")}>
+          <div className={cn("flex-wrap items-center gap-x-3", (sectionOf || instructions || !below) && "sm:flex sm:min-h-7", instructions ? "flex min-h-5" : "hidden")}>
             {sectionOf ? <span className="sr-only whitespace-nowrap text-xs text-slate-600 sm:not-sr-only">{sectionOf}</span> : null}
             {instructions ? (
               <BarPopover
@@ -85,6 +87,7 @@ export const PlayerTopBar = React.forwardRef<HTMLElement, {
           </div>
         </div>
       </div>
+      {below}
     </header>
   );
 });

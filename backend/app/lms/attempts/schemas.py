@@ -59,6 +59,23 @@ class AttemptItemStateOut(BaseModel):
     flagged: bool = False
 
 
+class PlayerSettingsOut(BaseModel):
+    """Session A3 (docs/rules/UI_CONTRACT.md §1): what the one player shows, derived by the server from the attempt
+    (`attempts/player.py`); the client never infers exam rules. Chrome only: timers, sections and forward-only stay the
+    engine's. `mode`: exam (ORT preset) | test | practice | diagnostic."""
+    mode: Literal["exam", "test", "practice", "diagnostic"]
+    timer: Literal["deadline", "none"]
+    navigation: Literal["free", "section_forward_only"]
+    display: Literal["one_per_page", "scrolling"]
+    header: Literal["section", "block"]
+    flag: bool
+    question_map: bool
+    review_page: bool
+    feedback: Literal["none", "on_check"]
+    end: Literal["result", "diagnostic_next"]
+    hotkeys: bool
+
+
 class AttemptStateOut(BaseModel):
     id: str
     assessment_id: str
@@ -83,6 +100,7 @@ class AttemptStateOut(BaseModel):
     display_mode: Literal["one_per_page", "scrolling"] = "one_per_page"
     passage_display: Literal["plain", "numbered"] = "plain"
     # --- Phase 8b S1 end ---
+    player: Optional[PlayerSettingsOut] = None  # Session A3: the player settings (always set by `build_state`)
 
 
 class SaveOut(BaseModel):

@@ -350,6 +350,7 @@ UI (ru; 375 and 1440 px):
   attempt API, with no feedback, a block header («Блок 2 из 5 · Математика 2») and a progress line; passage questions
   show the passage above (scrolling on 375, two columns at 1440 as the player does); «Сохранить и выйти» in the header;
   the block-end sheet with «Продолжить: <next part> · ≈ N мин» / «Закончить сейчас → мой план». Autosave per answer.
+  *Replaced in session A3 (2026-12-08): see «Results (session A3)» below; the blocks run in the one player.*
 - `PlanResult` (`/courses/{exam}/plan`): part rows (counts + band word, or «не измерено · пройти блок»), «С чего начать»
   list (module title, weak topics as chips, first lesson), «Скорее знаешь» list with «Пройти обзор (15 вопросов)»,
   «Уже знаешь» folded list, the time line, «Разбор ответов» per finished block (→ `/attempts/{id}/review`),
@@ -360,6 +361,21 @@ UI (ru; 375 and 1440 px):
   ≈ M мин»); the greeting line names the plan step («Слабая тема: дроби. Сегодня урок 1 из модуля».)
 - «Прогресс»: «Темы» block per part from `topics` (dots + word), «Пройти диагностику заново» only when `retake_allowed`.
 - Teacher (platform course staff, person page): the plan summary (parts, marks); no class heatmap in v1 (Q6).
+
+**Results (session A3, 2026-12-08).** `DiagnosticRunner` is deleted: every block runs in the one player
+(`PlayerShell`, `docs/rules/UI_CONTRACT.md` §1), as C.0 (b) allowed (a block is an ordinary untimed free-navigation
+attempt). The server sends `player` settings on the attempt state (`app/lms/attempts/player.py`; modes exam (ORT
+presets, pinned by `tests/lms/test_player_settings.py`), test, practice, diagnostic); a `diagnostic` block has no timer,
+no question map, no flag and no review page, a block header «Диагностика · Блок n из N · <часть>» with this block's
+progress line, and `end: diagnostic_next`. Owner D1: there is no «Не знаю — дальше» button; «Далее» without an answer is
+always allowed and an empty answer is never counted wrong. «Далее» at the block's last question opens the block-end
+sheet: «N вопросов без ответа — они не считаются ошибкой» (only when N > 0), «Продолжить: <часть> · ≈ N мин» (submits the
+block, `POST .../plan/diagnostic/start`, `router.replace` to the next block's attempt) and «Сохранить и выйти» (submits
+the block, back to the course); after the last block «Посмотреть мой план» opens the plan. «Сохранить и выйти» in the top
+bar keeps the block open. `/courses/{exam}/start/run` is a thin starter (start, then `router.replace` to
+`/courses/{exam}/attempts/{id}`); an open block resumes in the player at its first unanswered question, with no data
+change. The block context (n of N, part, next block and minutes) comes from `GET /plan/diagnostic`. e2e:
+`frontend/e2e/diagnostic-onboarding.spec.ts`.
 
 ### C.7 i18n (en/ky/ru, parity script; namespace `plan.*`)
 

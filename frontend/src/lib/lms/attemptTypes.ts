@@ -95,6 +95,27 @@ export interface AttemptState {
   /** Phase 8b: effective display values (the server resolves NULL to the course template's; ORT: one_per_page/numbered). */
   display_mode?: DisplayMode;
   passage_display?: PassageDisplay;
+  /** Session A3: what the one player shows, derived by the server (read through `usePlayerSettings`). */
+  player?: PlayerSettings;
+}
+
+/**
+ * Session A3 (docs/rules/UI_CONTRACT.md §1): the player's settings from the server (`attempts/player.py`). The client
+ * never infers exam rules from a placement or a preset: `exam` = an ORT preset (fixed), `test`, `practice`,
+ * `diagnostic` (block header, no timer, no map, no flag, no review page, the block-end sheet).
+ */
+export interface PlayerSettings {
+  mode: "exam" | "test" | "practice" | "diagnostic";
+  timer: "deadline" | "none";
+  navigation: AttemptNavigation;
+  display: DisplayMode;
+  header: "section" | "block";
+  flag: boolean;
+  question_map: boolean;
+  review_page: boolean;
+  feedback: "none" | "on_check";
+  end: "result" | "diagnostic_next";
+  hotkeys: boolean;
 }
 
 export interface ContentSection {

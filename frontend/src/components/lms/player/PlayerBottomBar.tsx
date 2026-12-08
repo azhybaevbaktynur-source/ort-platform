@@ -21,8 +21,10 @@ export const PlayerBottomBar = React.forwardRef<HTMLButtonElement, {
   total: number;
   mapOpen: boolean;
   anyFlagged: boolean;
+  /** Session A3: false = no question map (the diagnostic); the centre stays empty. */
+  showMap?: boolean;
   onOpenMap: () => void;
-}>(function PlayerBottomBar({ onBack, onNext, n, total, mapOpen, anyFlagged, onOpenMap }, ref) {
+}>(function PlayerBottomBar({ onBack, onNext, n, total, mapOpen, anyFlagged, showMap = true, onOpenMap }, ref) {
   const { t } = useTranslation();
   return (
     <div data-testid="player-bottom-bar" className="sticky bottom-0 z-20 shrink-0 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)]">
@@ -34,7 +36,7 @@ export const PlayerBottomBar = React.forwardRef<HTMLButtonElement, {
             </Button>
           ) : null}
         </div>
-        <button
+        {showMap ? <button
           ref={ref}
           type="button"
           onClick={onOpenMap}
@@ -51,7 +53,7 @@ export const PlayerBottomBar = React.forwardRef<HTMLButtonElement, {
           {anyFlagged ? (
             <span aria-hidden="true" className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border border-white bg-amber-500" />
           ) : null}
-        </button>
+        </button> : <span />}
         <div className="flex justify-end">
           {onNext ? (
             <Button onClick={onNext} className="px-3 sm:min-h-10 sm:px-4" rightIcon={<ChevronRight className="hidden h-4 w-4 sm:block" aria-hidden="true" />}>

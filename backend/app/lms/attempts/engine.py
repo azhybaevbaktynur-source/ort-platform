@@ -27,6 +27,7 @@ from app.core.config import settings
 from app.lms.assessments.models import Assessment
 from app.lms.attempts import timing
 from app.lms.attempts.display import EffectiveDisplay, needs_course, resolve_display  # Phase 8b S1
+from app.lms.attempts.player import player_settings  # Session A3
 from app.lms.attempts.models import Attempt, AttemptItem, AttemptSection
 from app.lms.attempts.schemas import (
     AttemptItemStateOut, AttemptSectionStateOut, AttemptStateOut, MyAttemptOut, RejectedAnswer, StartIn, SubmitIn,
@@ -352,7 +353,7 @@ def content_url(attempt, section_pos: Optional[int] = None) -> str:
 
 
 def build_state(db: Session, attempt, assessment, sections, items, plan, now: datetime, *,
-                display: Optional[EffectiveDisplay] = None) -> AttemptStateOut:
+                display: Optional[EffectiveDisplay] = None, player_source: Any = None) -> AttemptStateOut:
     """`sections`: objects with section_pos/started_at/deadline_at/closed_at; `items`: rows (position, section_pos,
     slot, question_version_id, choice_order, response, flagged). Pure apart from pick-question fragments.
     `display` (Phase 8b S1): the effective display values; None reads the course's template key."""
@@ -398,6 +399,12 @@ def build_state(db: Session, attempt, assessment, sections, items, plan, now: da
         extra_questions=extra or None,
         results_available=results_available(assessment, attempt, now, staff=bool(attempt.is_preview)),
         display_mode=display.display_mode, passage_display=display.passage_display,  # Phase 8b S1
+        # Session A3: `player_source` = the preset/placement read before a commit expired `assessment` (no reload)
+        player=player_settings(player_source or assessment, is_practice=bool(getattr(attempt, "is_practice", False)),  # Session A3
+                               deadline_at=attempt.deadline_at or next(
+                                   (s.deadline_at for s in sections if s.deadline_at is not None), None),
+                               navigation=_navigation(plan),
+                               display_mode=display.display_mode),
     )
 
 
@@ -694,6 +701,8 @@ def start_attempt(db: Session, ctx: AuthzContext, course: Course, aid, data: Sta
         version_id = assessment.published_version_id
 
     rows = _attempt_rows(db, assessment.id, user.id)
+    # Session A3: the player settings' inputs, read while `assessment` is loaded (the insert's commit expires it)
+    player_source = SimpleNamespace(preset=assessment.preset, placement=assessment.placement)
     open_ = _existing_open(db, rows, staff)
     if open_ is None:  # only creating an attempt counts against the start limit; resumes are free
         _count_start(user.id, staff)
@@ -831,7 +840,8 @@ def start_attempt(db: Session, ctx: AuthzContext, course: Course, aid, data: Sta
                              question_version_id=e["qv"], choice_order=e["choice_order"], response=None,
                              flagged=False) for e in entries]
     sec_view = [SimpleNamespace(**r) for r in section_rows]
-    return build_state(db, view, assessment, sec_view, items, plan, now, display=display), True
+    return build_state(db, view, assessment, sec_view, items, plan, now, display=display,
+                       player_source=player_source), True
 
 
 # --------------------------------------------------------------------------- my attempts

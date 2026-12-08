@@ -31,7 +31,7 @@ export interface ScrollRequest { pos: number; n: number }
 export function ScrollingItems({
   state, content, visibleItems, currentPos, answers, onAnswer, onToggleFlag, onCurrentChange, onNavigate,
   scrollRequest, scrollRootRef, headerHeight, stickyTop, passageDisplay, sectionTitle,
-  forwardOnly, onReview,
+  forwardOnly, onReview, hideFlag,
 }: {
   state: AttemptState;
   content: AttemptContent;
@@ -52,6 +52,8 @@ export function ScrollingItems({
   forwardOnly: boolean;
   /** The last window's way on: the review page, which holds the finish button (BLUEBOOK_PLAYER). */
   onReview: () => void;
+  /** Session A3: the player settings turn the flag off. */
+  hideFlag?: boolean;
 }) {
   const { t } = useTranslation();
   const itemRefs = useRef<Map<number, HTMLElement>>(new Map());
@@ -149,6 +151,7 @@ export function ScrollingItems({
             flagged={!!answers[it.position]?.flagged}
             onChange={(r) => onAnswer(it.position, r)}
             onToggleFlag={() => onToggleFlag(it.position)}
+            hideFlag={hideFlag}
           />
         ) : (
           <p id={`item-${it.position}-h`} className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">{t("player.noQuestion")}</p>

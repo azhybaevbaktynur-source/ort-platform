@@ -4,7 +4,7 @@
 // screen of an exam at `/courses/{exam}/start`. Three cards (stacked on phones, side by side from 1024 px): the exam date,
 // the weekly hours (chips), and the diagnostic with one row per block (part, questions, honest minutes: the estimate or
 // the measured median, C.4), the total «≈ N мин, можно частями», and ONE primary «Начать диагностику» (subline: the first
-// block's minutes) that runs the blocks one after another (`DiagnosticRunner`); «Пропустить» is a text link with its cost.
+// block's minutes) that runs the blocks one after another (`DiagnosticStarter` and the one player); «Пропустить» is a text link with its cost.
 // UX research (docs/research/DIAGNOSTIC_UX_RESEARCH.md §1): one screen, two inputs, the date pre-filled from the course's
 // exam date, hour ranges as chips with «≈ N мин в день». The date and hours are saved with whichever choice the student
 // makes (`PUT /plan`); «Позже» goes back to «Сегодня» without choosing (this tab only). Without a diagnostic form the

@@ -15,11 +15,17 @@ import { api, E2E_DIR, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from
  * and a `kind: diagnostic` bundle of 10 placeholder items (2 per part; math_1 comparisons, reading on one passage) built
  * here and imported through `POST /courses/{exam}/imports`.
  *
- * Journey: catalog → join → «Сегодня» sends to the onboarding → date + hours → «Начать диагностику» → block 1 (both
- * answers wrong) → «Закончить сейчас → мой план» → the plan with 4 × «не измерено» and the math module in «С чего
- * начать» → «пройти блок» → block 2 («Не знаю — дальше» on one item, which stays unanswered) → the plan with 3 ×
- * «не измерено». Then (API) blocks 3 and the open reading block for the passage screen, «Прогресс» «Темы», and the
- * teacher's person page with the plan summary. Screens into $DIAG_SHOTS when set (ru, 375, 1440 and 1920).
+ * Session A3: every block runs in the one player (`/courses/{exam}/attempts/{id}`, server settings `diagnostic`):
+ * the block header «Диагностика · Блок n из 5 · <часть>» with this block's progress line, no question map, no flag, no
+ * timer, «Далее» always enabled (owner D1: no «Не знаю» button; an empty answer is never counted wrong), and at the
+ * block's last question the block-end sheet (the unanswered note, «Продолжить: <часть> · ≈ N мин», «Сохранить и выйти»).
+ *
+ * Journey: catalog → join → «Сегодня» sends to the onboarding → date + hours → «Начать диагностику» → block 1 in the
+ * player (both answers wrong, no unanswered note) → «Продолжить» → block 2 (one «Далее» without an answer) → the sheet
+ * says 1 unanswered → «Сохранить и выйти» → the plan with 3 × «не измерено» and the math module in «С чего начать» →
+ * «пройти блок» → block 3: one answer, «Сохранить и выйти» from the top bar, resume at the open question with the answer
+ * kept → «Продолжить» → the reading block (passage) stays open. «Прогресс» «Темы», the teacher's person page with the
+ * plan summary, and a last block that ends on the plan. Screens into $DIAG_SHOTS when set (ru, 375, 1440 and 1920).
  *
  * D5b: «Сегодня» shows the diagnostic nudge while blocks remain and «×» hides it; «Путь» carries the plan's mark chips,
  * folds a known module into «Уже знаете: N модулей · Показать», and the chip sheet gives the reason and «Вернуть в план»;
@@ -189,36 +195,56 @@ function bandWord(x: { band: string; lean: string | null; n_answers: number }): 
   return t(`plan.band.${x.band}`);
 }
 
-/** Answers the open block's items through the API and submits it (screens only). */
+/** Starts the next block through the API and submits it without answers (unanswered is never wrong). */
 async function finishBlockApi(student: SeedUser) {
   const out = await api(student, "POST", `/courses/${examId}/plan/diagnostic/start`);
-  const st = out.attempt as { id: string; items: { position: number; choice_order: string[] | null }[] };
-  let ts = Date.now();
-  const answers = st.items.map((it) => ({ position: it.position, response: { choice_id: (it.choice_order ?? ["A"])[0] }, client_ts: (ts += 1) }));
-  await api(student, "PUT", `/attempts/${st.id}/answers`, { answers });
-  await api(student, "POST", `/attempts/${st.id}/submit`, {});
+  await api(student, "POST", `/attempts/${out.attempt.id}/submit`, {});
   return out;
 }
 
 const partRow = (page: Page, part: string) => page.locator(`[data-part="${part}"]`);
-const blockHeading = (page: Page, n: number, part: string) =>
-  page.getByRole("heading", { level: 1, name: `${t("plan.diag.block", { n, total: 5 })} · ${t(`exam.parts.${part}`)}` });
+const ATTEMPT_URL = () => new RegExp(`/ru/courses/${examId}/attempts/([0-9a-f-]+)$`);
+const attemptOf = (page: Page) => ATTEMPT_URL().exec(new URL(page.url()).pathname)?.[1] ?? "";
+/** a «≈ N мин» text with any N */
+const anyMinutes = (text: string) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace("999", "\\d+"));
 
-/** Answers the runner's questions on screen: `choice` picks the first option, `skip` uses «Не знаю — дальше». */
+/** The player's block header (Session A3): «Диагностика · Блок n из 5 · <часть>», no map, no flag, no timer. */
+async function expectBlock(page: Page, n: number, part: string, items: number) {
+  await page.waitForURL(ATTEMPT_URL());
+  const bar = page.getByTestId("player-top-bar");
+  await expect(bar).toContainText(`${t("plan.diag.kicker")} · ${t("plan.diag.block", { n, total: 5 })} · ${t(`exam.parts.${part}`)}`);
+  await expect(page.getByTestId("block-progress").getByRole("progressbar", { name: t("plan.diag.progressLabel") })).toHaveAttribute("aria-valuemax", String(items));
+  await expect(page.getByTestId("player-bottom-bar").locator("[aria-haspopup]")).toHaveCount(0); // no question map
+  await expect(page.getByRole("button", { name: t("player.flag") })).toHaveCount(0); // no flag
+  await expect(bar.getByText(t("player.timer.unlimited"))).toHaveCount(0); // no timer
+}
+
+/** Answers the block's questions in the player: `choice` picks the first option, `skip` presses «Далее» without one. */
 async function answerOnScreen(page: Page, plan: ("choice" | "skip")[]) {
   for (let i = 0; i < plan.length; i += 1) {
-    await expect(page.getByText(t("plan.diag.position", { n: i + 1, total: plan.length }), { exact: true })).toBeVisible();
+    await expect(page.getByTestId("block-progress")).toContainText(t("plan.diag.position", { n: i + 1, total: plan.length }));
     if (plan[i] === "choice") {
       const radio = page.getByRole("radiogroup", { name: t("player.answers") }).getByRole("radio").first();
       const saved = page.waitForResponse((r) => /\/attempts\/[^/]+\/answers$/.test(r.url()) && r.request().method() === "PUT");
       await radio.click();
       await expect(radio).toHaveAttribute("aria-checked", "true");
-      expect((await saved).ok()).toBe(true); // autosave per answer
-      if (i < plan.length - 1) await page.getByRole("button", { name: t("plan.diag.next"), exact: true }).click();
-    } else {
-      await page.getByRole("button", { name: t("plan.diag.dontKnow") }).click();
+      expect((await saved).ok()).toBe(true); // autosave
     }
+    const next = page.getByTestId("player-bottom-bar").getByRole("button", { name: t("player.next"), exact: true });
+    await expect(next).toBeEnabled(); // «Далее» is always allowed, with or without an answer
+    await next.click();
   }
+}
+
+/** The block-end sheet after the block's last «Далее». */
+const blockEnd = (page: Page, n: number) => page.getByRole("dialog", { name: t("plan.diag.blockDone", { n }) });
+
+/** The top bar's «Сохранить и выйти» (an icon on phones) and its confirmation. */
+async function saveAndExit(page: Page) {
+  const wide = page.getByTestId("player-exit-wide");
+  await (await wide.isVisible() ? wide : page.getByTestId("player-exit")).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: t("player.exit.button"), exact: true }).click();
+  await page.waitForURL(new RegExp(`/ru/courses/${examId}$`));
 }
 
 test.describe.configure({ mode: "serial" });
@@ -286,7 +312,7 @@ test.afterAll(async () => {
 });
 
 for (const vp of [VIEWPORTS.desktop, VIEWPORTS.phone]) {
-  test(`onboarding → block 1 → finish now → plan → block 2 → plan updated at ${vp.width}`, async ({ browser }) => {
+  test(`onboarding → blocks in the player → block-end sheet → save and exit → resume at ${vp.width}`, async ({ browser }) => {
     test.setTimeout(240_000);
     const student = await registerApi(`e2e-diag-${vp.width}-${rand()}@example.com`, `Айбек Пробный ${vp.width}`);
     students.push(student);
@@ -312,63 +338,80 @@ for (const vp of [VIEWPORTS.desktop, VIEWPORTS.phone]) {
     const saved = page.waitForResponse((r) => r.url().includes(`/courses/${examId}/plan`) && r.request().method() === "PUT");
     await page.getByRole("button", { name: t("plan.onboarding.start"), exact: true }).click();
     expect((await saved).ok()).toBe(true);
-    await page.waitForURL(new RegExp(`/ru/courses/${examId}/start/run$`));
-    await expect(blockHeading(page, 1, "math_1")).toBeVisible();
+    await page.waitForURL(ATTEMPT_URL()); // `/start/run` starts the block and replaces itself with the player
+    await expectBlock(page, 1, "math_1", 2);
     await expect(page.getByText(t("player.comparison.columnA")).first()).toBeVisible(); // math_1: Column A / B, answers A–D
-    // math_1 items have an empty stem (as on the ORT): the fixed legend А–Г is the four answer rows, as in the player
+    // math_1 items have an empty stem (as on the ORT): the fixed legend А–Г is the four answer rows
     const answers = page.getByRole("radiogroup", { name: t("player.answers") }).getByRole("radio");
     await expect(answers).toHaveCount(4);
     for (const [i, k] of (["A", "B", "C", "D"] as const).entries()) await expect(answers.nth(i)).toContainText(t(`bank.types.comparison.labels.${k}`));
     await expect(page.getByText(t("player.comparison.columnB")).first()).toBeVisible();
-    await expect(page.locator('[data-testid="diag-stem"]')).toHaveCount(0); // no empty stem paragraph
-    await expect(page.getByText(t("plan.diag.noFeedback"))).toBeVisible();
-    await shot(page, "runner-comparison");
+    await shot(page, "player-comparison");
+    const first = attemptOf(page);
     await answerOnScreen(page, ["choice", "choice"]); // both «A»: the key is «C» (weak topic)
-    await expect(page.locator('[data-correctness]')).toHaveCount(0); // no verdict in the runner
-    await page.getByRole("button", { name: t("plan.diag.finishBlock") }).click();
+    await expect(page.locator("[data-correctness]")).toHaveCount(0); // no verdict in the diagnostic
 
-    // the block-end sheet: no score; «Дальше: Математика 2» or «Закончить сейчас → мой план»
-    const sheet = page.getByRole("dialog", { name: t("plan.diag.blockDone", { n: 1 }) });
-    await expect(sheet).toBeVisible();
-    await expect(sheet.getByRole("button", { name: t("plan.diag.continueNext", { part: t("exam.parts.math_2"), minutes: 3 }) })).toBeVisible();
-    await shot(page, "block-end");
-    await sheet.getByRole("button", { name: t("plan.diag.finishNow") }).click();
+    // the block-end sheet: no score, nothing unanswered; «Продолжить: Математика 2 · ≈ 3 мин» or «Сохранить и выйти»
+    const sheet1 = blockEnd(page, 1);
+    await expect(sheet1).toBeVisible();
+    await expect(sheet1.getByTestId("block-end-unanswered")).toHaveCount(0);
+    await expect(sheet1.getByRole("button", { name: t("plan.diag.saveExit"), exact: true })).toBeVisible();
+    await sheet1.getByRole("button", { name: t("plan.diag.continueNext", { part: t("exam.parts.math_2"), minutes: 3 }) }).click();
 
-    // the plan: 4 × «не измерено», math_1 counted, its module first in «С чего начать»
-    await page.waitForURL(new RegExp(`/ru/courses/${examId}/plan$`));
-    await expect(partRow(page, "math_1")).toContainText(t("plan.result.ofCount", { n: 0, total: 2 }));
-    for (const p of PARTS.slice(1)) await expect(partRow(page, p)).toContainText(t("plan.band.unknown"));
-    await expect(page.locator("[data-part]").filter({ hasText: t("plan.band.unknown") })).toHaveCount(4);
-    await expect(page.getByText(t("plan.result.leadStart", { module: MOD_MATH }))).toBeVisible();
-    await expect(page.getByRole("link", { name: new RegExp(t("plan.result.openLesson", { n: 1 })) })).toBeVisible();
-    await expect(page.getByText(t("plan.result.honesty"))).toBeVisible();
-    await shot(page, "plan-partial");
-
-    // continue with block 2 from its row; one item «Не знаю — дальше» (it stays unanswered and the submit is fine)
-    await partRow(page, "math_2").getByRole("link", { name: new RegExp(t("plan.diag.takeBlock", { minutes: 3 })) }).click();
-    await page.waitForURL(new RegExp(`/ru/courses/${examId}/start/run$`));
-    await expect(blockHeading(page, 2, "math_2")).toBeVisible();
+    // block 2 replaces block 1 in the player; «Далее» without an answer, then one answer
+    await expect.poll(() => attemptOf(page)).not.toBe(first);
+    await expectBlock(page, 2, "math_2", 2);
     await answerOnScreen(page, ["skip", "choice"]);
-    await expect(page.getByText(t("plan.diag.unansweredNote_one", { count: 1 }))).toBeVisible();
-    await page.getByRole("button", { name: t("plan.diag.finishBlock") }).click();
-    await page.getByRole("dialog", { name: t("plan.diag.blockDone", { n: 2 }) }).getByRole("button", { name: t("plan.diag.finishNow") }).click();
-    await page.waitForURL(new RegExp(`/ru/courses/${examId}/plan$`));
+    const sheet2 = blockEnd(page, 2);
+    await expect(sheet2.getByTestId("block-end-unanswered")).toHaveText(t("plan.diag.unansweredNote_one", { count: 1 }));
+    await shot(page, "block-end-unanswered");
+    await sheet2.getByRole("button", { name: t("plan.diag.saveExit"), exact: true }).click();
+    await page.waitForURL(new RegExp(`/ru/courses/${examId}$`));
+
+    // the plan: math_1 counted (both wrong: its module first in «С чего начать»), math_2 counted, 3 × «не измерено»
+    await page.goto(`/ru/courses/${examId}/plan`);
+    await expect(partRow(page, "math_1")).toContainText(t("plan.result.ofCount", { n: 0, total: 2 }));
     // the answered item's options are shuffled: right or wrong, the part is now counted (never «не измерено»)
     await expect(partRow(page, "math_2")).toContainText(new RegExp(t("plan.result.ofCount", { n: "[01]", total: 2 })));
     await expect(partRow(page, "math_2")).not.toContainText(t("plan.band.unknown"));
     for (const p of PARTS.slice(2)) await expect(partRow(page, p)).toContainText(t("plan.band.unknown"));
     await expect(page.locator("[data-part]").filter({ hasText: t("plan.band.unknown") })).toHaveCount(3);
+    await expect(page.getByText(t("plan.result.leadStart", { module: MOD_MATH }))).toBeVisible();
+    await expect(page.getByRole("link", { name: new RegExp(t("plan.result.openLesson", { n: 1 })) })).toBeVisible();
+    await expect(page.getByText(t("plan.result.honesty"))).toBeVisible();
+    await shot(page, "plan-partial");
     const plan = await api(student, "GET", `/courses/${examId}/plan`);
     expect(plan.diagnostic.state).toBe("partial");
     expect(plan.exam_date).toBe(date);
     expect(plan.weekly_minutes).toBe(210);
 
-    // screens: the passage block (block 3 through the API, then the open reading block resumes on screen)
-    await finishBlockApi(student);
+    // block 3 from its row: one answer, «Сохранить и выйти» from the top bar, then it resumes at the open question
+    await partRow(page, "analogies").getByRole("link", { name: anyMinutes(t("plan.diag.takeBlock", { minutes: 999 })) }).click();
+    await expectBlock(page, 3, "analogies", 2);
+    const third = attemptOf(page);
+    const firstPick = page.getByRole("radiogroup", { name: t("player.answers") }).getByRole("radio").first();
+    const pickText = ((await firstPick.textContent()) ?? "").trim();
+    const saved3 = page.waitForResponse((r) => /\/attempts\/[^/]+\/answers$/.test(r.url()) && r.request().method() === "PUT");
+    await firstPick.click();
+    expect((await saved3).ok()).toBe(true);
+    await saveAndExit(page);
     await page.goto(`/ru/courses/${examId}/start/run`);
-    await expect(blockHeading(page, 4, "reading")).toBeVisible();
-    await expect(page.getByText("Заготовка текста для чтения.")).toBeVisible();
-    await shot(page, "runner-passage");
+    await page.waitForURL(ATTEMPT_URL());
+    expect(attemptOf(page)).toBe(third); // the open block resumes, no new attempt
+    await expectBlock(page, 3, "analogies", 2);
+    await expect(page.getByTestId("block-progress")).toContainText(t("plan.diag.position", { n: 2, total: 2 })); // the first open question
+    await page.getByTestId("player-bottom-bar").getByRole("button", { name: t("player.prev"), exact: true }).click();
+    await expect(page.getByRole("radiogroup", { name: t("player.answers") }).getByRole("radio", { checked: true })).toContainText(pickText);
+    await answerOnScreen(page, ["skip", "choice"]); // question 1 keeps its answer; «Далее», then answer question 2
+    const sheet3 = blockEnd(page, 3);
+    await expect(sheet3.getByTestId("block-end-unanswered")).toHaveCount(0);
+    await sheet3.getByRole("button", { name: anyMinutes(t("plan.diag.continueNext", { part: t("exam.parts.reading"), minutes: 999 })) }).click();
+
+    // the reading block (passage) opens in the player and stays open
+    await expect.poll(() => attemptOf(page)).not.toBe(third);
+    await expectBlock(page, 4, "reading", 2);
+    await expect(page.getByText("Заготовка текста для чтения.").first()).toBeVisible();
+    await shot(page, "player-passage");
     // «Прогресс»: the «Темы» block from the plan (dots + band word)
     await page.goto(`/ru/courses/${examId}/progress`);
     const topicsBlock = page.getByRole("region", { name: t("plan.topics.title") });
@@ -509,3 +552,29 @@ test("teacher: the student's plan summary on the person page; a student without 
   expect(new URL(page.url()).pathname).toBe(`/ru/courses/${examId}`);
   await page.context().close();
 });
+
+const finishers: SeedUser[] = [];
+for (const vp of [VIEWPORTS.desktop, VIEWPORTS.phone]) {
+  test(`Session A3: the last block ends on the plan at ${vp.width}`, async ({ browser }) => {
+    test.setTimeout(120_000);
+    const student = await registerApi(`e2e-diag-last-${vp.width}-${rand()}@example.com`, `Последний Блок ${vp.width}`);
+    finishers.push(student);
+    await allow([...students, ...finishers].map((x) => x.profile.id));
+    await api(student, "POST", `/courses/${examId}/join`, {});
+    for (let i = 0; i < 4; i += 1) await finishBlockApi(student); // blocks 1–4 without answers
+    const page = await fresh(browser, vp);
+    await signIn(page, student);
+    await page.goto(`/ru/courses/${examId}/start/run`);
+    await expectBlock(page, 5, "grammar", 2);
+    await answerOnScreen(page, ["skip", "skip"]);
+    const sheet = blockEnd(page, 5);
+    await expect(sheet.getByTestId("block-end-unanswered")).toHaveText(t("plan.diag.unansweredNote_few", { count: 2 }));
+    await expect(sheet).toContainText(t("plan.diag.allDone"));
+    await expect(sheet.getByTestId("block-end-continue")).toHaveCount(0);
+    await sheet.getByRole("button", { name: t("plan.diag.seePlan"), exact: true }).click();
+    await page.waitForURL(new RegExp(`/ru/courses/${examId}/plan$`));
+    await expect(page.getByRole("heading", { level: 1, name: t("plan.result.title") })).toBeVisible();
+    expect((await api(student, "GET", `/courses/${examId}/plan`)).diagnostic.state).toBe("done");
+    await page.context().close();
+  });
+}
