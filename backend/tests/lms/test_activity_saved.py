@@ -316,6 +316,31 @@ def test_saved_keyset_pages_without_gaps(db, client):
     assert _get(client, w.student, w, "saved", limit=51).status_code == 422
 
 
+# ------------------------------------------------------------------ soft-deleted tests (owner D2, 2026-12-08)
+
+def test_soft_deleted_test_vanishes_from_mistakes_saved_accuracy_until_restored(db, client):
+    w = _world(db, show_correct=True)
+    t = clock.now() - timedelta(days=1)
+    # WRONG answers, saved (answered_at): open mistakes, one flagged item, section accuracy
+    _attempt(db, w, WRONG, {POS["sc"]: t, POS["num"]: t, POS["st"]: t}, flagged=(1,), submit_at=t + timedelta(minutes=5))
+    base = f"/api/v1/courses/{w.course.id}/assessments/{w.assessment.id}"
+
+    def snapshot():
+        prog = _get(client, w.student, w, "progress").json()
+        return (len(_get(client, w.student, w, "mistakes").json()["items"]),
+                len(_get(client, w.student, w, "saved").json()["items"]),
+                prog["open_mistakes"], len(prog["by_section"]), prog["attempts_total"])
+
+    before = snapshot()
+    assert before[0] > 0 and before[1] == 1 and before[2] > 0 and before[3] > 0 and before[4] == 1
+
+    assert client.delete(base, headers=auth(w.teacher)).status_code == 204
+    assert snapshot() == (0, 0, 0, 0, 0)
+
+    assert client.post(f"{base}/restore", headers=auth(w.teacher)).status_code == 200
+    assert snapshot() == before
+
+
 # ------------------------------------------------------------------ statement budget
 
 def test_statement_budget_constant(db, client):

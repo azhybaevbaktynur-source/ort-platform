@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import staffPrefixes from "./staffPrefixes.json";
+import { saveLanguagePreference } from "./preference";
 
 export type Language = "en" | "ky" | "ru";
 type Dictionary = Record<string, any>;
@@ -160,13 +161,13 @@ export function LanguageProvider({
     loadDictionaryFor(next, !!staffDictionaries[lang]).then(() => { if (wanted.current === next) setLangState(next); }).catch(() => undefined);
   };
 
+  // UI_CONTRACT §8.1: the URL language always wins. A saved preference that differs is overwritten with the URL's
+  // language (never applied here); it is read only at the language-less entry `/` (app/page.tsx).
   useEffect(() => {
-    const saved = localStorage.getItem("ort_preferred_language") as Language;
-    if (saved && (saved === "ky" || saved === "ru" || saved === "en")) {
-      switchTo(saved);
-    }
+    saveLanguagePreference(initialLang);
+    if (wanted.current !== initialLang) switchTo(initialLang);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [initialLang]);
 
   // Phase 6b: the document language follows the UI language (screen readers, hyphenation, api.ts messages).
   useEffect(() => {
@@ -175,7 +176,7 @@ export function LanguageProvider({
 
   const setLang = (newLang: Language) => {
     switchTo(newLang);
-    localStorage.setItem("ort_preferred_language", newLang);
+    saveLanguagePreference(newLang);
   };
 
   const t = (keyPath: string, params?: Record<string, string | number>): string => {

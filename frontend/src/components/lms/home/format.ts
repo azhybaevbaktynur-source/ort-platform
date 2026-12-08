@@ -1,9 +1,9 @@
 /**
  * Phase 6b S6b: date and duration helpers for student screens (UX S6, S9, S15).
- * Server times are UTC (`parseApiDate` reads a missing zone as UTC); shown in local time, without seconds,
- * day first in every UI language.
+ * Server times are UTC (`parseApiDate` reads a missing zone as UTC); shown in Bishkek time (UI_CONTRACT §8.4),
+ * without seconds, day first in every UI language.
  */
-import { formatDateIntl, parseApiDate } from "@/lib/format";
+import { DISPLAY_TIME_ZONE, formatDateIntl, parseApiDate } from "@/lib/format";
 
 type T = (key: string, params?: Record<string, string | number>) => string;
 
@@ -13,7 +13,9 @@ const locale = (lang: string) => (lang === "en" ? "en-GB" : lang);
 export function fmtShortDateTime(value: string | null | undefined, lang: string): string {
   const d = parseApiDate(value);
   if (!d) return "";
-  return d.toLocaleString(locale(lang), { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleString(locale(lang), {
+    day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: DISPLAY_TIME_ZONE,
+  });
 }
 
 /** "12 нояб., 23:59" / "12 Nov, 23:59": a date this year's lists read at a glance, or "" for an empty/invalid value. */

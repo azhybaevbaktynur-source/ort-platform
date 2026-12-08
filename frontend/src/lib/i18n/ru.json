@@ -2896,12 +2896,7 @@
       "support": "Поддержка",
       "help": "Помощь",
       "contacts": "Контакты",
-      "privacy": "Конфиденциальность",
-      "languages": {
-        "en": "English",
-        "ky": "Кыргызча",
-        "ru": "Русский"
-      }
+      "privacy": "Конфиденциальность"
     },
     "forTeachers": {
       "title": "Как стать преподавателем",
@@ -6064,6 +6059,24 @@
       "topicsLoadError": "Не удалось загрузить темы. Закройте окно и попробуйте снова.",
       "topicsCount": "Выбрано: {count} из {max}",
       "topicArchived": "в архиве"
+    },
+    "contentLinks": {
+      "label": "Связи уроков",
+      "checks": "{count} проверки не привязаны к урокам",
+      "checks_one": "{count} проверка не привязана к урокам",
+      "checks_few": "{count} проверки не привязаны к урокам",
+      "checks_many": "{count} проверок не привязаны к урокам",
+      "checks_other": "{count} проверки не привязаны к урокам",
+      "reviews": "{count} обзора в разделе уроков",
+      "reviews_one": "{count} обзор в разделе уроков",
+      "reviews_few": "{count} обзора в разделе уроков",
+      "reviews_many": "{count} обзоров в разделе уроков",
+      "reviews_other": "{count} обзора в разделе уроков",
+      "videos": "{count} видео не привязаны к урокам",
+      "videos_one": "{count} видео не привязано к урокам",
+      "videos_few": "{count} видео не привязаны к урокам",
+      "videos_many": "{count} видео не привязаны к урокам",
+      "videos_other": "{count} видео не привязаны к урокам"
     }
   },
   "courseNav": {

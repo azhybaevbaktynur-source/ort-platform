@@ -9,6 +9,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.lms.modules.content_links import ContentLinksOut, CourseContentLinksOut
 from app.lms.plans import ids
 
 
@@ -102,6 +103,10 @@ class PlanCoverageOut(BaseModel):
     funnel: FunnelOut = FunnelOut()
     leaked_items: int = 0            # C.8: published diagnostic items whose text a visible other assessment shows
     leaked_assessments: list[LeakedAssessmentOut] = []  # those assessments, the first 20 (most items first)
+    # audit 2026-12 §1: lesson checks not attached, module reviews in the lesson placement, videos not attached
+    # (`modules.content_links`), summed over the lesson courses and per lesson course
+    content_links: ContentLinksOut = ContentLinksOut()
+    content_links_courses: list[CourseContentLinksOut] = []
 
 
 class GateCheckOut(BaseModel):
@@ -126,6 +131,7 @@ class GateCourseOut(BaseModel):
     funnel: FunnelOut = FunnelOut()
     blocks: list[DiagnosticBlockOut] = []
     leaked_assessments: list[LeakedAssessmentOut] = []  # the no_leak check's offenders (plan-coverage's list)
+    content_links: ContentLinksOut = ContentLinksOut()  # a warning row, not a gate check (plan-coverage's totals)
 
 
 class DiagnosticGateOut(BaseModel):

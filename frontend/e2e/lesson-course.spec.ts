@@ -292,4 +292,27 @@ test.describe("lesson course (ru)", () => {
       console.log(log);
     }
   });
+
+  // Audit 2026-12 §1 (UI_CONTRACT §7.2): the teacher's course page warns about a lesson check that is not attached to
+  // its lesson; a course with a tests quiz only has no warning.
+  test("teacher course page: one warning line for a lesson check not attached to a lesson", async ({ page }) => {
+    test.setTimeout(120_000);
+    const { teacher, student } = seed().lesson_course;
+    const cid = await course(teacher, student, `${COURSE} (связи)`);
+    const m1 = (await api(teacher, "POST", `/courses/${cid}/modules`, { title: { ru: M1 }, published: true })).id as string;
+    const pg = await api(teacher, "POST", `/courses/${cid}/pages`, { title: P1, language: "ru", body_md: P2_TEXT, published: true });
+    await api(teacher, "POST", `/courses/${cid}/modules/${m1}/items`, { kind: "page", page_id: pg.id, published: true });
+    await moduleQuiz(teacher, cid, m1, QUIZ, "lesson");
+    const other = await course(teacher, student, `${OTHER} (связи)`);
+    const om = (await api(teacher, "POST", `/courses/${other}/modules`, { title: { ru: "Контроль" }, published: true })).id as string;
+    await moduleQuiz(teacher, other, om, TESTS_QUIZ, "tests");
+
+    await signIn(page, teacher);
+    await page.setViewportSize(VIEWPORTS.desktop);
+    await page.goto(`/${L}/courses/${cid}`);
+    await expect(page.getByTestId("content-links-warning")).toHaveText(t("modules.contentLinks.checks_one", { count: 1 }));
+    await page.goto(`/${L}/courses/${other}`);
+    await expect(page.getByRole("heading", { name: "Контроль" }).or(page.getByText("Контроль")).first()).toBeVisible();
+    await expect(page.getByTestId("content-links-warning")).toHaveCount(0);
+  });
 });

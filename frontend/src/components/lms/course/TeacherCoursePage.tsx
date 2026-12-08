@@ -11,7 +11,9 @@
 // from an object) opens the Structure tab. No collapsible section, nothing kept in `sessionStorage`.
 import React, { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { AlertTriangle } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
+import { contentLinksLine, getContentLinks, type ContentLinks } from "@/lib/lms/contentLinks";
 import type { ModuleStaffOut } from "@/lib/lms/modulesTypes";
 import type { CourseStaffOut } from "@/lib/lms/types";
 import { StaffAssessmentList } from "@/components/lms/assessments/StaffAssessmentList";
@@ -34,6 +36,15 @@ export function TeacherCoursePage({ course }: { course: CourseStaffOut }) {
   const toGrade = useToGrade(course.id, sideKey);
   const waiting = toGrade && toGrade.to_grade_total > 0 ? toGrade : null;
   const tab = ortCourse && search?.get("tab") !== "structure" ? "exams" : "structure";
+  // Audit 2026-12 §1 (UI_CONTRACT §7.2): a lesson course's checks not attached to lessons and reviews left in the lesson
+  // placement, one warning line; nothing when both are 0 or the read fails (counts only, refreshed with the outline)
+  const [links, setLinks] = useState<ContentLinks | null>(null);
+  useEffect(() => {
+    let live = true;
+    getContentLinks(course.id).then((c) => { if (live) setLinks(c); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [course.id, sideKey]);
+  const linksLine = contentLinksLine(links, t);
 
   // ORT: a `#m-…` link lands on the Exams tab URL; move it to the Structure tab, keeping the hash for the outline
   useEffect(() => {
@@ -61,6 +72,13 @@ export function TeacherCoursePage({ course }: { course: CourseStaffOut }) {
       )}
       {course.status === "concluded" && (
         <p role="status" className="rounded-xl border border-slate-200 bg-slate-100 px-4 py-3 text-sm text-slate-700">{t("courses.home.concludedNotice")}</p>
+      )}
+      {linksLine && (
+        <p role="status" data-testid="content-links-warning"
+          className="flex gap-2 rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm leading-6 text-warning-900">
+          <AlertTriangle aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" />
+          <span className="min-w-0 break-words">{linksLine}</span>
+        </p>
       )}
       {waiting && <ToGradeLine courseId={course.id} data={waiting} className="xl:hidden" />}
       <div className={cn("min-w-0", waiting && "xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start xl:gap-8")}>

@@ -72,25 +72,33 @@ test.describe("landing page", () => {
     await expect(page.getByRole("main")).toContainText(t("landing.contacts.body"));
   });
 
-  test("the language switchers keep the page", async ({ page }) => {
+  test("the header language switcher keeps the page; the URL language wins over the saved one", async ({ page }) => {
     await page.goto(`/${L}`);
+    // one switcher per page, in the header (UI_CONTRACT §8.2)
+    await expect(footer(page).getByRole("button")).toHaveCount(0);
     await header(page).getByRole("combobox", { name: t("common.language") }).selectOption("en");
     await expect(page).toHaveURL(/\/en$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(tr("en", "landing.hero.title"));
     await page.goto("/en/help");
-    await footer(page).getByRole("button", { name: tr("en", "landing.footer.languages.ky") }).click();
-    await expect(page).toHaveURL(/\/ky\/help$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(tr("ky", "landing.help.title"));
-    await expect(footer(page).getByRole("button", { name: tr("ky", "landing.footer.languages.ky") })).toHaveAttribute("aria-pressed", "true");
-    await header(page).getByRole("combobox", { name: tr("ky", "common.language") }).selectOption("ru");
+    await header(page).getByRole("combobox", { name: tr("en", "common.language") }).selectOption("ru");
     await expect(page).toHaveURL(/\/ru\/help$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(t("landing.help.title"));
+    // English was chosen before: a /ky page still renders Kyrgyz, and becomes the saved language (UI_CONTRACT §8.1)
+    await header(page).getByRole("combobox", { name: t("common.language") }).selectOption("en");
+    await expect(page).toHaveURL(/\/en\/help$/);
+    await page.goto("/ky/help");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(tr("ky", "landing.help.title"));
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("ort_preferred_language"))).toBe("ky");
+    // the language-less entry `/` uses the saved language
+    await page.goto("/en/help");
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/en$/);
   });
 
   test("no horizontal scroll at 375, 1440 and 1920 px, in all three languages", async ({ browser }) => {
     test.setTimeout(240_000);
     for (const lang of ["ru", "ky", "en"] as const) {
-      // a fresh context per language: a saved language would win over the URL
+      // a fresh context per language (the URL language wins; a fresh context keeps the runs independent)
       const ctx = await browser.newContext({ locale: "ru-RU", timezoneId: "UTC", colorScheme: "light" });
       const page = await ctx.newPage();
       for (const width of WIDTHS) {
