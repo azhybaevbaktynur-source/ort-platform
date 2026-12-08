@@ -5,6 +5,7 @@
 import type { Correctness, StudentPassage, StudentQuestion } from "./attemptTypes";
 import type { ItemStudentOut, ModuleStudentOut } from "./modulesTypes";
 import type { Lang } from "./types";
+import { keyValues as keyValuesOf, optionToneOf, questionOptions, type QuestionOption } from "./questionOptions";
 
 /** A lesson check above this many questions opens in the full player (the server answers `inline_too_long`). */
 export const INLINE_MAX_QUESTIONS = 10;
@@ -131,37 +132,14 @@ export function toStudentQuestion(q: InlineQuestion, language: Lang): StudentQue
   return { id: q.qv, type: q.type as StudentQuestion["type"], language, stem: "", image_url: null, data: d as StudentQuestion["data"], passage: q.passage ?? null };
 }
 
-/** One answer option of a choice-like question. */
-export interface InlineOption {
-  value: string;
-  /** zero-based display index (the letter) or a stored comparison key */
-  letter: number | string;
-  text: string | null;
-  imageUrl: string | null;
-  /** an i18n key for the text (comparison, true / false) */
-  labelKey: string | null;
-}
+/** One answer option of a choice-like question (the question card's `QuestionOption`). */
+export type InlineOption = QuestionOption;
 
-/** The options of a single-choice, comparison or true / false question in display order; null for other types
- * (they render through the player's `ItemView`). */
+/** The options of a single-choice, comparison or true / false question in display order; null for other types.
+ * Session A2: a thin alias of the one choice-order helper `questionOptions` (kept for the diagnostic runner, which
+ * slice A3 removes). */
 export function choiceOptions(q: StudentQuestion, choiceOrder: string[] | null): InlineOption[] | null {
-  if (q.type === "single_choice") {
-    const choices = q.data.choices ?? [];
-    const byId = new Map(choices.map((c) => [c.id, c]));
-    const ordered = [...(choiceOrder ?? []).map((id) => byId.get(id)).filter((c): c is NonNullable<typeof c> => !!c)];
-    for (const c of choices) if (!ordered.includes(c)) ordered.push(c);
-    return ordered.map((c, i) => ({ value: c.id, letter: i, text: c.text, imageUrl: c.image_url ?? null, labelKey: null }));
-  }
-  if (q.type === "comparison") {
-    return (["A", "B", "C", "D"] as const).map((k) => ({ value: k, letter: k, text: null, imageUrl: null, labelKey: `bank.types.comparison.labels.${k}` }));
-  }
-  if (q.type === "true_false") {
-    return [
-      { value: "true", letter: 0, text: null, imageUrl: null, labelKey: "player.true" },
-      { value: "false", letter: 1, text: null, imageUrl: null, labelKey: "player.false" },
-    ];
-  }
-  return null;
+  return q.type === "multiple_answers" ? null : questionOptions(q, choiceOrder);
 }
 
 /** The response the server stores for a chosen option. */
@@ -180,25 +158,16 @@ export function responseValue(type: string, response: Record<string, unknown> | 
 }
 
 /** The option values the key marks correct (single choice: choice ids; comparison: A–D; true / false). */
-export function keyValues(key: Record<string, unknown> | null | undefined): string[] {
-  const c = key?.correct;
-  if (c === undefined || c === null) return [];
-  if (Array.isArray(c)) return c.map(String);
-  return [String(c)];
-}
+export const keyValues = keyValuesOf;
 
 export type OptionTone = "chosen-correct" | "chosen-wrong" | "correct" | "idle" | "selected";
 
 /** How an option looks: before the answer only the selection; after it the chosen one green or red and the correct
- * one green. */
+ * one green (the question card's `optionToneOf`; a read-only row counts as idle here). */
 export function optionTone(value: string, chosen: string | null,
   feedback: Pick<InlineFeedback, "key" | "correctness"> | null): OptionTone {
-  if (!feedback) return value === chosen ? "selected" : "idle";
-  // no key (correct answers hidden): only the chosen option shows the verdict
-  if (!feedback.key) return value === chosen ? (feedback.correctness === "correct" ? "chosen-correct" : "chosen-wrong") : "idle";
-  const right = keyValues(feedback.key).includes(value);
-  if (value === chosen) return right ? "chosen-correct" : "chosen-wrong";
-  return right ? "correct" : "idle";
+  const tone = optionToneOf(value, chosen ? [chosen] : [], feedback);
+  return tone === "readonly" ? "idle" : tone === "picked" ? "chosen-wrong" : tone;
 }
 
 export type DotState = "correct" | "wrong" | "current" | "todo";

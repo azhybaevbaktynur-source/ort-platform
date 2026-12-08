@@ -10,7 +10,7 @@ import type { Correctness, ReviewItemOut, StudentQuestion } from "@/lib/lms/atte
 import { fmtPoints } from "@/components/lms/assessments/format";
 import type { PassageDisplay } from "@/lib/lms/blocks";
 import type { StudentQuestionOut } from "@/lib/lms/contentTypes";
-import { OptionBadge } from "@/components/lms/player/ItemView";
+import { OptionBadge } from "@/components/lms/question/ChoiceList";
 import { optionLabel } from "@/lib/lms/optionLabel";
 
 // Design-system Badge with an icon, so colour is never the only signal (S7b, cross-cutting).
