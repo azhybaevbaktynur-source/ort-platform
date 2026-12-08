@@ -154,7 +154,7 @@ async def test_practice_checks_are_limited_per_minute_and_per_day(db, api, monke
     monkeypatch.setattr(settings, "PRACTICE_CHECK_RATE_PER_DAY", 3)
     assert (await check(api, w.S, state["id"], 3)).status_code == 200
     res = await check(api, w.S, state["id"], 4)
-    assert res.status_code == 429 and retry_after(res) > 60
+    assert res.status_code == 429 and 0 < retry_after(res) <= 86400  # until the day boundary
     # per user: another student is not affected
     other = make_user(db)
     enroll(db, w.course, other)
