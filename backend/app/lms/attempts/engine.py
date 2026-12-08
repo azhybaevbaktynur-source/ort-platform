@@ -26,7 +26,7 @@ from app.core.authz import A, AuthzContext, decide
 from app.core.config import settings
 from app.lms.assessments.models import Assessment
 from app.lms.attempts import timing
-from app.lms.attempts.display import EffectiveDisplay, effective_display, needs_course  # Phase 8b S1
+from app.lms.attempts.display import EffectiveDisplay, needs_course, resolve_display  # Phase 8b S1
 from app.lms.attempts.models import Attempt, AttemptItem, AttemptSection
 from app.lms.attempts.schemas import (
     AttemptItemStateOut, AttemptSectionStateOut, AttemptStateOut, MyAttemptOut, RejectedAnswer, StartIn, SubmitIn,
@@ -129,6 +129,7 @@ class AttemptEnv:
     enr_role: str
     assessment: Assessment
     course_template_key: Optional[str] = None  # Phase 8b S1: effective display fallback (attempts/display.py)
+    course_exam_id: Optional[uuid.UUID] = None  # Session A2: the linked exam's profile (passage display fallback)
 
 
 def load_attempt_bundle(db: Session, user, attempt_id, *, for_update: bool = False) -> tuple[Attempt, AttemptEnv]:
@@ -139,7 +140,8 @@ def load_attempt_bundle(db: Session, user, attempt_id, *, for_update: bool = Fal
                Course.template_key,  # Phase 8b S1
                Course.sandbox_for_template_id,  # Phase 8b fix M1
                Enrollment.is_test_student,  # UX rework S1
-               Course.organization_id, Course.settings)  # S3 access: the resume rule below, same statement
+               Course.organization_id, Course.settings,  # S3 access: the resume rule below, same statement
+               Course.exam_course_id)  # Session A2: the passage display of a lesson course linked to an exam
         .join(Assessment, Assessment.id == Attempt.assessment_id)
         .join(Course, Course.id == Attempt.course_id)
         .join(Enrollment, Enrollment.id == Attempt.enrollment_id)
@@ -150,7 +152,7 @@ def load_attempt_bundle(db: Session, user, attempt_id, *, for_update: bool = Fal
     row = db.execute(stmt).first()
     if row is None:
         raise attempt_not_found()
-    attempt, assessment, cstatus, cdeleted, estate, erole, tkey, sandbox_tid, is_test, org_id, csettings = row
+    attempt, assessment, cstatus, cdeleted, estate, erole, tkey, sandbox_tid, is_test, org_id, csettings, exam_id = row
     if is_test and cstatus == "draft":  # UX rework S1: a draft course works for its test student (`authz.can`)
         cstatus = "published"
     # Phase 8b fix M1: a preview attempt in a template sandbox stays the caller's only while they manage the
@@ -163,7 +165,7 @@ def load_attempt_bundle(db: Session, user, attempt_id, *, for_update: bool = Fal
 
     access.check_resume(db, attempt, assessment, organization_id=org_id, course_settings=csettings,
                         test_student=bool(is_test), now=clock.now())
-    return attempt, AttemptEnv(cstatus, cdeleted is not None, estate, erole, assessment, tkey)
+    return attempt, AttemptEnv(cstatus, cdeleted is not None, estate, erole, assessment, tkey, exam_id)
 
 
 def load_own_attempt(db: Session, user, attempt_id, *, for_update: bool = False) -> Attempt:
@@ -355,8 +357,8 @@ def build_state(db: Session, attempt, assessment, sections, items, plan, now: da
     slot, question_version_id, choice_order, response, flagged). Pure apart from pick-question fragments.
     `display` (Phase 8b S1): the effective display values; None reads the course's template key."""
     if display is None:
-        display = effective_display(plan.snapshot, db.get(Course, assessment.course_id)
-                                    if needs_course(plan.snapshot) else None)
+        display = resolve_display(db, plan.snapshot, db.get(Course, assessment.course_id)
+                                  if needs_course(plan.snapshot) else None)
     slot_map = _slot_maps(plan, attempt.language)
     pools: dict[int, dict[str, Optional[str]]] = {}
     out_items: list[AttemptItemStateOut] = []
@@ -399,8 +401,14 @@ def build_state(db: Session, attempt, assessment, sections, items, plan, now: da
     )
 
 
+def env_display(db: Session, plan, env: AttemptEnv) -> EffectiveDisplay:
+    """The attempt's display values from the bundle's course facts (8b S1; Session A2: the linked exam's profile)."""
+    return resolve_display(db, plan.snapshot, SimpleNamespace(template_key=env.course_template_key,
+                                                              exam_course_id=env.course_exam_id))
+
+
 def state_for(db: Session, attempt: Attempt, env: AttemptEnv, sections: list, plan, now: datetime) -> AttemptStateOut:
-    display = effective_display(plan.snapshot, SimpleNamespace(template_key=env.course_template_key))  # 8b S1
+    display = env_display(db, plan, env)  # 8b S1
     return build_state(db, attempt, env.assessment, sections, load_item_rows(db, attempt.id), plan, now,
                        display=display)
 
@@ -765,7 +773,7 @@ def start_attempt(db: Session, ctx: AuthzContext, course: Course, aid, data: Sta
         lang = enr.content_language if enr.content_language in plan.languages else plan.languages[0]
 
     snapshot = plan.snapshot
-    display = effective_display(snapshot, course)  # Phase 8b S1 (read before the commit expires the row)
+    display = resolve_display(db, snapshot, course)  # Phase 8b S1 (read before the commit expires the row)
     entries = _expand_rows(plan, lang, bool(snapshot.get("shuffle_items")), bool(snapshot.get("shuffle_choices")))
     navigation = _navigation(plan)
     # --- Phase 7a S4 begin --- (extra time; ORT presets get 0 while owner question Q1 is open, effective.py)

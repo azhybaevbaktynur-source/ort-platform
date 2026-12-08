@@ -60,6 +60,9 @@ class ExamProfile:
     scale_preset: Optional[str]                # the preset whose grading scheme gives the score scale (forecast)
     # DIAGNOSTIC_ONBOARDING_DESIGN D1: the profile's diagnostic; None = no diagnostic (plan from checks and mocks only)
     diagnostic: Optional[DiagnosticSpec] = None
+    # Session A2 (docs/rules/UI_CONTRACT.md 1.6): how the exam prints its reading passages ("plain" / "numbered"); the
+    # attempt display resolver falls back to it for a course without a template linked to the exam (a lesson course)
+    passage_display: Optional[str] = None
 
     @property
     def part_keys(self) -> tuple[str, ...]:

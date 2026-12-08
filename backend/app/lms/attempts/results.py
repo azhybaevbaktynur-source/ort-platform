@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session, object_session
 from app.core.config import settings
 from app.lms.assessments.models import Assessment
 from app.lms.attempts import grading, serializers as ser
-from app.lms.attempts.display import EffectiveDisplay, effective_display, needs_course  # Phase 8b S1
+from app.lms.attempts.display import EffectiveDisplay, needs_course, resolve_display  # Phase 8b S1
 from app.lms.attempts.models import Attempt, AttemptItem
 from app.lms.content import repository as content_repo
 from app.lms.courses.models import Course  # Phase 8b S1
@@ -74,7 +74,7 @@ def display_for(db: Optional[Session], attempt: Attempt, plan) -> Optional[Effec
     course = None
     if needs_course(snapshot) and db is not None:
         course = db.get(Course, attempt.course_id)
-    return effective_display(snapshot, course)
+    return resolve_display(db, snapshot, course)
 # --- Phase 8b S1 end ---
 
 

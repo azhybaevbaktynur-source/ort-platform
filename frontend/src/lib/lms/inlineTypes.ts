@@ -52,6 +52,8 @@ export interface InlineStateOut {
   /** answered items only */
   feedback: InlineFeedback[];
   summary: InlineSummary | null;
+  /** Session A2: the attempt's resolved passage display (a lesson course linked to ORT: numbered) */
+  passage_display?: "plain" | "numbered";
 }
 
 export interface InlineAnswerOut {

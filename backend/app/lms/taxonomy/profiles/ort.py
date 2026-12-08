@@ -44,6 +44,7 @@ ORT_PROFILE = ExamProfile(
     mock_preset=ORT_MOCK_PRESET,
     scale_preset=ORT_MOCK_PRESET,
     diagnostic=ORT_DIAGNOSTIC,
+    passage_display="numbered",  # == the ORT template's; pinned by tests/lms/test_attempt_display_resolver.py
 )
 
 __all__ = ["ORT_PROFILE", "ORT_KEY"]
