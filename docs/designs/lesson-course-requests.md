@@ -1,5 +1,7 @@
 # Lesson course structure and page design (content studio requests R1–R7, 2026-11-22)
 
+**Status:** built 2026-11-22 (R1–R7; see «Results»).
+
 Source: `~/ort-content-studio/state/platform_requests.md` § «2026-11-22» (owner-approved 2026-11-22; owner reviewed the
 draft lesson course «Подготовка к ОРТ (рус.)»). Background: `~/ort-content-studio/docs/research/PLATFORM_GAPS.md`,
 `LESSON_DESIGN.md` §F. This file is the contract between the slices below. Existing quizzes keep today's behaviour.

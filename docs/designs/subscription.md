@@ -1,5 +1,7 @@
 # Subscription (Free vs Pro) instead of code-first access (design, 2026-11-07, Fable)
 
+**Status:** built 2026-11 (Free vs Pro and §12 «Pro includes lesson courses» deployed; §9 online payment is design only, waits for the Finik contract). Replaces the screens of `../archive/2026-11-06_S3_ACCESS_DESIGN.md`.
+
 Problem 6 of `../archive/2026-11-07_STUDENT_UI_FEEDBACK_2026-11-07.md`; outline in `../archive/2026-11-07_STUDENT_UI_FIX_PLAN.md` §6, overrides §10. Replaces the
 *screens* of `../archive/2026-11-06_S3_ACCESS_DESIGN.md`; its rules (§1), data (§2), code mechanics (§3) and review changes (§7) stay in force.
 The repo is public: the reference app is called "the reference app".

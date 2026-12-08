@@ -1,5 +1,7 @@
 # Diagnostic onboarding and the personal study plan (design v2, 2026-12-07)
 
+**Status:** built 2026-12-08 (D1–D5 deployed behind the allowlist switch, see `e5-rollout.md`); its plan order rule is to be replaced per `../state/CONSISTENCY_AUDIT_2026-12.md` §3.
+
 Owner request (2026-12-07): instead of the studio's manual first module («пройди диагностику и сам выбери модули по
 ошибкам»), the student takes a diagnostic while onboarding and the platform proposes the study program itself.
 Builds on step 1 (`student-lessons.md`: stages, `course_modules.subject`, one lesson = one page + check) and

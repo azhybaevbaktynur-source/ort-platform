@@ -1,5 +1,7 @@
 # Student step 1: plan by stages, one lesson = one unit, inline checks (design, 2026-12-06)
 
+**Status:** built 2026-12-07 (student step 1 deployed).
+
 Owner-approved items of `docs/archive/2026-12-07_STUDENT_UX_REVIEW_2026-12.md`: **3B** («О курсе» only on Обзор; «Далее» + two figures),
 **4C** (plan by stages + subject chips), **5C** (one lesson = page + video + check on one page, with A's player),
 **7B** (inline checks). Approved visuals: `docs/archive/2026-12-07_STUDENT_UX_REVIEW_2026-12_screens/mock_lessons_{1440,375}.png`,

@@ -1,5 +1,7 @@
 # E5: rollout switches (exam space, diagnostic)
 
+**Status:** built 2026-12-08 (deployed); switching on «Для всех» is the owner's step.
+
 Status: built on branch `exam-e5` (2026-12-08). Before E5 both features were switched only by Render env vars
 (`LMS_EXAM_SPACE`, `LMS_DIAGNOSTIC`), which neither the agent nor the admin can change from the app.
 

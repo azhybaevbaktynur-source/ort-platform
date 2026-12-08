@@ -1,5 +1,7 @@
 # Platform decisions 2026-12-03: progress
 
+**Status:** built 2026-12-05 (Cloudflare Workers frontend in production since 2026-12-04; the Frankfurt load test still waits for the owner).
+
 Owner brief: `docs/archive/2026-12-03_PLATFORM_STRATEGY.md` Appendix B. Decisions: same file, "Owner decisions 2026-12-03", and
 `docs/rules/PRODUCT_DECISIONS.md`.
 

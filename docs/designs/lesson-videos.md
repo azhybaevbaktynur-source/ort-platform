@@ -1,5 +1,7 @@
 # Lesson videos hosted on the platform (content studio request R8, 2026-11-22)
 
+**Status:** built 2026-11-22 (R8; see «Results»).
+
 Source: `~/ort-content-studio/state/platform_requests.md` § R8. Problem: paid-module videos as unlisted YouTube links
 can be shared. Goal: MP4 in the PRIVATE R2 bucket, played only through short-lived signed URLs for users who may see
 the module. Not DRM: no shareable link, no download button. YouTube/Vimeo `url` items stay as they are.

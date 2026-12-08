@@ -1,5 +1,7 @@
 # ORT mock tests on production: what to upload (2026-12-07)
 
+**Status:** approved 2026-12-07 (upload task for the content studio; open until production has the mocks).
+
 Production has **zero** full ORT mock tests (`preset = ort_main`) in «ОРТ (на русском)» and «ОРТ (на кыргызском)».
 Step 2 («Сегодня», «Пробный ОРТ» card, Прогноз) needs them before it is switched on for everyone.
 

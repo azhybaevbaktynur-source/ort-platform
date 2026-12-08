@@ -1,5 +1,7 @@
 # One student interface: hub + course spaces (fix round 2026-11-12, step 3a)
 
+**Status:** built 2026-11-13 (v3, S1–S10 deployed); the hub and course space are refined by `exam-space.md`.
+
 **Status**: design **v3** (architect on Fable, 2026-11-13 evening): v2 plus the owner's review of the built 3a
 (`../archive/2026-11-13_FIX_ROUND_2026-11-12.md`, "Owner round 2026-11-13 (after 3a/3b, verbatim)", items 2–4): no learner «Мои курсы» page,
 the catalog as the one way to add a course, «Сохранённые» → «Повторение», subject icons. §0 holds the v3 decisions and

@@ -1,5 +1,7 @@
 # Course generality audit: what is ORT-only, what is general, and one model for both
 
+**Status:** built 2026-12-08 (G0, G1, G2 deployed).
+
 Owner request 2026-12-07: "Are the features we integrate applied to any course or only to ORT? ORT-specific things
 must stay, but general features must apply properly to all courses." Audit of branch `lms` at `f1b2a9e` (migration head
 `0040_exam_space`). Docs only; no code changed. Inputs for: exam space E2/E3 (`exam-space.md`) and the

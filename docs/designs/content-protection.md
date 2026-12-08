@@ -1,5 +1,7 @@
 # Content protection audit (2026-12-08)
 
+**Status:** built 2026-12-08 (CP-1 deployed; open items in the «CP-1 status» table).
+
 Read-only audit of production (`origin/main` a667fc3; code read on `origin/lms` 1ee2da56). Question: can paid or
 owned learning content (question banks and keys, assessment snapshots incl. `ort_main` and diagnostic blocks, lesson
 pages, videos, course PDFs, images, Pro modules) reach people who should not have it, or be bulk-scraped cheaply?

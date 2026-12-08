@@ -1,5 +1,7 @@
 # Frankfurt load test: plan, safety and cost (prepared 2026-12-03, not run)
 
+**Status:** proposed 2026-12-03 (prepared, not run; waits for the owner's OK and budget).
+
 Owner decision 2026-12-03 (Z6): "Frankfurt load test: prepare the script and the cost estimate, then ask me before
 running it." This file is the preparation. **Nothing ran against Render, Neon or any paid resource**; no cloud resource
 was created. Only a local dry run (section 9) ran. The question for the owner is in section 11.
