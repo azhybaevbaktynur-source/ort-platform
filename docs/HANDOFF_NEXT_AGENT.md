@@ -61,8 +61,10 @@ Production = `main` a667fc3 (D4/D5, E4, E5 switches, legal; Neon head `0043_sepa
   math_1 8cbe649c-56b6-4ff3-8103-435413af7e74, math_2 00fb676d-c15e-49bd-95a7-087d6e5ec577, analogies
   a83a61d2-475b-40e5-81bb-c8b5ff701793, reading 8596808f-0e18-4d46-b9ab-ccb8b951c02f, grammar
   42d3be47-9c6f-41d1-9a64-484b93eec01c (verified: published, free, 16/10/6/8/10 items; plan-coverage form 1 complete);
-  `leaked_items` = 13 (ru m00 l04 quiz 7, l05 quiz 6) until the E5 switch-over. ky form 1 preview waits for the
-  owner's OK in the studio window.
+  `leaked_items` = 13 (ru m00 l04 quiz 7, l05 quiz 6) until the E5 switch-over. ky form 1 PREVIEW clean (0/0,
+  16/10/6/8/10, language final); the real ky import waits for the owner's OK in the studio window. The studio has
+  the owner's student test guide (second account azhybaev.baktynur@kaist.ac.kr: register as student, add to both
+  allowlists in Admin → Services, join exams, invite to the private ru prep course; ky prep course is a draft).
   Leak switch-over agreed (see above). Coverage `*_draft` counts + `no_leak` gate live.
 - Open follow-ups: server-side re-consent gate; guardian re-consent for v2; inactive-account deletion (Art. 118(2));
   flag-code removal one release after «Для всех»; Finik + #11 sales view; S4 live numbers on the landing later.
