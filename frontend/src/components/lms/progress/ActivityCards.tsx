@@ -14,7 +14,7 @@ import {
   CORRECT_FILL, OTHER_KEY, TOPIC_MIN_GRADED, WRONG_STYLE,
   bucketize, dayMs, niceCount, niceMax, timeSeries, type Bucket,
 } from "./analyticsData";
-import { formatDateIntl } from "@/lib/format";
+import { DISPLAY_TIME_ZONE, formatDateIntl } from "@/lib/format";
 
 /*
  * Student UI U6 (STUDENT_UI_DESIGN §3.3): activity charts as plain CSS bars (no chart library). Each chart is one image
@@ -37,7 +37,7 @@ function fmtRange(b: Bucket, lang: string): string {
 }
 function fmtTime(iso: string, lang: string): string {
   const d = parseApiDate(iso);
-  return d ? d.toLocaleTimeString(locale(lang), { hour: "2-digit", minute: "2-digit" }) : "";
+  return d ? d.toLocaleTimeString(locale(lang), { hour: "2-digit", minute: "2-digit", timeZone: DISPLAY_TIME_ZONE }) : "";
 }
 
 /** Indexes that get an x label: every bar up to 7, else about five spread evenly. */

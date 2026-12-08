@@ -1,7 +1,8 @@
 """Student plan helpers (docs/designs/student-lessons.md 1.2, 4.2). No writes, no reads.
 
-A module without a stored `subject` has no subject (no title guessing since 2026-12-08), and its student-facing
-title loses a leading «NN. » (the UI prints the module number itself). A module with a stored subject is shown as stored.
+A module without a stored `subject` has no subject (no title guessing since 2026-12-08). Every module's
+student-facing title loses a leading «NN. » (the UI prints the module number itself), subject or not: owner D3
+2026-12-08 replaces "only while the module has no subject". Staff screens keep the stored title.
 
 G0/G1 (docs/designs/course-generality.md 4.2, 6): subjects exist only in a course that resolves to an exam
 profile (`taxonomy.profile_for`; today ORT: the ORT template course, or a lesson course linked to it). Any other course
@@ -31,13 +32,11 @@ def subject_of(subject: Optional[str], title: Optional[dict], default_language: 
     return (subject, "stored") if profile.subject(subject) is not None else (None, None)
 
 
-def display_title_of(title: Optional[dict], subject: Optional[str]) -> dict:
-    """The student-facing module title: stored as is when the module has a subject, else without a leading «NN. »
-    in every language value."""
-    title = dict(title or {})
-    if subject:
-        return title
-    return {lang: strip_number(v) for lang, v in title.items()}
+def display_title_of(title: Optional[dict], subject: Optional[str] = None) -> dict:
+    """The student-facing module title: without a leading «NN. » in every language value, for every module (owner
+    D3 2026-12-08: a safety net while stored titles still carry numbers). `subject` no longer changes the result;
+    it stays in the signature for the callers."""
+    return {lang: strip_number(v) for lang, v in dict(title or {}).items()}
 
 
 def display_title(module) -> dict:

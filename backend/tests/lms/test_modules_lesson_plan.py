@@ -37,11 +37,16 @@ def test_no_stored_subject_means_no_subject(title):
     assert plan.subject_of("math", title, "ru", profile=None) == (None, None)
 
 
-def test_display_title_strips_only_in_fallback_mode():
+def test_display_title_always_strips_the_number():
+    """Owner D3 2026-12-08: the leading «NN. » goes for every module, with or without a stored subject."""
     assert plan.display_title_of({"ru": "01. Математика", "en": "1.Math", "ky": "Математика"}, None) == {
         "ru": "Математика", "en": "Math", "ky": "Математика"}
-    assert plan.display_title_of({"ru": "01. Математика"}, "math") == {"ru": "01. Математика"}
+    assert plan.display_title_of({"ru": "01. Математика", "ky": "00. ЖРТ кандай түзүлгөн"}, "math") == {
+        "ru": "Математика", "ky": "ЖРТ кандай түзүлгөн"}
     assert plan.display_title_of({"ru": "2024. Год"}, None) == {"ru": "2024. Год"}  # 4 digits: not a number prefix
+    assert plan.display_title_of({"ru": "2024. Год"}, "math") == {"ru": "2024. Год"}
+    assert plan.display_title_of({"ru": "Ок. 5. Дроби"}, "math") == {"ru": "Ок. 5. Дроби"}  # only a leading number
+    assert plan.display_title_of(None, "math") == {}
     assert plan.subject_of("reading", {"ru": "Математика"}, "ru", profile=ORT_PROFILE) == ("reading", "stored")
     assert plan.subject_of(None, {"ru": "Математика"}, "ru", profile=ORT_PROFILE) == (None, None)
     # G1: a stored value outside the profile reads as null
@@ -303,7 +308,7 @@ async def test_stages_subjects_and_title_fallback(db, api):
     assert mods[str(stored.id)]["subject"] == "grammar" and mods[str(stored.id)]["subject_source"] == "stored"
     assert mods[str(intro.id)]["title"] == {"ru": "Как устроен ОРТ"}
     assert mods[str(mathm.id)]["title"] == {"ru": "Математика: дроби", "en": "Math"}
-    assert mods[str(stored.id)]["title"] == {"ru": "04. Чтение"}  # stored subject: the title as stored
+    assert mods[str(stored.id)]["title"] == {"ru": "Чтение"}  # owner D3: stripped with a stored subject too
     assert [m["number"] for m in body["modules"]] == [1, 2, 3, 4]
     assert mods[str(intro.id)]["stage_id"] == str(s1.id) and mods[str(stored.id)]["stage_id"] is None
     # stages with a visible module only, by position; a module is done when all its rows are

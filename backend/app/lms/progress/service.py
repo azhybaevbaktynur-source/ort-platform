@@ -75,11 +75,14 @@ def visible_assessments_in(db: Session, course_ids: list, user_id: str, now: dat
     """`visible_assessments` over several courses (STUDENT_IA_DESIGN 6.2.3: the home's cross-course activity).
     D2 (DIAGNOSTIC_ONBOARDING_DESIGN C.4): diagnostic blocks feed the plan only, never the mistakes, the saved list,
     progress, activity or accuracy (their review is the block's own `/review`); only the plan's estimates pass
-    `include_diagnostic=True`."""
+    `include_diagnostic=True`.
+    Owner D2 (2026-12-08): a soft-deleted test is left out, so mistakes, saved, accuracy, activity, course progress and
+    the exam space's part rows agree with the forecast and history; its attempts stay stored and a restore brings them
+    back."""
     ids = select(Attempt.assessment_id).where(
         Attempt.user_id == user_id, _in_courses(Attempt.course_id, course_ids),
         Attempt.status.in_(("graded", "needs_review")), Attempt.is_preview.is_(False)).distinct()
-    stmt = select(Assessment).where(Assessment.id.in_(ids))
+    stmt = select(Assessment).where(Assessment.id.in_(ids), Assessment.deleted_at.is_(None))
     if not include_diagnostic:
         stmt = stmt.where(Assessment.placement != "diagnostic")
     rows = db.execute(stmt).scalars().all()

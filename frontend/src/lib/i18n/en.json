@@ -2896,12 +2896,7 @@
       "support": "Support",
       "help": "Help",
       "contacts": "Contacts",
-      "privacy": "Privacy",
-      "languages": {
-        "en": "English",
-        "ky": "Кыргызча",
-        "ru": "Русский"
-      }
+      "privacy": "Privacy"
     },
     "forTeachers": {
       "title": "How to become a teacher",
@@ -6064,6 +6059,24 @@
       "topicsLoadError": "Could not load the topics. Close the window and try again.",
       "topicsCount": "Selected: {count} of {max}",
       "topicArchived": "archived"
+    },
+    "contentLinks": {
+      "label": "Lesson links",
+      "checks": "{count} lesson checks are not attached to lessons",
+      "checks_one": "{count} lesson check is not attached to a lesson",
+      "checks_few": "{count} lesson checks are not attached to lessons",
+      "checks_many": "{count} lesson checks are not attached to lessons",
+      "checks_other": "{count} lesson checks are not attached to lessons",
+      "reviews": "{count} reviews are in the lessons section",
+      "reviews_one": "{count} review is in the lessons section",
+      "reviews_few": "{count} reviews are in the lessons section",
+      "reviews_many": "{count} reviews are in the lessons section",
+      "reviews_other": "{count} reviews are in the lessons section",
+      "videos": "{count} videos are not attached to lessons",
+      "videos_one": "{count} video is not attached to a lesson",
+      "videos_few": "{count} videos are not attached to lessons",
+      "videos_many": "{count} videos are not attached to lessons",
+      "videos_other": "{count} videos are not attached to lessons"
     }
   },
   "courseNav": {

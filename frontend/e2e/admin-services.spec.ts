@@ -407,6 +407,8 @@ const GATE_KY = GATE_ROW({
     { key: "mock", ok: false, counts: { published: 0 } },
     { key: "owner_phone", ok: false, counts: {} },
   ],
+  // audit 2026-12 §1: a warning row under the checks, not a check
+  content_links: { checks_unattached: 123, reviews_in_lessons: 20, videos_unattached: 24 },
 });
 
 async function cardShots(page: Page, name: string): Promise<void> {
@@ -446,6 +448,10 @@ test("diagnostic gate card: four checks per exam course, the funnel, the switch 
   await expect(ky.getByTestId("diag-check-coverage")).toHaveAttribute("data-ok", "0");
   await expect(ky.getByTestId("diag-check-videos")).toContainText(t("infra.diagGate.detail.videos", { without: 40, lessons: 120 }));
   await expect(ky.getByTestId("diag-funnel")).toContainText(t("infra.diagGate.noForm"));
+  await expect(ru.getByTestId("diag-content-links")).toHaveCount(0);
+  await expect(ky.getByTestId("diag-content-links")).toHaveText(t("modules.contentLinks.label") + [
+    t("modules.contentLinks.checks_few", { count: 123 }), t("modules.contentLinks.reviews_many", { count: 20 }),
+    t("modules.contentLinks.videos_few", { count: 24 })].join(" · "));
   await cardShots(page, "d1-gate-card");
   // a controlled box: it turns checked when the server answers (no optimistic state), so click, then wait
   await ru.getByTestId("diag-owner-ok").click();

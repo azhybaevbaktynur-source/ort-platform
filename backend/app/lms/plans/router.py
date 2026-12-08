@@ -11,6 +11,8 @@ the student's study plan (C.6, slice D3).
 
 - `GET /courses/{course_id}/plan-coverage`: `course:content.read_admin` on the exam course (its teachers and
   assistants, platform admins); 404 for a course that is not an exam course. Counts and content ids only.
+- `GET /courses/{course_id}/content-links`: `course:content.read_admin` on any course; the lesson course's content-link
+  warning counts (`modules.content_links`; zeros for a course that is not a lesson course). Read-only.
 - `GET /admin/diagnostic-gate`, `PUT /admin/diagnostic-gate/{course_id} {owner_phone_ok}`: platform admin; the PUT is
   audited (`diagnostic.gate_update`).
 - E5 `GET/PUT /admin/features/diagnostic {mode?, user_ids?, force?}`: platform admin; the rollout mode and allow-list
@@ -32,6 +34,7 @@ from app.lms.core import ratelimit
 from app.lms.core.errors import NotFound
 from app.lms.courses import lesson_courses as lessons
 from app.lms.courses import service as course_svc
+from app.lms.modules import content_links
 from app.lms.plans import coverage, gate, ids
 from app.lms.plans import service as plan_svc
 from app.lms.plans import schemas as sch
@@ -42,6 +45,8 @@ admin_router = APIRouter()
 
 PLANS_POLICIES: dict[tuple[str, str], str] = {
     ("GET", "/api/v1/courses/{course_id}/plan-coverage"): "course:content.read_admin",
+    # audit 2026-12 §1: the teacher's warning on a lesson course page (counts only, read-only)
+    ("GET", "/api/v1/courses/{course_id}/content-links"): "course:content.read_admin",
     ("GET", "/api/v1/admin/diagnostic-gate"): "platform_admin",
     ("PUT", "/api/v1/admin/diagnostic-gate/{course_id}"): "platform_admin",  # audited diagnostic.gate_update
     # E5: the diagnostic rollout switch (mode + allow-list); audited features.diagnostic_update
@@ -101,6 +106,13 @@ def plan_coverage(course_id: uuid.UUID, ctx: AuthzContext = Depends(get_authz)):
     course = course_svc.load_course(ctx.db, course_id)
     course_svc.require_course(ctx, A.CONTENT_READ_ADMIN, course)
     return coverage.plan_coverage(ctx.db, course)
+
+
+@router.get("/courses/{course_id}/content-links", response_model=content_links.ContentLinksOut)
+def course_content_links(course_id: uuid.UUID, ctx: AuthzContext = Depends(get_authz)):
+    course = course_svc.load_course(ctx.db, course_id)
+    course_svc.require_course(ctx, A.CONTENT_READ_ADMIN, course)
+    return content_links.course_counts(ctx.db, course.id)
 
 
 @admin_router.get("/diagnostic-gate", response_model=sch.DiagnosticGateOut)

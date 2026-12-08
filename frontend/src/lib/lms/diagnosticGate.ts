@@ -1,4 +1,5 @@
 import { lmsFetch } from "./client";
+import type { ContentLinks } from "./contentLinks";
 import type { LocalizedText } from "./types";
 
 /** The diagnostic go-live gate (DIAGNOSTIC_ONBOARDING_DESIGN C.11): GET /admin/diagnostic-gate and
@@ -36,6 +37,8 @@ export interface GateCourse {
   blocks: GateBlock[];
   /** C.8: published assessments that show diagnostic items with keys (ids and titles only; the first 20). */
   leaked_assessments: { assessment_id: string; title: LocalizedText; count: number }[];
+  /** Audit 2026-12 §1: content links of the lesson courses; a warning row, not a gate check. */
+  content_links?: ContentLinks;
 }
 
 export interface DiagnosticGate {

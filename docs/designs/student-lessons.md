@@ -18,6 +18,7 @@ item that is not attached (legacy lessons, module reviews, unattached checks kee
 2. **Fallback is computed at read time, never written**: the studio's re-upload is the source of truth. Subject from the
    module title's first word; modules without a stage are shown ungrouped; a leading «NN. » is stripped from a module
    title in student outputs only while that module has no stored `subject` (= pre-step-1 content).
+   «Only while no subject» was replaced by owner D3 2026-12-08: the student title always loses a leading «NN. ».
 3. Lesson link = `module_items.lesson_item_id` (self FK, same module, owner is a page, ≤ 1 video + ≤ 1 check).
 4. **Lesson done = the page item is done** as today (`viewed` fact, or its completion requirement). The check and the
    video are shown as states, never required for «done»: one fact, no new writes, gating/evaluator unchanged.
@@ -90,7 +91,7 @@ ModuleStudentOut  + subject: Subject            # stored, else fallback (never n
                   + subject_source: "stored"|"title"
                   + stage_id: UUID | null        # null = ungrouped (shown without a stage heading)
                   + number: int                  # = position; the UI prints it, never a title prefix
-                  title: fallback mode strips a leading /^\d{1,3}\.\s*/ from every language value (§1.2)
+                  title: strips a leading /^\d{1,3}\.\s*/ from every language value (§1.2, owner D3)
 ItemStudentOut    + lesson_item_id: UUID | null  # attached rows carry their owner
                   + lesson: {video_item_id, video_done, check_item_id, check: {assessment_id, questions,
                              state: "none"|"done", points, points_possible} | null} | null   # on an owner page only

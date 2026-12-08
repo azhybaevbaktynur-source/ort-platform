@@ -122,7 +122,8 @@ def course_row(db: Session, course: Course, owner_date: Optional[str]) -> sch.Ga
     return sch.GateCourseOut(course_id=course.id, title=course.title or {}, language=course.default_language,
                              ready=all(c.ok for c in checks), checks=checks, owner_phone_ok_on=owner_date,
                              form=first.form if first else None, funnel=cov.funnel,
-                             blocks=first.blocks if first else [], leaked_assessments=cov.leaked_assessments)
+                             blocks=first.blocks if first else [], leaked_assessments=cov.leaked_assessments,
+                             content_links=cov.content_links)
 
 
 def read(db: Session) -> sch.DiagnosticGateOut:

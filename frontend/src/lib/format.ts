@@ -15,27 +15,36 @@ export function parseApiDate(value: string | null | undefined): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+/**
+ * UI_CONTRACT §8.4: dates and times are shown in Bishkek time, whatever the browser's zone (a test submitted at
+ * 23:06 Bishkek on 01.11 reads 01.11 on a device set to Seoul time too). A caller may still pass its own `timeZone`
+ * (calendar days formatted as "UTC").
+ */
+export const DISPLAY_TIME_ZONE = "Asia/Bishkek";
+
 // Phase 6 S8 (UX S3): day first in every UI language; English uses the en-GB order (25/10/2026), not en-US.
-const DATE_OPTS: Intl.DateTimeFormatOptions = { day: "2-digit", month: "2-digit", year: "numeric" };
+const DATE_OPTS: Intl.DateTimeFormatOptions = { day: "2-digit", month: "2-digit", year: "numeric", timeZone: DISPLAY_TIME_ZONE };
 const dayFirst = (locale?: string) => (locale === "en" ? "en-GB" : locale);
 
-/** Local date and time, or "" for an empty/invalid value. */
+/** Date and time in Bishkek, or "" for an empty/invalid value. */
 export function fmtApiDateTime(value: string | null | undefined, locale?: string): string {
   const d = parseApiDate(value);
-  return d ? d.toLocaleString(dayFirst(locale)) : "";
+  return d ? d.toLocaleString(dayFirst(locale), { timeZone: DISPLAY_TIME_ZONE }) : "";
 }
 
-/** Local date and time without seconds (tables, lists), or "" for an empty/invalid value. Phase 6b S11b. */
+/** Date and time in Bishkek without seconds (tables, lists), or "" for an empty/invalid value. Phase 6b S11b. */
 export function fmtApiDateTimeShort(value: string | null | undefined, locale?: string): string {
   const d = parseApiDate(value);
   return d ? d.toLocaleString(dayFirst(locale), { ...DATE_OPTS, hour: "2-digit", minute: "2-digit" }) : "";
 }
 
-/** Local date only (dd.mm.yyyy / dd/mm/yyyy when a UI language is given), or "" for an empty/invalid value. */
+/** Date only in Bishkek (dd.mm.yyyy / dd/mm/yyyy when a UI language is given), or "" for an empty/invalid value. */
 export function fmtApiDate(value: string | null | undefined, locale?: string): string {
   const d = parseApiDate(value);
   if (!d) return "";
-  return locale ? d.toLocaleDateString(dayFirst(locale), DATE_OPTS) : d.toLocaleDateString();
+  return locale
+    ? d.toLocaleDateString(dayFirst(locale), DATE_OPTS)
+    : d.toLocaleDateString(undefined, { timeZone: DISPLAY_TIME_ZONE });
 }
 
 // Kyrgyz locale data (CLDR), not UI strings. Chrome's ICU has no Kyrgyz month names and falls back to English
@@ -59,9 +68,11 @@ function browserHasKyMonths(): boolean {
 
 /**
  * `date.toLocaleString(locale, options)` with the UI language mapped to a locale (en -> en-GB), except that Kyrgyz
- * text months ("long"/"short") are built from CLDR data when the browser (Chrome) has none.
+ * text months ("long"/"short") are built from CLDR data when the browser (Chrome) has none. The zone is Bishkek
+ * unless `opts.timeZone` names another one.
  */
-export function formatDateIntl(date: Date, lang: string, options: Intl.DateTimeFormatOptions): string {
+export function formatDateIntl(date: Date, lang: string, opts: Intl.DateTimeFormatOptions): string {
+  const options: Intl.DateTimeFormatOptions = { timeZone: DISPLAY_TIME_ZONE, ...opts };
   const locale = lang === "en" ? "en-GB" : lang;
   if (lang !== "ky" || (options.month !== "long" && options.month !== "short") || browserHasKyMonths()) {
     return date.toLocaleString(locale, options);

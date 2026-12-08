@@ -16,7 +16,9 @@ statement per fact, about 13 in all, run only when staff or the admin gate ask:
   the image asset) also sits in a published, live, non-diagnostic assessment of these courses that students can reach
   (not in a live module, or in a published item of a published module); the offending assessments by id and title;
 - the block funnel (C.10): attempts started / finished / open > 7 days per block (previews and test students left out),
-  the measured median minutes, and the onboarding offered / skipped counts of `study_plans`."""
+  the measured median minutes, and the onboarding offered / skipped counts of `study_plans`;
+- content links of the lesson courses (audit 2026-12 §1, `modules.content_links`, three aggregate statements): lesson
+  checks not attached, module reviews in the lesson placement, videos not attached."""
 from __future__ import annotations
 
 import math
@@ -35,6 +37,7 @@ from app.lms.content.types import get_type
 from app.lms.core import clock
 from app.lms.core.errors import NotFound
 from app.lms.courses.models import Course
+from app.lms.modules import content_links
 from app.lms.modules.models import CourseModule, ModuleItem
 from app.lms.modules.plan import subject_of
 from app.lms.plans import schemas as sch
@@ -332,6 +335,7 @@ def plan_coverage(db: Session, exam: Course) -> sch.PlanCoverageOut:
     neutral_primary = [m for m in modules if neutral is not None and m.subject == neutral and m.primary > 0]
     lessons_total, lessons_missing, lesson_refs = _lessons(db, lesson_ids)
     leaked_items, leaked = _leaks(db, [a.id for a in published], course_ids)
+    links = content_links.counts_by_course(db, lesson_ids)
     return sch.PlanCoverageOut(
         course_id=exam.id, language=language, profile=profile.key, has_diagnostic=profile.diagnostic is not None,
         lesson_course_ids=lesson_ids, topics=topic_outs,
@@ -341,7 +345,9 @@ def plan_coverage(db: Session, exam: Course) -> sch.PlanCoverageOut:
         neutral_modules_with_primary_published=sum(1 for m in neutral_primary if m.published),
         forms=forms, lessons_total=lessons_total, lessons_without_video=lessons_missing,
         lessons_without_video_items=lesson_refs, mocks_published=_mocks(db, exam, profile), funnel=_funnel(db, exam),
-        leaked_items=leaked_items, leaked_assessments=leaked)
+        leaked_items=leaked_items, leaked_assessments=leaked, content_links=content_links.total(links.values()),
+        content_links_courses=[sch.CourseContentLinksOut(course_id=cid, **links[cid].model_dump())
+                               for cid in lesson_ids])
 
 
 __all__ = ["plan_coverage", "exam_profile", "block_outs"]

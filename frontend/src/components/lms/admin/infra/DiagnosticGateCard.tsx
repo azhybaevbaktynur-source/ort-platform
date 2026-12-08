@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, ClipboardCheck, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardCheck, XCircle } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
+import { contentLinksLine } from "@/lib/lms/contentLinks";
 import { getDiagnosticGate, setOwnerPhoneOk, type DiagnosticGate, type GateCheck, type GateCourse } from "@/lib/lms/diagnosticGate";
 import { pickLocalized } from "@/lib/lms/localized";
 import type { Lang } from "@/lib/lms/types";
@@ -65,6 +66,7 @@ function CourseRow({ course, lang, busy, onToggle }: { course: GateCourse; lang:
   const { t } = useTranslation();
   const title = pickLocalized(course.title, lang, course.language as Lang);
   const owner = course.checks.find((c) => c.key === "owner_phone");
+  const links = contentLinksLine(course.content_links, t, true); // audit 2026-12 §1: a warning row, not a check
   return (
     <li data-testid={`diag-gate-${course.course_id}`} data-ready={course.ready ? "1" : "0"}
       className="min-w-0 rounded-xl border border-slate-200 p-3">
@@ -85,6 +87,15 @@ function CourseRow({ course, lang, busy, onToggle }: { course: GateCourse; lang:
             </span>
           </li>
         ))}
+        {links ? (
+          <li data-testid="diag-content-links" className="flex gap-2 py-2">
+            <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-warning-700" />
+            <span className="min-w-0 text-sm leading-5">
+              <span className="font-medium text-slate-900">{t("modules.contentLinks.label")}</span>
+              <span className="block break-words text-slate-600">{links}</span>
+            </span>
+          </li>
+        ) : null}
       </ul>
       {owner ? (
         <Checkbox data-testid="diag-owner-ok" checked={owner.ok} disabled={busy} onChange={(e) => onToggle(e.currentTarget.checked)}
