@@ -1248,3 +1248,21 @@ Implements the owner's «Internal names» rule (audit §5.3).
   baseline re-recorded (stale since 2026-11-02: palette, type tokens, Save-and-exit, Cyrillic letters).
 - **Kept for later:** comparison answer labels in the test's language (would change the ky ORT baselines; needs the
   owner's ky wording), code on `QuizStatsOut` and the import summary.
+
+## Owner 2026-12-09: one student view (exam space on for everyone)
+
+- **Problem (owner):** student azhybaevbaktynur3@gmail.com saw the old layout (3 courses in «Мои курсы»; «ОРТ (на
+  русском)» → Уроки showed a card that opened the separate course «Подготовка к ОРТ (рус.)», lesson counts 193 / 204 /
+  220 on different screens), while the owner's test account saw the exam space. Cause: the exam space was on only for
+  the allow-list (one account), not a code bug.
+- **Done (agent, owner asked to fix the two views):** `platform_settings` `features.exam_space.mode` = `{"mode": "on"}`
+  (written by SQL, so there is no `features.exam_space_update` audit row; Admin → Services shows «Для всех»). Verified on
+  production with a non-listed student: hub shows «Мои экзамены» with 2 exams, `/courses/{exam}/lessons` and the prep
+  course URL redirect to the exam's «Путь». Undo: «Выкл.» / «Только список» in Admin → Services. The diagnostic flag is
+  unchanged (allow-list).
+- **Main courses (owner: «two languages, Kyrgyz and Russian ORT»):** «ОРТ (на русском)» `f2a2186b` and «ОРТ (на
+  кыргызском)» `faf4c969` are the main courses; mocks and the diagnostic go there. The content studio uploads lessons to
+  the linked lesson courses «Подготовка к ОРТ (рус.)» `4d064ee8` and «ЖРТга даярдоо (кырг.)» `06b0955e` (draft), which
+  the exam space shows inside the exam. No new lesson course per language; no data was moved.
+- **Next:** flag-code removal one release later (`docs/designs/e5-rollout.md` «Follow-up»); the studio's scratch
+  course «ZZ scratch» `16a6434f` is deleted only with the owner's quoted OK.
