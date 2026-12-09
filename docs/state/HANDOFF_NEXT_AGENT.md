@@ -40,8 +40,9 @@
 3. **Session B:** course page (tabs, no reorder, one «Начните здесь», Сегодня/Уроки mockups, helper texts).
 4. **Session C:** Finik behind a flag with a fake provider, then the landing (mascot at most once; renumber landing's
    migration after 0045).
-5. **Mocks:** ru «Пробный ОРТ №1» (free, bank 30e7f3ff) ready the day the owner OKs it in the studio window; №2 (paid,
-   coomo_16, AI-solved key, re-solve first) ≈ Dec 10–11; ky picks (5×30 only; 20/40 sets never as mocks): №1 free ort_sebat_17_18_4_kg_mf_n, №2 paid
+5. **Mocks:** ru «Пробный ОРТ №1» **live** 2026-12-09 (assessment eecf5ab3, code ort_coomo_15_ru_mf_y, free, 5×30,
+   bank 30e7f3ff; one unsubmitted teacher preview attempt 00d25cee); №2 (paid,
+   coomo_16, AI-solved key, re-solve all 150 first) ≈ Dec 10–11; ky picks (5×30 only; 20/40 sets never as mocks): №1 free ort_sebat_17_18_4_kg_mf_n, №2 paid
    ort_sebat_14_15_2_kg_mf_n (re-solve fixed items, swap 2–3 items shared with ky lessons, native check of the ky title).
 
 ## 3. Waiting on the owner
