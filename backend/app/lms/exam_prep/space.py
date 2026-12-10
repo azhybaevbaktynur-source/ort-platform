@@ -528,25 +528,45 @@ def _mock_step(card: sch.MockCardOut, exam: Course, last_at=None) -> sch.SpaceSt
 
 # ------------------------------------------------------------------ parts (B.5, Q5)
 
-def _lessons_by_part(db: Session, uid: str, course_ids: list, profile: ExamProfile) -> dict:
-    """part -> [done, total]: the lessons of published modules by the module subject (`profile.parts_of_subject`: ORT
-    `math` counts for both М1 and М2, `general` nowhere; Pro modules count in the total). Done: a met requirement, or a viewed lesson without one.
-    One statement."""
+def _lesson_done(uid: str):
+    """1 when the caller's lesson row (joined to its `Enrollment`) is done: a met requirement, or a viewed lesson without
+    one (`modules.service.item_done`'s rule for a lesson)."""
     met = exists().where(ItemRequirementStatus.item_id == ModuleItem.id,
                          ItemRequirementStatus.enrollment_id == Enrollment.id, ItemRequirementStatus.met.is_(True))
     req = exists().where(ItemCompletionRequirement.item_id == ModuleItem.id)
     viewed = exists().where(ItemProgress.item_id == ModuleItem.id, ItemProgress.enrollment_id == Enrollment.id,
                             ItemProgress.event == "viewed")
-    done = case((or_(and_(req, met), and_(~req, viewed)), 1), else_=0)
+    return case((or_(and_(req, met), and_(~req, viewed)), 1), else_=0)
+
+
+def _lessons_from(q, uid: str):
+    """`q` over the caller's lessons (`_lessons_where`: the one lesson rule) of their active student enrolments."""
+    return (q.select_from(ModuleItem)
+            .join(CourseModule, CourseModule.id == ModuleItem.module_id)
+            .join(Course, Course.id == CourseModule.course_id)
+            .join(Enrollment, and_(Enrollment.course_id == Course.id, Enrollment.user_id == uid,
+                                   Enrollment.role == "student", Enrollment.state == "active"))
+            .outerjoin(Page, Page.id == ModuleItem.page_id)
+            .outerjoin(CourseFile, CourseFile.id == ModuleItem.file_id))
+
+
+def lesson_progress(db: Session, uid: str, course_ids: list) -> dict:
+    """course id -> (done, total) of the caller's lessons (the hub's exam cards «Уроки: X из Y»; the same rows and done
+    rule as `_lessons_by_part`). A course without a lesson is absent. One statement."""
+    if not course_ids:
+        return {}
+    rows = db.execute(_lessons_from(select(Course.id, func.sum(_lesson_done(uid)), func.count(ModuleItem.id)), uid)
+                      .where(Course.id.in_(course_ids), *_lessons_where()).group_by(Course.id)).all()
+    return {cid: (int(done or 0), int(total or 0)) for cid, done, total in rows}
+
+
+def _lessons_by_part(db: Session, uid: str, course_ids: list, profile: ExamProfile) -> dict:
+    """part -> [done, total]: the lessons (the one lesson rule) of published modules by the module subject
+    (`profile.parts_of_subject`: ORT `math` counts for both М1 and М2, `general` nowhere; Pro modules count in the
+    total). Done: `_lesson_done`. One statement."""
     counts = (
-        select(CourseModule.id.label("mid"), func.count(ModuleItem.id).label("total"), func.sum(done).label("done"))
-        .select_from(ModuleItem)
-        .join(CourseModule, CourseModule.id == ModuleItem.module_id)
-        .join(Course, Course.id == CourseModule.course_id)
-        .join(Enrollment, and_(Enrollment.course_id == Course.id, Enrollment.user_id == uid,
-                               Enrollment.role == "student", Enrollment.state == "active"))
-        .outerjoin(Page, Page.id == ModuleItem.page_id)
-        .outerjoin(CourseFile, CourseFile.id == ModuleItem.file_id)
+        _lessons_from(select(CourseModule.id.label("mid"), func.count(ModuleItem.id).label("total"),
+                             func.sum(_lesson_done(uid)).label("done")), uid)
         .where(Course.id.in_(course_ids), *_lessons_where())
         .group_by(CourseModule.id).subquery())
     rows = db.execute(

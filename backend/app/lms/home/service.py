@@ -221,7 +221,8 @@ def _item_target_visible():
 def _progress(db: Session, uid: str, course_ids: list) -> dict:
     """course id -> (done, total) for one page of cards, one grouped statement over the stored caches; never evaluates
     (PHASE_8A_DESIGN 6.7). `total`: requirements of the visible items of published live modules, the rows the student's
-    Modules page counts; `done`: those with a `met` status row of the caller. A course without such an item is absent."""
+    Modules page counts, attached videos and checks left out (they belong to their lesson); `done`: those with a `met`
+    status row of the caller. A course without such an item is absent."""
     if not course_ids:
         return {}
     from app.lms.course_files.models import CourseFile
@@ -242,7 +243,7 @@ def _progress(db: Session, uid: str, course_ids: list) -> dict:
         .outerjoin(Assignment, Assignment.id == ModuleItem.assignment_id)
         .where(_mine(uid), Course.id.in_(course_ids), CourseModule.deleted_at.is_(None),
                CourseModule.published.is_(True), ModuleItem.deleted_at.is_(None), ModuleItem.published.is_(True),
-               ModuleItem.kind != "header", _item_target_visible())
+               ModuleItem.kind != "header", ModuleItem.lesson_item_id.is_(None), _item_target_visible())
         .group_by(Course.id)
     ).all()
     return {cid: (int(done), int(total)) for cid, done, total in rows}

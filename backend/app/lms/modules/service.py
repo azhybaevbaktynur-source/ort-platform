@@ -253,23 +253,36 @@ def tier_gated(db: Session, course: Course, user_id: str, st: Optional[ev_mod.St
     return access.course_gate(db, course, user_id).gated
 
 
-def lesson_exists(course_id_expr):
-    """EXISTS a lesson (L2): a live, published `page|file|url` item of a live, published module of the course whose
-    target is published and live. `course_id_expr` may be a value or a correlated column (home)."""
+def lesson_where():
+    """THE lesson rule (one definition; course cards, catalog, «Уроки» entry, exam space parts, hub exam cards, plan
+    coverage): a live, published `page|file|url|video` item of a live, published module whose target is published and
+    live, and that is not attached to another item (`lesson_item_id IS NULL`: a video or check attached to a page is
+    part of that lesson, never a lesson of its own). Conditions over `ModuleItem` joined to its `CourseModule` and LEFT
+    JOINed to its `Page` and `CourseFile`; the caller adds the course condition."""
     from app.lms.course_files.models import CourseFile
     from app.lms.pages.models import Page
 
-    return (select(ModuleItem.id).join(CourseModule, CourseModule.id == ModuleItem.module_id)
+    return (CourseModule.deleted_at.is_(None), CourseModule.published.is_(True), ModuleItem.deleted_at.is_(None),
+            ModuleItem.published.is_(True), ModuleItem.kind.in_(ids.LESSON_KINDS), ModuleItem.lesson_item_id.is_(None),
+            or_(ModuleItem.kind.in_(("url", "video")),  # a video cannot be deleted while an item uses it
+                and_(ModuleItem.kind == "page", Page.published.is_(True), Page.deleted_at.is_(None)),
+                and_(ModuleItem.kind == "file", CourseFile.published.is_(True), CourseFile.deleted_at.is_(None))))
+
+
+def lesson_from(q):
+    """`q` (a select over `ModuleItem`) joined as `lesson_where` reads it: the module, the page and the file."""
+    from app.lms.course_files.models import CourseFile
+    from app.lms.pages.models import Page
+
+    return (q.join(CourseModule, CourseModule.id == ModuleItem.module_id)
             .outerjoin(Page, Page.id == ModuleItem.page_id)
-            .outerjoin(CourseFile, CourseFile.id == ModuleItem.file_id)
-            .where(CourseModule.course_id == course_id_expr, CourseModule.deleted_at.is_(None),
-                   CourseModule.published.is_(True), ModuleItem.deleted_at.is_(None),
-                   ModuleItem.published.is_(True), ModuleItem.kind.in_(ids.LESSON_KINDS),
-                   or_(ModuleItem.kind.in_(("url", "video")),  # a video cannot be deleted while an item uses it
-                       and_(ModuleItem.kind == "page", Page.published.is_(True), Page.deleted_at.is_(None)),
-                       and_(ModuleItem.kind == "file", CourseFile.published.is_(True),
-                            CourseFile.deleted_at.is_(None))))
-            .exists())
+            .outerjoin(CourseFile, CourseFile.id == ModuleItem.file_id))
+
+
+def lesson_exists(course_id_expr):
+    """EXISTS a lesson (`lesson_where`) of the course. `course_id_expr` may be a value or a correlated column (home)."""
+    return (lesson_from(select(ModuleItem.id).select_from(ModuleItem))
+            .where(CourseModule.course_id == course_id_expr, *lesson_where()).exists())
 
 
 def _assignment_ref(match, tier_cond, *, via_assessment: bool = False):

@@ -10,7 +10,7 @@ gate ask:
 - modules without a primary topic (live, not the profile's neutral subject; drafts listed with `published = false`) and
   neutral (strategy / intro) modules that are marked primary anyway (allowed by the API, a content rule: reported);
 - the diagnostic forms: published blocks per part, items per topic vs `diag_items`, items without `topic_id`;
-- lessons without a video: published page items of the lesson courses with no published video attached
+- lessons (the one lesson rule, `modules.service.lesson_where`) and the page lessons with no published video attached
   (`lesson_item_id`);
 - published full mocks (`profile.mock_preset`);
 - leaks (C.8, two statements): the published diagnostic items whose text (stem + options, `taxonomy.topics.norm`, plus
@@ -173,21 +173,22 @@ def _funnel(db: Session, exam: Course) -> sch.FunnelOut:
 
 
 def _lessons(db: Session, lesson_ids: list) -> tuple[int, int, list[sch.LessonRefOut]]:
-    """(published page items, ... without a published video attached, the first LIST_MAX of those)."""
+    """(lessons (`modules.service.lesson_where`, the one lesson rule), page lessons without a published video attached,
+    the first LIST_MAX of those)."""
+    from app.lms.modules.service import lesson_from, lesson_where
+
     if not lesson_ids:
         return 0, 0, []
     video = aliased(ModuleItem)
     has_video = exists().where(video.lesson_item_id == ModuleItem.id, video.kind == "video",
                                video.deleted_at.is_(None), video.published.is_(True))
-    base = (select(ModuleItem.id, ModuleItem.module_id, CourseModule.course_id)
-            .join(CourseModule, CourseModule.id == ModuleItem.module_id)
-            .where(CourseModule.course_id.in_(lesson_ids), CourseModule.deleted_at.is_(None),
-                   CourseModule.published.is_(True), ModuleItem.deleted_at.is_(None), ModuleItem.published.is_(True),
-                   ModuleItem.kind == "page"))
-    rows =db.execute(base.add_columns(has_video.label("v"))
+    base = (lesson_from(select(ModuleItem.id, ModuleItem.module_id, CourseModule.course_id, ModuleItem.kind)
+                        .select_from(ModuleItem))
+            .where(CourseModule.course_id.in_(lesson_ids), *lesson_where()))
+    rows = db.execute(base.add_columns(has_video.label("v"))
                       .order_by(CourseModule.course_id, CourseModule.position, ModuleItem.position)).all()
     total = len(rows)
-    without = [r for r in rows if not r.v]
+    without = [r for r in rows if r.kind == "page" and not r.v]
     return total, len(without), [sch.LessonRefOut(item_id=r[0], module_id=r[1], course_id=r[2])
                                  for r in without[:LIST_MAX]]
 
