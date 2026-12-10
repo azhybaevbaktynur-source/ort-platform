@@ -22,8 +22,9 @@ export interface HubCourses {
 }
 
 export async function ortKyrgyzId(admin: SeedUser): Promise<string> {
-  // the Kyrgyz course is «ЖРТ (кыргыз тилинде)» in every language (owner 2026-12-10)
-  const page = await api(admin, "GET", `/platform/courses?q=${encodeURIComponent("ЖРТ")}&limit=50`);
+  // the Kyrgyz course is «ЖРТ (кыргыз тилинде)» in every language (owner 2026-12-10), so no Latin title to search for
+  // (SQLite keeps the JSON title with escaped Cyrillic): the catalog's ОРТ family lists it
+  const page = await api(admin, "GET", "/catalog/courses?exam=ort&limit=48");
   const ky = (page.items as { id: string; title?: Record<string, string> }[]).find((c) => c.title?.ky === "ЖРТ (кыргыз тилинде)");
   if (!ky) throw new Error("the ORT (Kyrgyz) course was not seeded");
   return ky.id;

@@ -448,14 +448,12 @@ test.describe("modules walk (ru)", () => {
       // Student UI U2/U4: inside an exam-prep course the student shell navigates (no course sidebar); without modules
       // it has no Видеоуроки link, and Files / Announcements stay hidden from the student (auto-hide)
       const studentNav = sp.getByRole("navigation", { name: t("student.nav.label") });
-      // step 3a S3: the course's «Мои курсы» row is current; without modules the course has no Уроки tab
+      // the exam's row is current; the exam frame (one course per exam slice 3: every student) has its four tabs and no
+      // Files / Announcements link
       await expect(studentNav.locator(`a[href^="${base}"]`)).toHaveAttribute("aria-current", "page");
-      await expect(sp.getByRole("navigation", { name: t("course.tabs.label") }).getByRole("link", { name: t("course.tabs.lessons"), exact: true })).toHaveCount(0);
+      const examTabs = sp.getByRole("navigation", { name: t("exam.tabs.label") });
+      await expect(examTabs.getByRole("link")).toHaveText([t("exam.tabs.today"), t("exam.tabs.path"), t("exam.tabs.tests"), t("exam.tabs.progress")]);
       await expect(tabs(sp)).toHaveCount(0);
-      for (const area of ["files", "announcements"]) {
-        await sp.goto(`${base}/${area}`);
-        await expect(sp.getByText(t("courseNav.unavailable.title"))).toBeVisible();
-      }
       await sp.goto(`${base}/tests`);
       const course0 = await api(ortStudent, "GET", `/courses/${cid}`);
       expect(course0.home_kind).toBe("assignments");
@@ -500,7 +498,6 @@ test.describe("modules walk (ru)", () => {
       await expect(sp.getByText("Правила ОРТ").first()).toBeVisible();
       await expect(sp.getByText(t("courseNav.unavailable.title"))).toHaveCount(0);
       await sp.goto(`${base}/tests`);
-      await expect(sp.getByRole("navigation", { name: t("course.tabs.label") }).getByRole("link", { name: t("course.tabs.lessons"), exact: true })).toBeVisible(); // step 3a S3: the tab
       // Exam prep S2 (owner 2026-11-06): ORT students open the exam-prep page; the module is a source of the test library
       // and the exam card opens the same lobby (the Modules page below keeps the module view)
       const lib = sp.getByRole("region", { name: t("examPrep.library.title") });
@@ -511,14 +508,7 @@ test.describe("modules walk (ru)", () => {
       await expect(examCard.getByRole("link", { name: t("examPrep.tests.start"), exact: true })).toHaveAttribute("href", `${base}/assessments/${s.exam.id}`);
       await expect(lib.getByRole("heading", { name: "ОРТ E2E staff", exact: true })).toHaveCount(0);
       await review(sp, "ort-student-course-home-with-structure");
-      await sp.goto(`${base}/lessons`);
-      await expect(badge(sp, "Пробный ОРТ", "locked")).toBeVisible();
-      await expect(badge(sp, "Подготовка", "completed")).toHaveCount(0); // UX rework: no requirement, so no state badge
-      // 8a UX M6: the exam row inside the locked module is open (gating-exempt) and says where it lives (F5b: open the
-      // module first, only the current one starts open)
-      await moduleCard(sp, "Пробный ОРТ").getByRole("button", { name: "Пробный ОРТ", exact: true }).click();
-      await expect(moduleCard(sp, "Пробный ОРТ").getByRole("link")).toContainText(t("modules.availableInAssignments"));
-      await review(sp, "ort-student-modules");
+      // (the module plan of an exam is its «Путь» since one course per exam; its badges are covered by exam-space.spec)
       const exam = new OrtExam(sp, "ru");
       await exam.openLobby();
       await exam.assertLobby();

@@ -66,6 +66,11 @@ lesson courses are unlinked and soft-deleted. The 2 junk modules of `f2a2186b` w
 - Kept: `courses.exam_course_id` (column; a PATCH can only clear it, `exam_link_retired` for a new link) and its reads
   in the taxonomy resolver, passage display, content links and topics; `study_plan_modules.lesson_course_id` (NOT NULL,
   always the exam itself; dropped by a later migration). The audit label of old `features_exam_space_update` rows stays.
-- E2E: exam-space, exam-hub, diagnostic-onboarding, teacher-to-student, student-home (hubCourses) and the rollout card
-  tests rewritten for lessons inside the exam; `item3-s2-screens.spec.ts` (linked lesson course screens) deleted.
+- E2E: exam-space, exam-hub, diagnostic-onboarding, teacher-to-student and the rollout card tests rewritten for lessons
+  inside the exam; `item3-s2-screens.spec.ts` (linked lesson course screens) deleted. With the flag gone every student
+  of the seeded ORT course gets the exam frame, so access, course-cards, exam-prep, modules, role-links (the designed
+  `GET /plan` 404 while the diagnostic is off is allowed), student-analytics, -home, -saved and -shell now check the
+  exam frame (Сегодня / Путь / Тесты / Прогресс, «Мои экзамены»; no getting-started checklist), and lessons /
+  lesson-plan run on a lesson course of their own. ORT baseline `lobby-phone-ky.png` re-approved (exam tabs in the
+  header). `hubCourses.ortKyrgyzId` finds «ЖРТ (кыргыз тилинде)» through the catalog (no Latin title since the rename).
 - Studio runbook E (`~/ort-content-studio`) is outside this repo: the orchestrator updates it.

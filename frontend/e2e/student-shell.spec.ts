@@ -34,10 +34,11 @@ test.describe("student frame (ru)", () => {
     await expect(nav).toBeVisible();
     await expect(nav.getByRole("link", { name: t("student.nav.home") })).toHaveAttribute("aria-current", "page");
     await expect(nav.getByRole("link", { name: t("student.nav.home") })).toHaveAttribute("href", `/${L}/home`);
-    // step 3a S7 (v3 V1): no «Мои курсы» link; the group label heads the course rows
+    // step 3a S7 (v3 V1): no «Мои курсы» link; a group label heads the rows (exam space E4: this student is in the ORT
+    // course only, so the group is «Мои экзамены»)
     await expect(nav.locator(`a[href="/${L}/courses"]`)).toHaveCount(0);
     await expect(nav.getByRole("link", { name: t("student.nav.myCourses"), exact: true })).toHaveCount(0);
-    await expect(nav.getByText(t("student.nav.myCourses"), { exact: true })).toBeVisible();
+    await expect(nav.getByText(t("student.nav.myExams"), { exact: true })).toBeVisible();
     await expect(nav.getByRole("link", { name: t("student.nav.catalog") })).toHaveAttribute("href", `/${L}/courses/catalog`);
     for (const key of ["student.nav.tests", "student.nav.analytics", "student.nav.saved", "student.nav.practice", "student.nav.lessonsGroup"]) {
       await expect(nav.getByText(t(key), { exact: true }), `no global ${key}`).toHaveCount(0);
@@ -52,13 +53,13 @@ test.describe("student frame (ru)", () => {
       }
       await page.setViewportSize(VIEWPORTS.desktop);
     }
-    // the course row opens the course (Обзор); inside it the row is current and the course tabs navigate
+    // the exam row opens the exam («Сегодня»); inside it the row is current and the exam tabs navigate
     const row = nav.locator(`a[href^="/${L}/courses/${s.course_id}"]`);
     await row.click();
     await page.waitForURL(new RegExp(`/${L}/courses/${s.course_id}$`));
     await expect(row).toHaveAttribute("aria-current", "page");
-    await expect(page.getByRole("navigation", { name: t("course.tabs.label") })).toBeVisible();
-    await oneNavigation(page, "Обзор");
+    await expect(page.getByRole("navigation", { name: t("exam.tabs.label") })).toBeVisible();
+    await oneNavigation(page, "Сегодня");
     // the lobby: inside the student frame, its navigation, no course sidebar
     await page.goto(`/${L}/courses/${s.course_id}/assessments/${s.exam.id}`);
     await expect(page.getByRole("heading", { name: "ОРТ E2E", exact: true })).toBeVisible();

@@ -106,7 +106,16 @@ test.describe("lesson plan (ru)", () => {
       quiz = { assessment_id: q.assessment_id, assignment: q.assignment };
       const qbase = `/courses/${cid}/assessments/${q.assessment_id}`;
       const sec = await api(admin, "POST", `${qbase}/sections`, { title: { ru: "Часть 1" } });
-      await api(admin, "POST", `${qbase}/sections/${sec.id}/items/bulk`, { question_ids: s.picks.math_2.slice(0, 2) });
+      // two questions of the lesson course's own bank (the seeded ORT bank belongs to the ORT course)
+      const bank = await api(admin, "POST", `/courses/${cid}/banks`, { title: "Банк плана E2E", default_language: "ru" });
+      const qids: string[] = [];
+      for (const n of [1, 2]) {
+        qids.push((await api(admin, "POST", `/courses/${cid}/banks/${bank.id}/questions`, {
+          type: "single_choice", language: "ru", stem: `Сколько будет ${n} + ${n}?`, section: "math_2",
+          data: { choices: [{ id: "A", text: String(2 * n) }, { id: "B", text: String(2 * n + 1) }], correct: "A" },
+        })).id);
+      }
+      await api(admin, "POST", `${qbase}/sections/${sec.id}/items/bulk`, { question_ids: qids });
       await api(admin, "POST", `${qbase}/publish`, {});
       await api(admin, "PATCH", `/courses/${cid}/modules/${mb1}/items/${q.item.id}`, { lesson_item_id: pb1 });
       const mb2 = await mod(MB2, "analogies", s2);
