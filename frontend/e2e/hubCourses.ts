@@ -21,11 +21,15 @@ export interface HubCourses {
   cleanup: () => Promise<void>;
 }
 
+/** The ORT (Kyrgyz) course: its id is fixed by the seed (`app/lms/ort/seed.py` `course_id_for("ky")`); the GET proves
+ * it was seeded. (Its title is «ЖРТ (кыргыз тилинде)» in every language since 2026-12-10, so a title search on SQLite,
+ * where the JSON text is \u-escaped, cannot find it.) */
+export const ORT_KY_COURSE_ID = "faf4c969-a1a6-54dc-a279-060bcc005618";
+
 export async function ortKyrgyzId(admin: SeedUser): Promise<string> {
-  const page = await api(admin, "GET", "/platform/courses?q=ORT&limit=50");
-  const ky = (page.items as { id: string; title?: Record<string, string> }[]).find((c) => c.title?.ky === "ЖРТ (кыргыз тилинде)");
-  if (!ky) throw new Error("the ORT (Kyrgyz) course was not seeded");
-  return ky.id;
+  const course = await api(admin, "GET", `/courses/${ORT_KY_COURSE_ID}`).catch(() => null);
+  if (!course) throw new Error("the ORT (Kyrgyz) course was not seeded");
+  return ORT_KY_COURSE_ID;
 }
 
 export async function joinEightCourses(student: SeedUser): Promise<HubCourses> {
