@@ -258,6 +258,8 @@ class Settings(BaseSettings):
     # Any non-empty value: each process sends one test error to Sentry at start (docs/runbooks/SENTRY.md). Remove after.
     SENTRY_SELF_TEST: str = ""
     LOG_SAMPLE_2XX: float = 0.1
+    # glibc malloc_trim(0) after a request that grew the process RSS by at least this many MB (0: off; no-op off Linux)
+    LMS_MALLOC_TRIM_MB: int = 20
     # --- Phase 11 S1 end ---
     # --- S1 admin security begin --- (docs/state/ROADMAP.md S1, docs/archive/2026-11-06_DISCUSSION_ADMIN_CENTER.md A2/A3)
     # A platform admin without two-step login gets 403 `mfa_enrollment_required` on every platform-admin route except

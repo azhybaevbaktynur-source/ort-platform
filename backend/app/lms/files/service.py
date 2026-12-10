@@ -7,7 +7,7 @@ import os
 import threading
 import time
 import uuid
-from typing import Callable, Iterable, Optional
+from typing import Callable, Iterable, Optional, Union
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -20,7 +20,7 @@ from app.lms.core.pagination import Page, paginate
 from app.lms.files import scopes, usage
 from app.lms.files.images import EncodedImage, encode_image
 from app.lms.files.models import Asset, AssetBlob
-from app.lms.files.storage import blob_key, get_blob_storage
+from app.lms.files.storage import FileBlob, blob_key, get_blob_storage
 from app.lms.files.usage import StorageFull  # noqa: F401  (re-exported: svc.StorageFull)
 from app.models.user import User
 
@@ -379,15 +379,18 @@ def ingest_file(db: Session, actor: User, raw: bytes, *, course_id, filename: Op
     return _add_asset(db, asset, actor.id, dedup, "private")
 
 
-def ingest_private_media(db: Session, actor: User, raw: bytes, *, course_id, mime: str, extension: str,
-                         filename: Optional[str] = None) -> tuple[Asset, bool]:
+def ingest_private_media(db: Session, actor: User, raw: Union[bytes, FileBlob], *, course_id, mime: str,
+                         extension: str, filename: Optional[str] = None) -> tuple[Asset, bool]:
     """LESSON_VIDEOS V1: an already validated lesson video (`video/mp4`, `mp4`) or captions file (`text/vtt`, `vtt`),
     stored as-is under `priv/{sha}.{ext}` as a private `file` asset (same row type as course files, so dedup, the
     storage guard `usage.store_blob` -> 507 `storage_full`, and orphan handling are shared). No per-user quota
-    (`QUOTA_EXEMPT_MIMES`). Returns (asset, deduplicated). Does NOT commit."""
+    (`QUOTA_EXEMPT_MIMES`). `raw` may be a `FileBlob` (a video on disk, hashed while spooled; stored with bounded
+    memory). Returns (asset, deduplicated). Does NOT commit."""
     if mime not in QUOTA_EXEMPT_MIMES:
         raise ValueError("not a lesson media type")
-    sha = hashlib.sha256(raw).hexdigest()
+    on_disk = isinstance(raw, FileBlob)
+    sha = raw.sha256 if on_disk else hashlib.sha256(raw).hexdigest()
+    size = raw.size if on_disk else len(raw)
     maybe_sweep_orphans(db)
     existing = _find(db, actor.id, sha, "private")
     if existing is not None and existing.mime == mime:
@@ -400,11 +403,11 @@ def ingest_private_media(db: Session, actor: User, raw: bytes, *, course_id, mim
     if settings.LMS_STORAGE_DRIVER.lower() == "r2" and not settings.R2_PRIVATE_BUCKET:
         raise Conflict("Private storage is not configured", code="private_storage_unavailable")
     key = blob_key(sha, "private", extension)
-    _check_global_db_cap(db, key, len(raw))
+    _check_global_db_cap(db, key, size)
     usage.store_blob(db, key, raw, mime)  # exists check, then atomic reservation (507)
     asset = Asset(
         owner_id=actor.id, course_id=course_id, kind="file", visibility="private", source_sha256=sha, sha256=sha,
-        storage_key=key, mime=mime, extension=extension, bytes=len(raw), source_bytes=len(raw),
+        storage_key=key, mime=mime, extension=extension, bytes=size, source_bytes=size,
         original_filename=_clean_filename(filename),
     )
     return _add_asset(db, asset, actor.id, sha, "private")

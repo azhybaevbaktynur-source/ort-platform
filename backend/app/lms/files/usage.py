@@ -23,7 +23,7 @@ from app.db import session as db_session
 from app.lms.core.errors import LMSError
 from app.lms.core.models import utcnow
 from app.lms.files.models import StorageMonthlyUsage, StorageUsage
-from app.lms.files.storage import get_blob_storage
+from app.lms.files.storage import BlobData, BlobStorage, FileBlob, get_blob_storage
 
 log = logging.getLogger(__name__)
 
@@ -175,24 +175,31 @@ def _record_month(nbytes: int) -> None:
         log.exception("storage_monthly_usage update for a new %d-byte blob failed", nbytes)
 
 
-def store_blob(db: Optional[Session], key: str, data: bytes, mime: str) -> bool:
-    """Put a blob and account for it when it is new. Returns True when this call wrote a new object.
+def _put(storage: BlobStorage, key: str, data: BlobData, mime: str, *, checked: bool = False) -> bool:
+    if isinstance(data, FileBlob):  # a large upload on disk: the driver copies it in chunks
+        return storage.put_file(key, data.fh, data.size, mime, checked=checked)
+    return storage.put(key, data, mime, checked=checked)
+
+
+def store_blob(db: Optional[Session], key: str, data: BlobData, mime: str) -> bool:
+    """Put a blob (bytes, or a `FileBlob` on disk) and account for it when it is new. Returns True when this call
+    wrote a new object.
 
     1. exists? (dedup: nothing is reserved, so a dedup hit never gets 507) 2. reserve the bytes (507 when full)
     3. put; a put that fails or finds the blob already written by a concurrent request refunds the reservation."""
     storage = get_blob_storage()
-    nbytes = len(data)
+    nbytes = data.size if isinstance(data, FileBlob) else len(data)
     if storage.exists(key):
         if _is_r2():
             return False  # r2 never deletes; nothing to refresh
         # local/db: the re-put refreshes the blob's age so the orphan sweep leaves it alone
-        created = storage.put(key, data, mime)
+        created = _put(storage, key, data, mime)
         if created:  # swept between exists() and put(): written again, count it (at most this one blob over)
             record_written(db, nbytes)
         return created
     reserve(nbytes)
     try:
-        created = storage.put(key, data, mime, checked=True)
+        created = _put(storage, key, data, mime, checked=True)
     except BaseException:
         _refund(nbytes)
         raise
