@@ -1,6 +1,6 @@
 # One course per exam language (lessons + mocks in the ORT course)
 
-**Status:** approved 2026-12-10 (owner: Q1 reviews inside Уроки; studio coordinated by the agent). Building.
+**Status:** built 2026-12-10 (slices 1, 2 and 4 deployed: main 9374cd9, data moved on production; slice 3 cleanup open).
 
 ## Owner direction (2026-12-09)
 
@@ -43,3 +43,13 @@ lesson courses are unlinked and soft-deleted. The 2 junk modules of `f2a2186b` w
   Тесты = full mocks only. Reverses 2026-12-08 D3 «reviews → tests».
 - **Q2 Diagnostic tests** (5 «Диагностика · …» blocks in `f2a2186b`): stay where they are (part of onboarding, never in
   Тесты) — no change proposed.
+
+## Result (2026-12-10)
+
+- Code (slices 1 + e2e fixes) on main 9374cd9; CI 8/8 green; backend 5541 passed locally.
+- Data move on production (backup `backup-2026-12-10-before-one-course-merge`, studio paused): ru 28 modules, 196
+  pages, 222 quizzes, 60 videos, 851 assets, 11 attempts moved, 3 of 4 enrolments merged, 27 reviews → lesson; ky 31
+  modules, 198 pages, 228 quizzes, 50 videos, 30 reviews → lesson. After-checks OK; a second run is a no-op.
+- Live check as a student at 1440 and 375 (ru): Сегодня offers a lesson, Путь lists the 28 modules, Тесты shows only
+  «Пробный ОРТ №1», a lesson and a review open under Путь. Old lesson-course URLs 404 (owner: no redirect needed, no
+  students yet).

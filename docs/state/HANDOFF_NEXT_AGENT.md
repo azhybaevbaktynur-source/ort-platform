@@ -1,11 +1,25 @@
 # Handoff for the next agent
 
 **Current state only** (AGENTS.md rule 12: replace this file at the end of each session; do not append). History up to
-2026-12-08 is in `docs/archive/HANDOFF_HISTORY_2026-10_to_12.md`. Updated 2026-12-08 (session 5).
+2026-12-08 is in `docs/archive/HANDOFF_HISTORY_2026-10_to_12.md`. Updated 2026-12-10 (session 6: one course per exam).
 
 ## 1. Where we are
 
-- **Production = `main` 53dfe3a** (deployed 2026-12-08: **session A** = A1 quick fixes, A2 one question card + passage
+- **Production = `main` 9374cd9** (deployed 2026-12-10, Render `/health` and Worker `SW_VERSION` 9374cd9492ff; no
+  migration, Neon head still `0045`). **One course per exam language** (owner 2026-12-09/10,
+  `docs/designs/one-course-per-exam.md`, `PRODUCT_DECISIONS.md` «Owner 2026-12-09/10»): the lesson courses were moved
+  into «ОРТ (на русском)» `f2a2186b` (28 modules, 193 pages, 228 quizzes, 60 videos) and «ОРТ (на кыргызском)»
+  `faf4c969` (31 modules, all unpublished until the native check) with `backend/scripts/merge_lesson_course.py` (ids
+  kept, enrolments merged, 57 module reviews → `placement='lesson'`); `4d064ee8` / `06b0955e` are soft-deleted and empty.
+  Тесты = full mocks only (`ort_main`); `PATCH exam_course_id` → 422 `exam_link_retired`. Backup
+  `backup-2026-12-10-before-one-course-merge` (br-little-resonance-b2kv4c5o). Exam space is **on for everyone**
+  (`features.exam_space.mode`, set by SQL 2026-12-09); diagnostic still allow-list. The studio switched its course ids
+  and marked its runbook E obsolete. 2 junk modules of `f2a2186b` deleted (backup notes in session scratchpad).
+  Follow-up: cleanup slice 3 of the design (implicit exam membership, `/lesson-courses`, lesson-course UI, i18n keys,
+  `study_plan_modules.lesson_course_id`); review detection is a rule (`plans/review.py`: own row + >10 questions).
+  Worktrees `agent-af5f40539c275c7e4`, `agent-ad3501cbf78813073` are merged but locked by the session; remove later.
+
+- Before: **`main` 53dfe3a** (deployed 2026-12-08: **session A** = A1 quick fixes, A2 one question card + passage
   numbers, A3 player settings + diagnostic in the player, A4 `assessments.code`; Render `/health` and Worker `SW_VERSION`
   53dfe3a). Neon head **`0045_assessment_code`** (368 codes, 0 duplicates); backup `backup-2026-12-08-before-code-0045`
   (br-summer-unit-b2wam0kt). Results: `docs/rules/PRODUCT_DECISIONS.md` «Agent 2026-12-08: session A».
@@ -21,16 +35,17 @@
   (scratchpad `d2/D2_PLAN.md`): 2 `img/` (public bucket) + 6 `priv/` (private); delete by exact key from the Cloudflare
   dashboard or a one-off `R2StorageService.delete_object_unsafe` run (the agent cannot read `backend/.env`).
 - **Neon branches** (owner OK: delete the oldest as needed, keep the 4 newest): deleted `before-org-rename` and
-  `before-announcements-0038`; now production + 9 backups. Next to delete: `backup-2026-12-06-before-cleanup-and-step1`.
+  `before-announcements-0038` and (2026-12-09) `before-cleanup-and-step1`; now production + 9 backups. Next to delete:
+  `backup-2026-12-07-before-step1-0039`.
 - **Do NOT merge `landing-3c`** (owner): rebuilt in session C. Worktrees kept (uncommitted work, owner to decide):
   `agent-a659d828a9fe2f6f9` (phase-10-s6, differing Histogram.tsx), `agent-aa2cdb431a67a3e62` (old diag-d5b, 21 files).
-- **Feature flags:** exam space and diagnostic are allowlist-only (Admin → Services «Включение функций»). Switching
-  them on for everyone is the owner's step (`docs/designs/e5-rollout.md`).
+- **Feature flags:** exam space «Для всех» since 2026-12-09; diagnostic allow-list only (Admin → Services «Включение
+  функций», `docs/designs/e5-rollout.md`).
 
 ## 2. Next
 
 1. **Studio data fix: DONE** (owner OK in the studio window): production now 316/316 lesson checks linked, 22/22 videos,
-   45 reviews in «Тесты», 0 numbered module titles, m00 diagnostics gone from modules. **Open:** the 2 ru diagnostic
+   57 module reviews in Уроки (since 2026-12-10), 0 numbered module titles, m00 diagnostics gone from modules. **Open:** the 2 ru diagnostic
    quizzes 6d7fd073 / 092f43f0 cannot be deleted while the owner's test account (usr_12395e6e1460) has an open attempt
    on each; until then plan-coverage shows leaked_items 13 (blocks diagnostic «Для всех»). Owner: finish them or say
    «удали эти 2 попытки» (Neon backup first), then the studio retries the DELETEs.
