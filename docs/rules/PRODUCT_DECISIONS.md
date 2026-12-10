@@ -1266,3 +1266,16 @@ Implements the owner's «Internal names» rule (audit §5.3).
   the exam space shows inside the exam. No new lesson course per language; no data was moved.
 - **Next:** flag-code removal one release later (`docs/designs/e5-rollout.md` «Follow-up»); the studio's scratch
   course «ZZ scratch» `16a6434f` is deleted only with the owner's quoted OK.
+
+## Owner 2026-12-09/10: one course per exam language (`docs/designs/one-course-per-exam.md`)
+
+- **One course per language** holds the lessons and the full mock tests: «ОРТ (на русском)» `f2a2186b` and «ОРТ (на
+  кыргызском)» `faf4c969`. Separate lesson courses linked by `exam_course_id` were not the owner's architecture (students
+  would need two registrations). Replaces Agent 2026-11-08 (lesson courses as separate courses) and student-IA D5. The
+  lesson courses `4d064ee8` (ru) and `06b0955e` (ky) are moved into the exam courses (ids kept) and then removed.
+- **Тесты = full mocks only.** Module reviews («Обзор модуля», 45) live in Уроки at the end of their module (reverses
+  2026-12-08 D3 «reviews → tests»). Lesson checks stay in Уроки.
+- The 2 junk modules «1st quarter», «sapat» of `f2a2186b` (soft-deleted earlier) were permanently deleted with their
+  progress and the unrelated PDF file record (owner, 2026-12-09). Neon backup `backup-2026-12-06-before-cleanup-and-step1`
+  deleted for a free branch slot (owner OK).
+- The agent pauses the content studio's production writes during the move and gives it the new course ids.

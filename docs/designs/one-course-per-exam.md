@@ -1,6 +1,6 @@
 # One course per exam language (lessons + mocks in the ORT course)
 
-**Status:** proposed 2026-12-09 (owner direction given; questions Q1–Q2 open).
+**Status:** approved 2026-12-10 (owner: Q1 reviews inside Уроки; studio coordinated by the agent). Building.
 
 ## Owner direction (2026-12-09)
 
@@ -39,7 +39,7 @@ lesson courses are unlinked and soft-deleted. The 2 junk modules of `f2a2186b` w
 
 ## Questions for the owner
 
-- **Q1 Module reviews** (the 45 «Обзор модуля» tests; 2026-12-08 D3 put them in Тесты): move them into Уроки at the end
-  of their module (recommended; Тесты = full mocks only), or keep them in Тесты under the mocks?
+- **Q1 Module reviews — answered 2026-12-10: inside Уроки** at the end of their module (`placement = 'lesson'`);
+  Тесты = full mocks only. Reverses 2026-12-08 D3 «reviews → tests».
 - **Q2 Diagnostic tests** (5 «Диагностика · …» blocks in `f2a2186b`): stay where they are (part of onboarding, never in
   Тесты) — no change proposed.
