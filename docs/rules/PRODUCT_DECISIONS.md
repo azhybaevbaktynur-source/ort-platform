@@ -1282,3 +1282,15 @@ Implements the owner's «Internal names» rule (audit §5.3).
 - **Kyrgyz course name (owner 2026-12-10):** «ЖРТ (кыргыз тилинде)» in every interface language (was «ОРТ (на
   кыргызском)» in ru, «ORT (Kyrgyz)» in en). Production row `faf4c969` updated with its `catalog_search`; seed
   `COURSE_TITLES["ky"]` changed. The Russian course keeps per-language names.
+
+## Agent 2026-12-10: Render out-of-memory restart (512 MiB free instance)
+
+- **What happened:** Render `server_failed` (oomKilled, limit 512Mi) at 2026-12-09 22:43:30 UTC; back at 22:44:29. Not
+  one big request: the instance started 2026-12-08 06:00 grew steadily 223 → 315 → 398 → 489 → 513 → 523 MB over ~40 h
+  and was killed on an ordinary request (`GET /courses/{id}/modules` by the studio at 22:43:00, then a module create).
+  Earlier instances were restarted by deploys before reaching the limit. Video and image uploads were ruled out.
+- **Done ($0):** Render env `MALLOC_ARENA_MAX=2` (glibc arena fragmentation in a threaded server; deploy
+  dep-dcd3afqvcj2c73bcrdkg). Next: request-log fields `rss_mb` / `rss_delta_mb` and an opt-in `malloc_trim` after large
+  requests (branch `video-stream`), video uploads streamed through a temp file (same branch). Then watch the memory
+  chart for 2–3 days; if it still climbs, look for unbounded caches (assessment snapshot cache, `/media` LRU 64 MiB).
+- Render access: the Render MCP is connected again (2026-12-10), so the agent can read logs, events and metrics.
