@@ -5,8 +5,13 @@
 
 ## 1. Where we are
 
-- **Production = `main` 9374cd9** (deployed 2026-12-10, Render `/health` and Worker `SW_VERSION` 9374cd9492ff; no
-  migration, Neon head still `0045`). **One course per exam language** (owner 2026-12-09/10,
+- **Production = `main` 8d2ee01** (deployed 2026-12-10 after 9374cd9 and 144d862; Render `/health` and Worker
+  `SW_VERSION` 8d2ee0109f91; no migration, Neon head still `0045`). 144d862: constant-memory video uploads, `rss_mb` /
+  `rss_delta_mb` in request logs, `malloc_trim` after big requests (`LMS_MALLOC_TRIM_MB`); Render env
+  `MALLOC_ARENA_MAX=2` (OOM on 2026-12-09 was a slow climb, `PRODUCT_DECISIONS.md` «Render out-of-memory»; watch the
+  memory chart: start ≈207 MB). 8d2ee01: slice 3 cleanup (lesson-course split and exam space flag code removed).
+  Open: lesson counts double-count attached videos («381 урок» vs 193; branch `lesson-count` in progress). Render MCP
+  works again (logs, events, metrics). **One course per exam language** (owner 2026-12-09/10,
   `docs/designs/one-course-per-exam.md`, `PRODUCT_DECISIONS.md` «Owner 2026-12-09/10»): the lesson courses were moved
   into «ОРТ (на русском)» `f2a2186b` (28 modules, 193 pages, 228 quizzes, 60 videos) and «ОРТ (на кыргызском)»
   `faf4c969` (31 modules, all unpublished until the native check) with `backend/scripts/merge_lesson_course.py` (ids
@@ -15,8 +20,8 @@
   `backup-2026-12-10-before-one-course-merge` (br-little-resonance-b2kv4c5o). Exam space is **on for everyone**
   (`features.exam_space.mode`, set by SQL 2026-12-09); diagnostic still allow-list. The studio switched its course ids
   and marked its runbook E obsolete. 2 junk modules of `f2a2186b` deleted (backup notes in session scratchpad).
-  Follow-up: cleanup slice 3 of the design (implicit exam membership, `/lesson-courses`, lesson-course UI, i18n keys,
-  `study_plan_modules.lesson_course_id`); review detection is a rule (`plans/review.py`: own row + >10 questions).
+  Left: `study_plan_modules.lesson_course_id` and `courses.exam_course_id` columns (cleanup migration later); review
+  detection is a rule (`plans/review.py`: own row + >10 questions).
   Worktrees `agent-af5f40539c275c7e4`, `agent-ad3501cbf78813073` are merged but locked by the session; remove later.
 
 - Before: **`main` 53dfe3a** (deployed 2026-12-08: **session A** = A1 quick fixes, A2 one question card + passage
