@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { api, seed, settle, signIn } from "./helpers";
+import { api, linkLessonCourse, seed, settle, signIn } from "./helpers";
 
 /**
  * Step 3a S2 (docs/designs/student-ia.md §3, §7.4, §7.5): screenshots of the course space for the orchestrator's
@@ -42,7 +42,7 @@ test.describe("course space screenshots (ru)", () => {
     // the lesson course: published, attached to the exam, two modules, a video, a page, a hand-in, an announcement
     await api(admin, "PATCH", `/courses/${lc}`, { description: { ru: "Дроби, проценты и пропорции с разбором задач ОРТ." } });
     await api(admin, "POST", `/courses/${lc}/publish`, {});
-    await api(admin, "PATCH", `/courses/${lc}`, { exam_course_id: exam });
+    linkLessonCourse(lc, exam); // state A (one course per exam: the API makes no new link)
     const m1 = await api(admin, "POST", `/courses/${lc}/modules`, { title: { ru: "Дроби" }, published: true });
     const page1 = await api(admin, "POST", `/courses/${lc}/pages`, { title: "Что такое дробь", language: "ru", body_md: "Дробь показывает часть целого.\n\n**Пример:** 3/4 — три части из четырёх.", published: true });
     const pageItem = await api(admin, "POST", `/courses/${lc}/modules/${m1.id}/items`, { kind: "page", page_id: page1.id, published: true, duration_s: 300 });

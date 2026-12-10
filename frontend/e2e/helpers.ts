@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { expect, type Locator, type Page, type TestInfo } from "@playwright/test";
@@ -176,6 +177,28 @@ export async function api(user: SeedUser, method: string, p: string, body?: unkn
   const text = await r.text();
   expect(ok, `${method} ${p} -> ${r.status} ${text.slice(0, 300)}`).toContain(r.status);
   return text ? JSON.parse(text) : null;
+}
+
+/**
+ * State A of one course per exam (docs/designs/one-course-per-exam.md): links lesson course `lessonId` to exam `examId`
+ * in the scratch SQLite database directly, as before the data move. The API refuses new links (422
+ * `exam_link_retired`); production still has linked courses until the move, so the specs that cover them set the link
+ * here, as `seed_backend.scratch_sql` does. Like the retired PATCH, a course without a family takes the exam's. Call it
+ * before students join (the exam join and the publish hooks then create the implicit rows as before).
+ */
+export function linkLessonCourse(lessonId: string, examId: string): void {
+  const hex = (id: string) => id.replace(/-/g, "").toLowerCase();
+  const script = [
+    "import sqlite3, sys",
+    "db, lc, exam = sys.argv[1:4]",
+    "con = sqlite3.connect(db, timeout=30)",
+    "with con:",
+    "    n = con.execute('UPDATE courses SET exam_course_id = ?, exam_family = COALESCE(exam_family, "
+      + "(SELECT exam_family FROM courses WHERE id = ?)) WHERE id = ?', (exam, exam, lc)).rowcount",
+    "assert n == 1, n",
+  ].join("\n");
+  execFileSync(process.env.E2E_PYTHON || "python3",
+    ["-I", "-c", script, path.join(E2E_DIR, "e2e.db"), hex(lessonId), hex(examId)], { stdio: "pipe" });
 }
 
 // ----------------------------------------------------------------------------- i18n (the app's own strings)

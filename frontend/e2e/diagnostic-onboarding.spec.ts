@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { api, E2E_DIR, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
+import { api, E2E_DIR, linkLessonCourse, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
 
 /**
  * Diagnostic onboarding D5a (docs/designs/diagnostic.md C.4, C.6; owner 2026-12-07: ONE «Начать
@@ -271,7 +271,8 @@ test.beforeAll(async () => {
   const lc = await api(admin, "POST", "/courses", { title: { ru: LC }, languages: ["ru"], default_language: "ru", organization_id: ort.organization_id });
   lcId = lc.id;
   made.unshift(lcId);
-  await api(admin, "PATCH", `/courses/${lcId}`, { exam_course_id: examId });
+  // state A (one course per exam: the API makes no new link; production keeps linked courses until the data move)
+  linkLessonCourse(lcId, examId);
   const stage = await api(admin, "POST", `/courses/${lcId}/stages`, { title: { ru: "Основа E2E" } });
   const mod = async (title: string, subject: string, part: string, lessons: string[]): Promise<string> => {
     const m = await api(admin, "POST", `/courses/${lcId}/modules`, { title: { ru: title }, published: true, subject, stage_id: stage.id });

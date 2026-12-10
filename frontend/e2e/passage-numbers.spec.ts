@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { api, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
+import { api, linkLessonCourse, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
 import { gradientPng } from "./png";
 
 /**
@@ -78,7 +78,8 @@ test.beforeAll(async () => {
     title: { ru: LC }, languages: ["ru"], default_language: "ru", organization_id: ort.organization_id,
   });
   cid = lc.id;
-  await api(admin, "PATCH", `/courses/${cid}`, { exam_course_id: examId });
+  // state A (one course per exam: the API makes no new link; production keeps linked courses until the data move)
+  linkLessonCourse(cid, examId);
   await api(admin, "POST", `/courses/${cid}/publish`);
   await api(student, "POST", "/courses/join", { code: lc.join_code });
 

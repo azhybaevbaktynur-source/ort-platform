@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
+import { linkLessonCourse, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
 
 /**
  * TEACHER_TO_STUDENT_MAP S2 (docs/archive/2026-11-13_TEACHER_TO_STUDENT_MAP.md §2.4-§2.6): screenshots only, with
@@ -58,7 +58,8 @@ test.describe("item 3 S2 screens (ru)", () => {
         title: { ru: title }, languages: ["ru"], default_language: "ru", organization_id: ort.organization_id, enrollment_mode: "open",
       });
       await api(admin, "POST", `/courses/${c.id}/publish`);
-      await api(admin, "PATCH", `/courses/${c.id}`, { exam_course_id: exam, enrollment_mode: "open", visibility: "catalog" });
+      linkLessonCourse(c.id, exam); // state A (one course per exam: the API makes no new link)
+      await api(admin, "PATCH", `/courses/${c.id}`, { enrollment_mode: "open", visibility: "catalog" });
       return c as { id: string };
     };
     const maths = await mk("Мастеркласс: математика");

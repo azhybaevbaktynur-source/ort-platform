@@ -408,7 +408,7 @@ const GATE_KY = GATE_ROW({
     { key: "owner_phone", ok: false, counts: {} },
   ],
   // audit 2026-12 §1: a warning row under the checks, not a check
-  content_links: { checks_unattached: 123, reviews_in_lessons: 20, videos_unattached: 24 },
+  content_links: { checks_unattached: 123, reviews_in_tests: 20, videos_unattached: 24 },
 });
 
 async function cardShots(page: Page, name: string): Promise<void> {

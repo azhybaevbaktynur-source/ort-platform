@@ -2,13 +2,14 @@ import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { expect, test, type Browser, type Locator, type Page, type Request } from "@playwright/test";
-import { api, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
+import { api, linkLessonCourse, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
 
 /**
  * TEACHER_TO_STUDENT_MAP S5 (docs/archive/2026-11-13_TEACHER_TO_STUDENT_MAP.md §1, §3; owner 2026-11-08: "create a lesson course
  * with 2 modules (video, page, file, test), publish, check every student page"). The platform admin builds the seeded
  * lesson course "Мастеркласс E2E" (`seed.item3`, a draft of the platform organization) in the browser: cover, publish,
- * the exam link (Settings → Доступ и Pro), module "Математика I" (video, page, PDF file, test) and module "Аналогии"
+ * the exam link (set in the scratch database: the API makes no new link since one course per exam; Settings → Доступ и
+ * Pro shows it), module "Математика I" (video, page, PDF file, test) and module "Аналогии"
  * (video, page) behind the Pro lock, the test made free on Admin → Pro → Тесты, an announcement, and at the end one
  * lesson unpublished. The student of ORT (Russian) only (`seed.item3.student`, no pass) checks each step: the УРОКИ
  * sidebar row and the home «Уроки» section (catalog landing until joined), the landing and the one-tap join, the
@@ -247,17 +248,21 @@ test.describe("teacher builds a lesson course, the student sees each step (ru)",
       const coverUrl = (await api(admin, "GET", `/courses/${lc}`)).cover_url as string;
       expect(coverUrl).toMatch(/\.webp$/);
 
-      // ---- 02 publish and link to the exam (Settings → Доступ и Pro)
-      // the status card is at the top of General (fix round 2026-11-12, 1d), the exam link on Доступ и Pro
+      // ---- 02 publish (Settings); the course is linked to the exam as before the one-course data move
+      // the status card is at the top of General (fix round 2026-11-12, 1d). One course per exam (2026-12-10): the API
+      // makes no new link (`exam_link_retired`), so the link is set in the scratch database (state A); Settings →
+      // Доступ и Pro shows the picker only for a course already linked, with that exam
+      await tp.goto(`${base}/settings?section=access`);
+      await expect(tp.getByLabel(t("courses.settings.examLink.label"))).toHaveCount(0); // not linked: no picker
       await tp.goto(`${base}/settings`);
       await tp.getByRole("button", { name: t("courses.settings.publish") }).click();
       await expect(tp.getByRole("button", { name: t("courses.settings.publish") })).toHaveCount(0);
+      linkLessonCourse(lc, exam);
+      await expect.poll(async () => (await api(admin, "GET", `/courses/${lc}`)).exam_course_id).toBe(exam);
       await tp.goto(`${base}/settings?section=access`);
       const select = tp.getByLabel(t("courses.settings.examLink.label"));
       await expect(select).toBeEnabled();
-      await select.selectOption(exam);
-      await select.locator("xpath=ancestor::div[contains(@class,'space-y-2')][1]").getByRole("button", { name: t("common.save") }).click();
-      await expect.poll(async () => (await api(admin, "GET", `/courses/${lc}`)).exam_course_id).toBe(exam);
+      await expect(select).toHaveValue(exam);
       await teacherShot(tp, "02-publish-course");
       // the student (step 3a S3): not joined, so no sidebar row and no hub card; a card in the exam's Уроки tab, to the
       // catalog landing

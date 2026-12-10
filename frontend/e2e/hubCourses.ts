@@ -1,4 +1,4 @@
-import { api, seed, type SeedUser } from "./helpers";
+import { api, linkLessonCourse, seed, type SeedUser } from "./helpers";
 
 /**
  * Step 3a S3: eight courses for the hub with many courses (STUDENT_IA_DESIGN §7.2): the two ORT courses, three ORT
@@ -47,7 +47,8 @@ export async function joinEightCourses(student: SeedUser): Promise<HubCourses> {
   const nctPhysics = await mk("НЦТ: Физика", { exam_family: "nct", subject: "physics" });
   const physics = await mk("ОРТ: Физика", { exam_family: "ort", subject: "physics" });
   const chemistry = await mk("ОРТ: Химия", { exam_family: "ort", subject: "chemistry" });
-  const maths = await mk("ОРТ: Математика", { exam_course_id: s.course_id });
+  const maths = await mk("ОРТ: Математика", {});
+  linkLessonCourse(maths, s.course_id); // state A (one course per exam: the API makes no new link)
   const mod = await api(admin, "POST", `/courses/${maths}/modules`, { title: { ru: "Проценты" }, published: true });
   for (const [title, minutes] of [["Урок 1 · Что такое процент", 6], ["Урок 2 · Задачи на проценты", 10]] as const) {
     const pg = await api(admin, "POST", `/courses/${maths}/pages`, { title, language: "ru", body_md: `Текст урока «${title}».`, published: true });

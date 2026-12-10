@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { acceptPolicies, api, E2E_DIR, seed, settle, tr, VIEWPORTS, type Lang, type SeedUser } from "./helpers";
+import { acceptPolicies, api, E2E_DIR, linkLessonCourse, seed, settle, tr, VIEWPORTS, type Lang, type SeedUser } from "./helpers";
 
 /**
  * Exam space E2 (docs/designs/exam-space.md B.1-B.3, C.4; owner answers Q3, Q5, Q7, Q10): the journey of a new
@@ -166,7 +166,8 @@ test.beforeAll(async () => {
   lcId = lc.id;
   made.unshift(lcId); // the lesson course goes first (it points to the exam)
   // G0/G1: linked first, so the course has the exam's profile (module subjects are refused in a course without one)
-  await api(admin, "PATCH", `/courses/${lcId}`, { exam_course_id: examId });
+  // state A (one course per exam: the API makes no new link; production keeps linked courses until the data move)
+  linkLessonCourse(lcId, examId);
   const stage = await api(admin, "POST", `/courses/${lcId}/stages`, { title: { ru: STAGE } });
   const mod = async (title: string, subject: string) =>
     (await api(admin, "POST", `/courses/${lcId}/modules`, { title: { ru: title }, published: true, subject, stage_id: stage.id })).id as string;

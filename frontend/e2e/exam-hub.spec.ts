@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { api, E2E_DIR, seed, settle, signIn, tr, VIEWPORTS, type Lang, type SeedUser } from "./helpers";
+import { api, E2E_DIR, linkLessonCourse, seed, settle, signIn, tr, VIEWPORTS, type Lang, type SeedUser } from "./helpers";
 
 /**
  * Exam space E4 (docs/designs/exam-space.md B.1 «Sidebar and hub», «Catalog», «URLs»; owner answer Q6), at 1440
@@ -107,7 +107,8 @@ test.beforeAll(async () => {
   const lc = await api(admin, "POST", "/courses", { title: { ru: LC }, languages: ["ru"], default_language: "ru", organization_id: ort.organization_id });
   lcId = lc.id;
   made.unshift(lcId); // the lesson course goes first (it points to the exam)
-  await api(admin, "PATCH", `/courses/${lcId}`, { exam_course_id: examId });
+  // state A (one course per exam: the API makes no new link; production keeps linked courses until the data move)
+  linkLessonCourse(lcId, examId);
   const mod = (await api(admin, "POST", `/courses/${lcId}/modules`, { title: { ru: "Аналогии E2E" }, published: true, subject: "analogies" })).id as string;
   for (const title of LESSONS) {
     const pg = await api(admin, "POST", `/courses/${lcId}/pages`, { title, language: "ru", body_md: `Текст урока: ${title}.`, published: true });
