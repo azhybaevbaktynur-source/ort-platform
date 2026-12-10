@@ -1279,3 +1279,6 @@ Implements the owner's «Internal names» rule (audit §5.3).
   progress and the unrelated PDF file record (owner, 2026-12-09). Neon backup `backup-2026-12-06-before-cleanup-and-step1`
   deleted for a free branch slot (owner OK).
 - The agent pauses the content studio's production writes during the move and gives it the new course ids.
+- **Kyrgyz course name (owner 2026-12-10):** «ЖРТ (кыргыз тилинде)» in every interface language (was «ОРТ (на
+  кыргызском)» in ru, «ORT (Kyrgyz)» in en). Production row `faf4c969` updated with its `catalog_search`; seed
+  `COURSE_TITLES["ky"]` changed. The Russian course keeps per-language names.

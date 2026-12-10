@@ -72,7 +72,8 @@ MAX_ISSUES = 20
 BULK = 500
 
 COURSE_TITLES = {
-    "ky": {"en": "ORT (Kyrgyz)", "ky": "ЖРТ (кыргыз тилинде)", "ru": "ОРТ (на кыргызском)"},
+    # owner 2026-12-10: the Kyrgyz course carries its Kyrgyz name in every interface language
+    "ky": {"en": "ЖРТ (кыргыз тилинде)", "ky": "ЖРТ (кыргыз тилинде)", "ru": "ЖРТ (кыргыз тилинде)"},
     "ru": {"en": "ORT (Russian)", "ky": "ЖРТ (орус тилинде)", "ru": "ОРТ (на русском)"},
 }
 COURSE_DESCRIPTIONS = {

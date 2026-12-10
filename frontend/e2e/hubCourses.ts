@@ -23,7 +23,7 @@ export interface HubCourses {
 
 export async function ortKyrgyzId(admin: SeedUser): Promise<string> {
   const page = await api(admin, "GET", "/platform/courses?q=ORT&limit=50");
-  const ky = (page.items as { id: string; title?: Record<string, string> }[]).find((c) => c.title?.en === "ORT (Kyrgyz)");
+  const ky = (page.items as { id: string; title?: Record<string, string> }[]).find((c) => c.title?.ky === "ЖРТ (кыргыз тилинде)");
   if (!ky) throw new Error("the ORT (Kyrgyz) course was not seeded");
   return ky.id;
 }
