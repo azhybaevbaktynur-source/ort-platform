@@ -30,16 +30,14 @@ def my_progress(course_id: uuid.UUID, days: Optional[int] = Query(None), ctx: Au
 
 
 def _scope_courses(ctx: AuthzContext, course, scope: str) -> Optional[list]:
-    """Exam space E3 (EXAM_SPACE_DESIGN C.2): `scope=exam` reads the exam and the caller's lesson courses of it (the
-    exam-space flag for the caller, an exam-prep course; else 404 as `GET /space`); `course`: the course alone."""
+    """Exam space E3 (EXAM_SPACE_DESIGN C.2): `scope=exam` reads the exam course (an exam-prep course; else 404 as
+    `GET /space`; one course per exam: its lessons live in it); `course`: the course alone."""
     if scope != "exam":
         return None
-    from app.lms.exam_prep import space, space_flag
     from app.lms.exam_prep.service import require_exam_prep
 
-    space_flag.require_enabled(ctx.db, ctx.user)
     require_exam_prep(course)
-    return [course.id] + space.linked_courses(ctx.db, course, ctx.user.id)
+    return [course.id]
 
 
 @router.get("/courses/{course_id}/my/mistakes", response_model=PageOut[MistakeOut])

@@ -119,21 +119,7 @@ def join(data: JoinIn, request: Request, ctx: AuthzContext = Depends(get_authz))
 def get_course(course_id: uuid.UUID, ctx: AuthzContext = Depends(get_authz)):
     course = svc.load_course(ctx.db, course_id)
     svc.require_course(ctx, A.COURSE_READ, course)
-    _hide_implicit_row(ctx, course)
     return _out(ctx, course)
-
-
-def _hide_implicit_row(ctx: AuthzContext, course: Course) -> None:
-    """Exam space E1: while the exam space is off for the caller, an implicit exam row (`source = 'exam'`) is not an
-    enrolment on the course page: the same 404 as for any non-member, so the page looks as it does today (the landing
-    with its join button). Access to the lessons themselves is unchanged."""
-    enr = svc.get_enrollment(ctx.db, course.id, ctx.user.id)
-    if enr is None or enr.source != "exam" or enr.state != "active":
-        return
-    from app.lms.exam_prep import space_flag
-
-    if not space_flag.enabled(ctx.db, ctx.user):
-        raise svc.not_found_course()
 
 
 @router.patch("/{course_id}", response_model=CourseStaffOut)

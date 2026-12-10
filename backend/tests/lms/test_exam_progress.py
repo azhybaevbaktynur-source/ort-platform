@@ -17,22 +17,21 @@ from pathlib import Path
 import pytest
 from sqlalchemy import event
 
-from app.core.config import settings
+from app.lms.core.models import utcnow
 from app.core.route_inventory import ROUTE_POLICIES
 from app.db import session as db_session
 from app.lms.assignments.sync import mirror_from_assessment
 from app.lms.attempts.models import AttemptItem
 from app.lms.content.models import QuestionVersion
 from app.lms.core import clock
-from app.lms.exam_prep import space as space_svc
 from app.lms.exam_prep.space_schemas import EXAM_PROGRESS_KEYS, PROGRESS_PART_KEYS
 from app.lms.grading.schemes import get_version_data
 from app.lms.grading.seeds import ORT_MAIN_V1_ID
-from app.lms.progress import service as progress_svc
+from app.lms.organizations.ids import platform_org_id
 from app.lms.student_view.allowlist import TEST_STUDENT_ROUTES
 from app.lms.taxonomy.profiles.ort import ORT_PROFILE
 from tests.lms.factories import (
-    make_assessment, make_assessment_version, make_attempt, make_attempt_section, make_bank,
+    make_assessment, make_assessment_version, make_attempt, make_attempt_section, make_bank, make_course,
     make_item, make_question, make_section,
 )
 from tests.lms.grading_support import grading_plan  # noqa: F401
@@ -49,7 +48,7 @@ I18N = Path(__file__).resolve().parents[3] / "frontend" / "src" / "lib" / "i18n"
 
 @pytest.fixture
 def flag_on(monkeypatch):
-    monkeypatch.setattr(settings, "LMS_EXAM_SPACE", "on")
+    """The exam space flag was removed (one course per exam slice 3): nothing to switch on."""
 
 
 async def progress(api, user, w, ok=200):
@@ -133,26 +132,19 @@ def test_route_is_declared():
     assert ("GET", "/api/v1/courses/{course_id}/progress") in TEST_STUDENT_ROUTES
 
 
-async def test_flag_off_is_404_and_the_course_lists_stay(db, api):
-    w = world(db)
-    s = await join(api, db, w)
-    await progress(api, s, w, ok=404)  # default: off
-    for path in ("mistakes", "saved"):
-        r = await api.call(s, "GET", f"/courses/{w.exam.id}/my/{path}", params={"scope": "exam"})
-        assert r.status_code == 404, r.text
-        r = await api.call(s, "GET", f"/courses/{w.exam.id}/my/{path}")
-        assert r.status_code == 200 and r.json()["items"] == []
-
-
 async def test_course_read_and_exam_courses_only(db, api, flag_on):
     w = world(db)
     s = await join(api, db, w)
     stranger = await join(api, db, world(db))  # a student of another exam
     r = await api.call(stranger, "GET", P.format(w.exam.id))
     assert r.status_code == 403 and r.json()["error"]["code"] == "not_enrolled"
-    r = await api.call(s, "GET", P.format(w.lc.id))
+    plain = make_course(db, w.admin, title={"ru": "Подготовка"}, languages=["ru"], default_language="ru",
+                        status="published", visibility="catalog", enrollment_mode="open",
+                        organization_id=platform_org_id(), published_at=utcnow(), listing="listed")
+    assert (await api.call(s, "POST", f"/courses/{plain.id}/join")).status_code == 200
+    r = await api.call(s, "GET", P.format(plain.id))  # a course without the exam-prep template is not an exam
     assert r.status_code == 404 and r.json()["error"]["code"] == "exam_prep_not_available"
-    r = await api.call(s, "GET", f"/courses/{w.lc.id}/my/mistakes", params={"scope": "exam"})
+    r = await api.call(s, "GET", f"/courses/{plain.id}/my/mistakes", params={"scope": "exam"})
     assert r.status_code == 404 and r.json()["error"]["code"] == "exam_prep_not_available"
 
 
@@ -206,43 +198,6 @@ async def test_accuracy_per_part_over_the_exam_and_its_lesson_courses(db, api, f
     # «Сегодня» shows the same numbers (one definition)
     today = {p["key"]: p for p in (await api.call(s, "GET", f"/courses/{w.exam.id}/space")).json()["parts"]}
     assert all(today[k]["accuracy"] == parts[k]["accuracy"] for k in PART_KEYS)
-
-
-async def test_cross_course_numbers_are_the_sum_of_the_per_course_ones(db, api, flag_on):
-    w = world(db)
-    _math, check, cv = lesson_check(db, w)
-    s = await join(api, db, w)
-    lbank, ebank = make_bank(db, w.lc, w.admin), make_bank(db, w.exam, w.admin)
-    comp = make_question(db, lbank, w.admin, section="math_1")  # the section key decides the part
-    choice = make_question(db, lbank, w.admin)
-    em1 = make_question(db, ebank, w.admin, section="math_1")
-    t, tv = listable(db, w.exam, w.admin, em1, n=4)
-    lt, ltv = listable(db, w.lc, w.admin, comp, n=3)
-    answers(db, lt, ltv, s, w.lc, comp, 3, "incorrect", attempt_no=1)
-    answers(db, check, cv, s, w.lc, choice, 2, "correct", attempt_no=2)
-    answers(db, t, tv, s, w.exam, em1, 4, "correct", attempt_no=1)
-    answers(db, t, tv, s, w.exam, em1, 1, "incorrect", attempt_no=2)
-    now = clock.now()
-    courses = [w.exam.id, w.lc.id]
-    visible = progress_svc.visible_assessments_in(db, courses, s.id, now)
-    both = space_svc._accuracy_by_part(db, s.id, courses, visible, now, ORT_PROFILE)
-    per = [space_svc._accuracy_by_part(db, s.id, [c], progress_svc.visible_assessments_in(db, [c], s.id, now), now,
-                                       ORT_PROFILE) for c in courses]
-    for k in PART_KEYS:
-        assert both[k] == [per[0][k][0] + per[1][k][0], per[0][k][1] + per[1][k][1]], k
-    assert both["math_1"] == [4.0, 8]
-    body = await progress(api, s, w)
-    open_each = [progress_svc.count_open(db, s.id, c, list(progress_svc.visible_assessments_in(db, [c], s.id, now)))
-                 for c in courses]
-    assert body["open_mistakes"] == sum(open_each) == 2  # the latest answer of each question, per course
-    assert parts_of(body)["math_1"]["open_mistakes"] == 2  # both questions carry the math_1 section
-    assert parts_of(body)["reading"]["open_mistakes"] == 0
-    # the exam-scope mistakes list holds both courses' mistakes, with their course
-    r = await api.call(s, "GET", f"/courses/{w.exam.id}/my/mistakes", params={"scope": "exam"})
-    assert r.status_code == 200, r.text
-    assert sorted(m["course_id"] for m in r.json()["items"]) == sorted([str(w.exam.id), str(w.lc.id)])
-    r = await api.call(s, "GET", f"/courses/{w.exam.id}/my/mistakes")
-    assert [m["course_id"] for m in r.json()["items"]] == [str(w.exam.id)]
 
 
 # ------------------------------------------------------------------ mocks, topics, practice, history, goal
@@ -335,7 +290,7 @@ async def test_mistakes_and_saved_scope_exam_and_any_section(db, api, flag_on):
         items = (await api.call(s, "GET", f"{base}/{path}", params={"scope": "exam", "section": "Органика"})).json()
         assert [(i["section"], i["course_id"]) for i in items["items"]] == [("Органика", str(w.lc.id))], path
         items = (await api.call(s, "GET", f"{base}/{path}", params={"section": "Органика"})).json()["items"]
-        assert items == [], path  # the exam course alone has none of that section
+        assert [i["course_id"] for i in items] == [str(w.exam.id)], path  # one course per exam: the same course
         r = await api.call(s, "GET", f"{base}/{path}", params={"section": "x" * 65})
         assert r.status_code == 422, path
 

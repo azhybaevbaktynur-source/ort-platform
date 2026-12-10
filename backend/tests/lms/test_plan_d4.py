@@ -37,7 +37,6 @@ PATH = "/courses/{}/path"
 
 @pytest.fixture
 def flags(monkeypatch):
-    monkeypatch.setattr(settings, "LMS_EXAM_SPACE", "on")
     monkeypatch.setattr(settings, "LMS_DIAGNOSTIC", "on")
 
 

@@ -164,17 +164,19 @@ test.describe("course cards", () => {
     await page.context().close();
   });
 
-  test("phone, after joining ORT: the ОРТ group first, then the other courses, then the to-do; no sideways scroll", async ({ browser }) => {
+  test("phone, after joining ORT: «Мои экзамены» first, then the other courses, then the to-do; no sideways scroll", async ({ browser }) => {
     test.setTimeout(120_000);
     await api(student, "POST", `/courses/${seed().course_id}/join`, {}); // the platform's ORT course
     const page = await open(browser, student, 375, 812);
     await page.goto("/ru/home");
     await expect(group(page, "other").getByRole("link", { name: WITH_ALL, exact: true })).toBeVisible();
     await look(page, "dashboard-375");
-    // step 3a S3: the ORT course is a card of the ОРТ group (no exam-prep home, no sections card on the hub)
-    await expect(group(page, "ort").locator(`a[href="/ru/courses/${seed().course_id}"]`).first()).toBeVisible();
+    // exam space E4 (no flag since one course per exam slice 3): the ORT course is a card of «Мои экзамены», above
+    // «Мои курсы»
+    const exams = page.locator("section#exams");
+    await expect(exams.locator(`a[href="/ru/courses/${seed().course_id}"]`).first()).toBeVisible();
     await expect(group(page, "other").locator(`a[href="/ru/courses/${seed().course_id}"]`)).toHaveCount(0);
-    const o = (await group(page, "ort").boundingBox())!;
+    const o = (await exams.boundingBox())!;
     const d = (await group(page, "other").boundingBox())!;
     const b = (await todo(page).boundingBox())!;
     expect(o.y + o.height).toBeLessThanOrEqual(d.y);

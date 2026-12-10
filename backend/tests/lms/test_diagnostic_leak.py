@@ -37,8 +37,7 @@ def _world(db):
     owner = make_user(db, teacher_status="approved")
     admin = make_user(db, platform_admin=True)
     exam = _exam(db, owner)
-    lesson = make_course(db, owner, status="published", default_language="ru", languages=["ru"],
-                         exam_course_id=exam.id)
+    lesson = exam  # one course per exam (slice 3): the lesson quizzes live in the exam course itself
     topics = make_topics(db, ORT_PROFILE, {p: 1 for p in PARTS})
     make_diagnostic_set(db, exam, owner, topics)  # stems «Placeholder <key> #n», options 3 / 4
     return owner, admin, exam, lesson
@@ -111,8 +110,7 @@ def test_drafts_and_other_exams_never_count(db, client):
     owner, admin, exam, lesson = _world(db)
     _quiz(db, lesson, owner, ["Placeholder math_1.t1 #1"], publish=False)
     other_exam = _exam(db, owner)
-    other_lesson = make_course(db, owner, status="published", default_language="ru", languages=["ru"],
-                               exam_course_id=other_exam.id)
+    other_lesson = other_exam
     _quiz(db, other_exam, owner, ["Placeholder math_1.t1 #1"], placement="tests")
     _quiz(db, other_lesson, owner, ["Placeholder math_1.t1 #2"])
     cov = _coverage(client, owner, exam)

@@ -105,9 +105,6 @@ def _enroll_locked(db: Session, course: Course, user_id: str, actor_id: Optional
     existing = db.execute(select(Enrollment).where(Enrollment.course_id == course.id, Enrollment.user_id == user_id)
                           .with_for_update()).scalar_one_or_none()
     if existing is not None and existing.state == "active":
-        from app.lms.enrollments import exam_membership
-
-        exam_membership.adopt(db, existing, "form", actor_id)  # Exam space E1: an implicit row becomes a form one
         return existing
     if course.enrollment_limit is not None and active_student_count(db, course.id) >= course.enrollment_limit:
         raise _Full()
@@ -118,22 +115,13 @@ def _enroll_locked(db: Session, course: Course, user_id: str, actor_id: Optional
         db.add(enr)
         db.flush()
         add_event(db, enr, "joined", actor_id, to_role="student", to_state="active")
-        _exam_hook(db, enr, course)
         return enr
     old_role, old_state = existing.role, existing.state
     existing.role, existing.state, existing.source = "student", "active", "form"
     existing.activated_at, existing.removed_at, existing.removed_by_id = now, None, None
     add_event(db, existing, "rejoined", actor_id, from_role=old_role, to_role="student",
               from_state=old_state, to_state="active")
-    _exam_hook(db, existing, course)
     return existing
-
-
-def _exam_hook(db: Session, enr: Enrollment, course: Course) -> None:
-    """EXAM_SPACE_DESIGN B.1 (owner answer Q1): an approved applicant of an exam course gets the implicit rows."""
-    from app.lms.enrollments import exam_membership
-
-    exam_membership.on_student_active(db, enr, course)
 
 
 def _user_brief(user_id: Optional[str], display_name: Optional[str], email: Optional[str]) -> Optional[UserBrief]:

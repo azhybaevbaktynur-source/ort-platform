@@ -230,7 +230,6 @@ class CourseStudentOut(BaseModel):
     exam_date: Optional[date] = None  # Exam prep S2: set only on exam-prep courses (course template)
     cover_url: Optional[str] = None  # F7a: the course page banner; null = generated default cover
     is_platform_course: bool = False  # F7: platform courses: default cover mark; cover editing for platform admins only
-    exam_course_id: Optional[uuid.UUID] = None  # TEACHER_TO_STUDENT_MAP 2.3: the exam this lesson course belongs to
     exam_family: Optional[str] = None  # STUDENT_IA_DESIGN 6.1: the exam group (null = «Другие курсы»)
     subject: Optional[str] = None  # null = the family's main course
     # G1 (COURSE_GENERALITY_AUDIT 4.4): the course's exam profile (parts, lesson subjects); a lesson course linked to
@@ -346,7 +345,6 @@ def course_student_out(course, enrollment, owner, organization_name: str = "") -
         exam_date=_exam_date(course),  # Exam prep S2
         cover_url=_cover_url(course),  # F7a
         is_platform_course=_is_platform_course(course),  # F7
-        exam_course_id=getattr(course, "exam_course_id", None),  # TEACHER_TO_STUDENT_MAP 2.3
         exam_family=getattr(course, "exam_family", None), subject=getattr(course, "subject", None),  # 3a S1
         profile=_profile(course),  # G1
     )

@@ -5,7 +5,8 @@ import { seed, settle, signIn, tr, type SeedUser } from "./helpers";
 
 /**
  * Student UI U8 (docs/archive/2026-11-13_STUDENT_UI_DESIGN.md §3.4, §3.6, §5.1): Повторение (flagged questions and the mistakes
- * notebook, `/progress?tab=mistakes` redirects there), the history-only analytics cards, the "Начало работы" checklist
+ * notebook; since one course per exam slice 3 the review block of the exam's «Прогресс», `/saved` leads there), the
+ * "Начало работы" checklist
  * (sidebar pill, phone "More", home card), the practice list and /pro in the student shell, at 375, 1440 and 1920 px
  * in ru; fails on sideways page scroll. One student without flags, one who takes the seeded ORT exam through the API and
  * flags three questions. With UX_SCREENS_DIR set it saves the screens there and adds a practice set to the ORT course
@@ -69,20 +70,21 @@ async function sizes(browser: Browser, user: SeedUser, check: (page: Page, w: nu
   }
 }
 
-const savedUrl = () => `/ru/courses/${seed().course_id}/saved`;
+// exam space E3: Повторение is the review block of the exam's «Прогресс» (the exam frame for every student)
+const savedUrl = () => `/ru/courses/${seed().course_id}/progress`;
+const review = (page: Page) => page.getByRole("region", { name: t("student.saved.title") });
 
 test.describe("student saved, checklist, practice, unlock (ru)", () => {
   test.describe.configure({ mode: "serial" });
 
-  test("empty: both tabs, getting started in the sidebar, More and on the home", async ({ browser }) => {
+  test("empty: both tabs, no getting-started checklist", async ({ browser }) => {
     if (OUT) fs.mkdirSync(OUT, { recursive: true });
     const user = seed().students["saved-empty-ru"];
     await sizes(browser, user, async (page, w) => {
       await page.goto(savedUrl());
-      await expect(page.getByRole("heading", { level: 1, name: t("student.saved.title") })).toBeVisible();
-      await expect(page.getByText(t("student.saved.empty"))).toBeVisible();
-      // step 3a S2: Повторение is a tab of the course space
-      await expect(page.getByRole("navigation", { name: t("course.tabs.label") }).getByRole("link", { name: t("course.tabs.saved"), exact: true }))
+      await expect(review(page)).toBeVisible();
+      await expect(review(page).getByText(t("student.saved.empty"))).toBeVisible();
+      await expect(page.getByRole("navigation", { name: t("exam.tabs.label") }).getByRole("link", { name: t("exam.tabs.progress"), exact: true }))
         .toHaveAttribute("aria-current", "page");
       const nav = w >= 1024 ? page.getByRole("navigation", { name: t("student.nav.label") }) : null;
       if (nav) {
@@ -94,34 +96,18 @@ test.describe("student saved, checklist, practice, unlock (ru)", () => {
       await settle(page);
       await noSideScroll(page, `saved empty at ${w}px`);
       await shot(page, `saved-empty-${w}`);
-      await page.getByRole("tab", { name: t("student.saved.tabs.mistakes") }).click();
-      await page.waitForURL(/\/saved\?tab=mistakes$/);
-      await expect(page.getByText(t("progress.mistakes.emptyOpen"))).toBeVisible();
+      await review(page).getByRole("tab", { name: t("student.saved.tabs.mistakes") }).click();
+      await expect(review(page).getByRole("tab", { name: t("student.saved.tabs.mistakes") })).toHaveAttribute("aria-selected", "true");
+      await expect(review(page).getByText(t("progress.mistakes.emptyOpen"))).toBeVisible();
       await settle(page);
       await noSideScroll(page, `mistakes empty at ${w}px`);
       await shot(page, `mistakes-empty-${w}`);
 
-      // getting started: the pill (sidebar on desktop, "More" on phones) opens the checklist; U9 (review 3): no home card
+      // getting started: no checklist since the exam space is on for every student (exam space E4: «Сегодня»'s «Далее»
+      // card carries the first steps), neither in the sidebar nor in «Ещё»
       await page.goto("/ru/home"); // step 3a S3: the hub
       await expect(page.getByRole("region", { name: t("home.hub.continue") })).toBeVisible();
-      await expect(page.getByRole("heading", { level: 2, name: t("student.nav.gettingStarted") })).toHaveCount(0);
-      const pillName = new RegExp(`^${t("student.nav.gettingStarted")}\\s*\\d/\\d$`);
-      if (w >= 1024) {
-        await page.getByRole("button", { name: pillName }).click();
-      } else {
-        await page.getByRole("navigation", { name: t("student.nav.tabBar") }).getByRole("button", { name: t("student.nav.more") }).click();
-        const more = page.getByRole("dialog", { name: t("student.nav.more") });
-        await more.getByRole("button", { name: pillName }).click();
-        await expect(more).toBeHidden();
-      }
-      const sheet = page.getByRole("dialog", { name: t("student.nav.gettingStarted") });
-      await expect(sheet).toBeVisible();
-      await expect(sheet.getByRole("link", { name: new RegExp(t("student.gettingStarted.items.test")) })).toHaveAttribute("href", `/ru/courses/${seed().course_id}/tests`);
-      await settle(page);
-      await noSideScroll(page, `getting started at ${w}px`);
-      await shot(page, `getting-started-${w}`);
-      await page.keyboard.press("Escape");
-      await expect(sheet).toBeHidden();
+      await expect(page.getByRole("button", { name: new RegExp(`^${t("student.nav.gettingStarted")}`) })).toHaveCount(0);
     });
   });
 
@@ -138,30 +124,24 @@ test.describe("student saved, checklist, practice, unlock (ru)", () => {
     }
     await sizes(browser, user, async (page, w) => {
       await page.goto(savedUrl());
-      await expect(page.getByRole("heading", { level: 1, name: t("student.saved.title") })).toBeVisible();
-      const open = page.locator("main").getByRole("link", { name: new RegExp(`^${t("student.saved.open")}\\s*: `) });
+      await expect(review(page)).toBeVisible();
+      const open = review(page).getByRole("link", { name: new RegExp(`^${t("student.saved.open")}\\s*: `) });
       await expect(open.first()).toBeVisible();
       await expect(open.first()).toHaveAttribute("href", new RegExp(`/attempts/[0-9a-f-]{36}/result#item-\\d+$`));
       await settle(page);
       await noSideScroll(page, `saved at ${w}px`);
       await shot(page, `saved-data-${w}`);
-      await page.getByRole("tab", { name: t("student.saved.tabs.mistakes") }).click();
-      await page.waitForURL(/\/saved\?tab=mistakes$/);
+      await review(page).getByRole("tab", { name: t("student.saved.tabs.mistakes") }).click();
+      await expect(review(page).getByRole("tab", { name: t("student.saved.tabs.mistakes") })).toHaveAttribute("aria-selected", "true");
       await settle(page);
       await noSideScroll(page, `mistakes at ${w}px`);
       await shot(page, `mistakes-data-${w}`);
 
-      // one day of answers: no answers chart, study time, active hours, sessions or calendar card (not even an empty
-      // one; U9, review 11), the topic cards are there
-      await page.goto(`/ru/courses/${seed().course_id}/analytics`); // step 3a S2: the Аналитика tab
-      await expect(page.getByRole("heading", { level: 1, name: t("progress.analytics.title") })).toBeVisible();
-      await expect(page.getByText(t("progress.analytics.topics.math"), { exact: true }).first()).toBeVisible();
-      await expect(page.getByRole("img", { name: /Ответов за период/ })).toHaveCount(0);
-      for (const k of ["activity", "time", "hours", "sessions", "heat"]) await expect(page.getByText(t(`progress.analytics.${k}.title`), { exact: true })).toHaveCount(0);
-      await settle(page);
-      await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
-      await noSideScroll(page, `analytics at ${w}px`);
-      await shot(page, `analytics-little-${w}`);
+      // the old addresses lead to «Прогресс» (exam space E3)
+      await page.goto(`/ru/courses/${seed().course_id}/saved`);
+      await page.waitForURL(new RegExp(`/courses/${seed().course_id}/progress`));
+      await page.goto(`/ru/courses/${seed().course_id}/analytics`);
+      await page.waitForURL(new RegExp(`/courses/${seed().course_id}/progress$`));
 
       // step 3a S2 (D6): practice is the «Тренировки» section of the Тесты tab; the old URL leads there
       await page.goto(`/ru/courses/${seed().course_id}/practice`);

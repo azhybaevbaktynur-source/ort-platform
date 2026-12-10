@@ -61,8 +61,8 @@ def _exam(db, owner, lang="ru"):
 
 
 def _lesson_course(db, owner, exam):
-    return make_course(db, owner, status="published", default_language=exam.default_language,
-                       languages=[exam.default_language], exam_course_id=exam.id)
+    """One course per exam (slice 3): the lessons live in the exam course itself."""
+    return exam
 
 
 def _audits(db, action):
@@ -323,7 +323,7 @@ def test_plan_coverage_counts(db, client):
     assert r.status_code == 200, r.text
     c = r.json()
     assert c["language"] == "ru" and c["profile"] == "ort" and c["has_diagnostic"]
-    assert c["lesson_course_ids"] == [str(lesson.id)]
+    assert "lesson_course_ids" not in c
     by = {x["key"]: x for x in c["topics"]}
     assert by["math_1.t1"]["weight"] == 6.6 and by["math_1.t2"]["weight"] == 1.0  # ru; missing -> 1
     assert (by["math_1.t1"]["primary_modules"], by["math_1.t1"]["primary_lessons"]) == (1, 1)
@@ -394,7 +394,8 @@ def test_plan_coverage_is_staff_only_and_exam_only(db, client):
     assert client.get(f"/api/v1/courses/{exam.id}/plan-coverage", headers=auth(student)).status_code in (403, 404)
     assert client.get(f"/api/v1/courses/{exam.id}/plan-coverage",
                       headers=auth(make_user(db, teacher_status="approved"))).status_code in (403, 404)
-    r = client.get(f"/api/v1/courses/{lesson.id}/plan-coverage", headers=auth(owner))
+    plain = make_course(db, owner, status="published", default_language="ru", languages=["ru"])
+    r = client.get(f"/api/v1/courses/{plain.id}/plan-coverage", headers=auth(owner))  # not an exam course
     assert r.status_code == 404
 
 

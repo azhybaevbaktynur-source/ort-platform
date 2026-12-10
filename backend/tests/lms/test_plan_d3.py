@@ -58,8 +58,7 @@ def world(db, *, parts=None):
     w.exam = make_course(db, w.owner, status="published", template_key="ort", template_version=1,
                          template_locked=True, template_settings={"language": "ru"}, default_language="ru",
                          languages=["ru"], published_at=utcnow())
-    w.lesson = make_course(db, w.owner, status="published", default_language="ru", languages=["ru"],
-                           exam_course_id=w.exam.id, published_at=utcnow())
+    w.lesson = w.exam  # one course per exam (slice 3): the lessons and the checks live in the exam course itself
     topics = make_topics(db, ORT_PROFILE, parts or {"math_1": 2, "math_2": 1, "analogies": 1, "reading": 1,
                                                     "grammar": 1})
     w.t = {x.key: x for x in topics}
@@ -93,7 +92,6 @@ def world(db, *, parts=None):
 def student(db, w, **kw):
     u = make_user(db, **kw)
     enroll(db, w.exam, u)
-    enroll(db, w.lesson, u)
     return u
 
 
@@ -438,7 +436,9 @@ async def test_get_plan_gate_membership_and_lazy_build(db, api, monkeypatch):
     assert (await api.call(s, "GET", PLAN.format(w.exam.id))).status_code == 404  # flag allowlist, empty
     monkeypatch.setattr(settings, "LMS_DIAGNOSTIC", "on")
     assert (await api.call(outsider, "GET", PLAN.format(w.exam.id))).status_code == 403
-    r = await api.call(s, "GET", PLAN.format(w.lesson.id))
+    plain = make_course(db, w.owner, status="published", default_language="ru", languages=["ru"], published_at=utcnow())
+    enroll(db, plain, s)
+    r = await api.call(s, "GET", PLAN.format(plain.id))  # a course without the exam-prep template has no plan
     assert r.status_code == 404 and r.json()["error"]["code"] == "plan_not_available"
     answers(db, w.check, w.cv, s, [(w.q["math_1.t1"], "incorrect")] * 4)  # 4 lesson-check answers: n_eff 2
     r = await api.call(s, "GET", PLAN.format(w.exam.id), params={"lang": "en"})
@@ -500,7 +500,6 @@ async def test_staff_read_and_isolation(db, api, diag_on):
     outsider = make_user(db)
     r = await api.call(teacher, "GET", STAFF.format(w.exam.id, outsider.id))
     assert r.status_code == 404 and r.json()["error"]["code"] == "student_not_found"
-    assert (await api.call(teacher, "GET", STAFF.format(w.lesson.id, b.id))).status_code in (403, 404)
     # the staff read never builds a plan
     c = student(db, w)
     r = await api.call(teacher, "GET", STAFF.format(w.exam.id, c.id))

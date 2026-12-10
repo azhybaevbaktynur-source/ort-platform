@@ -1,8 +1,8 @@
 "use client";
 
 // Exam space E2 (docs/designs/exam-space.md B.1, C.3; mock_exam_space_{1440,375}; MOBILE_REVIEW_2026-12 §3.4):
-// the frame of one exam space, above every page of the exam and of its lesson courses' object pages (for a student
-// with `features.exam_space`). It replaces `CourseFrame` there; every other course keeps `CourseFrame`.
+// the frame of one exam space, above every page of the exam (for a student; one course
+// per exam: the lessons are the exam's own). It replaces `CourseFrame` there; every other course keeps `CourseFrame`.
 //
 // - `full` (the four tab pages): the exam's mark, its title and the family line («Общереспубликанское тестирование ·
 //   основной тест», from the dictionary by `exam_family`, none for a family without one), then the tabs.

@@ -16,22 +16,18 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslation } from "@/lib/i18n/context";
-import { getCourseLanding, type CourseLandingOut } from "@/lib/lms/catalog";
 import { courseProgress } from "@/lib/lms/courseProgress";
 import type { CourseTab, CourseTabsResult } from "@/lib/lms/courseTabs";
 import { pickLocalized } from "@/lib/lms/localized";
 import { prefetchAnalytics, prefetchExamPrep, prefetchModules, useExamPrep, useStudentModules } from "@/lib/lms/pageData";
-import { useCached, type SwrOptions } from "@/lib/lms/swr";
 import { templateUi } from "@/lib/lms/templates";
 import type { CourseOut } from "@/lib/lms/types";
 import { cn, focusRing } from "@/components/ui";
 import { STUDENT_TITLE } from "@/components/lms/student/StudentPageHeader";
-import { useStudentShellDataContext } from "@/components/lms/student/StudentShellDataContext";
 import { courseProgress as lessonProgress, lessonUnits } from "@/components/lms/modules/lessons";
 import { CourseCardCover } from "./CourseCardCover";
 import { ExamCountdown, ExamGoalLine } from "./ExamHeaderBlock";
 
-const COURSE_CACHE: SwrOptions = { ttl: 60_000, storage: "session" };
 // the strip's edges fade where more tabs hide behind them (right, and left once scrolled)
 const FADE_RIGHT = "linear-gradient(to right, #000 calc(100% - 32px), transparent)";
 const FADE_BOTH = "linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent)";
@@ -112,26 +108,6 @@ function CourseTabsNav({ course, tabs, className }: { course: CourseOut; tabs: C
   );
 }
 
-/** «К экзамену: ОРТ (на русском)» of a lesson course attached to an exam: the title from the student's own course list
- * (the shell already has it), else from the exam's catalog landing (platform exams are listed); nothing when neither
- * answers. */
-function ForExamLine({ examId }: { examId: string }) {
-  const { lang, t } = useTranslation();
-  const shell = useStudentShellDataContext();
-  const mine = shell?.courses.find((c) => c.id === examId) ?? null;
-  const waitShell = !!shell && !shell.loaded;
-  const { data } = useCached<CourseLandingOut>(mine || waitShell ? null : `catalog-landing:${examId}`, () => getCourseLanding(examId), COURSE_CACHE);
-  const title = mine ? pickLocalized(mine.title, lang, mine.default_language) : data ? pickLocalized(data.title, lang) : "";
-  if (!title) return null;
-  return (
-    <p className="mt-1 text-sm leading-5 text-slate-700">
-      {t("course.header.forExam")}{" "}
-      <Link href={mine ? `/${lang}/courses/${examId}` : `/${lang}/courses/catalog/${examId}`}
-        className={cn("rounded font-medium text-brand-700 underline-offset-2 hover:underline", focusRing)}>{title}</Link>
-    </p>
-  );
-}
-
 function FullHeader({ course, tabs }: { course: CourseOut; tabs: CourseTab[] }) {
   const { lang, t } = useTranslation();
   const exam = isExamCourse(course);
@@ -159,7 +135,6 @@ function FullHeader({ course, tabs }: { course: CourseOut; tabs: CourseTab[] }) 
           <div>
             <h1 className={STUDENT_TITLE}>{title}</h1>
             {meta && <p className="mt-1 break-words text-sm leading-5 text-slate-600">{meta}</p>}
-            {course.exam_course_id && <ForExamLine examId={course.exam_course_id} />}
           </div>
           {exam && <ExamGoalLine prep={prep} courseId={course.id} />}
           {progress && (

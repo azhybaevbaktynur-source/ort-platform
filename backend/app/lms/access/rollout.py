@@ -1,8 +1,9 @@
-"""E5 rollout switches (docs/designs/e5-rollout.md): one definition of a staged feature flag, shared by the exam space
-(`exam_prep.space_flag`, `LMS_EXAM_SPACE`) and the diagnostic (`plans.gate`, `LMS_DIAGNOSTIC`).
+"""E5 rollout switches (docs/designs/e5-rollout.md): one definition of a staged feature flag, used by the diagnostic
+(`plans.gate`, `LMS_DIAGNOSTIC`). The exam space flag that shared it was removed once the exam space was on for
+everyone (one course per exam slice 3).
 
 Modes: `off` | `allowlist` | `on`. Two `platform_settings` rows per feature, both edited by the platform admin in
-Admin -> Services (`GET/PUT /admin/features/exam-space`, `GET/PUT /admin/features/diagnostic`, audited):
+Admin -> Services (`GET/PUT /admin/features/diagnostic`, audited):
 - `features.<name>.mode` = `{"mode": "off" | "allowlist" | "on"}` (absent until the admin first sets a mode);
 - `features.<name>.allowlist` = `{"user_ids": [...]}`.
 
@@ -12,7 +13,7 @@ stored mode when its row exists, else the env value.
 Cost per check (`enabled`, `mode`): env `off` -> no statement; any other env value -> ONE statement that reads both
 rows by primary key (`key IN (mode, allowlist)`). That one read is also paid when the env says `on` (a stored mode may
 override it), so env `on` costs one read more than before E5; the production default (`allowlist`) costs the same
-one read as before. `visible_sql` folds the same rule into a correlated SQL expression (no statement of its own)."""
+one read as before."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -20,7 +21,7 @@ from typing import Optional
 
 from fastapi import Request
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import Text, and_, cast, false, or_, select, true
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -36,13 +37,12 @@ ALLOWLIST_MAX = 500
 
 @dataclass(frozen=True)
 class Feature:
-    name: str          # exam_space | diagnostic
+    name: str          # diagnostic
     env_attr: str      # the settings attribute (Render env var)
     mode_key: str
     allowlist_key: str
 
 
-EXAM_SPACE = Feature("exam_space", "LMS_EXAM_SPACE", "features.exam_space.mode", "features.exam_space.allowlist")
 DIAGNOSTIC = Feature("diagnostic", "LMS_DIAGNOSTIC", "features.diagnostic.mode", "features.diagnostic.allowlist")
 
 
@@ -99,25 +99,6 @@ def enabled(db: Session, f: Feature, user_id: Optional[str]) -> bool:
     if m == "off" or not user_id:
         return False
     return str(user_id) in set(st.user_ids)
-
-
-def visible_sql(f: Feature, user_id):
-    """SQL: the feature is on for `user_id` (correlated EXISTS subqueries, no statement of its own)."""
-    env = env_mode(f)
-    if env == "off":
-        return false()
-
-    def row(key: str, pattern: Optional[str] = None):
-        q = select(PlatformSetting.key).where(PlatformSetting.key == key)
-        if pattern is not None:
-            q = q.where(cast(PlatformSetting.value, Text).like(pattern, escape="\\"))
-        return q.correlate(None).exists()
-
-    needle = '%"' + str(user_id).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + '"%'
-    listed = row(f.allowlist_key, needle)
-    stored_on, stored_list, stored_any = row(f.mode_key, '%"on"%'), row(f.mode_key, '%"allowlist"%'), row(f.mode_key)
-    env_part = true() if env == "on" else (listed if env == "allowlist" else false())
-    return or_(stored_on, and_(stored_list, listed), and_(~stored_any, env_part))
 
 
 # ------------------------------------------------------------------ the platform admin's switches
@@ -202,5 +183,5 @@ def write(db: Session, admin: User, f: Feature, data: FlagIn, *, audit_action: s
     return flag_out(db, f, after)
 
 
-__all__ = ["Feature", "EXAM_SPACE", "DIAGNOSTIC", "MODES", "env_mode", "effective", "read_state", "mode", "enabled",
-           "visible_sql", "FlagIn", "FlagOut", "flag_out", "write"]
+__all__ = ["Feature", "DIAGNOSTIC", "MODES", "env_mode", "effective", "read_state", "mode", "enabled",
+           "FlagIn", "FlagOut", "flag_out", "write"]

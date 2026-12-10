@@ -40,8 +40,6 @@ ok(keys(course({ modules: true })) === "overview,lessons", "only lessons: Обз
 ok(keys(course({ modules: true, tests: true })) === "overview,lessons,tests,analytics,saved", "both: all five");
 ok(keys(course({ hand_ins: true })) === "overview,tests,analytics", "only hand-ins: Задания · Аналитика, no Повторение");
 ok(keys(course({ practice: true })) === "overview,tests", "only practice: Тесты (its #practice section)");
-ok(keys(course({}), { lessonCourses: true }) === "overview,lessons", "exam with lesson courses: Уроки");
-ok(keys(course({}), { lessonCourses: false }) === "overview", "exam without lesson courses: no Уроки");
 ok(keys(course(null)) === "overview,lessons,tests,analytics,saved", "older backend: every tab");
 ok(shownTabs(course({ announcements: true, files: true })).lessons === false, "announcements and files are no tabs");
 
@@ -61,8 +59,6 @@ ok(hid({}, "/tests") === "tests", "no tests: /tests is hidden");
 ok(hid({}, "/analytics") === "analytics", "no tests: /analytics is hidden");
 ok(hid({}, "/saved") === "saved", "no tests: /saved is hidden");
 ok(hid({}, "/lessons") === "lessons", "no lessons: /lessons is hidden");
-ok(hid({}, "/lessons", { lessonCourses: null }) === null, "exam course, lesson courses not known yet: wait");
-ok(hid({}, "/lessons", { lessonCourses: true }) === null, "exam course with lesson courses: /lessons shown");
 ok(hid({ tests: true }, "/tests") === null, "tests: /tests shown");
 ok(hid({}, "/assessments/a1") === null, "object pages are never refused here (the server answers)");
 ok(hid({}, "") === null, "Обзор is never hidden");

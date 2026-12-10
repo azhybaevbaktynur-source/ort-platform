@@ -5,8 +5,8 @@
  * (`GET /courses/{exam}/space`) and «Путь» (`GET /courses/{exam}/path`).
  *
  * No part list here or anywhere in the frontend: the parts come from the API (`parts[]`, in the server's order) and
- * their names from the exam's profile (G1: `partLabel` in lib/lms/profile.ts; the raw key when a dictionary has none). Behind the per-user
- * flag `features.exam_space` of `GET /me/bootstrap`; the routes answer 404 while it is off for the caller.
+ * their names from the exam's profile (G1: `partLabel` in lib/lms/profile.ts; the raw key when a dictionary has none). The exam space
+ * flag was removed (one course per exam): the routes answer every reader of the exam.
  */
 import { useEffect } from "react";
 import { lmsFetch } from "./client";

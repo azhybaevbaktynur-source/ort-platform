@@ -14,11 +14,9 @@ import { ErrorMessage } from "@/components/lms/ErrorMessage";
 import { StaffCourseBar } from "@/components/lms/course/StaffCourseUi"; // Phase 6b S5c
 import { useDeclareArea, useDeclareStudentCourse } from "@/components/lms/LmsShell"; // Phase 6b integration; Student UI U2
 import { courseTabs } from "@/lib/lms/courseTabs"; // step 3a S2
-import { templateUi } from "@/lib/lms/templates"; // step 3a S2
 import { useRememberPlace } from "@/lib/lms/useLastPlace"; // step 3a S2
 import { CourseFrame } from "@/components/lms/course/CourseFrame"; // step 3a S2
 import { ParentTabContext, type ParentTabDecl } from "@/components/lms/course/ParentTab"; // lesson course requests C3
-import { useLessonCourseRows } from "@/components/lms/home/LessonCourses"; // step 3a S2
 import { invalidate, put, useCached, type SwrOptions } from "@/lib/lms/swr"; // PERFORMANCE_AUDIT S2
 import { useLmsMe } from "@/lib/lms/useLmsMe"; // fix round 1b
 import { hidesLearning } from "@/lib/lms/shellKind"; // fix round 1b
@@ -30,11 +28,10 @@ import { AreaUnavailable } from "@/components/lms/course/AreaUnavailable";
 // --- Phase 6 S6b begin --- (student course frame, skeleton)
 import { CourseLoadingSkeleton, StudentCourseHeader } from "@/components/lms/home/StudentCourseFrame";
 // --- Phase 6 S6b end ---
-// --- Exam space E2 begin --- (EXAM_SPACE_DESIGN B.1, C.3: the exam frame and the old addresses of a lesson course)
+// --- Exam space E2 begin --- (EXAM_SPACE_DESIGN B.1, C.3: the exam frame and the exam's old addresses)
 import { ExamFrame } from "@/components/lms/exam/ExamFrame";
 import { ExamSpaceContext, examSpaceFor, type ExamSpaceValue } from "@/components/lms/exam/ExamSpaceContext";
 import { examTabs } from "@/lib/lms/examTabs";
-import { useStudentShellDataContext } from "@/components/lms/student/StudentShellDataContext";
 import { ToCourseTab } from "@/components/lms/course/ToCourseTab";
 // --- Exam space E2 end ---
 
@@ -179,24 +176,22 @@ export default function CourseLayout({ children }: { children: React.ReactNode }
 }
 
 /**
- * Step 3a S2: a student's course space. Exam courses learn whether lesson courses are attached (the Уроки tab); the
- * lobby, the result and the review keep their 880 px reading column; every navigation writes the last place (§2.5).
+ * Step 3a S2: a student's course space (an exam course: the exam space); the lobby, the result and the review keep
+ * their 880 px reading column; every navigation writes the last place (§2.5).
  */
 function StudentCourseSpace({ course, pathname, hiddenArea, children }: {
   course: CourseOut; pathname: string; hiddenArea: boolean; children: React.ReactNode;
 }) {
-  // Exam space E2: an exam (and a lesson course of an exam the student is in) is one exam space when the flag is on
-  const space = examSpaceFor(course, useStudentShellDataContext());
-  if (space === "pending") return <CourseLoadingSkeleton />;
+  // Exam space E2: an exam course is one exam space (one course per exam: its lessons live in it)
+  const space = examSpaceFor(course);
   if (space) return <ExamSpace pathname={pathname} space={space}>{children}</ExamSpace>;
   return <CourseSpace course={course} pathname={pathname} hiddenArea={hiddenArea}>{children}</CourseSpace>;
 }
 
 /**
  * Exam space E2 (EXAM_SPACE_DESIGN B.1 URLs, C.3): `ExamFrame` (Сегодня · Путь · Тесты · Прогресс) above the exam's
- * pages and a linked lesson course's object pages; the old Уроки addresses lead to Путь (query kept): the exam's
- * `/lessons` → `/path`, a lesson course's Обзор and `/lessons` → `/courses/{exam}/path#c-{lc}`; E3 `examSpaceRedirect`. The lobby, the result
- * and the review keep their 880 px reading column; every navigation writes the last place.
+ * pages; the old Уроки address leads to Путь (query kept): `/lessons` → `/path`; E3 `examSpaceRedirect`. The lobby, the
+ * result and the review keep their 880 px reading column; every navigation writes the last place.
  */
 function ExamSpace({ pathname, space, children }: {
   pathname: string; space: ExamSpaceValue; children: React.ReactNode;
@@ -208,9 +203,9 @@ function ExamSpace({ pathname, space, children }: {
   // space; the declaration holds only for the path it was made on
   const [declared, setDeclared] = useState<ParentTabDecl | null>(null);
   const parent = declared && declared.path === pathname && declared.tab === "lessons" ? "path" : null;
-  const tabs = examTabs(space.exam.id, pathname, t, space.lessonCourseId, parent);
+  const tabs = examTabs(space.exam.id, pathname, t, parent);
   // D5a: the diagnostic runner is one task on the screen (no exam frame, not remembered as the last place)
-  const focus = !space.lessonCourseId && pathname === `${base}/start/run`;
+  const focus = pathname === `${base}/start/run`;
   useRememberPlace(pathname, !redirect && !focus);
   if (redirect) return <ToCourseTab courseId={redirect.id} path={redirect.path} />;
   const reading = /^\/[^/]+\/courses\/[^/]+\/(assessments\/[^/]+|attempts\/[^/]+\/result)$/.test(pathname);
@@ -225,17 +220,13 @@ function ExamSpace({ pathname, space, children }: {
 }
 
 /**
- * The old addresses inside an exam space (query kept by `ToCourseTab`): Уроки → Путь (E2); E3: the exam's (and a lesson
- * course's) `/analytics` → the exam's Прогресс, `/saved` → its Повторение block (`/progress#review`, `?tab=` kept), a
- * lesson course's own `/progress` → the exam's.
+ * The old addresses inside an exam space (query kept by `ToCourseTab`): Уроки → Путь (E2); E3: `/analytics` → the
+ * exam's Прогресс, `/saved` → its Повторение block (`/progress#review`, `?tab=` kept).
  */
 function examSpaceRedirect(pathname: string, base: string, space: ExamSpaceValue): { id: string; path: string } | null {
   const exam = space.exam.id;
-  if (pathname === `${base}/analytics` || (space.lessonCourseId && pathname === `${base}/progress`)) return { id: exam, path: "/progress" };
+  if (pathname === `${base}/analytics`) return { id: exam, path: "/progress" };
   if (pathname === `${base}/saved`) return { id: exam, path: "/progress#review" };
-  if (space.lessonCourseId) {
-    return pathname === base || pathname === `${base}/lessons` ? { id: exam, path: `/path#c-${space.lessonCourseId}` } : null;
-  }
   return pathname === `${base}/lessons` ? { id: exam, path: "/path" } : null;
 }
 
@@ -243,13 +234,10 @@ function CourseSpace({ course, pathname, hiddenArea, children }: {
   course: CourseOut; pathname: string; hiddenArea: boolean; children: React.ReactNode;
 }) {
   const { t } = useTranslation();
-  const exam = templateUi(course).studentLayout === "exam_prep";
-  const lessonRows = useLessonCourseRows(exam ? course.id : null);
-  const lessonCourses = exam ? (lessonRows === null ? null : lessonRows.length > 0) : false;
   // lesson course requests C3: the parent tab a lesson quiz's lobby or result declares (only for its own path)
   const [declared, setDeclared] = useState<ParentTabDecl | null>(null);
   const parent = declared && declared.path === pathname ? declared.tab : null;
-  const tabs = courseTabs(course, pathname, t, { lessonCourses, parent });
+  const tabs = courseTabs(course, pathname, t, { parent });
   useRememberPlace(pathname, !tabs.hidden && !hiddenArea);
   const reading = /^\/[^/]+\/courses\/[^/]+\/(assessments\/[^/]+|attempts\/[^/]+\/result)$/.test(pathname);
   const body = tabs.hidden || hiddenArea ? <AreaUnavailable courseId={course.id} /> : children;

@@ -1,9 +1,9 @@
 """Plan coverage of an exam course (DIAGNOSTIC_ONBOARDING_DESIGN C.3, C.10, C.11): the content checklist of the
 studio and the input of the go-live gate. Counts and content ids only (no per-student row, no question text).
 
-Scope: the exam course (its template resolves to a profile) and its live lesson courses (`exam_course_id`); one course
-per exam (`lesson_courses.lesson_scope_ids`): the exam's own lessons and content links count as a lesson course's. One
-statement per fact, about 13 in all, run only when staff or the admin gate ask:
+Scope: the exam course (its template resolves to a profile) with its own lessons and content links (one course per
+exam, docs/designs/one-course-per-exam.md). One statement per fact, about 13 in all, run only when staff or the admin
+gate ask:
 
 - topics: the profile's live topics with this language's `weight`, `diag_items`, primary / secondary module and lesson
   links (published live modules and page items);
@@ -23,7 +23,6 @@ statement per fact, about 13 in all, run only when staff or the admin gate ask:
 from __future__ import annotations
 
 import math
-import uuid
 from datetime import timedelta
 from typing import Optional
 
@@ -37,7 +36,6 @@ from app.lms.content.models import BankQuestion, QuestionVersion
 from app.lms.content.types import get_type
 from app.lms.core import clock
 from app.lms.core.errors import NotFound
-from app.lms.courses.lesson_courses import lesson_scope_ids
 from app.lms.courses.models import Course
 from app.lms.modules import content_links
 from app.lms.modules.models import CourseModule, ModuleItem
@@ -63,12 +61,6 @@ def exam_profile(course: Course) -> ExamProfile:
     if profile is None:
         raise NotFound("Plan coverage exists for exam courses only", code="not_found")
     return profile
-
-
-def _lesson_course_ids(db: Session, exam: Course) -> list[uuid.UUID]:
-    return list(db.execute(select(Course.id).where(Course.exam_course_id == exam.id, Course.template_key.is_(None),
-                                                   Course.deleted_at.is_(None))
-                           .order_by(Course.created_at, Course.id)).scalars())
 
 
 def _has_links(row) -> bool:
@@ -290,8 +282,7 @@ def block_outs(db: Session, blocks: list[Assessment], items: dict) -> list[sch.D
 
 def plan_coverage(db: Session, exam: Course) -> sch.PlanCoverageOut:
     profile = exam_profile(exam)
-    lesson_ids = _lesson_course_ids(db, exam)
-    course_ids = lesson_scope_ids(exam.id, lesson_ids)  # one course per exam: the exam's own lessons count too
+    course_ids = [exam.id]  # one course per exam: the exam's own lessons
     languages = dict(db.execute(select(Course.id, Course.default_language).where(Course.id.in_(course_ids))).all())
     language = exam.default_language
     topics = _topics(db, profile)
@@ -344,7 +335,7 @@ def plan_coverage(db: Session, exam: Course) -> sch.PlanCoverageOut:
     links = content_links.counts_by_course(db, course_ids)
     return sch.PlanCoverageOut(
         course_id=exam.id, language=language, profile=profile.key, has_diagnostic=profile.diagnostic is not None,
-        lesson_course_ids=lesson_ids, topics=topic_outs,
+        topics=topic_outs,
         topics_without_primary_module=sum(1 for t in topic_outs if t.primary_modules == 0),
         modules_without_primary_topic=no_primary[:LIST_MAX], neutral_modules_with_primary=neutral_primary[:LIST_MAX],
         modules_without_primary_published=sum(1 for m in no_primary if m.published),

@@ -5,8 +5,8 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { E2E_DIR, seed, settle, signIn, tr, type SeedUser } from "./helpers";
 
 /**
- * Student UI U6 (docs/archive/2026-11-13_STUDENT_UI_DESIGN.md §3.3): the analytics page of the ORT (Russian) course, empty and
- * with data, at 375, 1440 and 1920 px; fails on sideways page scroll. The data student takes the seeded ORT exam
+ * Student UI U6 (docs/archive/2026-11-13_STUDENT_UI_DESIGN.md §3.3), since one course per exam slice 3 the exam's
+ * «Прогресс» (exam space E3; the old Аналитика address leads there) of the ORT (Russian) course, empty and with data, at 375, 1440 and 1920 px; fails on sideways page scroll. The data student takes the seeded ORT exam
  * through the API, then its answers are spread over the last weeks straight in the scratch e2e database (U9: the
  * charts need a few active days). With UX_SCREENS_DIR set the bank questions also get topics, so the screenshots show
  * full charts (run it alone: the topics change other specs' data).
@@ -87,28 +87,28 @@ async function noSideScroll(page: Page, name: string) {
 }
 
 async function walk(browser: Browser, user: SeedUser, name: string, check: (page: Page) => Promise<void>) {
-  // step 3a S2 (STUDENT_IA_DESIGN §3.2, N4): the course's Аналитика tab; the old `/progress` redirects there
-  const url = `/ru/courses/${seed().course_id}/analytics`;
-  const legacy = `/ru/courses/${seed().course_id}/progress`;
+  // exam space E3: the exam's «Прогресс» tab (the exam frame for every student since one course per exam slice 3)
+  const url = `/ru/courses/${seed().course_id}/progress`;
+  const legacy = `/ru/courses/${seed().course_id}/analytics`;
   for (const [w, h] of SIZES) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, locale: "ru-RU", timezoneId: "UTC" });
     const page = await ctx.newPage();
     await signIn(page, user);
     await page.goto(url);
-    await expect(page.getByRole("heading", { level: 1, name: tr("ru", "progress.analytics.title") })).toBeVisible();
-    await expect(page.getByRole("navigation", { name: tr("ru", "course.tabs.label") }).getByRole("link", { name: tr("ru", "course.tabs.analytics"), exact: true }))
+    await expect(page.getByRole("heading", { level: 1, name: tr("ru", "exam.tabs.progress") })).toBeAttached();
+    await expect(page.getByRole("navigation", { name: tr("ru", "exam.tabs.label") }).getByRole("link", { name: tr("ru", "exam.tabs.progress"), exact: true }))
       .toHaveAttribute("aria-current", "page");
     await settle(page);
     await check(page);
-    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0); // the period switch has reloaded
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
     await noSideScroll(page, `${name} at ${w}px`);
     if (OUT) await page.screenshot({ path: path.join(OUT, `${name}-${w}.jpg`), type: "jpeg", quality: 70, fullPage: true, animations: "disabled" });
     if (name === "analytics-data") {
       await page.goto(legacy);
-      await page.waitForURL(new RegExp(`/courses/${seed().course_id}/analytics$`));
-      // U8: the notebook moved to Повторение; the old link still lands there
-      await page.goto(`${legacy}?tab=mistakes`);
-      await page.waitForURL(new RegExp(`/courses/${seed().course_id}/saved\\?tab=mistakes$`));
+      await page.waitForURL(new RegExp(`/courses/${seed().course_id}/progress$`));
+      // the notebook: the old Повторение link lands on «Прогресс»'s review block
+      await page.goto(`/ru/courses/${seed().course_id}/saved?tab=mistakes`);
+      await page.waitForURL(new RegExp(`/courses/${seed().course_id}/progress\\?tab=mistakes#review$`));
       await expect(page.getByRole("tab", { name: tr("ru", "student.saved.tabs.mistakes") })).toHaveAttribute("aria-selected", "true");
       await settle(page);
       await noSideScroll(page, `mistakes at ${w}px`);
@@ -124,9 +124,10 @@ test.describe("student analytics", () => {
   test("empty: designed empty states, no sideways scroll", async ({ browser }) => {
     if (OUT) fs.mkdirSync(OUT, { recursive: true });
     await walk(browser, seed().students["analytics-empty-ru"], "analytics-empty", async (page) => {
-      await expect(page.getByText(tr("ru", "progress.analytics.empty.pageTitle"))).toBeVisible();
-      // nothing answered yet: the one hero only, no "Пока мало данных" cards (one mascot, one action)
-      await expect(page.getByText(tr("ru", "progress.analytics.notEnough.title"))).toHaveCount(0);
+      // nothing answered yet: no forecast, the five parts without answers
+      await expect(page.getByText(tr("ru", "exam.forecast.none"))).toBeVisible();
+      const rows = page.getByRole("region", { name: tr("ru", "exam.progress.partsTitle") }).locator(":scope > ul > li");
+      await expect(rows).toHaveCount(5);
     });
   });
 
@@ -135,14 +136,11 @@ test.describe("student analytics", () => {
     await takeExam(user);
     spreadInDb(String(user.profile.id), seed().course_id, !!OUT);
     await walk(browser, user, "analytics-data", async (page) => {
-      await expect(page.getByText(tr("ru", "progress.analytics.empty.pageTitle"))).toHaveCount(0);
-      await expect(page.getByRole("img", { name: /Ответов за период/ })).toBeVisible();
-      const year = page.getByRole("button", { name: tr("ru", "progress.analytics.period.d365") });
-      await year.click();
-      await expect(year).toHaveAttribute("aria-pressed", "true");
-      await expect(page.getByText(tr("ru", "progress.analytics.activity.byWeek"))).toBeVisible();
-      await page.getByRole("button", { name: tr("ru", "progress.analytics.period.d30") }).click();
-      await expect(page.getByText(tr("ru", "progress.analytics.activity.byDay"))).toBeVisible();
+      // the submitted mock: the five parts in the server's order, one with a percentage
+      const rows = page.getByRole("region", { name: tr("ru", "exam.progress.partsTitle") }).locator(":scope > ul > li");
+      await expect(rows).toHaveCount(5);
+      await expect(rows.first()).toContainText(tr("ru", "exam.parts.math_1"));
+      await expect(page.getByRole("region", { name: tr("ru", "exam.progress.partsTitle") })).toContainText("%");
     });
   });
 });

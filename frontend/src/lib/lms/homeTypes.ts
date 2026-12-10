@@ -77,8 +77,6 @@ export interface HomeCourseOut {
   tests_count?: number;
   /** F7a: lessons (page, file, link) of published modules */
   lessons_count?: number;
-  /** TEACHER_TO_STUDENT_MAP §2.3: the exam course this lesson course is attached to (absent: older backend). */
-  exam_course_id?: string | null;
   // --- Step 3a S1 (STUDENT_IA_DESIGN §6.2.2): the hub's grouped cards; absent: older backend ---
   /** the card's group: null = «Другие курсы» */
   exam_family?: ExamFamily | null;
@@ -167,18 +165,17 @@ export interface HomeOut {
   teacher_application?: HomeTeacherApplicationOut | null;
   /** Exam prep S2: open platform courses the student is not in ("From the platform"); optional: older backend. */
   platform_courses?: HomePlatformCourseOut[];
-  /** Exam space E4: the hub's exam cards in enrolment order; present only with `features.exam_space` on. */
+  /** Exam space E4: the hub's exam cards in enrolment order (absent: an older backend). */
   exams?: HomeExamOut[];
 }
 
 /**
- * Exam space E4 (EXAM_SPACE_DESIGN B.1 «Sidebar and hub»): one exam of the hub. `progress`: done over the exam's lesson
- * courses (null without any); `next`: the space's «Далее» (resume, lesson, pro, mock, open_path); `last_mock`: the
+ * Exam space E4 (EXAM_SPACE_DESIGN B.1 «Sidebar and hub»): one exam of the hub. `progress`: done over the exam's own
+ * lessons (null without any); `next`: the space's «Далее» (resume, lesson, pro, mock, open_path); `last_mock`: the
  * newest released mock ("150 / 245"), null without one.
  */
 export interface HomeExamOut {
   exam_course_id: string;
-  lesson_course_ids: string[];
   progress: { done: number; total: number } | null;
   next: SpaceStepOut;
   last_mock: { value: Num | null; max_value: Num | null; at: string | null } | null;

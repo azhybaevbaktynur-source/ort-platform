@@ -26,11 +26,16 @@ def _link(db, item, owner):
 
 
 def _lesson_course(db):
-    """A lesson course (linked to an ORT exam) with: an attached check, two loose checks (5 and 10 questions), two
+    """An ORT exam course holding its own lessons (one course per exam) with: an attached check, two loose checks (5 and 10 questions), two
     reviews in the lesson placement (11 and 20: correct, no warning), a tests-placement review (warned), an attached and
     a loose video, and deleted rows that never count."""
     w = structure_world(db)
-    exam = link_to_ort_exam(db, w.course, w.O)
+    from app.lms.courses.models import Course
+
+    exam = db.get(Course, w.course.id)  # one course per exam: the lessons live in the ORT exam course itself
+    exam.template_key, exam.template_version, exam.template_locked = "ort", 1, True
+    exam.template_settings, exam.status = {"language": "en"}, "published"
+    db.commit()
     m = make_module(db, w.course, w.O, title={"en": "01. Fractions"}, subject="math")
     page = make_item(db, m, make_page(db, w.course, w.O, title="Lesson 1"))
     attached = make_item(db, m, lesson_quiz(db, w.course, w.O, questions=5))

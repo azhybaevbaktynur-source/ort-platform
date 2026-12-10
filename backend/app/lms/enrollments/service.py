@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import uuid
-from types import SimpleNamespace
 from typing import Literal, Optional
 
 from sqlalchemy import Select, and_, func, or_, select
@@ -94,11 +93,8 @@ def _joinable(course: Course, source: str) -> bool:
 def open_joinable_sql(course, organization_status):
     """A student could join `course` from its landing right now (open join), in SQL: `_joinable(course, "open")` and
     an active organization, the same rules `_join` applies before any lock. `course` is a Course entity or alias,
-    `organization_status` the status column of its organization (joined by the caller). The one rule of the lesson
-    courses of an exam: the student list hides the others (sux-p1) and implicit exam membership uses it
-    (`courses.lesson_courses.eligible_course_ids`). Keep in step with `_joinable` (tests/lms/test_exam_membership.py
-    checks both on the same rows). Plus no seat limit (E1 review): a limited course is never filled implicitly past its
-    cap, and the list never offers a join that may fail on a full course."""
+    `organization_status` the status column of its organization (joined by the caller). Keep in step with `_joinable`.
+    Plus no seat limit (E1 review): a list never offers a join that may fail on a full course."""
     return and_(organization_status == "active", course.deleted_at.is_(None), course.status == "published",
                 course.sandbox_for_template_id.is_(None), course.enrollment_mode == _MODE_FOR_SOURCE["open"],
                 course.visibility == "catalog", course.listing != "blocked", course.enrollment_limit.is_(None))
@@ -133,11 +129,6 @@ def _join(db: Session, user: User, course: Course, *, source: str,
         select(Enrollment).where(Enrollment.course_id == course.id, Enrollment.user_id == user_id).with_for_update()
     ).scalar_one_or_none()
     if existing is not None and existing.state == "active":
-        from app.lms.enrollments import exam_membership
-
-        if exam_membership.adopt(db, existing, source, user_id):  # Exam space E1: an implicit row joined by hand
-            db.commit()
-            return existing, db.get(Course, course.id), False
         db.rollback()
         return db.get(Enrollment, existing.id), db.get(Course, course.id), True
     if refuse:
@@ -162,7 +153,6 @@ def _join(db: Session, user: User, course: Course, *, source: str,
             enr.activated_at, enr.removed_at, enr.removed_by_id = now, None, None
             add_event(db, enr, "rejoined", user_id, from_role=old_role, to_role="student",
                       from_state=old_state, to_state="active")
-        _exam_hook(db, enr, course)  # EXAM_SPACE_DESIGN B.1: implicit rows in the exam's lesson courses
         db.commit()
     except IntegrityError:
         # The same user joined twice in parallel: the other request won; report the row it created.
@@ -213,10 +203,7 @@ def _enroll_student(db: Session, user: User, course: Course, *, source: str, act
         select(Enrollment).where(Enrollment.course_id == course.id, Enrollment.user_id == user.id).with_for_update()
     ).scalar_one_or_none()
     if existing is not None and existing.state == "active":
-        from app.lms.enrollments import exam_membership
-
-        # Exam space E1: an implicit row enrolled explicitly becomes a normal one (not "already")
-        return existing, not exam_membership.adopt(db, existing, source, actor_id)
+        return existing, True
     if course.enrollment_limit is not None and active_student_count(db, course.id) >= course.enrollment_limit:
         raise Conflict("The course is full", code=COURSE_FULL)
     now = utcnow()
@@ -226,7 +213,6 @@ def _enroll_student(db: Session, user: User, course: Course, *, source: str, act
         db.add(enr)
         db.flush()
         add_event(db, enr, "joined", actor_id, to_role="student", to_state="active", details=details)
-        _exam_hook(db, enr, course)  # EXAM_SPACE_DESIGN B.1
         return enr, False
     enr = existing
     old_role, old_state = enr.role, enr.state
@@ -234,23 +220,9 @@ def _enroll_student(db: Session, user: User, course: Course, *, source: str, act
     enr.activated_at, enr.removed_at, enr.removed_by_id = now, None, None
     add_event(db, enr, "rejoined", actor_id, from_role=old_role, to_role="student", from_state=old_state,
               to_state="active", details=details)
-    _exam_hook(db, enr, course)  # EXAM_SPACE_DESIGN B.1
     return enr, False
 # --- Phase 9 S3 end ---
 
-
-# --- Exam space E1 begin --- (EXAM_SPACE_DESIGN B.1, owner answer Q1: implicit rows from the write paths)
-def _exam_hook(db: Session, enr: Enrollment, course: Course) -> None:
-    from app.lms.enrollments import exam_membership
-
-    exam_membership.on_student_active(db, enr, course)
-
-
-def _exam_leave_hook(db: Session, enr, course: Course, actor_id: Optional[str]) -> None:
-    from app.lms.enrollments import exam_membership
-
-    exam_membership.on_enrollment_removed(db, enr, course, actor_id)
-# --- Exam space E1 end ---
 
 
 # --- admin fix round #9 begin --- (Admin → person → «Курсы»: the platform admin adds or removes a person)
@@ -299,7 +271,6 @@ def admin_remove(db: Session, admin: User, user_id: str, enrollment_id: uuid.UUI
     add_event(db, enr, "removed", admin.id, from_role=enr.role, to_role=enr.role, from_state="active",
               to_state="removed", details={"by_platform_admin": True})
     _application_hook(db, enr)
-    _exam_leave_hook(db, enr, course, admin.id)  # EXAM_SPACE_DESIGN B.1
     return enr, course
 # --- admin fix round #9 end ---
 
@@ -345,7 +316,6 @@ def leave(db: Session, ctx: AuthzContext, course: Course) -> None:
     add_event(db, enr, "left", ctx.user.id, from_role=old_role, to_role=old_role,
               from_state=old_state, to_state="removed")
     _application_hook(db, enr)  # Phase 9 S4
-    _exam_leave_hook(db, enr, course, ctx.user.id)  # EXAM_SPACE_DESIGN B.1: only `source = 'exam'` rows
     db.commit()
 
 
@@ -416,11 +386,6 @@ def change_role(db: Session, ctx: AuthzContext, course: Course, enrollment_id: u
     enr.role = role
     add_event(db, enr, "role_changed", ctx.user.id, from_role=old, to_role=role,
               from_state=enr.state, to_state=enr.state)
-    if role == "student":
-        _exam_hook(db, enr, course)  # EXAM_SPACE_DESIGN B.1: a staff enrolment turned student
-    elif old == "student":
-        _exam_leave_hook(db, SimpleNamespace(role="student", is_test_student=enr.is_test_student,
-                                             user_id=enr.user_id), course, ctx.user.id)
     db.commit()
     return enr
 
@@ -442,7 +407,6 @@ def remove(db: Session, ctx: AuthzContext, course: Course, enrollment_id: uuid.U
     add_event(db, enr, "removed", ctx.user.id, from_role=enr.role, to_role=enr.role,
               from_state=old_state, to_state="removed")
     _application_hook(db, enr)  # Phase 9 S4
-    _exam_leave_hook(db, enr, course, ctx.user.id)  # EXAM_SPACE_DESIGN B.1
     db.commit()
 
 

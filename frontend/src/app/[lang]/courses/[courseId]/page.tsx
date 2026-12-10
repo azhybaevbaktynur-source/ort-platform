@@ -54,7 +54,7 @@ export default function CourseHomePage() {
   // Step 3a S2 (STUDENT_IA_DESIGN §3.3): every student course opens on its Обзор, ORT included (no redirect to Тесты
   // any more); Student view opens here too. Read-only viewers (org or platform admins reading a course) keep the page
   // they had: the course page, the modules, or the assignments home.
-  if (examSpace && !examSpace.lessonCourseId) return <ExamToday />;
+  if (examSpace) return <ExamToday />;
   if (inCourseSpace(course)) return <CourseOverview />;
   if (course.my_enrollment.role === "student") {
     if (course.home_kind === "page" && course.home_page_id) {

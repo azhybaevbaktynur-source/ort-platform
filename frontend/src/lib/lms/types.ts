@@ -532,19 +532,10 @@ export interface CourseStudentOut {
   exam_date?: string | null;
 }
 
-// TEACHER_TO_STUDENT_MAP §2.2, §2.3: a lesson course attached to an exam-prep course (platform courses only; set by a
-// platform admin). Optional: an older backend has no link.
-export interface CourseStudentOut {
-  exam_course_id?: string | null;
-}
 // G1 (COURSE_GENERALITY_AUDIT §4.4): the course's exam profile (a lesson course linked to an exam gets the exam's);
 // null = a teacher course. Read it through `useProfile()` (lib/lms/profile.ts).
 export interface CourseStudentOut {
   profile?: ExamProfileOut | null;
-}
-export interface CourseUpdateIn {
-  /** Platform admin, platform lesson course; null clears it. */
-  exam_course_id?: string | null;
 }
 
 // Step 3a S1 (STUDENT_IA_DESIGN §6.1): the exam group of a course (null = «Другие курсы») and its subject (null = the

@@ -249,9 +249,6 @@ def relist(db: Session, admin: User, course: Course, reason: Optional[str], *,
     course.listing_content_changed_at = None
     audit.record(db, actor=admin, action="course.relist", target_type="course", target_id=str(course.id),
                  reason=reason, details={"to": to}, request=request)
-    from app.lms.enrollments import exam_membership  # EXAM_SPACE_DESIGN B.1: no longer blocked, maybe eligible
-
-    exam_membership.ensure_course_exam_enrolments(db, course)
     db.commit()
     return course
 

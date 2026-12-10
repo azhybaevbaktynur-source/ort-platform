@@ -12,11 +12,11 @@ import { OrgError } from "@/components/lms/org/OrgUi";
 import { Badge, Button, Card, ConfirmDialog, Input, LoadingState, cn, focusRing } from "@/components/ui";
 
 const MODES: RolloutMode[] = ["off", "allowlist", "on"];
-const FEATURES: RolloutFeature[] = ["exam_space", "diagnostic"];
-const ENV: Record<RolloutFeature, string> = { exam_space: "LMS_EXAM_SPACE", diagnostic: "LMS_DIAGNOSTIC" };
+const FEATURES: RolloutFeature[] = ["diagnostic"];
+const ENV: Record<RolloutFeature, string> = { diagnostic: "LMS_DIAGNOSTIC" };
 
-/** Admin -> Services: «Включение функций» (E5, docs/designs/e5-rollout.md). One row per staged feature (the exam space,
- *  the diagnostic): who sees it (Выкл. · Только список · Для всех), the server's kill switch, the test list as chips
+/** Admin -> Services: «Включение функций» (E5, docs/designs/e5-rollout.md). One row per staged feature (the diagnostic;
+ *  the exam space flag was removed with one course per exam): who sees it (Выкл. · Только список · Для всех), the server's kill switch, the test list as chips
  *  with «Добавить по email». «Для всех» asks first; for the diagnostic the server refuses (409) while the go-live gate
  *  is not green, and a second confirmation turns it on anyway (`force`, audited). */
 export function RolloutCard() {

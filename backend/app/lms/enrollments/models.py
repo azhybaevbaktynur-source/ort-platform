@@ -46,7 +46,7 @@ class Enrollment(UUIDPKMixin, TimestampMixin, Base):
         CheckConstraint("state IN ('requested','invited','active','declined','removed')", name="state_valid"),
         CheckConstraint(
             # Phase 6 S1: 'org_admin_self' (an org admin who joined as teacher, PHASE_6_DESIGN 2.2); 0040: 'exam' (an
-            # implicit lesson course row of an exam student, `enrollments.exam_membership`)
+            # implicit lesson course row of an exam student; no longer written since one course per exam S3)
             "source IN ('owner','join_code','staff_add','admin','invite','form','open','org_admin_self','exam')",
             name="source_valid"
         ),

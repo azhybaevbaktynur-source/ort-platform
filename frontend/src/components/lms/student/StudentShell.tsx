@@ -79,32 +79,16 @@ function useCourseTitle() {
   return (c: HomeCourseOut) => pickLocalized(c.title, lang, c.default_language) || t("courses.list.untitled");
 }
 
-/** Exam space E2: the exam-prep courses and the other courses without the lesson courses of those exams (flag off:
- * no exams group, every course as before). E4: the exams in enrolment order (`data.exams`, the bootstrap's; the
- * server already leaves the lesson courses of the student's exams out of `courses`). */
+/** Exam space E2: the exam-prep courses and the other courses. E4: the exams in enrolment order (`data.exams`, the
+ * bootstrap's). */
 function splitExams(data: StudentShellData): { exams: HomeCourseOut[]; courses: HomeCourseOut[] } {
   const { courses } = data;
-  if (!data.examSpace) return { exams: [], courses };
   const rank = new Map((data.exams ?? []).map((e, i) => [e.id, i]));
   const exams = courses.filter((c) => c.student_layout === "exam_prep")
     .map((c, i) => ({ c, i })).sort((a, b) => (rank.get(a.c.id) ?? rank.size + a.i) - (rank.get(b.c.id) ?? rank.size + b.i))
     .map((x) => x.c);
   const ids = new Set(exams.map((c) => c.id));
-  return { exams, courses: courses.filter((c) => !ids.has(c.id) && !(c.exam_course_id && ids.has(c.exam_course_id))) };
-}
-
-/** The exam a course page belongs to: a lesson course of one of the student's exams (E4: from `data.exams`, the lesson
- * course is not among `courses`), else null. */
-function examOfCourse(data: StudentShellData, id: string | null): string | null {
-  if (!id) return null;
-  return data.examOfLesson(id) ?? data.courses.find((x) => x.id === id)?.exam_course_id ?? null;
-}
-
-/** The path as the exams group reads it: a lesson course page of one of the exams counts as that exam's. */
-function examViewRest(rest: string, data: StudentShellData, exams: HomeCourseOut[]): string {
-  const exam = examOfCourse(data, courseIdOfPath(rest));
-  if (!exam || !exams.some((e) => e.id === exam)) return rest;
-  return `/courses/${exam}`;
+  return { exams, courses: courses.filter((c) => !ids.has(c.id)) };
 }
 
 /** The global links, the «Мои курсы» rows and «Продолжить», from the shell data and this device's last place. */
@@ -119,11 +103,9 @@ function useNav(props: StudentShellProps) {
   };
   const item = (l: StudentNavLink | null): SidebarNavItem[] =>
     l ? [{ key: l.key, href: l.href, label: label[l.key], icon: ICONS[l.key], active: l.active }] : [];
-  // Exam space E2 (EXAM_SPACE_DESIGN B.1 «Sidebar and hub»): with the flag on, «Мои экзамены» (the exam-prep courses)
-  // above «Мои курсы» (the rest, without the lesson courses of those exams: they live inside the exam's Путь); a lesson
-  // course page of an exam makes the exam's row current. Flag off: one «Мои курсы» group, as before.
+  // Exam space E2 (EXAM_SPACE_DESIGN B.1 «Sidebar and hub»): «Мои экзамены» (the exam-prep courses) above «Мои курсы»
+  // (the rest)
   const split = splitExams(data);
-  const examRest = split.exams.length > 0 ? examViewRest(rest, data, split.exams) : rest;
   const toItems = (courses: HomeCourseOut[], viewRest: string, allLabel: boolean): SidebarNavItem[] => {
     const rows = courseRows({ lang, rest: viewRest, courses, place, loaded: data.loaded });
     return [
@@ -143,7 +125,7 @@ function useNav(props: StudentShellProps) {
       ...(allLabel && rows.all ? [{ key: "all-courses", href: rows.all.href, label: t("student.nav.allCourses", { n: rows.all.count }), icon: <LayoutGrid /> }] : []),
     ];
   };
-  const examItems = split.exams.length > 0 ? toItems(split.exams, examRest, false) : [];
+  const examItems = split.exams.length > 0 ? toItems(split.exams, rest, false) : [];
   const courseItems = toItems(split.courses, rest, true);
   const examsGroup: SidebarNavGroup | null = examItems.length > 0
     ? { key: "my-exams", label: t("student.nav.myExams"), items: examItems }
@@ -153,7 +135,7 @@ function useNav(props: StudentShellProps) {
     : null;
   // «Продолжить» (phone bar): the last place, else a course's resume or next lesson, else the newest exam course; no
   // course: the catalog (S7, V8; the test student: the hub)
-  const target = continueTarget(lang, place, data.courses, null, { examOf: data.examOfLesson, spaceExams: data.examSpace });
+  const target = continueTarget(lang, place, data.courses, null);
   const continueHref = !data.loaded ? `/${lang}/home` : target.kind === "catalog" && testStudent ? `/${lang}/home` : target.href;
   return { links, label, item, examsGroup, coursesGroup, continueHref };
 }
@@ -264,15 +246,15 @@ function InstallItem({ tone, onNavigate }: { tone: "navy" | "light"; onNavigate?
   );
 }
 
-/** U8, step 3a S3: one checklist per student, from the newest exam course; nothing for the test student or without
- * an exam course. Exam space E4 (B.1 step 3): none with the exam space on («Сегодня»'s «Далее» card and its empty
- * states carry the first steps; the checklist's goal link pointed to the old Обзор's `#goal`). */
+/** U8, step 3a S3: one checklist per student, from the newest exam course. Exam space E4 (B.1 step 3): never shown now
+ * («Сегодня»'s «Далее» card and its empty states carry the first steps; the checklist's goal link pointed to the old
+ * Обзор's `#goal`). */
 function useShellGettingStarted(props: StudentShellProps): GettingStartedState {
-  const { data, rest, testStudent } = props;
+  const { data, rest } = props;
   const exam = data.courses.find((c) => c.student_layout === "exam_prep") ?? null;
   return useGettingStarted({
     courseId: exam?.id ?? null, practice: exam ? exam.features?.practice ?? null : null, pathKey: rest,
-    enabled: !testStudent && !!exam && !data.examSpace,
+    enabled: false,
   });
 }
 
@@ -298,11 +280,6 @@ function usePageTitle(props: StudentShellProps): string {
   if (rest === "/courses/catalog" || rest.startsWith("/courses/catalog/")) return t("student.nav.catalog");
   const id = courseIdOfPath(rest);
   const c = id ? data.courses.find((x) => x.id === id) : undefined;
-  // Exam space E2: a lesson course page inside an exam's space is named by the exam (the frame is the exam's); E4: the
-  // lesson course itself is not among the courses
-  const examId = data.examSpace ? examOfCourse(data, id) : null;
-  const exam = examId ? data.courses.find((x) => x.id === examId && x.student_layout === "exam_prep") : undefined;
-  if (exam) return title(exam);
   return c ? title(c) : t("common.appName");
 }
 

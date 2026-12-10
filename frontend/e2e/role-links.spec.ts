@@ -94,6 +94,9 @@ async function walk(page: Page, role: Role, user: SeedUser, entries: string[]): 
   const api = seed().api.replace(/\/+$/, "");
   const failed: string[] = [];
   page.on("response", (r) => {
+    // the study plan answers 404 while the diagnostic flag is off for the caller (by design: «Прогресс» then draws no
+    // «Темы»); the exam space is on for every student since one course per exam slice 3
+    if (r.status() === 404 && /\/api\/v1\/courses\/[0-9a-f-]{36}\/plan(\?|$)/.test(r.url())) return;
     if (r.url().startsWith(api) && r.status() >= 400) failed.push(`${r.status()} ${r.request().method()} ${r.url().slice(api.length)}`);
   });
   await signIn(page, user);

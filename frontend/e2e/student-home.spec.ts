@@ -11,7 +11,7 @@ import { joinEightCourses } from "./hubCourses";
  * Обзор, then the remembered last place), one group with one card, «К выполнению». With eight courses: groups ОРТ · НЦТ
  * · Другие курсы (4 cards + «Все курсы ОРТ (5)», which expands in place and «Свернуть» collapses), «Добавить курс» →
  * the catalog, the continue fallback order (exam Обзор → next lesson → in-progress attempt; a remembered place first),
- * the to-do with an announcement row; the sidebar's «Все курсы (8)» and old `/courses#ort` links land on
+ * the to-do with an announcement row; the sidebar holds «Мои экзамены» (2) and «Мои курсы» (6) rows; old `/courses#ort` links land on
  * `/home#courses`. The hub is one API round on a fresh load (P2). Screens at 375 / 1440 / 1920 (ru) go to $U3_SHOTS.
  */
 
@@ -70,14 +70,14 @@ test.describe("student hub (ru)", () => {
     await signIn(page, user);
     await page.goto(`/${L}/home`);
     const card = continueCard(page);
-    // a fresh student: the course's next step, not its Обзор: the hub's main button starts the test
-    const startTest = card.getByRole("link", { name: t("home.hub.step.start") });
+    // a fresh student: the exam's «Далее» (exam space E4; no lesson in the seeded ORT course: the mock), not its Обзор
+    const startTest = card.getByRole("link", { name: t("exam.next.action.mock") });
     await expect(startTest).toHaveAttribute("href", new RegExp(`^/${L}/courses/${s.course_id}/assessments/[^/]+$`));
     await expect(card).not.toContainText(t("home.hub.overview"));
     await expect(card.getByRole("link").first()).toHaveClass(/bg-brand-600/); // the page's one primary button
-    const courses = page.getByRole("region", { name: t("home.hub.coursesTitle") });
-    await expect(courses.getByRole("heading", { level: 3 })).toHaveText([`${t("home.hub.groups.ort")} (1)`]);
-    await expect(courses.getByRole("listitem")).toHaveCount(1);
+    // «Мои экзамены» with the one exam card; no «Мои курсы» section without another course
+    await expect(page.locator("section#exams li")).toHaveCount(1);
+    await expect(page.getByRole("region", { name: t("home.hub.coursesTitle") })).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 2, name: t("home.todo.title") })).toBeVisible();
     // no test list, no results list, no statistics on the hub
     for (const key of ["examPrep.next.title", "home.results.title", "examPrep.sections.title", "progress.analytics.tiles.streak"]) {
@@ -87,7 +87,7 @@ test.describe("student hub (ru)", () => {
     await noOverflowAndShoot(page, "hub-one");
     // the last place wins once the student opened a tab
     await page.goto(`/${L}/courses/${s.course_id}/tests`);
-    await expect(page.getByRole("navigation", { name: t("course.tabs.label") })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: t("exam.tabs.label") })).toBeVisible();
     await sidebar(page).getByRole("link", { name: t("student.nav.home") }).click();
     await page.waitForURL(new RegExp(`/${L}/home$`));
     await expect(card.getByRole("link", { name: t("home.hub.open") })).toHaveAttribute("href", `/${L}/courses/${s.course_id}/tests`);
@@ -103,47 +103,32 @@ test.describe("student hub (ru)", () => {
     const hub = await joinEightCourses(user);
     try {
       await api(s.admin, "POST", `/courses/${hub.maths}/announcements`, { title: "Разбор задач в субботу", body_md: "Встречаемся в 18:00.", publish: true });
-      const homeAnswer = await api(user, "GET", "/me/home");
-      type Step = { kind: string; assessment_id: string | null; assignment_id: string | null } | null;
-      const exam = (homeAnswer.courses as { id: string; student_layout?: string; next_step?: Step }[]).find((c) => c.student_layout === "exam_prep")!;
-      const newestExam = exam.id;
-      // the newest exam course's Обзор stands for its next step when it has one (a test to start)
-      const fallback3 = exam.next_step?.kind === "start" && exam.next_step.assessment_id
-        ? { href: `/${L}/courses/${newestExam}/assessments/${exam.next_step.assessment_id}`, name: t("home.hub.step.start") }
-        : { href: `/${L}/courses/${newestExam}`, name: t("home.hub.open") };
+      const exams = new RegExp(`^/${L}/courses/(${hub.ortRu}|${hub.ortKy})(/|$)`);
 
       await page.setViewportSize(VIEWPORTS.desktop);
       await signIn(page, user);
       await page.goto(`/${L}/home`);
+      // exam space E4: the two ORT exams are cards of «Мои экзамены»; the six other courses are grouped below
+      await expect(page.locator("section#exams li")).toHaveCount(2);
       const courses = page.getByRole("region", { name: t("home.hub.coursesTitle") });
       await expect(courses.getByRole("heading", { level: 3 })).toHaveText([
-        `${t("home.hub.groups.ort")} (5)`, `${t("home.hub.groups.nct")} (2)`, `${t("home.hub.groups.other")} (1)`,
+        `${t("home.hub.groups.ort")} (3)`, `${t("home.hub.groups.nct")} (2)`, `${t("home.hub.groups.other")} (1)`,
       ]);
       const ort = page.getByRole("region", { name: new RegExp(`^${t("home.hub.groups.ort")}`) });
-      await expect(ort.getByRole("listitem")).toHaveCount(4);
-      // V7: «Все курсы ОРТ (5)» expands the group in place; «Свернуть» collapses it
-      const expand = ort.getByRole("button", { name: t("home.hub.allInGroup.ort", { n: 5 }) });
-      await expect(expand).toHaveAttribute("aria-expanded", "false");
-      await expand.click();
-      await expect(ort.getByRole("listitem")).toHaveCount(5);
-      const collapse = ort.getByRole("button", { name: t("home.hub.collapseGroup") });
-      await expect(collapse).toHaveAttribute("aria-expanded", "true");
-      await expect(page).toHaveURL(new RegExp(`/${L}/home$`));
-      await collapse.click();
-      await expect(ort.getByRole("listitem")).toHaveCount(4);
+      await expect(ort.getByRole("listitem")).toHaveCount(3);
       await expect(page.getByRole("region", { name: new RegExp(`^${t("home.hub.groups.nct")}`) }).getByRole("listitem")).toHaveCount(2);
       await expect(courses.getByRole("link", { name: t("home.hub.addCourse") })).toHaveAttribute("href", `/${L}/courses/catalog`);
       await expect(page.locator("section#courses")).toHaveCount(1);
-      // the sidebar: 6 rows + «Все курсы (8)» → the hub's «Мои курсы» section
-      const all = sidebar(page).getByRole("link", { name: t("student.nav.allCourses", { n: 8 }) });
-      await expect(all).toHaveAttribute("href", `/${L}/home#courses`);
+      // the sidebar: «Мои экзамены» (the two exams) and «Мои курсы» (six rows), no «Все курсы» link (nothing hidden)
+      await expect(sidebar(page).getByText(t("student.nav.myExams"), { exact: true })).toBeVisible();
+      await expect(sidebar(page).getByRole("link", { name: new RegExp(`^${t("student.nav.allCourses", { n: 8 }).split(" (")[0]}`) })).toHaveCount(0);
       // the to-do across courses, with the announcement row
       const todo = page.locator('section[aria-labelledby="home-todo"]');
       await expect(todo.getByRole("link", { name: /Разбор задач в субботу/ })).toHaveAttribute("href", `/${L}/courses/${hub.maths}/announcements`);
 
-      // continue fallback 3: nothing remembered, no attempt, no lesson state: the newest exam course's Обзор
+      // continue fallback 3: nothing remembered, no attempt, no lesson state: an exam's «Далее» (E4)
       const card = continueCard(page);
-      await expect(card.getByRole("link", { name: fallback3.name })).toHaveAttribute("href", fallback3.href);
+      await expect(card.getByRole("link").first()).toHaveAttribute("href", exams);
       // fallback 2: the next lesson (the module states are stored once the student opened the course)
       await page.goto(`/${L}/courses/${hub.maths}/lessons`);
       await expect(page.getByRole("navigation", { name: t("course.tabs.label") })).toBeVisible();
@@ -153,12 +138,11 @@ test.describe("student hub (ru)", () => {
       const lesson = card.getByRole("link", { name: t("home.hub.continueLesson") });
       await expect(lesson).toHaveAttribute("href", new RegExp(`^/${L}/courses/${hub.maths}/modules/${hub.mathsModule}/items/`));
       await expect(card).toContainText("Урок 1 · Что такое процент");
-      // the lesson course attached to ORT (Russian): once, in the ORT group, its own next step into the lesson
+      // the lesson course of the ORT group: once, in the ORT group, its own next step into the lesson
       // (replaces the old home's «Уроки» section and «Продолжить урок» strip)
       const mathsCard = ort.getByRole("listitem").filter({ hasText: "ОРТ: Математика" });
       await expect(mathsCard).toHaveCount(1);
       await expect(page.locator("main#main").getByRole("heading", { name: "ОРТ: Математика" })).toHaveCount(1);
-      await expect(mathsCard).toContainText(t("home.hub.card.forExam", { exam: "" }).trim());
       await expect(mathsCard.getByRole("link", { name: t("home.hub.step.continue_lesson") }))
         .toHaveAttribute("href", new RegExp(`^/${L}/courses/${hub.maths}/modules/${hub.mathsModule}/items/`));
       // fallback 1: an attempt in progress beats the lesson
@@ -178,13 +162,10 @@ test.describe("student hub (ru)", () => {
       await expect(card.getByRole("link")).toHaveAttribute("href", new RegExp(`^/${L}/courses/${hub.teacher}(/|$)`));
       const courseRows = await sidebarCourses();
       expect(courseRows, "opening a course does not reorder the sidebar").toEqual(before);
-      expect(courseRows.length).toBe(6);
+      expect(courseRows.length).toBe(8); // two exams + six courses
       await noOverflowAndShoot(page, "hub-eight");
 
-      // «Все курсы (8)»: the hub's «Мои курсы» section; the old «Мои курсы» page and its anchors lead there too (V1, V15)
-      await all.click();
-      await page.waitForURL(new RegExp(`/${L}/home#courses$`));
-      await expect(page.locator("section#courses")).toBeInViewport();
+      // the old «Мои курсы» page and its anchors lead to the hub's «Мои курсы» section (V1, V15)
       for (const old of ["/courses", "/courses?view=learning", "/courses#nct", "/courses#ort"]) {
         await page.goto(`/${L}${old}`);
         await page.waitForURL(new RegExp(`/${L}/home${old.includes("#") ? "#courses" : ""}$`));

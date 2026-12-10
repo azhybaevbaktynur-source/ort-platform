@@ -230,18 +230,10 @@ class Settings(BaseSettings):
     LMS_VIDEO_URL_TTL_S: int = 300         # playback URL lifetime: R2 presign / dev stream token `exp` (CP-1 M3; the
     # player refreshes the URL 60 s before `expires_at` and on a playback error)
     # --- Lesson videos end ---
-    # --- Exam space E1 begin --- (docs/designs/exam-space.md C.5, owner answer Q8 of 2026-12-07)
-    # `off`: `GET /courses/{exam}/space` answers 404 and `features.exam_space` is false for everyone;
-    # `allowlist` (default; an empty list behaves as `off`, so the owner-first rollout needs no deploy-time env change):
-    # only the user ids of the `platform_settings` row `features.exam_space.allowlist`
-    # (`GET/PUT /admin/features/exam-space`); `on`: everyone. The implicit exam membership runs regardless.
-    # E5 (docs/designs/e5-rollout.md): `off` is the hard kill switch; otherwise the admin's stored mode (Admin ->
-    # Services, `platform_settings` `features.exam_space.mode`) wins over this value when set. Same rule for LMS_DIAGNOSTIC.
-    LMS_EXAM_SPACE: str = "allowlist"
-    # --- Exam space E1 end ---
     # DIAGNOSTIC_ONBOARDING_DESIGN C.11: the diagnostic rollout flag, `off` | `allowlist` (default; the user ids of the
     # `platform_settings` row `features.diagnostic.allowlist`, empty = off) | `on`. D1 only reports it (Admin ->
-    # Services, the gate card); the diagnostic itself arrives with D2-D5.
+    # Services, the gate card); the diagnostic itself arrives with D2-D5. E5 (docs/designs/e5-rollout.md): `off` is the
+    # hard kill switch; otherwise the admin's stored mode (Admin -> Services, `features.diagnostic.mode`) wins when set.
     LMS_DIAGNOSTIC: str = "allowlist"
     # --- Phase 8b S1 begin --- (exam template preview, docs/archive/2026-10-28_PHASE_8B_DESIGN.md 5.1, P8B-2)
     SANDBOX_PREVIEW_KEEP: int = 20  # finished preview attempts kept per author on a template's sample quiz

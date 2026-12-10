@@ -1,8 +1,8 @@
-import { api, linkLessonCourse, seed, type SeedUser } from "./helpers";
+import { api, seed, type SeedUser } from "./helpers";
 
 /**
  * Step 3a S3: eight courses for the hub with many courses (STUDENT_IA_DESIGN §7.2): the two ORT courses, three ORT
- * subject courses (one of them a lesson course attached to ORT (Russian), with a lesson), two НЦТ subject courses and
+ * courses (one of them a lesson course of the ORT group, with lessons), two НЦТ subject courses and
  * one teacher course (the modules walk's, joined by code). The student joins all of them. `cleanup` deletes the
  * courses made here (the two ORT courses and the teacher course stay; the student's enrolments in them are left).
  * Fake titles only.
@@ -21,15 +21,13 @@ export interface HubCourses {
   cleanup: () => Promise<void>;
 }
 
-/** The ORT (Kyrgyz) course: its id is fixed by the seed (`app/lms/ort/seed.py` `course_id_for("ky")`); the GET proves
- * it was seeded. (Its title is «ЖРТ (кыргыз тилинде)» in every language since 2026-12-10, so a title search on SQLite,
- * where the JSON text is \u-escaped, cannot find it.) */
-export const ORT_KY_COURSE_ID = "faf4c969-a1a6-54dc-a279-060bcc005618";
-
 export async function ortKyrgyzId(admin: SeedUser): Promise<string> {
-  const course = await api(admin, "GET", `/courses/${ORT_KY_COURSE_ID}`).catch(() => null);
-  if (!course) throw new Error("the ORT (Kyrgyz) course was not seeded");
-  return ORT_KY_COURSE_ID;
+  // the Kyrgyz course is «ЖРТ (кыргыз тилинде)» in every language (owner 2026-12-10), so no Latin title to search for
+  // (SQLite keeps the JSON title with escaped Cyrillic): the catalog's ОРТ family lists it
+  const page = await api(admin, "GET", "/catalog/courses?exam=ort&limit=48");
+  const ky = (page.items as { id: string; title?: Record<string, string> }[]).find((c) => c.title?.ky === "ЖРТ (кыргыз тилинде)");
+  if (!ky) throw new Error("the ORT (Kyrgyz) course was not seeded");
+  return ky.id;
 }
 
 export async function joinEightCourses(student: SeedUser): Promise<HubCourses> {
@@ -51,8 +49,7 @@ export async function joinEightCourses(student: SeedUser): Promise<HubCourses> {
   const nctPhysics = await mk("НЦТ: Физика", { exam_family: "nct", subject: "physics" });
   const physics = await mk("ОРТ: Физика", { exam_family: "ort", subject: "physics" });
   const chemistry = await mk("ОРТ: Химия", { exam_family: "ort", subject: "chemistry" });
-  const maths = await mk("ОРТ: Математика", {});
-  linkLessonCourse(maths, s.course_id); // state A (one course per exam: the API makes no new link)
+  const maths = await mk("ОРТ: Математика", { exam_family: "ort" }); // a lesson course of the ORT group (no exam link)
   const mod = await api(admin, "POST", `/courses/${maths}/modules`, { title: { ru: "Проценты" }, published: true });
   for (const [title, minutes] of [["Урок 1 · Что такое процент", 6], ["Урок 2 · Задачи на проценты", 10]] as const) {
     const pg = await api(admin, "POST", `/courses/${maths}/pages`, { title, language: "ru", body_md: `Текст урока «${title}».`, published: true });

@@ -33,7 +33,6 @@ import { primaryAssignmentId, sortForStudent, studentAssignmentView } from "@/co
 import { useGradeListText } from "@/components/lms/results/GradeBadge";
 import { fmtShortDateTime } from "@/components/lms/home/format";
 import { LeaveCourseLink } from "@/components/lms/home/LeaveCourseLink";
-import { useLessonCourseRows } from "@/components/lms/home/LessonCourses";
 import { useErrorText } from "@/components/lms/home/useErrorText";
 import { ItemKindIcon } from "@/components/lms/modules/moduleUi";
 import { courseProgress as lessonProgress, isDone, isLocked, lessonHref, lessonList, lessonUnits, nextOpen, type LessonRef } from "@/components/lms/modules/lessons";
@@ -168,7 +167,7 @@ function LessonsTeaser({ next, done, total, base }: { next: LessonRef | null; do
   );
 }
 
-function AboutCard({ exam, counts, testsCount }: { exam: boolean; counts: { modules: number; lessons: number } | null; testsCount: number | null }) {
+function AboutCard({ counts, testsCount }: { counts: { modules: number; lessons: number } | null; testsCount: number | null }) {
   const { lang, t } = useTranslation();
   const { course } = useCourse();
   const base = `/${lang}/courses/${course.id}`;
@@ -189,7 +188,6 @@ function AboutCard({ exam, counts, testsCount }: { exam: boolean; counts: { modu
     );
     return () => { alive = false; };
   }, [course.id, platform]);
-  const lessonRows = useLessonCourseRows(exam ? course.id : null);
   // the labels are core keys (no staff dictionary on a student page); rows keyed by position
   const rows: [string, React.ReactNode][] = [
     [platform ? t("courses.home.provider") : t("course.overview.teachers"),
@@ -201,7 +199,6 @@ function AboutCard({ exam, counts, testsCount }: { exam: boolean; counts: { modu
     ...(counts && counts.lessons > 0 ? [[t("course.overview.lessons"), String(counts.lessons)] as [string, React.ReactNode]] : []),
     ...(testsCount ? [[t("course.overview.tests"), String(testsCount)] as [string, React.ReactNode]] : []),
   ];
-  const lessonCourses = (lessonRows ?? []).slice(0, 3);
   return (
     <section aria-labelledby="ov-about" className={cn(CARD, "space-y-3")}>
       <div className="flex items-start justify-between gap-3">
@@ -223,25 +220,6 @@ function AboutCard({ exam, counts, testsCount }: { exam: boolean; counts: { modu
           <span className="flex-1">{t("course.overview.materials")}</span>
           <ChevronRight aria-hidden="true" className="h-4 w-4 text-slate-400" />
         </Link>
-      )}
-      {lessonCourses.length > 0 && (
-        <div className="space-y-2 border-t border-slate-100 pt-3">
-          <h3 className="text-sm font-semibold leading-5 text-slate-900">{t("course.overview.lessonCourses")}</h3>
-          <ul className="space-y-1">
-            {lessonCourses.map((r) => (
-              <li key={r.id}>
-                <Link href={r.enrolled || r.is_staff ? `/${lang}/courses/${r.id}` : `/${lang}/courses/catalog/${r.id}`}
-                  className={cn("flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm text-slate-800 hover:bg-slate-50", focusRing)}>
-                  <span className="min-w-0 flex-1 break-words font-medium">{pickLocalized(r.title, lang) || t("courses.list.untitled")}</span>
-                  {r.enrolled && r.progress && r.progress.total > 0 && (
-                    <span className="shrink-0 text-xs tabular-nums text-slate-600">{t("course.overview.ofTotal", { done: r.progress.done, total: r.progress.total })}</span>
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <BlockLink href={`${base}/lessons`}>{t("course.overview.allLessonCourses")}</BlockLink>
-        </div>
       )}
     </section>
   );
@@ -316,7 +294,7 @@ function ExamOverview({ lessons, units, lessonData }: { lessons: LessonRef[]; un
     </div>
   );
   const counts = lessonData ? { modules: lessonData.modules.length, lessons: units.filter((l) => LESSON_KINDS.has(l.item.kind)).length } : null;
-  return <Columns main={main} side={<AboutCard exam counts={counts} testsCount={prep?.library_total ?? null} />} />;
+  return <Columns main={main} side={<AboutCard counts={counts} testsCount={prep?.library_total ?? null} />} />;
 }
 
 function GeneralOverview({ lessons, units, lessonData }: { lessons: LessonRef[]; units: LessonRef[]; lessonData: ReturnType<typeof useStudentModules>["data"] }) {
@@ -355,7 +333,7 @@ function GeneralOverview({ lessons, units, lessonData }: { lessons: LessonRef[];
   );
   const counts = lessonData ? { modules: lessonData.modules.length, lessons: units.filter((l) => LESSON_KINDS.has(l.item.kind)).length } : null;
   const testsCount = items ? items.filter((a) => a.kind === "quiz").length : null;
-  return <Columns main={main} side={<AboutCard exam={false} counts={counts} testsCount={testsCount} />} />;
+  return <Columns main={main} side={<AboutCard counts={counts} testsCount={testsCount} />} />;
 }
 
 function AssignmentStep({ base, row }: { base: string; row: { a: AssignmentStudentOut; v: ReturnType<typeof studentAssignmentView> } }) {

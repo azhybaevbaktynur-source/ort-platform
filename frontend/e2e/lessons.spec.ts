@@ -5,7 +5,8 @@ import { seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
 
 /**
  * Student UI U7 (docs/archive/2026-11-13_STUDENT_UI_DESIGN.md §3.5, §4.4) + F5b (docs/archive/2026-11-12_COURSE_LESSONS_DESIGN.md L1-L7, 7):
- * course lessons. The platform admin adds three modules to the seeded ORT course (exam-prep, a platform course):
+ * course lessons. The platform admin adds three modules to a platform lesson course made here (since one course per
+ * exam the seeded ORT course opens Путь, not Уроки; the ORT modules student joins the lesson course):
  * "Видеоуроки E2E" (a YouTube lesson with "mark as done", a Vimeo lesson, a page lesson, a plain link, a lookalike
  * host; with durations), "Закрытый модуль E2E" behind it (prerequisite) and "Pro модуль E2E" (`access_tier = paid`;
  * the ORT modules student has no pass). The student opens "Уроки" from the sidebar: the Уроки tab (step 3a S2; student
@@ -54,6 +55,17 @@ async function api(user: SeedUser, method: string, p: string, body?: unknown) {
   return text ? JSON.parse(text) : null;
 }
 
+/** A published platform lesson course (the ORT course's organization: Pro applies) the ORT modules student joins. */
+async function lessonCourse(title: string): Promise<string> {
+  const s = seed();
+  const ort = await api(s.admin, "GET", `/courses/${s.course_id}`);
+  const c = await api(s.admin, "POST", "/courses", { title: { ru: title }, languages: ["ru"], default_language: "ru", organization_id: ort.organization_id });
+  await api(s.admin, "POST", `/courses/${c.id}/publish`);
+  await api(s.admin, "PATCH", `/courses/${c.id}`, { enrollment_mode: "open", visibility: "catalog" });
+  await api(s.modules.ort_student, "POST", `/courses/${c.id}/join`, {});
+  return c.id as string;
+}
+
 async function noHorizontalScroll(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 }
@@ -79,7 +91,7 @@ test.describe("course lessons (ru)", () => {
   test("overview, syllabus, Pro lock, lesson page with outline, view on engagement, next lesson", async ({ browser }) => {
     test.setTimeout(300_000);
     const s = seed();
-    const cid = s.course_id;
+    const cid = await lessonCourse("Уроки E2E");
     const base = `/${L}/courses/${cid}`;
     const admin = s.admin;
     const student = s.modules.ort_student;
@@ -303,13 +315,14 @@ test.describe("course lessons (ru)", () => {
     } finally {
       for (const id of created.reverse()) await api(admin, "DELETE", `/courses/${cid}/modules/${id}`);
       for (const id of pages) await api(admin, "DELETE", `/courses/${cid}/pages/${id}`);
+      await api(admin, "DELETE", `/courses/${cid}`);
     }
   });
 
   test("overview banner states: no lessons, only locked left, only Pro left, all done", async ({ browser }) => {
     test.setTimeout(180_000);
     const s = seed();
-    const cid = s.course_id;
+    const cid = await lessonCourse("Баннер E2E");
     const base = `/${L}/courses/${cid}`;
     const admin = s.admin;
     const student = s.modules.ort_student;
@@ -332,16 +345,8 @@ test.describe("course lessons (ru)", () => {
         expect(await hero.locator("p:empty").count()).toBe(0);
       };
 
-      // a published module without any row: an exam course has no lesson yet (F5a L7: `features.modules` needs one), so
-      // step 3a S2 hides its Уроки tab and the URL shows "not available" inside the course frame; no banner, no bar
-      const empty = await api(admin, "POST", `/courses/${cid}/modules`, { title: { ru: "Пустой модуль E2E" }, published: true });
-      created.push(empty.id);
-      await page.goto(`${base}/lessons`);
-      await expect(page.getByText(t("courseNav.unavailable.title"))).toBeVisible();
-      await expect(page.getByRole("navigation", { name: t("course.tabs.label") }).getByRole("link", { name: t("course.tabs.lessons"), exact: true })).toHaveCount(0);
-      await expect(hero).toHaveCount(0);
-      await expect(page.getByRole("progressbar")).toHaveCount(0);
-      await api(admin, "DELETE", `/courses/${cid}/modules/${created.pop()}`);
+      // (an exam course without a lesson, whose Уроки tab is hidden, is the exam's Путь since one course per exam; this
+      // course is a lesson course)
 
       // one lesson the student has seen, one in a module that opens later: "the next lessons open later", no action
       const a = await api(admin, "POST", `/courses/${cid}/modules`, { title: { ru: "Открытый модуль E2E" }, published: true });
@@ -378,6 +383,7 @@ test.describe("course lessons (ru)", () => {
     } finally {
       await ctx.close();
       for (const id of created.reverse()) await api(admin, "DELETE", `/courses/${cid}/modules/${id}`);
+      await api(admin, "DELETE", `/courses/${cid}`);
     }
   });
 });

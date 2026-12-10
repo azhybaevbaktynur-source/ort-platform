@@ -1294,3 +1294,13 @@ Implements the owner's «Internal names» rule (audit §5.3).
   requests (branch `video-stream`), video uploads streamed through a temp file (same branch). Then watch the memory
   chart for 2–3 days; if it still climbs, look for unbounded caches (assessment snapshot cache, `/media` LRU 64 MiB).
 - Render access: the Render MCP is connected again (2026-12-10), so the agent can read logs, events and metrics.
+
+## Agent 2026-12-10: one course per exam slice 3 (cleanup)
+
+- **Exam space flag removed** (planned in `docs/designs/e5-rollout.md` «Follow-up»; on for everyone since 2026-12-09):
+  `LMS_EXAM_SPACE`, `GET/PUT /admin/features/exam-space` and the exam row of Admin → Services go; the diagnostic keeps
+  its switch. The production `platform_settings` rows `features.exam_space.*` are left (unread).
+- **Linked lesson courses removed from the code:** implicit exam membership, `GET /courses/{exam}/lesson-courses`, the
+  lesson-course cards and the «К экзамену» picker; `exam_course_id` leaves the course output (no frontend read it).
+  The column stays (old links can only be cleared) with its reads in taxonomy, passage display, content links and
+  topics; `study_plan_modules.lesson_course_id` stays until a cleanup migration.

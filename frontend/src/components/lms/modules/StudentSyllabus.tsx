@@ -380,8 +380,7 @@ function AboutCard({ modules, lessons, durationS }: { modules: number; lessons: 
   );
 }
 
-/** `after`: step 3a S2, the Уроки tab's last section (the lesson courses of an exam). */
-export function StudentSyllabus({ after = null }: { after?: React.ReactNode } = {}) {
+export function StudentSyllabus() {
   const { lang, t } = useTranslation();
   const { course } = useCourse();
   const errorText = useModuleErrorText();
@@ -460,18 +459,15 @@ export function StudentSyllabus({ after = null }: { after?: React.ReactNode } = 
   };
 
   // step 3a S2 (STUDENT_IA_DESIGN §3.2): for a student this is the Уроки tab of the course space: the tab's title is the
-  // page's h1 (the compact course header is no heading), the banner has no cover, leaving lives on Обзор; the lesson
-  // courses of an exam follow (`after`). Read-only viewers keep the overview under the course header.
+  // page's h1 (the compact course header is no heading), the banner has no cover, leaving lives on Обзор. Read-only
+  // viewers keep the overview under the course header.
   const space = inCourseSpace(course);
-  const lessonCourse = course.exam_course_id != null;
   const early = error && !data
     ? <ErrorState message={errorText(error)} onRetry={() => void load()} retrying={loading} />
     : !data
       ? <LoadingState rows={4} />
       : data.modules.length === 0
-        ? (after ? null : lessonCourse
-          ? <EmptyState mascot="reading" title={t("modules.overview.emptyTitle")} description={t("modules.overview.emptyBody")} />
-          : <EmptyState mascot="reading" title={t("modules.emptyStudentTitle")} description={t("modules.emptyStudentBody")} />)
+        ? <EmptyState mascot="reading" title={t("modules.emptyStudentTitle")} description={t("modules.emptyStudentBody")} />
         : null;
   const tabTitle = space ? <StudentPageHeader title={t("course.tabs.lessons")} /> : null;
   if (early || !data || data.modules.length === 0) {
@@ -479,7 +475,6 @@ export function StudentSyllabus({ after = null }: { after?: React.ReactNode } = 
       <div className="flex w-full flex-col gap-4 lg:gap-6">
         {tabTitle}
         {early}
-        {after}
       </div>
     );
   }
@@ -508,7 +503,6 @@ export function StudentSyllabus({ after = null }: { after?: React.ReactNode } = 
         {rowError ? <ErrorState variant="inline" message={errorText(rowError)} /> : null}
         <PlanView data={data} rows={rows} next={nextRow}
           ctx={{ base, courseId: course.id, student: !readOnly, nextId: nextRow?.item.id ?? null, onFact: ctx.onFact, onError: setRowError }} />
-        {after}
       </div>
     );
   }
@@ -547,7 +541,6 @@ export function StudentSyllabus({ after = null }: { after?: React.ReactNode } = 
           <AboutCard modules={data.modules.length} lessons={lessons} durationS={duration_s} />
         </aside>
       </div>
-      {after}
       {!readOnly && !space && <LeaveCourseLink />}
     </div>
   );

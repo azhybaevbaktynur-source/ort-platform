@@ -1,16 +1,11 @@
 """«Сегодня»: `GET /courses/{exam}/space` (docs/designs/exam-space.md B.2, B.4, B.5 with the owner's answers of
 2026-12-07: Q3 `free_next`, Q4 the forecast, Q5 `parts` without a blended mastery).
 
-The exam space reads several courses at once: the exam course and its lesson courses the caller is a student of
-(implicitly, `enrollments.exam_membership`, or by hand), in path order (`published_at`, then id; at most
-`LESSON_COURSES_MAX`). Only the caller's own rows, scoped by user and course in every statement, never by request
-input. Every statement is bounded (`MOCK_SCAN_MAX`, `FORECAST_SCAN_MAX`, `PARTS_MODULES_MAX`, the module scan of
+The exam space reads the exam course: its mocks and (one course per exam, docs/designs/one-course-per-exam.md) its
+own modules, lessons and lesson quizzes. Only the caller's own rows, scoped by user and course in every statement,
+never by request input. Every statement is bounded (`MOCK_SCAN_MAX`, `FORECAST_SCAN_MAX`, `PARTS_MODULES_MAX`, the module scan of
 `home._modules_next`); no per-item loops. Release rules are today's (`exam_prep.service._released`,
 `progress.service.visible_assessments_in`).
-
-Reads that write: the first statement is `exam_membership.heal`, a logged fallback that creates a missing implicit row
-(the write paths normally created it). It writes nothing in the normal case; this is the one exception to "GET never
-writes" (EXAM_SPACE_DESIGN C.6, owner answer Q1 d).
 
 G1 (COURSE_GENERALITY_AUDIT 4.2, 7): the exam's profile (`taxonomy`) gives the parts and their order, the subject ->
 part mapping (`part_of_answer`), the mock preset and the forecast scale; this file holds no exam's keys.
@@ -36,9 +31,8 @@ from app.lms.assignments.models import Assignment
 from app.lms.attempts.models import Attempt, AttemptItem, AttemptSection
 from app.lms.content.models import BankQuestion, QuestionVersion
 from app.lms.course_files.models import CourseFile
-from app.lms.courses.lesson_courses import LESSON_COURSES_MAX, _lessons_where, lesson_scope_ids, linked_where
+from app.lms.courses.lesson_courses import _lessons_where
 from app.lms.courses.models import Course
-from app.lms.enrollments import exam_membership
 from app.lms.enrollments.models import Enrollment
 from app.lms.exam_prep import forecast as fc
 from app.lms.exam_prep import space_schemas as sch
@@ -74,28 +68,6 @@ ACCURACY_DAYS = 90  # B.5: answers of the last 90 days
 
 
 # ------------------------------------------------------------------ courses
-
-def _linked(db: Session, exam: Course, uid: str) -> list:
-    """The exam's live, published lesson courses the caller is an active student of, in path order (Q2: publish
-    date)."""
-    return list(db.execute(
-        select(Course.id)
-        .join(Enrollment, and_(Enrollment.course_id == Course.id, Enrollment.user_id == uid,
-                               Enrollment.role == "student", Enrollment.state == "active"))
-        .where(*linked_where(Course, exam.id))
-        .order_by(Course.published_at.asc(), Course.id).limit(LESSON_COURSES_MAX)
-    ).scalars())
-
-
-linked_courses = _linked  # E3: the mistakes / saved `?scope=exam` and «Прогресс» read the same course list
-
-
-def lesson_scope(db: Session, exam: Course, uid: str) -> list:
-    """The caller's lesson scope of `exam` (`lesson_courses.lesson_scope_ids`): the exam course itself, then the linked
-    lesson courses the caller is a student of. Before the one-course data move the exam holds no module and the path
-    lives in the linked courses; after it the exam holds the modules and nothing is linked."""
-    return lesson_scope_ids(exam.id, _linked(db, exam, uid))
-
 
 # ------------------------------------------------------------------ lessons of the path
 
@@ -380,10 +352,8 @@ def _plan_items(db: Session, uid: str, exam: Optional[Course], linked: list, pro
         .outerjoin(ModuleProgress, and_(ModuleProgress.enrollment_id == Enrollment.id,
                                         ModuleProgress.module_id == CourseModule.id))
         .outerjoin(StudyPlanModule, and_(StudyPlanModule.user_id == uid,
-                                         # the plan's exam: `exam`, else (the hub) the exam itself or the
-                                         # exam a linked lesson course belongs to
-                                         StudyPlanModule.course_id == (exam.id if exam is not None else func.coalesce(
-                                             Course.exam_course_id, Course.id)),
+                                         # the plan's exam: `exam`, else (the hub) the course itself
+                                         StudyPlanModule.course_id == (exam.id if exam is not None else Course.id),
                                          StudyPlanModule.module_id == CourseModule.id))
         .outerjoin(ItemCompletionRequirement, ItemCompletionRequirement.item_id == ModuleItem.id)
         .outerjoin(ItemRequirementStatus, met)
@@ -779,9 +749,7 @@ def space(db: Session, exam: Course, user: User, *, now: datetime) -> sch.ExamSp
     if profile is None:  # an exam-prep template without a profile: no space (the router checked `is_exam_prep`)
         raise NotFound("Not available for this course", code="exam_prep_not_available")
     uid = user.id
-    exam_membership.heal(db, user, exam)  # the logged fallback; writes nothing in the normal case
-    linked = _linked(db, exam, uid)
-    courses = lesson_scope_ids(exam.id, linked)  # one course per exam: the path starts with the exam's own modules
+    courses = [exam.id]  # one course per exam: the path is the exam's own modules
     gate = access.course_gate(db, exam, uid, now=now)
     lock_paid = not gate.has_pass and not gate.test_student and not getattr(user, "is_test_student", False)
     rows = _mock_rows(db, exam, uid, now, gate, profile)

@@ -80,20 +80,18 @@ test.describe("exam-prep page (ru)", () => {
       await shoot(page, "home-platform");
       await markPage(page);
       await card.getByRole("button", { name: t("catalog.join"), exact: true }).click();
-      // step 3a S2 (STUDENT_IA_DESIGN §3.3, §3.6): joining lands on the course Обзор: the countdown in the header, the
-      // course tabs with Обзор current
+      // joining lands on the exam's «Сегодня» (one course per exam slice 3: the exam frame for every student)
       await page.waitForURL(new RegExp(`/${L}/courses/${cid}$`));
-      const tabs = page.getByRole("navigation", { name: t("course.tabs.label") });
-      await expect(tabs.getByRole("link", { name: t("course.tabs.overview"), exact: true })).toHaveAttribute("aria-current", "page");
-      await expect(page.getByRole("group", { name: new RegExp(`^${t("course.header.examIn")}: \\d+ `) })).toBeVisible();
+      const tabs = page.getByRole("navigation", { name: t("exam.tabs.label") });
+      await expect(tabs.getByRole("link", { name: t("exam.tabs.today"), exact: true })).toHaveAttribute("aria-current", "page");
       // PERFORMANCE_AUDIT S2: the shell shows the joined course without a page reload (the bootstrap is asked again)
       // step 3a S3: as a «Мои курсы» row of the sidebar (current: the student is inside it)
       await expect(page.getByRole("navigation", { name: t("student.nav.label") }).locator(`a[href^="/${L}/courses/${cid}"]`))
         .toHaveAttribute("aria-current", "page");
       expect(await samePage(page), "joining reloaded the page").toBe(true);
-      await tabs.getByRole("link", { name: t("course.tabs.tests"), exact: true }).click();
+      await tabs.getByRole("link", { name: t("exam.tabs.tests"), exact: true }).click();
       await page.waitForURL(new RegExp(`/${L}/courses/${cid}/tests$`));
-      await expect(tabs.getByRole("link", { name: t("course.tabs.tests"), exact: true })).toHaveAttribute("aria-current", "page");
+      await expect(tabs.getByRole("link", { name: t("exam.tabs.tests"), exact: true })).toHaveAttribute("aria-current", "page");
 
       // ---- the Тесты page: title with the count, status chips, one card per test, nothing done yet
       const library = page.getByRole("region", { name: t("examPrep.library.title") });
@@ -112,20 +110,16 @@ test.describe("exam-prep page (ru)", () => {
       await expect(page.getByRole("navigation", { name: t("ui.breadcrumbs") })).toHaveCount(0);
       await shoot(page, "tests-new");
 
-      // ---- step 3a S3: the hub: greeting, the continue card (the Тесты tab just opened), the ORT card with its countdown
+      // ---- the hub: greeting, the continue card, «Мои экзамены» with the ORT card (exam space E4)
       await page.goto(`/${L}/home`);
       await expect(page.getByRole("heading", { level: 1 })).toContainText(newcomer.name.split(" ")[0]);
-      const cont = page.getByRole("region", { name: t("home.hub.continue") });
-      await expect(cont.getByRole("link", { name: t("home.hub.open") })).toHaveAttribute("href", `/${L}/courses/${cid}/tests`);
-      const ortGroup = page.locator('section[aria-labelledby="group-ort"]');
-      const ortCard = ortGroup.locator("li").filter({ has: page.locator(`a[href="/${L}/courses/${cid}"]`) });
-      await expect(ortCard).toContainText(new RegExp(t("home.hub.card.examIn", { count: "\\d+" })));
-      await expect(ortCard.getByRole("link", { name: t("home.hub.step.start") })).toBeVisible();
+      await expect(page.getByRole("region", { name: t("home.hub.continue") })).toBeVisible();
+      const ortCard = page.locator("section#exams li").filter({ has: page.locator(`a[href="/${L}/courses/${cid}"]`) });
+      await expect(ortCard).toHaveCount(1);
 
-      // ---- the target, on the course Обзор (step 3a S2): out of range is refused, 200 is kept
-      await page.goto(`/${L}/courses/${cid}`);
-      const scores = page.locator("#goal");
-      await expect(scores).toContainText(t("course.header.lastScore"));
+      // ---- the target, on the exam's «Прогресс» (exam space E3): out of range is refused, 200 is kept
+      await page.goto(`/${L}/courses/${cid}/progress`);
+      const scores = page.locator('section[aria-labelledby="exam-estimate-title"]');
       await scores.getByRole("button", { name: t("examPrep.goal.setTarget") }).click();
       const input = page.getByLabel(t("examPrep.goal.inputLabel", { min: 60, max: 245 }));
       await input.fill("300");
@@ -169,13 +163,12 @@ test.describe("exam-prep page (ru)", () => {
       await first.getByRole("link", { name: t("examPrep.tests.result"), exact: true }).click();
       await page.waitForURL(new RegExp(`/courses/${cid}/assessments/${s.exam.id}$`));
 
-      // ---- the Обзор: current vs target (step 3a S3: the hub has no statistics)
-      await page.goto(`/${L}/courses/${cid}`);
-      await expect(scores).toContainText(t("examPrep.goal.outOf", { max: 245 }));
+      // ---- «Прогресс»: the target is kept (step 3a S3: the hub has no statistics)
+      await page.goto(`/${L}/courses/${cid}/progress`);
       await expect(scores).toContainText("200");
-      // ---- the hub: the ORT card's last result line; the result list and the section rows are not on the hub
+      // ---- the hub: the ORT card's last mock line; the result list and the section rows are not on the hub
       await page.goto(`/${L}/home`);
-      await expect(ortCard).toContainText(t("home.hub.card.lastResult", { value: "" }).trim());
+      await expect(ortCard).toContainText(t("home.hub.exams.lastMock", { value: "" }).split(":")[0]);
       await expect(page.getByRole("region", { name: t("examPrep.sections.title") })).toHaveCount(0);
       await expect(page.locator(`main#main a[href="/${L}/courses/catalog/${cid}"]`)).toHaveCount(0);
       await shoot(page, "home-prep-after");
@@ -185,7 +178,7 @@ test.describe("exam-prep page (ru)", () => {
     }
   });
 
-  test("leave from the course Обзор: no reload, «Мои курсы» no longer shows the course", async ({ browser }) => {
+  test("leave from the exam's «Сегодня»: no reload, the hub no longer shows the course", async ({ browser }) => {
     const s = seed();
     const cid = s.course_id;
     const newcomer = s.exam_prep!.newcomer;
@@ -193,9 +186,9 @@ test.describe("exam-prep page (ru)", () => {
     const page = await ctx.newPage();
     try {
       await signIn(page, newcomer);
-      // step 3a S3: no exam sheet; leaving is the quiet link on the course Обзор (S2)
+      // leaving is the quiet link on the exam's «Сегодня» (one course per exam slice 3: the exam frame)
       await page.goto(`/${L}/courses/${cid}`);
-      await expect(page.getByRole("navigation", { name: t("course.tabs.label") })).toBeVisible();
+      await expect(page.getByRole("navigation", { name: t("exam.tabs.label") })).toBeVisible();
       await markPage(page);
       await page.getByRole("button", { name: t("courses.home.leave"), exact: true }).click();
       await page.getByRole("alertdialog", { name: t("courses.home.leaveTitle") }).getByRole("button", { name: t("courses.home.leave"), exact: true }).click();

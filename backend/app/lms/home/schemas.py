@@ -7,7 +7,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Literal, Optional
 
-from pydantic import BaseModel, Field, model_serializer
+from pydantic import BaseModel, model_serializer
 
 IN_PROGRESS_MAX = 3
 NEXT_UP_MAX = 3
@@ -99,8 +99,6 @@ class HomeCourseOut(BaseModel):
     cover_url: Optional[str] = None
     tests_count: int = 0
     lessons_count: int = 0
-    # TEACHER_TO_STUDENT_MAP 2.3: the exam a lesson course belongs to (the shell keeps that exam's switcher chip)
-    exam_course_id: Optional[uuid.UUID] = None
     # --- STUDENT_IA_DESIGN 6.2.2 begin --- (the hub's grouped cards: group, countdown, next step, last result)
     exam_family: Optional[str] = None  # null = «Другие курсы»
     subject: Optional[str] = None  # null = the family's main course
@@ -219,13 +217,7 @@ class HomePlatformCourseOut(BaseModel):
 # --- Exam prep S2 end ---
 
 
-# --- Exam space E4 begin --- (EXAM_SPACE_DESIGN B.1 «Sidebar and hub»: one hub card per exam, flag on only)
-def _absent(value) -> bool:
-    """E4: the exam-space fields are left out of the JSON (not `null`) while the flag is off for the caller, so those
-    answers stay byte-identical to the ones before E4."""
-    return value is None
-
-
+# --- Exam space E4 begin --- (EXAM_SPACE_DESIGN B.1 «Sidebar and hub»: one hub card per exam)
 class HomeExamMockOut(BaseModel):
     """The newest released mock of the exam ("150 / 245")."""
     value: Optional[Decimal] = None
@@ -234,22 +226,18 @@ class HomeExamMockOut(BaseModel):
 
 
 class HomeExamOut(BaseModel):
-    """One exam of the hub (`exam_prep.hub.exam_cards`): `progress` = the requirements done over the exam's linked
-    lesson courses the caller is in (null without any), `next` = the space's «Далее» (`SpaceStepOut`: resume, lesson,
-    pro, mock or open_path), `last_mock` = the newest released mock (null without one). `lesson_course_ids`: the
-    linked lesson courses (their pages belong to the exam's space)."""
+    """One exam of the hub (`exam_prep.hub.exam_cards`): `progress` = the requirements done over the exam's own
+    modules (null without any), `next` = the space's «Далее» (`SpaceStepOut`: resume, lesson, pro, mock or
+    open_path), `last_mock` = the newest released mock (null without one)."""
     exam_course_id: uuid.UUID
-    lesson_course_ids: list[uuid.UUID] = []
     progress: Optional[HomeProgressOut] = None
     next: "SpaceStepOut"
     last_mock: Optional[HomeExamMockOut] = None
 
 
 class BootstrapExamOut(BaseModel):
-    """An exam of the caller for the shell (flag on): the sidebar's «Мои экзамены» order (enrolment `activated_at`)
-    and the linked lesson courses whose pages make the exam's row current."""
+    """An exam of the caller for the shell: the sidebar's «Мои экзамены» order (enrolment `activated_at`)."""
     id: uuid.UUID
-    lesson_course_ids: list[uuid.UUID] = []
 
 
 from app.lms.exam_prep.space_schemas import SpaceStepOut  # noqa: E402
@@ -273,12 +261,10 @@ class HomeOut(BaseModel):
     todo: list[HomeTodoOut] = []  # UX rework: at most TODO_MAX rows, in-progress attempts first
     teacher_application: Optional[HomeTeacherApplicationOut] = None  # Accounts: null unless there is something to say
     platform_courses: list[HomePlatformCourseOut] = []  # Exam prep S2: at most PLATFORM_COURSES_MAX
-    # Exam space E4: the hub's exam cards in enrolment order; only with the flag on for the caller (absent otherwise)
-    exams: Optional[list[HomeExamOut]] = Field(default=None, exclude_if=_absent)
+    exams: list[HomeExamOut] = []  # Exam space E4: the hub's exam cards in enrolment order
 
 
-HOME_EXAM_SPACE_KEYS = frozenset({"exams"})  # E4: present only with the exam space on
-HOME_KEYS = frozenset(HomeOut.model_fields) - HOME_EXAM_SPACE_KEYS
+HOME_KEYS = frozenset(HomeOut.model_fields)
 HOME_EXAM_KEYS = frozenset(HomeExamOut.model_fields)
 # --- Phase 8a S3 begin ---
 MODULES_NEXT_KEYS = frozenset(HomeModuleNextOut.model_fields)
@@ -298,7 +284,6 @@ PLATFORM_COURSE_KEYS = frozenset(HomePlatformCourseOut.model_fields)  # Exam pre
 # --- PERFORMANCE_AUDIT S2 begin --- (`GET /me/bootstrap`: the shell's one request; composition of existing answers)
 if TYPE_CHECKING:  # resolved by `home.bootstrap` (model_rebuild): these modules import this one
     from app.lms.access.schemas import MyAccessOut
-    from app.lms.courses.lesson_courses import LessonCourseOut
     from app.lms.exam_prep.schemas import ExamPrepOut  # PERFORMANCE_AUDIT P2
     from app.lms.privacy.schemas import NeedOut
     from app.lms.progress.schemas import ActivityOut  # PERFORMANCE_AUDIT P2
@@ -316,22 +301,11 @@ class PrivacyBannerOut(BaseModel):
 class BootstrapStudentOut(BaseModel):
     courses: list[HomeCourseOut]  # `GET /me/home/courses?limit=50`'s first page (every student course)
     access: Optional[MyAccessOut] = None  # `GET /me/access`; null without an exam-prep course or in Student view
-    # exam course id -> `GET /courses/{exam}/lesson-courses`, for every exam-prep course of `courses`. Exam space E4:
-    # absent with the flag on (the exam's Путь holds its lesson courses; `courses` has no linked lesson course of the
-    # caller's exams), replaced by `exams`
-    lesson_courses: Optional[dict[str, list[LessonCourseOut]]] = Field(default_factory=dict, exclude_if=_absent)
-    exams: Optional[list[BootstrapExamOut]] = Field(default=None, exclude_if=_absent)  # E4: flag on only
-
-
-class BootstrapFeaturesOut(BaseModel):
-    """Rollout flags for the caller (EXAM_SPACE_DESIGN C.5, owner answer Q8): `exam_space` = `LMS_EXAM_SPACE` is `on`,
-    or `allowlist` and the caller is on the platform admin's list."""
-    exam_space: bool = False
+    exams: list[BootstrapExamOut] = []  # E4: the caller's exams in enrolment order
 
 
 class BootstrapOut(BaseModel):
     me: MeOut  # `GET /me/lms`
-    features: BootstrapFeaturesOut = BootstrapFeaturesOut()  # Exam space E1
     pending_invitations: int  # the count of `GET /me/invitations` (0 in Student view)
     privacy: Optional[PrivacyBannerOut] = None  # null in Student view
     student: Optional[BootstrapStudentOut] = None  # null for a person who teaches and learns nowhere
