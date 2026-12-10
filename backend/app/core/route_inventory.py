@@ -129,13 +129,7 @@ for _d in (PRACTICE_POLICIES, PROGRESS_POLICIES, STATISTICS_POLICIES, ANALYTICS_
 from app.lms.exam_prep.policies import EXAM_PREP_POLICIES  # noqa: E402  (Exam prep S2)
 
 ROUTE_POLICIES.update(EXAM_PREP_POLICIES)
-# TEACHER_TO_STUDENT_MAP 2.3: lesson courses of an exam-prep course; enrolled (students, test students) or staff of
-# the exam course (`course.read`), else 403 (`lesson_courses.require_member`, checked first); then 404 for a course
-# without the exam-prep page
-ROUTE_POLICIES[("GET", "/api/v1/courses/{course_id}/lesson-courses")] = "course:course.read"
-# Exam space E1 (EXAM_SPACE_DESIGN C.2): `GET /courses/{exam}/space` (course.read; 404 while the flag is off for the
-# caller; the one GET that may write: the logged implicit-membership fallback, `enrollments.exam_membership.heal`) and
-# the flag's allow-list for the platform admin
+# Exam space E1 (EXAM_SPACE_DESIGN C.2): `GET /courses/{exam}/space`, `/path`, `/progress` (course.read)
 from app.lms.exam_prep.space_router import SPACE_POLICIES  # noqa: E402
 
 ROUTE_POLICIES.update(SPACE_POLICIES)

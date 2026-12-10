@@ -39,8 +39,8 @@ export function ExamCountdown({ date }: { date: string }) {
 }
 
 /** One course of the hub (on phones a row with a 64 px cover tile, like every course card: mobile fix). */
-export function HubCourseCard({ course, examTitle, headingLevel }: {
-  course: HomeCourseOut; examTitle?: string | null; headingLevel: 3 | 4;
+export function HubCourseCard({ course, headingLevel }: {
+  course: HomeCourseOut; headingLevel: 3 | 4;
 }) {
   const { lang, t } = useTranslation();
   const gradeText = useGradeListText();
@@ -53,7 +53,6 @@ export function HubCourseCard({ course, examTitle, headingLevel }: {
     <CourseCard course={course} href={`/${lang}/courses/${course.id}`} headingLevel={headingLevel} progress={course.progress} nextDue={course.next_due_at}
       action={(
         <div className="space-y-2">
-          {examTitle && <p className="break-words text-sm leading-5 text-slate-600">{t("home.hub.card.forExam", { exam: examTitle })}</p>}
           {course.exam_date && <ExamCountdown date={course.exam_date} />}
           {last && (
             <p className="flex items-center gap-1.5 text-sm leading-5 text-slate-700">
@@ -90,11 +89,6 @@ export function CourseGroups({ courses, cap, level, complete = true, onNeedAll, 
     setOpen(next);
   };
   const groups = groupCourses(courses);
-  const byId = new Map(courses.map((c) => [c.id, c]));
-  const examTitle = (c: HomeCourseOut) => {
-    const exam = c.exam_course_id ? byId.get(c.exam_course_id) : undefined;
-    return exam ? pickLocalized(exam.title, lang, exam.default_language) || null : null;
-  };
   const H = level === 2 ? "h2" : "h3";
   return (
     <div className="space-y-6">
@@ -111,7 +105,7 @@ export function CourseGroups({ courses, cap, level, complete = true, onNeedAll, 
               {" "}<span className="font-medium text-slate-500">({g.courses.length})</span>
             </H>
             <ul id={listId} className={HOME_CARD_GRID} aria-busy={(expanded && loadingAll) || undefined}>
-              {shown.map((c) => <HubCourseCard key={c.id} course={c} examTitle={examTitle(c)} headingLevel={level === 2 ? 3 : 4} />)}
+              {shown.map((c) => <HubCourseCard key={c.id} course={c} headingLevel={level === 2 ? 3 : 4} />)}
             </ul>
             {(capped || (expanded && !!cap)) && (
               <button type="button" aria-expanded={expanded} aria-controls={listId} onClick={() => toggle(g.key)}

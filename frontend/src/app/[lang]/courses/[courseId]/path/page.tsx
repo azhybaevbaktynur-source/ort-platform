@@ -11,6 +11,6 @@ import { ToCourseTab } from "@/components/lms/course/ToCourseTab";
 export default function ExamPathRoute() {
   const { course } = useCourse();
   const space = useExamSpaceContext();
-  if (space && !space.lessonCourseId) return <ExamPath />;
+  if (space) return <ExamPath />;
   return <ToCourseTab courseId={course.id} path="/lessons" />;
 }

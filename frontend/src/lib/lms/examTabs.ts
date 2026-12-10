@@ -5,8 +5,6 @@
  * - The exam's own pages: `""` Сегодня; `/path`, `/lessons`, `/modules`, `/pages` Путь; `/tests`, `/assessments`,
  *   `/attempts`, `/assignments`, `/practice` Тесты; `/progress`, `/analytics`, `/saved`, `/grades` Прогресс; anything
  *   else of the exam (announcements, files) Сегодня.
- * - A linked lesson course's pages (one lesson = one page, rendered inside the exam frame): Путь, except its own
- *   `/analytics`, `/progress`, `/saved` (Прогресс).
  * - `variant`: `full` on the four tab pages of the exam (and their old addresses), `compact` on object pages.
  */
 
@@ -40,11 +38,8 @@ const PROGRESS = ["/progress", "/analytics", "/saved", "/grades"];
 const TESTS = ["/tests", "/assessments", "/attempts", "/assignments", "/practice"];
 const PATH = ["/path", "/lessons", "/modules", "/pages"];
 
-/** The tab of a path of the exam (`examBase`) or of one of its lesson courses (`lessonBase`); null: elsewhere. */
-export function examTabOfPath(pathname: string, examBase: string, lessonBase: string | null = null): ExamTabKey | null {
-  if (lessonBase && under(pathname, lessonBase)) {
-    return PROGRESS.some((p) => under(pathname, lessonBase + p)) ? "progress" : "path";
-  }
+/** The tab of a path of the exam (`examBase`); null: elsewhere. */
+export function examTabOfPath(pathname: string, examBase: string): ExamTabKey | null {
   if (!under(pathname, examBase)) return null;
   if (pathname === examBase) return "today";
   if (PATH.some((p) => under(pathname, examBase + p))) return "path";
@@ -63,15 +58,13 @@ function isTabPage(pathname: string, examBase: string): boolean {
  * path alone cannot tell. A lesson quiz's lobby and result live under the exam's `/assessments` and `/attempts` (Тесты
  * by path) yet belong to the lessons tab once the lessons sit inside the exam course.
  */
-export function examTabs(examId: string, pathname: string, t: T, lessonCourseId: string | null = null,
-  parent: ExamTabKey | null = null): ExamTabsResult {
+export function examTabs(examId: string, pathname: string, t: T, parent: ExamTabKey | null = null): ExamTabsResult {
   const lang = (pathname.match(LANG_RE) || [])[1] || "ru";
   const examBase = `/${lang}/courses/${examId}`;
-  const lessonBase = lessonCourseId ? `/${lang}/courses/${lessonCourseId}` : null;
-  const byPath = examTabOfPath(pathname, examBase, lessonBase);
+  const byPath = examTabOfPath(pathname, examBase);
   const active = byPath !== null && parent ? parent : byPath;
   const tabs = EXAM_TAB_ORDER.map((k) => ({
     key: k, href: examBase + EXAM_TAB_PATH[k], label: t(`exam.tabs.${k}`), active: active === k,
   }));
-  return { tabs, active, variant: !lessonBase && isTabPage(pathname, examBase) ? "full" : "compact" };
+  return { tabs, active, variant: isTabPage(pathname, examBase) ? "full" : "compact" };
 }

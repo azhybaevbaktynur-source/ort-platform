@@ -1,6 +1,7 @@
 # One course per exam language (lessons + mocks in the ORT course)
 
-**Status:** built 2026-12-10 (slices 1, 2 and 4 deployed: main 9374cd9, data moved on production; slice 3 cleanup open).
+**Status:** built 2026-12-10 (slices 1, 2 and 4 deployed: main 9374cd9, data moved on production; slice 3 cleanup built on
+branch `one-course-s3`).
 
 ## Owner direction (2026-12-09)
 
@@ -53,3 +54,18 @@ lesson courses are unlinked and soft-deleted. The 2 junk modules of `f2a2186b` w
 - Live check as a student at 1440 and 375 (ru): Сегодня offers a lesson, Путь lists the 28 modules, Тесты shows only
   «Пробный ОРТ №1», a lesson and a review open under Путь. Old lesson-course URLs 404 (owner: no redirect needed, no
   students yet).
+
+## Result slice 3 (cleanup, 2026-12-10, branch `one-course-s3`)
+
+- Removed: the implicit exam membership (`enrollments/exam_membership.py`, its hooks in courses, enrolments and
+  enrolment forms), `GET /courses/{exam}/lesson-courses`, the exam space flag (`exam_prep/space_flag.py`,
+  `LMS_EXAM_SPACE`, `GET/PUT /admin/features/exam-space`, the exam row of Admin → Services «Включение функций»; the
+  space is on for every reader of an exam), the lesson-course cards (hub, exam Уроки, course Обзор «Уроки к экзамену»),
+  the «К экзамену» link picker in Settings → Доступ и Pro, `lesson_course_ids` / `lesson_courses` in `/me/home` and
+  `/me/bootstrap`, `exam_course_id` in the course output, and their i18n keys.
+- Kept: `courses.exam_course_id` (column; a PATCH can only clear it, `exam_link_retired` for a new link) and its reads
+  in the taxonomy resolver, passage display, content links and topics; `study_plan_modules.lesson_course_id` (NOT NULL,
+  always the exam itself; dropped by a later migration). The audit label of old `features_exam_space_update` rows stays.
+- E2E: exam-space, exam-hub, diagnostic-onboarding, teacher-to-student, student-home (hubCourses) and the rollout card
+  tests rewritten for lessons inside the exam; `item3-s2-screens.spec.ts` (linked lesson course screens) deleted.
+- Studio runbook E (`~/ort-content-studio`) is outside this repo: the orchestrator updates it.

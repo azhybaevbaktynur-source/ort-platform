@@ -1,13 +1,13 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { api, linkLessonCourse, seed, settle, signIn } from "./helpers";
+import { api, seed, settle, signIn } from "./helpers";
 
 /**
  * Step 3a S2 (docs/designs/student-ia.md §3, §7.4, §7.5): screenshots of the course space for the orchestrator's
  * UX check (ru, 375 and 1440): the exam course Обзор, Тесты, Аналитика, Повторение and the lobby; a lesson course
- * attached to the exam (Обзор, Уроки, Задания, a lesson page). Not compared with a baseline. Runs only with
- * `STUDENT_IA_SHOTS=<dir>` and in its own run (it publishes the seed's lesson course "Мастеркласс E2E" and links it to
- * the exam, which teacher-to-student.spec.ts does itself): `npx playwright test e2e/student-ia-screens.spec.ts`.
+ * (Обзор, Уроки, Задания, a lesson page; no exam link since one course per exam). Not compared with a baseline. Runs
+ * only with `STUDENT_IA_SHOTS=<dir>` and in its own run (it publishes the seed's lesson course "Мастеркласс E2E", which
+ * teacher-to-student.spec.ts does itself): `npx playwright test e2e/student-ia-screens.spec.ts`.
  * Names are the seed's fake ones.
  */
 
@@ -39,10 +39,9 @@ test.describe("course space screenshots (ru)", () => {
     // the exam date in 30 days (countdown in the header)
     const date = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
     await api(admin, "PATCH", `/courses/${exam}`, { exam_date: date });
-    // the lesson course: published, attached to the exam, two modules, a video, a page, a hand-in, an announcement
+    // the lesson course: published, two modules, a video, a page, a hand-in, an announcement
     await api(admin, "PATCH", `/courses/${lc}`, { description: { ru: "Дроби, проценты и пропорции с разбором задач ОРТ." } });
     await api(admin, "POST", `/courses/${lc}/publish`, {});
-    linkLessonCourse(lc, exam); // state A (one course per exam: the API makes no new link)
     const m1 = await api(admin, "POST", `/courses/${lc}/modules`, { title: { ru: "Дроби" }, published: true });
     const page1 = await api(admin, "POST", `/courses/${lc}/pages`, { title: "Что такое дробь", language: "ru", body_md: "Дробь показывает часть целого.\n\n**Пример:** 3/4 — три части из четырёх.", published: true });
     const pageItem = await api(admin, "POST", `/courses/${lc}/modules/${m1.id}/items`, { kind: "page", page_id: page1.id, published: true, duration_s: 300 });
@@ -58,7 +57,6 @@ test.describe("course space screenshots (ru)", () => {
     await signIn(page, student);
     const ex = `/${L}/courses/${exam}`;
     await shoot(page, ex, "exam-overview");
-    await expect(page.getByRole("navigation", { name: "Вкладки курса" })).toBeVisible();
     await shoot(page, `${ex}/tests`, "exam-tests");
     await shoot(page, `${ex}/analytics`, "exam-analytics");
     await shoot(page, `${ex}/saved`, "exam-saved");

@@ -9,8 +9,8 @@ per request; nothing is computed per row beyond what the parts already do.
 - `privacy`: `GET /me/privacy` without its `requests` list (the banner reads the state and the needs only).
 - `student`: only when the person learns somewhere or teaches nowhere (the student shell can be shown):
   `courses` = `GET /me/home/courses?limit=50`, `access` = `GET /me/access` (only with an exam-prep course: the shell
-  shows the pass pill only then), `lesson_courses` = `GET /courses/{exam}/lesson-courses` per exam-prep course (the
-  caller is its student, so `lesson_courses.require_member` holds).
+  shows the pass pill only then), `exams` = the caller's exams in enrolment order (`exam_prep.hub.my_exams`, one
+  statement, only with an exam course in the list).
 
 Student view (a test student): no invitations, no privacy state and no pass, as the routes it may not call.
 A platform admin who must set up two-step login (`mfa.gate.must_enroll`): `me` only, as the shell got before when every
@@ -28,11 +28,7 @@ it holds every course, so the cards are read once; `activity` is the 7-day activ
 (`student.courses`, the `ActivityOut` of `my/activity?days=7` counted across them) under the key `"all"`
 (`BOOTSTRAP_ACTIVITY_ALL`), with or without an exam course.
 
-Exam space E4 (EXAM_SPACE_DESIGN B.1 «Sidebar and hub», flag on for the caller): `student.courses` without the linked
-lesson courses of the caller's exams (`home.service.linked_of_my_exam`; a lesson course joined by hand without its exam
-stays), no `student.lesson_courses` (the exam's Путь holds them), and `student.exams` = the exams in enrolment order
-with their linked lesson courses (`exam_prep.hub`: two statements, only with an exam course in the list). `home` adds
-the hub's exam cards (`HomeOut.exams`). Flag off: the answer is the one before E4."""
+Exam space E4 (EXAM_SPACE_DESIGN B.1 «Sidebar and hub»): `home` adds the hub's exam cards (`HomeOut.exams`)."""
 from __future__ import annotations
 
 import uuid
@@ -45,8 +41,6 @@ from app.lms.access import router as access_router
 from app.lms.access.schemas import MyAccessOut
 from app.lms.core import clock
 from app.lms.core.errors import LMSError
-from app.lms.courses.lesson_courses import LessonCourseOut, lesson_courses
-from app.lms.courses.models import Course
 from app.lms.exam_prep import router as exam_prep_router
 from app.lms.exam_prep import service as exam_prep_svc
 from app.lms.exam_prep.schemas import ExamPrepOut
@@ -62,8 +56,8 @@ from app.lms.teachers import router as teachers_router
 from app.lms.teachers.schemas import MeOut
 from app.models.user import User
 
-_NS = {"MeOut": MeOut, "MyAccessOut": MyAccessOut, "LessonCourseOut": LessonCourseOut, "NeedOut": NeedOut,
-       "ExamPrepOut": ExamPrepOut, "ActivityOut": ActivityOut}
+_NS = {"MeOut": MeOut, "MyAccessOut": MyAccessOut, "NeedOut": NeedOut, "ExamPrepOut": ExamPrepOut,
+       "ActivityOut": ActivityOut}
 sch.PrivacyBannerOut.model_rebuild(_types_namespace=_NS)
 sch.BootstrapStudentOut.model_rebuild(_types_namespace=_NS)
 sch.BootstrapOut.model_rebuild(_types_namespace=_NS)
@@ -79,29 +73,18 @@ def _privacy(db: Session, user: User) -> sch.PrivacyBannerOut:
 
 
 def _space_exams(db: Session, user: User) -> list[sch.BootstrapExamOut]:
-    """E4: the caller's exams in enrolment order and their linked lesson courses (two statements)."""
+    """E4: the caller's exams in enrolment order (one statement)."""
     from app.lms.exam_prep import hub
 
-    exams = [c.id for c, _at in hub.my_exams(db, user.id)]
-    linked = hub.linked_of(db, user.id, exams)
-    return [sch.BootstrapExamOut(id=e, lesson_course_ids=linked.get(e, [])) for e in exams]
+    return [sch.BootstrapExamOut(id=c.id) for c, _at in hub.my_exams(db, user.id)]
 
 
-def _student(db: Session, user: User, test_student: bool, exam_space: bool = False
-             ) -> tuple[sch.BootstrapStudentOut, tuple]:
-    page, picks = home_svc.courses_page_and_picks(db, user, limit=sch.BOOTSTRAP_COURSES_LIMIT, exam_space=exam_space)
+def _student(db: Session, user: User, test_student: bool) -> tuple[sch.BootstrapStudentOut, tuple]:
+    page, picks = home_svc.courses_page_and_picks(db, user, limit=sch.BOOTSTRAP_COURSES_LIMIT)
     exams = [c.id for c in page.items if c.student_layout == "exam_prep"]
-    if exam_space:  # E4: the exam's Путь holds its lesson courses; the shell gets the exams' order and lesson ids
-        access = access_router._my_access(db, user) if exams and not test_student else None
-        return sch.BootstrapStudentOut(courses=page.items, access=access, lesson_courses=None,
-                                       exams=_space_exams(db, user) if exams else []), (page, picks)
-    lessons: dict[str, list[LessonCourseOut]] = {}
-    for exam_id in exams:
-        exam = db.get(Course, exam_id)  # in the session already (the page loaded it): no statement
-        if exam is not None:
-            lessons[str(exam_id)] = lesson_courses(db, exam, user.id)
     access = access_router._my_access(db, user) if exams and not test_student else None
-    return sch.BootstrapStudentOut(courses=page.items, access=access, lesson_courses=lessons), (page, picks)
+    return sch.BootstrapStudentOut(courses=page.items, access=access,
+                                   exams=_space_exams(db, user) if exams else []), (page, picks)
 
 
 def _parse_id(raw: Optional[str]) -> Optional[uuid.UUID]:
@@ -111,14 +94,13 @@ def _parse_id(raw: Optional[str]) -> Optional[uuid.UUID]:
         return None  # a stale or broken remembered id: the first exam course, as the shell does
 
 
-def _home(db: Session, user: User, student: sch.BootstrapStudentOut, page: tuple, course: Optional[str],
-          exam_space: bool = False) -> dict:
+def _home(db: Session, user: User, student: sch.BootstrapStudentOut, page: tuple, course: Optional[str]) -> dict:
     """PERFORMANCE_AUDIT P2: `/me/home` and the home exam course's exam-prep page; 3a S1: the cross-course activity."""
     now = clock.now()
-    ids = [c.id for c in student.courses] + [lc for e in (student.exams or []) for lc in e.lesson_course_ids]  # E4
+    ids = [c.id for c in student.courses]
     activity = progress_svc.activity_in(db, ids, user.id,
                                         days=sch.BOOTSTRAP_HOME_ACTIVITY_DAYS, now=now)
-    parts: dict = {"home": home_svc.home(db, user, page=page, exam_space=exam_space), "exam_prep": {},
+    parts: dict = {"home": home_svc.home(db, user, page=page), "exam_prep": {},
                    "activity": {sch.BOOTSTRAP_ACTIVITY_ALL: activity}}
     exams = [c.id for c in student.courses if c.student_layout == "exam_prep"]
     wanted = _parse_id(course)
@@ -144,14 +126,11 @@ def bootstrap(db: Session, user: User, *, include_home: bool = False, course: Op
     # owner decision 2026-11-12 (fix round 1e): people who teach have no Learning area, whatever student enrolments they
     # still have (the same rule as `hidesLearning` in frontend/src/lib/lms/shellKind.ts), so no student data for them
     learns_here = not _teaches(me)
-    from app.lms.exam_prep import space_flag  # Exam space E1 (owner answer Q8)
-
-    exam_space = space_flag.enabled(db, user)
-    student, page = _student(db, user, test_student, exam_space) if learns_here else (None, None)
+    student, page = _student(db, user, test_student) if learns_here else (None, None)
     return sch.BootstrapOut(
-        me=me, features=sch.BootstrapFeaturesOut(exam_space=exam_space),
+        me=me,
         pending_invitations=0 if test_student else home_svc._pending_invitations(db, user, clock.now()),
         privacy=None if test_student else _privacy(db, user),
         student=student,
-        **(_home(db, user, student, page, course, exam_space) if include_home and student is not None else {}),
+        **(_home(db, user, student, page, course) if include_home and student is not None else {}),
     )

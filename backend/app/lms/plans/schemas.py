@@ -88,7 +88,6 @@ class PlanCoverageOut(BaseModel):
     language: str
     profile: str
     has_diagnostic: bool             # the profile defines a diagnostic
-    lesson_course_ids: list[uuid.UUID] = []
     topics: list[CoverageTopicOut] = []
     topics_without_primary_module: int = 0
     modules_without_primary_topic: list[CoverageModuleOut] = []  # live, not the neutral subject (drafts included)

@@ -74,12 +74,6 @@ export function CourseLanding({ courseId }: { courseId: string }) {
     setError(null);
     try {
       const c = await getCourseLanding(courseId);
-      // Exam space E4 (EXAM_SPACE_DESIGN B.1 «Catalog»): a lesson course of an exam is the exam's (flag on for the
-      // viewer; the server names the exam): its landing is the exam's, query kept
-      if (c.exam_course_id) {
-        router.replace(`/${lang}/courses/catalog/${encodeURIComponent(c.exam_course_id)}${window.location.search}`);
-        return;
-      }
       setCourse(c);
       setMine(c.my_application ? await findMyApplication(c.my_application.id).catch(() => null) : null);
     } catch (e) {

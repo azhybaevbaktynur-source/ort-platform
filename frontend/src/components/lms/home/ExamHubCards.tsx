@@ -1,6 +1,6 @@
 "use client";
 
-// Exam space E4 (docs/designs/exam-space.md B.1 «Sidebar and hub»): with `features.exam_space` on, the hub shows
+// Exam space E4 (docs/designs/exam-space.md B.1 «Sidebar and hub»): the hub shows
 // «Мои экзамены», one card per exam in enrolment order (the bootstrap's `student.exams`, then `/me/home`'s `exams`):
 // the exam's cover and title, the progress over its lesson courses, «Далее: …» (the space's next step, as «Сегодня»
 // names it), the countdown, the newest mock result and one secondary «Открыть» to «Сегодня». The lesson courses of an

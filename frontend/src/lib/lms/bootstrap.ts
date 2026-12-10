@@ -3,7 +3,6 @@
 import type { PrivacyState } from "@/components/privacy/privacyApi";
 import type { MyAccessOut } from "./access";
 import { lmsFetch } from "./client";
-import type { LessonCourseOut } from "./courses";
 import type { ExamPrepOut } from "./examPrep";
 import type { HomeCourseOut, HomeOut } from "./homeTypes";
 import type { ActivityOut } from "./progress";
@@ -13,7 +12,7 @@ import type { MeOut } from "./types";
 /*
  * PERFORMANCE_AUDIT §5.2 (slice S2): `GET /me/bootstrap`, what the app shell needs on load in one request. Each part is
  * the answer of the route the shell called before (`/me/lms`, `/me/home/courses?limit=50`, `/me/access`, the count of
- * `/me/invitations`, `/me/privacy` without `requests`, `/courses/{exam}/lesson-courses`), so the shapes stay the same.
+ * `/me/invitations`, `/me/privacy` without `requests`), so the shapes stay the same.
  * Cached through `swr` (60 s, this tab's sessionStorage, per token); a join or leave asks it again (`meStale` ->
  * `reloadBootstrap`).
  *
@@ -28,23 +27,17 @@ export interface BootstrapStudentOut {
   courses: HomeCourseOut[];
   /** Null without an exam-prep course, or in Student view. */
   access: MyAccessOut | null;
-  /** Exam course id -> its lesson courses, for every exam-prep course of `courses`. Exam space E4: absent with the
-   * flag on (the exam's Путь holds them; `courses` has no linked lesson course of the student's exams). */
-  lesson_courses?: Record<string, LessonCourseOut[]>;
-  /** Exam space E4: the student's exams in enrolment order with their lesson courses (flag on only). */
+  /** Exam space E4: the student's exams in enrolment order (absent: an answer cached by an older backend). */
   exams?: BootstrapExamOut[];
 }
 
-/** Exam space E4: an exam of the student (the sidebar's «Мои экзамены» order) and its linked lesson courses. */
+/** Exam space E4: an exam of the student (the sidebar's «Мои экзамены» order). */
 export interface BootstrapExamOut {
   id: string;
-  lesson_course_ids: string[];
 }
 
 export interface BootstrapOut {
   me: MeOut;
-  /** Exam space E1/E2: rollout flags for the caller (absent: older backend, every flag off). */
-  features?: { exam_space?: boolean } | null;
   pending_invitations: number;
   /** Null in Student view. */
   privacy: Omit<PrivacyState, "requests"> | null;

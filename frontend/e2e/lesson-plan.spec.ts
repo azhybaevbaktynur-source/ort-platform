@@ -1,12 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { api, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
+import { api, linkLessonCourse, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
 
 /**
  * Student step 1 S3 (docs/designs/student-lessons.md §6.2, §7; approved mock_lessons_{1440,375}): the «Уроки» tab
- * as a plan. The platform admin builds on the seeded ORT course (a platform course; the ORT modules student has no
- * pass): three stages, five modules with stored subjects (one ungrouped, one Pro in stage 3), page lessons and a lesson
+ * as a plan. The platform admin builds a platform lesson course with the ORT profile (linked to the seeded ORT course
+ * in the scratch database; since one course per exam the ORT course itself opens Путь, not Уроки; the ORT modules
+ * student joins it and has no pass): three stages, five modules with stored subjects (one ungrouped, one Pro in stage 3), page lessons and a lesson
  * check (`placement = lesson`) attached to the first math lesson. The student has seen the stage 1 lesson. The tab: one
  * (visually hidden) h1, no «О курсе»; the «Далее» card names the next lesson with «Продолжить» and two figures
  * «Уроки 1 из 6» and «Проверки 0 из 1»; stage 1 is finished (one line, «Пройден»), stage 2 is current and open
@@ -57,7 +58,14 @@ test.describe("lesson plan (ru)", () => {
   test("stages, current stage open, subject chips, two figures, no About, attached check chip, one Pro bar", async ({ browser }) => {
     test.setTimeout(240_000);
     const s = seed();
-    const cid = s.course_id;
+    const ort = await api(s.admin, "GET", `/courses/${s.course_id}`);
+    const course = await api(s.admin, "POST", "/courses", {
+      title: { ru: "План уроков E2E" }, languages: ["ru"], default_language: "ru", organization_id: ort.organization_id,
+    });
+    const cid = course.id as string;
+    linkLessonCourse(cid, s.course_id); // the ORT profile (module subjects)
+    await api(s.admin, "POST", `/courses/${cid}/publish`);
+    await api(s.admin, "PATCH", `/courses/${cid}`, { enrollment_mode: "open", visibility: "catalog" });
     const base = `/${L}/courses/${cid}`;
     const admin = s.admin;
     const student: SeedUser = s.modules.ort_student;
@@ -109,7 +117,8 @@ test.describe("lesson plan (ru)", () => {
       const mu = await mod(MU, "grammar", null);
       await lesson(mu, PU, 11);
 
-      // the student has seen the stage 1 lesson
+      // the student joins and has seen the stage 1 lesson
+      await api(student, "POST", `/courses/${cid}/join`, {});
       await api(student, "GET", `/courses/${cid}/modules`);
       await api(student, "POST", `/courses/${cid}/modules/${ma}/items/${pa}/view`, {});
       const out = await api(student, "GET", `/courses/${cid}/modules`);
@@ -217,6 +226,7 @@ test.describe("lesson plan (ru)", () => {
       }
       for (const id of pages) await api(admin, "DELETE", `/courses/${cid}/pages/${id}`).catch(() => undefined);
       for (const id of stages) await api(admin, "DELETE", `/courses/${cid}/stages/${id}`).catch(() => undefined);
+      await api(admin, "DELETE", `/courses/${cid}`, undefined, [200, 204, 404]).catch(() => undefined);
     }
   });
 });

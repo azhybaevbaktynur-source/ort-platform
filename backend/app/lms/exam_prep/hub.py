@@ -1,15 +1,14 @@
-"""The hub's exam cards (docs/designs/exam-space.md B.1 «Sidebar and hub», slice E4): with the exam space on for
-the caller, `/home` shows one card per exam the caller is a student of, in enrolment order (`activated_at`): progress =
-the lessons done over the exam's lesson scope (`lesson_courses.lesson_scope_ids`: the exam's own modules, then
-its linked lesson courses), next step = the space's «Далее», last result = the newest
+"""The hub's exam cards (docs/designs/exam-space.md B.1 «Sidebar and hub», slice E4): `/home` shows one card per exam
+the caller is a student of, in enrolment order (`activated_at`): progress = the lessons done over the exam's own modules
+(one course per exam, docs/designs/one-course-per-exam.md), next step = the space's «Далее», last result = the newest
 released mock.
 
 One bounded read for every exam at once (`exam_cards`); the statement count does not grow with the number of exams
-(`tests/lms/test_exam_hub.py`): the exams (1), their linked courses (1), the pass (1, not for a test student), the
-progress of the linked courses (1), the open attempts (1), the study plans when the diagnostic flag is on (the flag's
+(`tests/lms/test_exam_hub.py`): the exams (1), the pass (1, not for a test student), the progress of the exams (1),
+the open attempts (1), the study plans when the diagnostic flag is on (the flag's
 read in allowlist mode, the built plans 1, the plan rows 1 per exam profile), the path scan of `space._path_steps`
 (module scan, item meta, first items: at most 3), the mocks (1, only when an exam has no lesson left) and the last
-mock results (1; the scale of a preset is cached). Never writes (no membership fallback: the space read keeps it).
+mock results (1; the scale of a preset is cached). Never writes.
 
 «Далее» is the space's rule (`space.space`) for the parts that decide it on the hub: an open test attempt of the exam,
 then the study plan's step (D4) or the first not-done lesson of the path (Pro lessons kept, `pro` when locked), then the
@@ -28,7 +27,6 @@ from sqlalchemy.orm import Session
 from app.lms.access.service import has_active_pass
 from app.lms.assessments.models import Assessment
 from app.lms.attempts.models import Attempt
-from app.lms.courses.lesson_courses import LESSON_COURSES_MAX, lesson_scope_ids
 from app.lms.courses.models import Course
 from app.lms.enrollments.models import Enrollment
 from app.lms.exam_prep import space
@@ -61,26 +59,6 @@ def my_exams(db: Session, uid: str) -> list[tuple[Course, Optional[datetime]]]:
         .where(_mine(uid), Course.template_key.in_(keys))
         .order_by(Enrollment.activated_at.is_(None), Enrollment.activated_at, Course.id).limit(HUB_EXAMS_MAX)
     ).all()]
-
-
-def linked_of(db: Session, uid: str, exam_ids: list) -> dict:
-    """exam id -> the caller's linked lesson courses of that exam in path order (`space._linked` for several exams:
-    live, published, linked, the caller an active student; at most `LESSON_COURSES_MAX` each): one statement."""
-    if not exam_ids:
-        return {}
-    rows = db.execute(
-        select(Course.exam_course_id, Course.id)
-        .join(Enrollment, and_(Enrollment.course_id == Course.id, Enrollment.user_id == uid,
-                               Enrollment.role == "student", Enrollment.state == "active"))
-        .where(Course.exam_course_id.in_(exam_ids), Course.status == "published", Course.deleted_at.is_(None))
-        .order_by(Course.exam_course_id, Course.published_at.asc(), Course.id)
-        .limit(LESSON_COURSES_MAX * len(exam_ids))
-    ).all()
-    out: dict = {e: [] for e in exam_ids}
-    for exam_id, cid in rows:
-        if len(out[exam_id]) < LESSON_COURSES_MAX:
-            out[exam_id].append(cid)
-    return out
 
 
 def _open_attempts(db: Session, uid: str, exams: dict) -> dict:
@@ -200,9 +178,7 @@ def exam_cards(db: Session, user: User, *, now: datetime) -> list:
     if not rows:
         return []
     exams = {c.id: (c, template_profile(c)) for c, _at in rows}
-    linked = linked_of(db, uid, list(exams))
-    # one course per exam: the lessons of an exam are its own modules plus its still-linked lesson courses
-    scope = {e: lesson_scope_ids(e, linked.get(e, [])) for e in exams}
+    scope = {e: [e] for e in exams}  # one course per exam: the lessons of an exam are its own modules
     test_student = bool(getattr(user, "is_test_student", False))
     lock_paid = not test_student and not has_active_pass(db, uid, now=now)
     every = [cid for lst in scope.values() for cid in lst]
@@ -233,10 +209,10 @@ def exam_cards(db: Session, user: User, *, now: datetime) -> list:
             hi = preset_scale(db, profile.scale_preset)[1] if profile is not None else None
             last_mock = hsch.HomeExamMockOut(value=value, max_value=hi, at=at)
         out.append(hsch.HomeExamOut(
-            exam_course_id=exam_id, lesson_course_ids=list(linked.get(exam_id, [])),
+            exam_course_id=exam_id,
             progress=hsch.HomeProgressOut(done=done, total=total) if total else None,
             next=steps.get(exam_id) or ssch.SpaceStepOut(kind="open_path"), last_mock=last_mock))
     return out
 
 
-__all__ = ["exam_cards", "exam_template_keys", "linked_of", "my_exams"]
+__all__ = ["exam_cards", "exam_template_keys", "my_exams"]

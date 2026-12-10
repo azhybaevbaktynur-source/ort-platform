@@ -9,8 +9,8 @@
 // what the server sends.
 // Step 3a S7 (v3 V3, V7, V8): «Добавить курс» opens the catalog; the «Мои курсы» section is `#courses` (the sidebar's
 // «Все курсы (N)» target) and a capped group expands in place; with no course, one button «Открыть каталог».
-// Exam space E4 (EXAM_SPACE_DESIGN B.1 «Sidebar and hub»; `features.exam_space` on): «Мои экзамены» first, one card per
-// exam in enrolment order (`ExamHubCards`: progress over its lesson courses, «Далее», the newest mock), then «Мои
+// Exam space E4 (EXAM_SPACE_DESIGN B.1 «Sidebar and hub»): «Мои экзамены» first, one card per
+// exam in enrolment order (`ExamHubCards`: progress over its own modules, «Далее», the newest mock), then «Мои
 // курсы» with the remaining courses only (the server already leaves out the lesson courses of the student's exams; a
 // lesson course joined by hand without its exam stays a course). «Продолжить» names a lesson of an exam by the exam.
 // Flag off: the page as before.
@@ -56,7 +56,7 @@ function Greeting({ mascot = true }: { mascot?: boolean }) {
 }
 
 /** What the continue card says about its target: the course, the place, the button label and where it goes. */
-function useContinueText(target: ContinueTarget, courses: HomeCourseOut[], home: HomeOut | null, examSpace = false) {
+function useContinueText(target: ContinueTarget, courses: HomeCourseOut[], home: HomeOut | null) {
   const { lang, t } = useTranslation();
   const course = courses.find((c) => c.id === target.courseId);
   const courseTitle = course ? pickLocalized(course.title, lang, course.default_language) || t("courses.list.untitled") : "";
@@ -83,11 +83,11 @@ function useContinueText(target: ContinueTarget, courses: HomeCourseOut[], home:
   if (target.kind === "place" && target.placeKind) {
     const action = target.placeKind === "lesson" ? t("home.hub.continueLesson")
       : target.placeKind === "lobby" && attempt ? t("home.hub.continueTest") : t("home.hub.open");
-    const space = examSpace && course?.student_layout === "exam_prep" && target.placeKind === "overview";
+    const space = course?.student_layout === "exam_prep" && target.placeKind === "overview";
     return { courseTitle, place: space ? t("exam.tabs.today") : t(`home.hub.place.${target.placeKind}`), action, href };
   }
   // E4: an exam's Обзор is «Сегодня»
-  const today = examSpace && course?.student_layout === "exam_prep";
+  const today = course?.student_layout === "exam_prep";
   return { courseTitle, place: today ? t("exam.tabs.today") : t("home.hub.overview"), action: t("home.hub.open"), href };
 }
 
@@ -105,11 +105,11 @@ function examContinue(target: ContinueTarget, home: HomeOut | null, lang: string
 }
 
 /** The one «Продолжить» card: the page's only primary button; the quiet streak line below it. */
-function ContinueCard({ target, courses, home, streak, examSpace = false }: {
-  target: ContinueTarget; courses: HomeCourseOut[]; home: HomeOut | null; streak: number; examSpace?: boolean;
+function ContinueCard({ target, courses, home, streak }: {
+  target: ContinueTarget; courses: HomeCourseOut[]; home: HomeOut | null; streak: number;
 }) {
   const { t } = useTranslation();
-  const text = useContinueText(target, courses, home, examSpace);
+  const text = useContinueText(target, courses, home);
   return (
     <section aria-labelledby="hub-continue" className={cn(CARD, "border-[#cde5fa] bg-gradient-to-br from-[#dff1ff] to-[#f5fbff] max-sm:p-3")}>
       <h2 id="hub-continue" className="text-xs font-semibold uppercase leading-4 tracking-wide text-slate-600">{t("home.hub.continue")}</h2>
@@ -279,20 +279,13 @@ export function StudentHub() {
   else if (empty) body = <EmptyHub testStudent={testStudent} />;
   else {
     // E4: the exams first (enrolment order: `/me/home`'s `exams`, else the bootstrap's), the other courses below
-    const examSpace = !!shell?.examSpace;
     const order = (home?.exams?.map((e) => e.exam_course_id) ?? shell?.exams?.map((e) => e.id) ?? []);
     const rank = new Map(order.map((id, i) => [id, i]));
-    const examCourses = examSpace
-      ? courses!.filter((c) => c.student_layout === "exam_prep")
-        .sort((a, b) => (rank.get(a.id) ?? order.length) - (rank.get(b.id) ?? order.length))
-      : [];
-    const others = examSpace ? courses!.filter((c) => c.student_layout !== "exam_prep") : courses!;
-    const lessonExam = new Map<string, string>();
-    for (const e of home?.exams ?? []) for (const id of e.lesson_course_ids) lessonExam.set(id, e.exam_course_id);
-    const examOf = (id: string) => shell?.examOfLesson(id) ?? lessonExam.get(id) ?? null;
-    const found = continueTarget(lang, place, courses!, home ? { in_progress: home.in_progress, modules_next: home.modules_next } : null,
-      examSpace ? { examOf, spaceExams: true } : {});
-    const target = examSpace ? examContinue(found, home, lang) : found;
+    const examCourses = courses!.filter((c) => c.student_layout === "exam_prep")
+      .sort((a, b) => (rank.get(a.id) ?? order.length) - (rank.get(b.id) ?? order.length));
+    const others = courses!.filter((c) => c.student_layout !== "exam_prep");
+    const found = continueTarget(lang, place, courses!, home ? { in_progress: home.in_progress, modules_next: home.modules_next } : null);
+    const target = examContinue(found, home, lang);
     const addCourse = !testStudent && (
       <Link href={`/${lang}/courses/catalog`}
         className={cn("inline-flex min-h-11 items-center gap-1 rounded text-sm font-medium text-brand-700 hover:underline", focusRing)}>
@@ -308,7 +301,7 @@ export function StudentHub() {
     body = (
       <div className="flex flex-col gap-section lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
         <div className="min-w-0 space-y-section">
-          <ContinueCard target={target} courses={courses!} home={home} streak={activity?.streak_current ?? 0} examSpace={examSpace} />
+          <ContinueCard target={target} courses={courses!} home={home} streak={activity?.streak_current ?? 0} />
           {examCourses.length > 0 && (
             <section id="exams" aria-labelledby="hub-exams" className="min-w-0 scroll-mt-20 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">

@@ -2,21 +2,21 @@ import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { expect, test, type Browser, type Locator, type Page, type Request } from "@playwright/test";
-import { api, linkLessonCourse, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
+import { api, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
 
 /**
  * TEACHER_TO_STUDENT_MAP S5 (docs/archive/2026-11-13_TEACHER_TO_STUDENT_MAP.md §1, §3; owner 2026-11-08: "create a lesson course
  * with 2 modules (video, page, file, test), publish, check every student page"). The platform admin builds the seeded
- * lesson course "Мастеркласс E2E" (`seed.item3`, a draft of the platform organization) in the browser: cover, publish,
- * the exam link (set in the scratch database: the API makes no new link since one course per exam; Settings → Доступ и
- * Pro shows it), module "Математика I" (video, page, PDF file, test) and module "Аналогии"
+ * lesson course "Мастеркласс E2E" (`seed.item3`, a draft of the platform organization) in the browser: cover, publish
+ * (no exam link: one course per exam, docs/designs/one-course-per-exam.md), module "Математика I" (video, page, PDF
+ * file, test) and module "Аналогии"
  * (video, page) behind the Pro lock, the test made free on Admin → Pro → Тесты, an announcement, and at the end one
- * lesson unpublished. The student of ORT (Russian) only (`seed.item3.student`, no pass) checks each step: the УРОКИ
- * sidebar row and the home «Уроки» section (catalog landing until joined), the landing and the one-tap join, the
+ * lesson unpublished. The student of ORT (Russian) only (`seed.item3.student`, no pass) checks each step: nothing on
+ * the hub or the sidebar until joined, the catalog landing and the one-tap join, the
  * overview (cover banner, «Начать курс», «Пройдено 0 из 6», two modules, the Pro chip, no address of a Pro lesson in
  * the page), the home «Продолжить урок» strip (after the overview was opened once), the lesson page (outline aside, the
  * click-to-load player: no request to YouTube before the tap, the view recorded on the tap, «Следующий урок»), the
- * page lesson inline, the file lesson's download card, the module test's lobby in the exam shell, the Pro lesson
+ * page lesson inline, the file lesson's download card, the module test's lobby in the course space, the Pro lesson
  * locked, the exam's Тесты page without the lesson course's test (D6), the announcement on the home and its list with
  * the student page header (G2), and the unpublished lesson gone with the totals recounted. 375 px: no horizontal
  * scroll on each student page. Cleanup deletes the lesson course (no other spec sees it).
@@ -210,7 +210,7 @@ interface StudentModule { id: string; items: StudentItem[] }
 interface StaffModule { id: string; title: Record<string, string>; items: { id: string; kind: string; position: number }[] }
 
 test.describe("teacher builds a lesson course, the student sees each step (ru)", () => {
-  test("cover, publish, exam link, two modules (video, page, file, test; Pro), announcement, unpublish", async ({ browser }) => {
+  test("cover, publish, two modules (video, page, file, test; Pro), announcement, unpublish", async ({ browser }) => {
     test.setTimeout(420_000);
     const s = seed();
     const { lesson_course_id: lc, exam_course_id: exam, student } = s.item3;
@@ -221,19 +221,17 @@ test.describe("teacher builds a lesson course, the student sees each step (ru)",
     const thirdParty: string[] = [];
     sp.context().on("request", (r: Request) => { if (THIRD_PARTY.test(new URL(r.url()).hostname)) thirdParty.push(r.url()); });
     const nav = sp.getByRole("navigation", { name: t("student.nav.label") }).first();
-    // step 3a S3: lesson courses not joined are listed in the exam's Уроки tab; joined ones are cards of the exam's
-    // group on the hub and rows of the sidebar's «Мои курсы»
-    const examLessons = sp.locator('section[aria-labelledby="lesson-courses"]');
-    const hubCard = sp.locator('section[aria-labelledby="group-ort"] li').filter({ has: sp.locator(`a[href="${base}"]`) });
+    // step 3a S3: a joined course is a card of the hub's «Мои курсы» and a row of the sidebar's «Мои курсы»
+    const hubCard = sp.locator("section#courses li").filter({ has: sp.locator(`a[href="${base}"]`) });
     try {
-      // ---- 01 the course exists (a draft, no link): nothing for the student yet
+      // ---- 01 the course exists (a draft): nothing for the student yet
       await tp.goto(base);
       await expect(tp.getByRole("heading", { level: 1, name: COURSE })).toBeVisible();
       await expect(tp.getByText(t("modules.editor.emptyTitle"))).toBeVisible();
       await teacherShot(tp, "01-create-course");
       await sp.goto(`/${L}/home`);
       await expect(sp.getByRole("heading", { level: 1 })).toBeVisible();
-      await expect(nav.locator(`a[href^="/${L}/courses/${exam}"]`)).toBeVisible(); // the exam's «Мои курсы» row
+      await expect(nav.locator(`a[href^="/${L}/courses/${exam}"]`)).toBeVisible(); // the exam's «Мои экзамены» row
       await expect(nav.getByRole("link", { name: COURSE })).toHaveCount(0);
       await expect(sp.locator("main#main").getByText(COURSE)).toHaveCount(0);
       await studentShot(sp, "01-create-course");
@@ -248,29 +246,16 @@ test.describe("teacher builds a lesson course, the student sees each step (ru)",
       const coverUrl = (await api(admin, "GET", `/courses/${lc}`)).cover_url as string;
       expect(coverUrl).toMatch(/\.webp$/);
 
-      // ---- 02 publish (Settings); the course is linked to the exam as before the one-course data move
-      // the status card is at the top of General (fix round 2026-11-12, 1d). One course per exam (2026-12-10): the API
-      // makes no new link (`exam_link_retired`), so the link is set in the scratch database (state A); Settings →
-      // Доступ и Pro shows the picker only for a course already linked, with that exam
-      await tp.goto(`${base}/settings?section=access`);
-      await expect(tp.getByLabel(t("courses.settings.examLink.label"))).toHaveCount(0); // not linked: no picker
+      // ---- 02 publish (Settings; the status card is at the top of General, fix round 2026-11-12, 1d); no exam link
+      // (one course per exam): Settings → Доступ и Pro has no exam picker
       await tp.goto(`${base}/settings`);
       await tp.getByRole("button", { name: t("courses.settings.publish") }).click();
       await expect(tp.getByRole("button", { name: t("courses.settings.publish") })).toHaveCount(0);
-      linkLessonCourse(lc, exam);
-      await expect.poll(async () => (await api(admin, "GET", `/courses/${lc}`)).exam_course_id).toBe(exam);
-      await tp.goto(`${base}/settings?section=access`);
-      const select = tp.getByLabel(t("courses.settings.examLink.label"));
-      await expect(select).toBeEnabled();
-      await expect(select).toHaveValue(exam);
       await teacherShot(tp, "02-publish-course");
-      // the student (step 3a S3): not joined, so no sidebar row and no hub card; a card in the exam's Уроки tab, to the
-      // catalog landing
+      // the student: not joined, so no sidebar row and no hub card
       await sp.goto(`/${L}/home`);
       await expect(nav.getByRole("link", { name: COURSE })).toHaveCount(0);
       await expect(sp.locator("main#main").getByText(COURSE)).toHaveCount(0);
-      await sp.goto(`/${L}/courses/${exam}/lessons`);
-      await expect(examLessons.getByRole("link", { name: COURSE }).first()).toHaveAttribute("href", `/${L}/courses/catalog/${lc}`);
       await studentShot(sp, "02-publish-course");
 
       // ---- 06 + 07 + 08 + 09 + 11 + 16: two modules through the "+ Добавить" menu
@@ -340,20 +325,17 @@ test.describe("teacher builds a lesson course, the student sees each step (ru)",
       const m2 = mods.find((m) => m.title.ru === M2)!;
       expect(m1.items.map((i) => i.kind)).toEqual(["url", "page", "file", "assignment"]);
 
-      // ---- the student: the exam's Уроки tab card → the landing (18: the cover) → one-tap join → the course Обзор
-      // (step 3a S2), then its Уроки tab (06)
-      await sp.goto(`/${L}/courses/${exam}/lessons`);
-      await examLessons.getByRole("link", { name: COURSE }).first().click();
-      await sp.waitForURL(new RegExp(`/courses/catalog/${lc}$`));
+      // ---- the student: the catalog landing (18: the cover) → one-tap join → the course Обзор (step 3a S2), then its
+      // Уроки tab (06)
+      await sp.goto(`/${L}/courses/catalog/${lc}`);
       await expect(sp.getByRole("heading", { level: 1, name: COURSE })).toBeVisible();
       await studentShot(sp, "18-cover");
       await sp.getByRole("button", { name: t("catalog.join") }).click();
       await sp.waitForURL(new RegExp(`${base}$`));
-      // Обзор: the full course header (cover, the course as h1, «К экзамену», the lesson progress), the course tabs
+      // Обзор: the full course header (cover, the course as h1, the lesson progress), the course tabs
       const hero = sp.locator("main header").first();
       await expect(hero.getByRole("heading", { level: 1, name: COURSE })).toBeVisible();
       await expect(hero.locator("img").first()).toHaveAttribute("src", coverUrl);
-      await expect(hero).toContainText(t("course.header.forExam"));
       await expect(hero.getByRole("progressbar", { name: t("course.header.progressLabel") })).toHaveAttribute("aria-valuemax", "6");
       await expect(nav.getByRole("link", { name: COURSE })).toHaveAttribute("href", base);
       await expect(sp.getByRole("navigation", { name: t("courses.home.tabsLabel") })).toHaveCount(0); // no course sidebar
@@ -393,11 +375,10 @@ test.describe("teacher builds a lesson course, the student sees each step (ru)",
       await studentShot(sp, "06-module");
       await studentShot(sp, "11-module-test", () => sec1);
 
-      // ---- G1 (step 3a S3): on the hub the lesson course is a card of the exam's group, «К экзамену», whose one
-      // button continues with the first lesson (the Уроки tab was opened once)
+      // ---- G1 (step 3a S3): on the hub the lesson course is a card of «Мои курсы» whose one button continues with
+      // the first lesson (the Уроки tab was opened once)
       await sp.goto(`/${L}/home`);
       await expect(hubCard).toHaveCount(1);
-      await expect(hubCard).toContainText(t("home.hub.card.forExam", { exam: "" }).trim());
       const row = hubCard.getByRole("link", { name: t("home.hub.step.continue_lesson") });
       await expect(row).toHaveAttribute("href", `${base}/modules/${m1.id}/items/${v1Id}`);
       await studentShot(sp, "g1-home-continue");
@@ -442,7 +423,7 @@ test.describe("teacher builds a lesson course, the student sees each step (ru)",
       await dl.click(); // the view of a file lesson is its download
       await expect.poll(() => done(fileId)).toBe(true);
 
-      // ---- 15 / 11 the module test: the lobby in the exam shell, free, can start
+      // ---- 15 / 11 the module test: the lobby in the course space, free, can start
       await sp.goto(`${base}/lessons`); // step 3a S2: the Уроки tab
       await sp.locator(`#module-${m1.id}`).getByRole("link", { name: new RegExp(QUIZ) }).click();
       await sp.waitForURL(new RegExp(`${base}/assessments/${aid}$`));

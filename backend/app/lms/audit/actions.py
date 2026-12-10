@@ -40,7 +40,7 @@ AUDIT_ACTIONS: frozenset[str] = frozenset({
     "org.course_moved", "org.department_created", "org.department_updated", "org.department_deleted",
     "org.roster_import_applied", "org_admin_joined_course",
     # platform operations
-    "features.exam_space_update",  # Exam space E1: the flag's allow-list; E5: also its stored mode
+    "features.exam_space_update",  # Exam space E1/E5 (flag removed in one course per exam S3): historical rows only
     "features.diagnostic_update",  # E5: the diagnostic rollout mode and allow-list (gate override audited)
     "infra.refresh", "maintenance.run", "practice_retention.sweep", "practice_retention.swept", "storage.smoke",
     "storage.test_student_sweep", "student_view.enter", "student_view.reset",

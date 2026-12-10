@@ -33,7 +33,6 @@ def test_declared_key_sets():
                                                   "exam_date",  # Exam prep S2: exam-prep courses only
                                                   "cover_url",  # F7a: the course page banner
                                                   "is_platform_course",  # F7: a public course fact (as on the card)
-                                                  "exam_course_id",  # TEACHER_TO_STUDENT_MAP 2.3: the lesson's exam
                                                   "exam_family", "subject",  # step 3a S1: the exam group
                                                   "profile"}  # G1: the exam profile (code-defined, public)
     assert set(CourseStaffOut.model_fields) == set(CourseStudentOut.model_fields) | {

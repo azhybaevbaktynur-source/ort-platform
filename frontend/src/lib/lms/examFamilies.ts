@@ -1,8 +1,7 @@
 /**
  * Step 3a S3 (STUDENT_IA_DESIGN §2.2, §2.3, §6.5): the groups of the hub and of «Мои курсы»: ОРТ, НЦТ, Другие курсы
- * (fixed order, empty groups left out). A course's group is its `exam_family` (S1; the backfill copies the exam's family
- * onto an attached lesson course); a lesson course without one sits in its exam's group when the exam is in the same
- * list. Mirrors the backend registry keys (`courses/exam_families.py`). Dependency-free.
+ * (fixed order, empty groups left out). A course's group is its `exam_family` (S1). Mirrors the backend registry keys
+ * (`courses/exam_families.py`). Dependency-free.
  */
 
 export type CourseGroupKey = "ort" | "nct" | "other";
@@ -13,7 +12,6 @@ export const HUB_GROUP_MAX = 4;
 export interface GroupableCourse {
   id: string;
   exam_family?: string | null;
-  exam_course_id?: string | null;
 }
 
 const asGroup = (family: string | null | undefined): CourseGroupKey | null =>
@@ -24,16 +22,9 @@ export interface CourseGroup<T> {
   courses: T[];
 }
 
-/** Course id -> its group, for every course of the list (a lesson course without a family follows its exam). */
+/** Course id -> its group, for every course of the list. */
 export function courseGroups(courses: GroupableCourse[]): Map<string, CourseGroupKey> {
-  const byId = new Map(courses.map((c) => [c.id, c]));
-  const groupOf = (c: GroupableCourse): CourseGroupKey => {
-    const own = asGroup(c.exam_family);
-    if (own) return own;
-    const exam = c.exam_course_id ? byId.get(c.exam_course_id) : undefined;
-    return (exam && asGroup(exam.exam_family)) || "other";
-  };
-  return new Map(courses.map((c) => [c.id, groupOf(c)]));
+  return new Map(courses.map((c) => [c.id, asGroup(c.exam_family) ?? "other"]));
 }
 
 /** The courses by group, in `GROUP_ORDER`, each in the list's order; groups without a course are left out. */

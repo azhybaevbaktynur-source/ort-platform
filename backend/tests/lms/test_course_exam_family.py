@@ -87,7 +87,9 @@ async def test_unlinking_keeps_the_family(db, api):
     lc.exam_course_id, lc.exam_family = w.exam.id, "ort"  # linked before (state A)
     db.commit()
     r = await api.call(w.admin, "PATCH", f"/courses/{w.lc.id}", json={"exam_course_id": None})
-    assert r.json()["exam_course_id"] is None and r.json()["exam_family"] == "ort"
+    assert r.status_code == 200 and r.json()["exam_family"] == "ort"  # (the course output has no exam link, slice 3)
+    db.expire_all()
+    assert db.get(Course, w.lc.id).exam_course_id is None
 
 
 def test_new_ort_courses_get_the_family(db):
@@ -110,10 +112,8 @@ async def test_created_ort_template_course_gets_the_family(db, api):
 
 
 async def test_course_cards_carry_family_and_subject(db, api):
-    """S9 (STUDENT_IA_DESIGN 0.4): the Teaching list's card and the lesson-course card carry both fields, so every
-    course card draws the subject mark instead of a fallback."""
-    from tests.lms.test_exam_course_link import link
-
+    """S9 (STUDENT_IA_DESIGN 0.4): the Teaching list's card carries both fields, so every course card draws the subject
+    mark instead of a fallback (the lesson-course card went with one course per exam slice 3)."""
     w = world(db)
     w.lc.exam_family, w.lc.subject = "ort", "chemistry"
     db.commit()
@@ -123,6 +123,3 @@ async def test_course_cards_carry_family_and_subject(db, api):
     assert (card["exam_family"], card["subject"]) == ("ort", "chemistry")
     mine = (await api.call(w.teacher, "GET", "/courses", params={"as": "teaching"})).json()["items"]
     assert [(x["id"], x["exam_family"], x["subject"]) for x in mine] == [(str(own.id), None, None)]
-    link(db, w.lc, w.exam)
-    rows = (await api.call(w.s, "GET", f"/courses/{w.exam.id}/lesson-courses")).json()
-    assert [(x["exam_family"], x["subject"]) for x in rows] == [("ort", "chemistry")]

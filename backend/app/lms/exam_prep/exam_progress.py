@@ -2,15 +2,15 @@
 of 2026-12-07: Q4 the forecast label, Q5 no blended mastery, Q9 Повторение as a block of this tab).
 
 Per part of the exam's profile, in the profile's order: the accuracy and lessons of «Сегодня» (one definition,
-`space.answers_by_part` / `space._lessons_by_part`, over the exam and the caller's lesson courses of it), the part's
+`space.answers_by_part` / `space._lessons_by_part`, over the exam course), the part's
 value in the last usable full mocks, the part's topics (rated first, weakest first) and the section practice set
 «Тренировать» opens. Then the released mock history, the goal, the forecast and the open mistakes of all the exam's
 courses.
 
 Only the caller's own rows, scoped by user and course in every statement. A fixed number of statements whatever the
-number of answers, attempts, modules or topics: the membership fallback, the course list, the visible assessments,
+number of answers, attempts, modules or topics: the visible assessments,
 answers (2), topic titles (≤ 1), lessons (1), usable mocks (1), history (1), goal (1), practice sets (1), open mistakes (1); the scale is a
-cached immutable read. The read writes only through `exam_membership.heal` (the logged fallback of `GET /space`).
+cached immutable read. The read writes nothing.
 
 G1 (COURSE_GENERALITY_AUDIT 7): parts, the mock preset and the scale come from the profile; no exam's keys here."""
 from __future__ import annotations
@@ -24,7 +24,6 @@ from sqlalchemy.orm import Session
 from app.lms.assessments.models import Assessment, AssessmentItem
 from app.lms.core.errors import NotFound
 from app.lms.courses.models import Course
-from app.lms.enrollments import exam_membership
 from app.lms.exam_prep import forecast as fc
 from app.lms.exam_prep import schemas as prep_sch
 from app.lms.exam_prep import space
@@ -96,8 +95,7 @@ def exam_progress(db: Session, exam: Course, user: User, *, now: datetime,
     if profile is None:  # an exam-prep template without a profile: no space (as `space.space`)
         raise NotFound("Not available for this course", code="exam_prep_not_available")
     uid = user.id
-    exam_membership.heal(db, user, exam)  # the logged fallback; writes nothing in the normal case
-    courses = [exam.id] + space.linked_courses(db, exam, uid)
+    courses = [exam.id]  # one course per exam (docs/designs/one-course-per-exam.md)
     visible = progress.visible_assessments_in(db, courses, uid, now)
     accuracy, topics = space.answers_by_part(db, uid, courses, visible, now, profile, with_topics=True)
     base = space._parts(space._lessons_by_part(db, uid, courses, profile), accuracy, profile)

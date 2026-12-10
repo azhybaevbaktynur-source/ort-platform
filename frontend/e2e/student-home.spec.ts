@@ -153,12 +153,11 @@ test.describe("student hub (ru)", () => {
       const lesson = card.getByRole("link", { name: t("home.hub.continueLesson") });
       await expect(lesson).toHaveAttribute("href", new RegExp(`^/${L}/courses/${hub.maths}/modules/${hub.mathsModule}/items/`));
       await expect(card).toContainText("Урок 1 · Что такое процент");
-      // the lesson course attached to ORT (Russian): once, in the ORT group, its own next step into the lesson
+      // the lesson course of the ORT group: once, in the ORT group, its own next step into the lesson
       // (replaces the old home's «Уроки» section and «Продолжить урок» strip)
       const mathsCard = ort.getByRole("listitem").filter({ hasText: "ОРТ: Математика" });
       await expect(mathsCard).toHaveCount(1);
       await expect(page.locator("main#main").getByRole("heading", { name: "ОРТ: Математика" })).toHaveCount(1);
-      await expect(mathsCard).toContainText(t("home.hub.card.forExam", { exam: "" }).trim());
       await expect(mathsCard.getByRole("link", { name: t("home.hub.step.continue_lesson") }))
         .toHaveAttribute("href", new RegExp(`^/${L}/courses/${hub.maths}/modules/${hub.mathsModule}/items/`));
       // fallback 1: an attempt in progress beats the lesson

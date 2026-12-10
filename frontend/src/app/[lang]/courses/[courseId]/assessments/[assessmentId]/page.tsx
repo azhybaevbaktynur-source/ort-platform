@@ -54,8 +54,8 @@ export default function AssessmentPage() {
     ? <BackLink href={`/${lang}/courses/${course.id}/${inCourseSpace(course) ? "lessons" : "modules"}`}>{t("modules.overview.toSyllabus")}</BackLink>
     : isExamPrepStudent(course)
     ? <BackLink href={`/${lang}/courses/${course.id}/tests`}>{t("results.backToTests")}</BackLink>
-    // G11: a lesson course attached to an exam (or a reader of an exam course) goes back to the syllabus (Уроки tab)
-    : templateUi(course).studentLayout === "exam_prep" || course.exam_course_id != null
+    // G11: a reader of an exam course goes back to the syllabus (Уроки tab)
+    : templateUi(course).studentLayout === "exam_prep"
       ? <BackLink href={`/${lang}/courses/${course.id}/${inCourseSpace(course) ? "lessons" : "modules"}`}>{t("modules.overview.toSyllabus")}</BackLink>
       // step 3a S2: other students go back to the Тесты / Задания tab
       : <BackLink href={inCourseSpace(course) ? `/${lang}/courses/${course.id}/tests` : base}>{t("assessments.backToList")}</BackLink>;

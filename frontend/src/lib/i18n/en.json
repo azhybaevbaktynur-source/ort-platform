@@ -383,10 +383,6 @@
       "title_looks_like_code": "The title looks like an internal code. Students see the title: give it a readable name.",
       "code_taken": "Another test already has this code.",
       "code_locked": "Only a platform administrator can change the code."
-    },
-    "lessonCourses": {
-      "joinFailedTitle": "Couldn't enroll",
-      "joinFailed": "You can't enroll in this course right now. Try again later or contact support."
     }
   },
   "courses": {
@@ -554,12 +550,6 @@
         "practiceFree": "Practice is always free.",
         "paidExamsLink": "Paid exams",
         "proLink": "Pro section"
-      },
-      "examLink": {
-        "label": "Exam of this course",
-        "none": "Not linked",
-        "help": "The course appears under Lessons for the students of this exam.",
-        "loadFailed": "Could not load the exams. Try again later."
       }
     },
     "status": {
@@ -4078,9 +4068,6 @@
       "unlock": {
         "title": "Unlock all exams",
         "body": "The free tests are already yours. A pass opens the other exams and practice."
-      },
-      "lessonCourses": {
-        "subtitle": "Lesson courses for this exam."
       }
     },
     "hub": {
@@ -4131,8 +4118,7 @@
       "card": {
         "examIn": "{count} days to the exam",
         "examToday": "The exam is today",
-        "lastResult": "Last score {value}",
-        "forExam": "For the exam: {exam}"
+        "lastResult": "Last score {value}"
       },
       "openCatalog": "Open the catalog",
       "collapseGroup": "Show fewer",
@@ -7783,7 +7769,6 @@
       "catalog": "Catalog",
       "more": "More",
       "tabBar": "Main sections",
-      "allLessons": "All lessons",
       "myCourses": "My courses",
       "continue": "Continue",
       "allCourses": "All courses ({n})",
@@ -7819,10 +7804,6 @@
         "practice": "Do a practice set",
         "install": "Install the app"
       }
-    },
-    "lessonCourses": {
-      "emptyTitle": "No lesson courses yet",
-      "emptyBody": "Courses with lessons for this exam will appear here."
     }
   },
   "infra": {
@@ -8070,11 +8051,9 @@
       "title": "Feature rollout",
       "subtitle": "Who sees the new features. Turn a feature on for your own and test accounts first, then for everyone.",
       "feature": {
-        "exam_space": "Exam space",
         "diagnostic": "Diagnostic"
       },
       "featureHint": {
-        "exam_space": "The exam's Today, Path and Progress tabs.",
         "diagnostic": "The starting diagnostic and the study plan."
       },
       "modeLabel": "Who sees it: {feature}",
@@ -8272,7 +8251,6 @@
       "examIn": "Until the exam",
       "target": "Target",
       "lastScore": "Last score",
-      "forExam": "For the exam:",
       "percent": "{percent}%"
     },
     "overview": {
@@ -8287,9 +8265,6 @@
       "about": "About the course",
       "teachers": "Teachers",
       "materials": "Materials",
-      "lessonCourses": "Lesson courses for the exam",
-      "allLessonCourses": "All",
-      "ofTotal": "{done} of {total}",
       "modules": "Modules",
       "lessons": "Lessons",
       "tests": "Tests",

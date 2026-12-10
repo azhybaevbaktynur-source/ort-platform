@@ -35,7 +35,7 @@ CANARY = "zz_canary"
 
 @pytest.fixture(autouse=True)
 def flags_on(monkeypatch):
-    monkeypatch.setattr(settings, "LMS_EXAM_SPACE", "on")
+    """The exam space flag was removed (one course per exam slice 3): nothing to switch on."""
 
 
 def student_policy(policy: str) -> bool:

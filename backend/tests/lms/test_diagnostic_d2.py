@@ -45,7 +45,6 @@ DIAG = "/courses/{}/plan/diagnostic"
 @pytest.fixture(autouse=True)
 def flags_on(monkeypatch):
     monkeypatch.setattr(settings, "LMS_DIAGNOSTIC", "on")
-    monkeypatch.setattr(settings, "LMS_EXAM_SPACE", "on")
 
 
 class W:

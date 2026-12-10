@@ -2,13 +2,13 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { api, E2E_DIR, linkLessonCourse, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
+import { api, E2E_DIR, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
 
 /**
  * Diagnostic onboarding D5a (docs/designs/diagnostic.md C.4, C.6; owner 2026-12-07: ONE «Начать
  * диагностику», a continuous block runner) in ru, at 1440 and 375 px. The diagnostic flag (`LMS_DIAGNOSTIC=allowlist`,
  * the default) is turned on for this spec's students only, by writing the allow-list row into the scratch database (there
- * is no API for it); the exam-space flag through `PUT /admin/features/exam-space`. Both lists are emptied afterwards.
+ * is no API for it) and emptied afterwards. The exam holds its own lessons (one course per exam).
  *
  * Content is synthetic (C.8: no real diagnostic item ever enters this repo): five `e2ediag.*` topics (one per part), an
  * ORT-template exam with a linked lesson course (a math module and a reading module, each with its topic as primary),
@@ -37,7 +37,6 @@ const SHOTS = process.env.DIAG_SHOTS;
 const rand = () => Math.random().toString(36).slice(2, 8);
 
 const EXAM = `ОРТ Диагностика E2E ${rand()}`;
-const LC = "Подготовка: диагностика E2E";
 const MOD_MATH = "Сравнение величин E2E";
 const MOD_READ = "Главная мысль E2E";
 const PARTS = ["math_1", "math_2", "analogies", "reading", "grammar"] as const;
@@ -47,7 +46,6 @@ const TOPIC_TITLE: Record<string, string> = {
 };
 
 let examId = "";
-let lcId = "";
 let checkBase = ""; // D5b: the reading module's lesson check
 const CHECK_ITEMS = 4; // 4 × 0.5 (a lesson check's weight) > 1.5: enough to leave «не измерено»
 const made: string[] = [];
@@ -95,7 +93,6 @@ con.commit()
 }
 
 async function allow(ids: string[]) {
-  await api(seed().admin, "PUT", "/admin/features/exam-space", { user_ids: ids });
   allowDiagnostic(ids);
 }
 
@@ -268,42 +265,36 @@ test.beforeAll(async () => {
   await api(admin, "POST", `/courses/${examId}/publish`);
   await api(admin, "PATCH", `/courses/${examId}`, { enrollment_mode: "open", visibility: "catalog", exam_family: "ort" });
 
-  const lc = await api(admin, "POST", "/courses", { title: { ru: LC }, languages: ["ru"], default_language: "ru", organization_id: ort.organization_id });
-  lcId = lc.id;
-  made.unshift(lcId);
-  // state A (one course per exam: the API makes no new link; production keeps linked courses until the data move)
-  linkLessonCourse(lcId, examId);
-  const stage = await api(admin, "POST", `/courses/${lcId}/stages`, { title: { ru: "Основа E2E" } });
+  // one course per exam: the stage, the modules, the lessons and the check live in the exam course itself
+  const stage = await api(admin, "POST", `/courses/${examId}/stages`, { title: { ru: "Основа E2E" } });
   const mod = async (title: string, subject: string, part: string, lessons: string[]): Promise<string> => {
-    const m = await api(admin, "POST", `/courses/${lcId}/modules`, { title: { ru: title }, published: true, subject, stage_id: stage.id });
-    await api(admin, "PATCH", `/courses/${lcId}/modules/${m.id}`, { topics: [{ topic_id: topicId(part), role: "primary" }] });
+    const m = await api(admin, "POST", `/courses/${examId}/modules`, { title: { ru: title }, published: true, subject, stage_id: stage.id });
+    await api(admin, "PATCH", `/courses/${examId}/modules/${m.id}`, { topics: [{ topic_id: topicId(part), role: "primary" }] });
     for (const title2 of lessons) {
-      const pg = await api(admin, "POST", `/courses/${lcId}/pages`, { title: title2, language: "ru", body_md: `Текст урока: ${title2}.`, published: true });
-      const it = await api(admin, "POST", `/courses/${lcId}/modules/${m.id}/items`, { kind: "page", page_id: pg.id, published: true, duration_s: 600 });
-      await api(admin, "PATCH", `/courses/${lcId}/modules/${m.id}/items/${it.id}`, { topics: [{ topic_id: topicId(part), role: "primary" }] });
+      const pg = await api(admin, "POST", `/courses/${examId}/pages`, { title: title2, language: "ru", body_md: `Текст урока: ${title2}.`, published: true });
+      const it = await api(admin, "POST", `/courses/${examId}/modules/${m.id}/items`, { kind: "page", page_id: pg.id, published: true, duration_s: 600 });
+      await api(admin, "PATCH", `/courses/${examId}/modules/${m.id}/items/${it.id}`, { topics: [{ topic_id: topicId(part), role: "primary" }] });
     }
     return m.id as string;
   };
   await mod(MOD_MATH, "math", "math_1", ["Как сравнивать дроби", "Сравнение с нулём"]);
   const readId = await mod(MOD_READ, "reading", "reading", ["Как найти главную мысль"]);
   // D5b: a lesson check at the end of the reading module, its questions on the reading topic (linked by the topic title)
-  const quiz = await api(admin, "POST", `/courses/${lcId}/modules/${readId}/quiz`, { kind: "quiz", title: { ru: "Проверка E2E" }, quiz: { languages: ["ru"] } });
-  const bank = await api(admin, "POST", `/courses/${lcId}/banks`, { title: "Банк E2E", default_language: "ru" });
+  const quiz = await api(admin, "POST", `/courses/${examId}/modules/${readId}/quiz`, { kind: "quiz", title: { ru: "Проверка E2E" }, quiz: { languages: ["ru"] } });
+  const bank = await api(admin, "POST", `/courses/${examId}/banks`, { title: "Банк E2E", default_language: "ru" });
   const qids: string[] = [];
   for (let n = 1; n <= CHECK_ITEMS; n += 1) {
-    qids.push((await api(admin, "POST", `/courses/${lcId}/banks/${bank.id}/questions`, {
+    qids.push((await api(admin, "POST", `/courses/${examId}/banks/${bank.id}/questions`, {
       type: "single_choice", language: "ru", stem: `Какая мысль главная ${n}`, section: "reading", topic: TOPIC_TITLE.reading,
       data: { choices: [{ id: "A", text: `верно ${n}` }, { id: "B", text: `неверно ${n}` }], correct: "A" },
     })).id);
   }
-  checkBase = `/courses/${lcId}/assessments/${quiz.assessment_id}`;
+  checkBase = `/courses/${examId}/assessments/${quiz.assessment_id}`;
   const sec = await api(admin, "POST", `${checkBase}/sections`, { title: { ru: "Часть 1" } });
   await api(admin, "POST", `${checkBase}/sections/${sec.id}/items/bulk`, { question_ids: qids });
   const draft = await api(admin, "GET", checkBase);
   await api(admin, "PATCH", checkBase, { draft_rev: draft.draft_rev, results_policy: "after_submit", show_correct_answers: true, placement: "lesson" });
   await api(admin, "POST", `${checkBase}/publish`, {});
-  await api(admin, "POST", `/courses/${lcId}/publish`);
-  await api(admin, "PATCH", `/courses/${lcId}`, { enrollment_mode: "open", visibility: "catalog" });
   await importDiagnostic(admin);
 });
 
@@ -544,7 +535,6 @@ test("teacher: the student's plan summary on the person page; a student without 
   await api(off, "POST", `/courses/${examId}/join`, {});
   await api(off, "GET", `/courses/${examId}/plan`, undefined, [404]);
   await api(off, "POST", `/courses/${examId}/plan/diagnostic/start`, undefined, [404]);
-  await api(seed().admin, "PUT", "/admin/features/exam-space", { user_ids: [...students.map((x) => x.profile.id), off.profile.id] });
   const page = await fresh(browser, VIEWPORTS.phone);
   await signIn(page, off);
   await page.goto(`/ru/courses/${examId}`);

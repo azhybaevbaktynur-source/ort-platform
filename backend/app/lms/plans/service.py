@@ -35,7 +35,6 @@ from app.lms.attempts.models import Attempt, AttemptItem
 from app.lms.content.models import BankQuestion, QuestionVersion
 from app.lms.core import clock
 from app.lms.core.errors import NotFound, ValidationFailed
-from app.lms.courses.lesson_courses import LESSON_COURSES_MAX, linked_where
 from app.lms.courses.models import Course
 from app.lms.enrollments.models import Enrollment
 from app.lms.modules.models import CourseModule, CourseStage, ModuleItem, ModulePrerequisite, ModuleProgress
@@ -101,29 +100,17 @@ def exam_profile(exam: Optional[Course]) -> Optional[ExamProfile]:
 
 
 def exam_of(db: Session, course_id) -> Optional[Course]:
-    """The exam course whose plan an event in `course_id` feeds: the course itself (an exam course with a profile) or
-    the exam a lesson course is linked to. At most two `db.get` (identity map)."""
+    """The exam course whose plan an event in `course_id` feeds: the course itself when it is an exam course with a
+    profile (one course per exam: lessons live in the exam course). One `db.get` (identity map)."""
     course = db.get(Course, course_id)
-    if course is None:
+    if course is None or course.template_key is None:
         return None
-    if course.template_key is not None:
-        return course if exam_profile(course) is not None else None
-    if course.exam_course_id is None:
-        return None
-    exam = db.get(Course, course.exam_course_id)
-    return exam if exam_profile(exam) is not None else None
+    return course if exam_profile(course) is not None else None
 
 
 def scope_courses(db: Session, exam: Course, user_id: str) -> list:
-    """[exam id, lesson course ids...]: the exam and its live, published lesson courses the student is an active
-    student of (the «Путь» order: published_at, id; at most `LESSON_COURSES_MAX`)."""
-    rows = db.execute(
-        select(Course.id)
-        .join(Enrollment, and_(Enrollment.course_id == Course.id, Enrollment.user_id == user_id,
-                               Enrollment.role == "student", Enrollment.state == "active"))
-        .where(*linked_where(Course, exam.id))
-        .order_by(Course.published_at.asc(), Course.id).limit(LESSON_COURSES_MAX)).scalars().all()
-    return [exam.id] + [c for c in rows if c != exam.id]
+    """[exam id]: the courses a plan reads (one course per exam, docs/designs/one-course-per-exam.md)."""
+    return [exam.id]
 
 
 # ------------------------------------------------------------------ the plan row
@@ -341,7 +328,8 @@ def _write_estimates(db: Session, user_id: str, exam_id, estimates: dict, now: d
 
 def _write_modules(db: Session, user_id: str, exam_id, plan: build_mod.PlanResult, now: datetime) -> None:
     t = StudyPlanModule.__table__
-    rows = [dict(user_id=user_id, course_id=exam_id, module_id=m.module_id, lesson_course_id=m.course_id,
+    # `lesson_course_id` (NOT NULL, kept until a cleanup migration): always the exam itself (one course per exam)
+    rows = [dict(user_id=user_id, course_id=exam_id, module_id=m.module_id, lesson_course_id=exam_id,
                  mark=m.mark, position=m.position, reason=m.reason, overridden=m.overridden, updated_at=now)
             for m in plan.modules]
     if rows:
@@ -571,7 +559,7 @@ def read_plan(db: Session, exam: Course, user_id: str, *, language: Optional[str
     language = language or exam.default_language
     row = db.execute(select(_SP).where(_SP.c.user_id == user_id, _SP.c.course_id == exam.id)).mappings().first()
     plan = dict(row) if row is not None else None
-    mods = [sch.PlanModuleOut(module_id=m.module_id, course_id=m.lesson_course_id, mark=m.mark, position=m.position,
+    mods = [sch.PlanModuleOut(module_id=m.module_id, course_id=exam.id, mark=m.mark, position=m.position,
                               reason=m.reason or {}, overridden=bool(m.overridden))
             for m in db.execute(select(StudyPlanModule).where(StudyPlanModule.user_id == user_id,
                                                               StudyPlanModule.course_id == exam.id)

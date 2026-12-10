@@ -16,7 +16,7 @@ import type { ActivityDays } from "@/lib/lms/progress";
 function Analytics() {
   const space = useExamSpaceContext();
   // Exam space E3 (EXAM_SPACE_DESIGN B.5, C.3): the exam's Прогресс tab for a flag-on exam student
-  if (space && !space.lessonCourseId) return <ExamProgress />;
+  if (space) return <ExamProgress />;
   return <CourseProgress />;
 }
 

@@ -1,12 +1,10 @@
-"""One course per exam language, slice 1 (docs/designs/one-course-per-exam.md): the code is correct in both states.
-
-State A (today): the ORT exam course holds no module; lessons, lesson quizzes, reviews and videos live in a linked lesson
-course (`exam_course_id`). State B (after the data move): they live in the exam course itself, nothing is linked, module
-reviews have `placement = lesson`. "The lesson scope of an exam" = the exam itself + any still-linked course.
+"""One course per exam language (docs/designs/one-course-per-exam.md): lessons, lesson quizzes, reviews and videos live
+in the exam course itself, module reviews have `placement = lesson` (state B). Slice 3 removed state A (a linked lesson
+course read as part of the exam): the lesson scope of an exam is the exam alone.
 
 Covered: «Далее» of the space, Путь, the hub card's progress and step, the study plan (`review_first` with a review in
 the lesson placement), plan coverage and the go-live gate's lesson count, Тесты = full mocks only (reviews, lesson
-checks, diagnostic blocks and practice never listed, in both states), the review rule, lesson content on a locked ORT
+checks, diagnostic blocks and practice never listed), the review rule, lesson content on a locked ORT
 course through the API, and the retired exam link."""
 from __future__ import annotations
 
@@ -42,7 +40,7 @@ PARTS = ORT_PROFILE.part_keys
 
 @pytest.fixture
 def flag_on(monkeypatch):
-    monkeypatch.setattr(settings, "LMS_EXAM_SPACE", "on")
+    """The exam space flag was removed (one course per exam slice 3): nothing to switch on."""
 
 
 def lessons_in(db, w, course):
@@ -72,21 +70,12 @@ def state_b(db):
     return w
 
 
-def state_a(db):
-    """Lessons in a linked lesson course; the review in the tests placement (today)."""
-    w = world(db)
-    w.home = w.lc
-    w.m, w.p1, w.p2, w.check, w.check_item = lessons_in(db, w, w.lc)
-    w.review, w.review_item = review_in(db, w, w.lc, w.m, "tests")
-    return w
-
-
-STATES = {"a": state_a, "b": state_b}
+STATES = {"b": state_b}  # slice 3: state A (linked lesson courses) removed
 
 
 # ------------------------------------------------------------------ «Сегодня» «Далее», Путь, the hub
 
-@pytest.mark.parametrize("state", ["a", "b"])
+@pytest.mark.parametrize("state", ["b"])
 async def test_space_next_offers_the_first_lesson(db, api, flag_on, state):
     w = STATES[state](db)
     s = await join(api, db, w)
@@ -111,14 +100,7 @@ async def test_state_b_path_lists_the_exam_modules(db, api, flag_on):
     assert str(w.p1.id) in ids and str(w.review_item.id) in ids
 
 
-async def test_state_a_path_has_no_empty_exam_block(db, api, flag_on):
-    w = state_a(db)
-    s = await join(api, db, w)
-    r = await api.call(s, "GET", f"/courses/{w.exam.id}/path")
-    assert [c["id"] for c in r.json()["courses"]] == [str(w.lc.id)]
-
-
-@pytest.mark.parametrize("state", ["a", "b"])
+@pytest.mark.parametrize("state", ["b"])
 async def test_hub_card_progress_and_next_over_the_scope(db, api, flag_on, state):
     w = STATES[state](db)
     s = await join(api, db, w)
@@ -127,14 +109,14 @@ async def test_hub_card_progress_and_next_over_the_scope(db, api, flag_on, state
     assert (await api.call(s, "GET", f"/courses/{w.home.id}/modules")).status_code == 200
     card = (await api.call(s, "GET", "/me/home")).json()["exams"][0]
     assert card["exam_course_id"] == str(w.exam.id)
-    assert card["lesson_course_ids"] == ([str(w.lc.id)] if state == "a" else [])
+    assert "lesson_course_ids" not in card  # slice 3: no linked lesson course
     assert card["progress"]["done"] == 1 and card["progress"]["total"] >= 2
     assert card["next"]["kind"] == "lesson" and card["next"]["item_id"] == str(w.p2.id)
 
 
 # ------------------------------------------------------------------ the study plan
 
-@pytest.mark.parametrize("state", ["a", "b"])
+@pytest.mark.parametrize("state", ["b"])
 async def test_review_first_offers_the_module_review_not_the_check(db, api, flags, state):
     w = STATES[state](db)
     s = await join(api, db, w)
@@ -175,13 +157,11 @@ def _covered_world(db, w, course):
     make_assessment_version(db, mk, w.admin)
 
 
-@pytest.mark.parametrize("linked", [True, False])
-def test_coverage_counts_the_lessons_of_the_scope(db, linked):
-    w = world(db, lesson=linked)
-    _covered_world(db, w, w.lc if linked else w.exam)
+def test_coverage_counts_the_lessons_of_the_exam(db):
+    w = world(db, lesson=False)
+    _covered_world(db, w, w.exam)
     c = coverage.plan_coverage(db, w.exam)
     assert (c.lessons_total, c.lessons_without_video) == (5, 0)
-    assert c.lesson_course_ids == ([w.lc.id] if linked else [])
     assert c.topics_without_primary_module == 0
     checks = {x.key: x for x in plan_gate.course_row(db, w.exam, None).checks}
     assert checks["videos"].ok and checks["coverage"].ok and checks["mock"].ok
@@ -189,7 +169,7 @@ def test_coverage_counts_the_lessons_of_the_scope(db, linked):
 
 # ------------------------------------------------------------------ Тесты = full mocks only
 
-@pytest.mark.parametrize("state", ["a", "b"])
+@pytest.mark.parametrize("state", ["b"])
 async def test_tests_lists_only_full_mocks(db, api, flag_on, state):
     w = STATES[state](db)
     a, _v = mock(db, w, allowed_attempts=-1)

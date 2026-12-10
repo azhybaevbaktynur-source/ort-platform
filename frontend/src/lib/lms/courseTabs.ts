@@ -25,8 +25,6 @@ export interface CourseTabsCourse {
 }
 
 export interface CourseTabsOptions {
-  /** Exam courses: lesson courses attached to the exam exist (true / false), or not known yet (null). */
-  lessonCourses?: boolean | null;
   /** The parent tab an object page declares for itself (lesson course requests C3: the lobby and the result of a lesson
    * quiz belong to Уроки, which the path alone cannot tell); null / absent: the tab of the path. */
   parent?: CourseTabKey | null;
@@ -82,14 +80,14 @@ const TAB_PATH: Record<CourseTabKey, string> = {
 };
 
 /** Which tabs the course shows (Обзор always). */
-export function shownTabs(course: CourseTabsCourse, opts: CourseTabsOptions = {}): Record<CourseTabKey, boolean> {
+export function shownTabs(course: CourseTabsCourse): Record<CourseTabKey, boolean> {
   const f = course.features;
   if (!f) return { overview: true, lessons: true, tests: true, analytics: true, saved: true }; // older backend
   const tests = !!f.tests;
   const handIns = !!f.hand_ins;
   return {
     overview: true,
-    lessons: !!f.modules || opts.lessonCourses === true,
+    lessons: !!f.modules,
     // practice sets live in the Тесты tab (#practice, D6), so a course with only practice still reaches them
     tests: tests || handIns || !!f.practice,
     // lesson course requests C3 (R3): lesson quizzes feed Аналитика and Повторение, never Тесты
@@ -101,7 +99,7 @@ export function shownTabs(course: CourseTabsCourse, opts: CourseTabsOptions = {}
 export function courseTabs(course: CourseTabsCourse, pathname: string, t: T, opts: CourseTabsOptions = {}): CourseTabsResult {
   const lang = (pathname.match(LANG_RE) || [])[1] || "ru";
   const base = `/${lang}/courses/${course.id}`;
-  const shown = shownTabs(course, opts);
+  const shown = shownTabs(course);
   const path = tabOfPath(pathname, base);
   const active = path !== null && opts.parent ? opts.parent : path;
   const testsLabel = course.features?.hand_ins ? t("course.tabs.assignments") : t("course.tabs.tests");
@@ -114,13 +112,11 @@ export function courseTabs(course: CourseTabsCourse, pathname: string, t: T, opt
   };
   const order: CourseTabKey[] = ["overview", "lessons", "tests", "analytics", "saved"];
   const tabs = order.filter((k) => shown[k]).map((k) => ({ key: k, href: base + TAB_PATH[k], label: label[k], active: active === k }));
-  // only a tab's own URL is refused (object pages keep their own server answers); Уроки of an exam course waits
-  // while its lesson courses are not known yet
+  // only a tab's own URL is refused (object pages keep their own server answers)
   let hidden: CourseTabKey | null = null;
   const own = (k: CourseTabKey) => TAB_PATH[k] !== "" && pathname === base + TAB_PATH[k];
   for (const k of order) {
     if (!shown[k] && own(k)) {
-      if (k === "lessons" && opts.lessonCourses === null && !course.features?.modules) break;
       hidden = k;
       break;
     }

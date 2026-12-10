@@ -1,25 +1,22 @@
 """«Сегодня»: `GET /courses/{exam}/space` (docs/designs/exam-space.md B.2, B.4, B.5, C.2; owner answers of
 2026-12-07: Q3 free_next, Q4 forecast, Q5 parts, Q8 the per-user flag). Slice E1.
 
-The flag (off / allowlist / on) with the admin's allow-list and `GET /me/bootstrap`'s `features.exam_space`; course.read
-from the DB; the shape; «Далее» (lesson, pro + free_next, mock, resume, open_path); the mock card; the parts (math split
-by question type, `general` ignored, unrated accuracy, Pro lessons in the total); the usable-mock rules of the
-forecast; isolation between students; the logged membership fallback (no write in the normal case)."""
+Course.read from the DB; the shape; «Далее» (lesson, pro + free_next, mock, resume, open_path); the mock card; the
+parts (math split by question type, `general` ignored, unrated accuracy, Pro lessons in the total); the usable-mock
+rules of the forecast; isolation between students; a read writes nothing. One course per exam slice 3: the flag, the
+linked lesson courses and the implicit membership are gone; `w.lc` is the exam itself (its own modules)."""
 from __future__ import annotations
 
-import logging
 from datetime import timedelta
 from decimal import Decimal
 
 import pytest
 from sqlalchemy import event, select
 
-from app.core.config import settings
 from app.core.route_inventory import ROUTE_POLICIES
 from app.db import session as db_session
 from app.lms.assignments.sync import mirror_from_assessment
 from app.lms.attempts.models import AttemptItem
-from app.lms.audit.models import AdminAuditLog
 from app.lms.content.models import QuestionVersion
 from app.lms.core import clock
 from app.lms.core.models import utcnow
@@ -51,7 +48,7 @@ P = "/courses/{}/space"
 
 @pytest.fixture
 def flag_on(monkeypatch):
-    monkeypatch.setattr(settings, "LMS_EXAM_SPACE", "on")
+    """The exam space flag was removed (one course per exam slice 3): nothing to switch on."""
 
 
 class W:
@@ -67,12 +64,8 @@ def world(db, *, lesson=True):
         db, w.admin, title={"ru": "ОРТ (рус)"}, languages=["ru"], default_language="ru", status="published",
         visibility="catalog", enrollment_mode="open", organization_id=platform_org_id(), template_key="ort",
         template_version=1, template_locked=True, published_at=utcnow(), listing="listed")
-    w.lc = None
-    if lesson:
-        w.lc = make_course(db, w.admin, title={"ru": "Подготовка"}, languages=["ru"], default_language="ru",
-                           status="published", visibility="catalog", enrollment_mode="open",
-                           organization_id=platform_org_id(), published_at=utcnow(), listing="listed",
-                           exam_course_id=w.exam.id)
+    # one course per exam: the lessons live in the exam course itself (`w.lc` names the course that holds them)
+    w.lc = w.exam if lesson else None
     return w
 
 
@@ -126,38 +119,13 @@ def full_result(db, w, a, v, user, value, *, days_ago=1, answered=10, sections_c
     return att
 
 
-# ------------------------------------------------------------------ routes and the flag
+# ------------------------------------------------------------------ routes
 
 def test_routes_are_declared():
     assert ROUTE_POLICIES[("GET", "/api/v1/courses/{course_id}/space")] == "course:course.read"
-    assert ROUTE_POLICIES[("GET", "/api/v1/admin/features/exam-space")] == "platform_admin"
-    assert ROUTE_POLICIES[("PUT", "/api/v1/admin/features/exam-space")] == "platform_admin"
+    assert ("GET", "/api/v1/admin/features/exam-space") not in ROUTE_POLICIES  # the flag was removed
+    assert ("PUT", "/api/v1/admin/features/exam-space") not in ROUTE_POLICIES
     assert ("GET", "/api/v1/courses/{course_id}/space") in TEST_STUDENT_ROUTES
-
-
-async def test_flag_off_allowlist_on(db, api, monkeypatch):
-    w = world(db)
-    a, b = await join(api, db, w), await join(api, db, w)
-    await space(api, a, w, ok=404)  # default: off
-    assert (await api.call(a, "GET", "/me/bootstrap")).json()["features"] == {"exam_space": False}
-    monkeypatch.setattr(settings, "LMS_EXAM_SPACE", "allowlist")
-    r = await api.call(a, "PUT", "/admin/features/exam-space", json={"user_ids": [a.id]})
-    assert r.status_code == 403  # platform admin only
-    r = await api.call(w.admin, "PUT", "/admin/features/exam-space", json={"user_ids": [a.id, a.id]})
-    body = r.json()  # E5 added env_mode, stored_mode, kill_switch and the accounts (users) to the answer
-    assert r.status_code == 200 and (body["mode"], body["user_ids"]) == ("allowlist", [a.id]), r.text
-    assert body["stored_mode"] is None and [u["id"] for u in body["users"]] == [a.id]
-    r = await api.call(w.admin, "PUT", "/admin/features/exam-space", json={"user_ids": ["usr_nobody"]})
-    assert r.status_code == 422 and r.json()["error"]["code"] == "user_not_found"
-    assert (await api.call(w.admin, "GET", "/admin/features/exam-space")).json()["user_ids"] == [a.id]
-    audit = db.execute(select(AdminAuditLog).where(AdminAuditLog.action == "features.exam_space_update")).scalars().all()
-    assert len(audit) == 1 and a.id not in str(audit[0].details)  # counts only
-    await space(api, a, w)
-    await space(api, b, w, ok=404)
-    assert (await api.call(a, "GET", "/me/bootstrap")).json()["features"] == {"exam_space": True}
-    assert (await api.call(b, "GET", "/me/bootstrap")).json()["features"] == {"exam_space": False}
-    monkeypatch.setattr(settings, "LMS_EXAM_SPACE", "on")
-    await space(api, b, w)
 
 
 async def test_course_read_from_the_db_and_exam_courses_only(db, api, flag_on):
@@ -167,7 +135,11 @@ async def test_course_read_from_the_db_and_exam_courses_only(db, api, flag_on):
     assert (await api.call(None, "GET", P.format(w.exam.id))).status_code == 401
     r = await api.call(stranger, "GET", P.format(w.exam.id))
     assert r.status_code == 403 and r.json()["error"]["code"] == "not_enrolled"
-    r = await api.call(s, "GET", P.format(w.lc.id))  # a lesson course is not an exam
+    plain = make_course(db, w.admin, title={"ru": "Подготовка"}, languages=["ru"], default_language="ru",
+                        status="published", visibility="catalog", enrollment_mode="open",
+                        organization_id=platform_org_id(), published_at=utcnow(), listing="listed")
+    assert (await api.call(s, "POST", f"/courses/{plain.id}/join")).status_code == 200
+    r = await api.call(s, "GET", P.format(plain.id))  # a course without the exam-prep template is not an exam
     assert r.status_code == 404 and r.json()["error"]["code"] == "exam_prep_not_available"
     enr = enr_of(db, w.exam, s)
     enr.state = "removed"
@@ -424,7 +396,7 @@ async def test_module_without_stored_subject_has_no_subject(db, api, flag_on):
     assert all(p["lessons"] == {"done": 0, "total": 0} for p in parts)
 
 
-# ------------------------------------------------------------------ isolation and the membership fallback
+# ------------------------------------------------------------------ isolation, no write on read
 
 async def test_students_see_only_their_own(db, api, flag_on):
     w = world(db, lesson=False)
@@ -436,17 +408,9 @@ async def test_students_see_only_their_own(db, api, flag_on):
     assert body["forecast"] is None and body["mock"]["status"] == "not_started" and body["mock"]["last"] is None
 
 
-async def test_missing_row_is_logged_and_created_normal_case_writes_nothing(db, api, flag_on, caplog):
+async def test_a_read_writes_nothing(db, api, flag_on):
     w = world(db)
     s = await join(api, db, w)
-    db.execute(Enrollment.__table__.delete().where(Enrollment.course_id == w.lc.id, Enrollment.user_id == s.id))
-    db.commit()
-    with caplog.at_level(logging.WARNING, logger="app.lms.enrollments.exam_membership"):
-        await space(api, s, w)
-    msgs = [r.getMessage() for r in caplog.records if "exam_membership_missing" in r.getMessage()]
-    assert len(msgs) == 1 and str(w.lc.id) in msgs[0] and s.id not in msgs[0] and s.email not in msgs[0]
-    db.expire_all()
-    assert enr_of(db, w.lc, s).source == "exam"
     writes = []
 
     def on(conn, cursor, statement, params, context, executemany):

@@ -1,6 +1,6 @@
 # Exam space: «один экзамен — одно пространство» (design, step 2; 2026-12-06)
 
-**Status:** built 2026-12-08 (E1–E5 deployed behind the allowlist switch, see `e5-rollout.md`); the text below predates the build. Tabs and «Сегодня» change per `../state/CONSISTENCY_AUDIT_2026-12.md` §4 and §7.
+**Status:** built 2026-12-08 (E1–E5 deployed behind the allowlist switch, see `e5-rollout.md`; the switch, the linked lesson courses and the implicit exam membership removed 2026-12-10 by `one-course-per-exam.md` slice 3); the text below predates the build. Tabs and «Сегодня» change per `../state/CONSISTENCY_AUDIT_2026-12.md` §4 and §7.
 
 Context: `docs/archive/2026-12-07_STUDENT_UX_REVIEW_2026-12.md` item 9 (direction approved), mockups
 `docs/archive/2026-12-07_STUDENT_UX_REVIEW_2026-12_screens/mock_exam_space_{1440,375}.png`. Step 1 (items 3B, 4C, 5C, 7B inside the

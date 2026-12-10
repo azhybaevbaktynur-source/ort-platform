@@ -1,6 +1,6 @@
 """PERFORMANCE_AUDIT S2: `GET /me/bootstrap` is the app shell's one request. Its answer equals the parts' own routes
 (`/me/lms`, `/me/home/courses?limit=50`, `/me/access`, `/me/privacy` without `requests`, the count of
-`/me/invitations`, `/courses/{exam}/lesson-courses`) for a student, a teacher, an admin and a revoked teacher; it needs
+`/me/invitations`; the student's exam courses as `exams`) for a student, a teacher, an admin and a revoked teacher; it needs
 no more statements than the parts together (Server-Timing); 401 without a token; listed `authenticated`; the import
 warm-up imports without error.
 
@@ -26,7 +26,7 @@ from tests.lms.factories import enroll, make_course, make_user
 from tests.lms.modules_support import make_item, make_module, make_page
 from tests.lms.org_support import make_org
 from tests.lms.s3_support import api, clean_rate_limits, db  # noqa: F401
-from tests.lms.test_exam_course_link import link, world
+from tests.lms.test_exam_course_link import world
 
 TIMING = re.compile(r'desc="n=(\d+)"')
 
@@ -59,16 +59,14 @@ async def parts(api, user, *, student: bool, exams=()):
         rs["courses"] = await get(api, user, "/me/home/courses", params={"limit": 50})
         if exams:
             rs["access"] = await get(api, user, "/me/access")
-        for e in exams:
-            rs[f"lessons:{e}"] = await get(api, user, f"/courses/{e}/lesson-courses")
     privacy = rs["privacy"].json()
     privacy.pop("requests")
-    out = {"me": rs["me"].json(), "features": {"exam_space": False},  # Exam space E1: the flag is off by default
+    out = {"me": rs["me"].json(),
            "pending_invitations": len(rs["inv"].json()["items"]), "privacy": privacy, "student": None}
     if student:
         out["student"] = {"courses": rs["courses"].json()["items"],
                           "access": rs["access"].json() if exams else None,
-                          "lesson_courses": {str(e): rs[f"lessons:{e}"].json() for e in exams}}
+                          "exams": [{"id": str(e)} for e in exams]}  # one course per exam: no lesson courses
     return out, sum(queries(r) for r in rs.values())
 
 
@@ -84,18 +82,15 @@ async def check(api, user, *, student: bool, exams=()):
 
 async def test_student_equals_the_parts(db, api):
     w = world(db)
-    link(db, w.lc, w.exam)
-    enroll(db, w.lc, w.s)
-    mod = make_module(db, w.lc, w.admin)
-    make_item(db, mod, make_page(db, w.lc, w.admin, language="ru"), requirement=("view",))
+    mod = make_module(db, w.exam, w.admin)
+    make_item(db, mod, make_page(db, w.exam, w.admin, language="ru"), requirement=("view",))
     other = make_lesson_free_course(db)
     enroll(db, other, w.s)
     invite(db, w.s.email)
     body = await check(api, w.s, student=True, exams=[w.exam.id])
     assert body["pending_invitations"] == 1
-    assert {c["id"] for c in body["student"]["courses"]} == {str(w.exam.id), str(w.lc.id), str(other.id)}
-    rows = body["student"]["lesson_courses"][str(w.exam.id)]
-    assert [x["id"] for x in rows] == [str(w.lc.id)] and rows[0]["enrolled"] is True
+    assert {c["id"] for c in body["student"]["courses"]} == {str(w.exam.id), str(other.id)}
+    assert body["student"]["exams"] == [{"id": str(w.exam.id)}]
     assert body["student"]["access"] is not None
     assert body["me"]["has_student_enrollments"] is True
 
@@ -109,7 +104,7 @@ async def test_student_without_exam_course_has_no_pass_and_no_lessons(db, api):
     s = make_user(db)
     enroll(db, make_lesson_free_course(db), s)
     body = await check(api, s, student=True)
-    assert body["student"]["access"] is None and body["student"]["lesson_courses"] == {}
+    assert body["student"]["access"] is None and body["student"]["exams"] == []
     assert len(body["student"]["courses"]) == 1
 
 
@@ -147,11 +142,11 @@ async def test_admin_without_two_step_login_gets_only_me_under_the_requirement(d
     enroll(db, w.exam, admin)  # a student enrolment (ignored for people who teach: fix round 1e)
     invite(db, admin.email)
     me = (await get(api, admin, "/me/lms")).json()
-    for path in ("/me/invitations", "/me/privacy", "/me/home/courses", "/me/access", f"/courses/{w.exam.id}/lesson-courses"):
+    for path in ("/me/invitations", "/me/privacy", "/me/home/courses", "/me/access"):
         r = await api.call(admin, "GET", path)
         assert r.status_code == 403 and r.json()["error"]["code"] == "mfa_enrollment_required", path
     body = (await get(api, admin, "/me/bootstrap")).json()
-    assert body == {"me": me, "features": {"exam_space": False}, "pending_invitations": 0, "privacy": None,
+    assert body == {"me": me, "pending_invitations": 0, "privacy": None,
                     "student": None}
     admin.mfa_enabled_at = clock.now()  # set up: the full answer, as without the requirement
     db.commit()
@@ -206,8 +201,6 @@ async def home_parts(api, user, exam):
 
 async def test_include_home_equals_the_parts_in_fewer_statements(db, api):
     w = world(db)
-    link(db, w.lc, w.exam)
-    enroll(db, w.lc, w.s)
     invite(db, w.s.email)
     expected, parts_n = await home_parts(api, w.s, w.exam.id)
     r = await get(api, w.s, "/me/bootstrap", params=HOME)
@@ -280,6 +273,6 @@ async def test_include_home_under_the_two_step_gate_answers_only_me(db, api, mon
     enroll(db, w.exam, admin)
     me = (await get(api, admin, "/me/lms")).json()
     body = (await get(api, admin, "/me/bootstrap", params={**HOME, "course": str(w.exam.id)})).json()
-    assert body == {"me": me, "features": {"exam_space": False}, "pending_invitations": 0, "privacy": None,
+    assert body == {"me": me, "pending_invitations": 0, "privacy": None,
                     "student": None}
 # --- PERFORMANCE_AUDIT P2 end ---

@@ -1,11 +1,10 @@
 import { lmsFetch } from "./client";
 import { listUsers } from "./admin";
 
-/** E5 rollout switches (docs/designs/e5-rollout.md): `GET/PUT /admin/features/exam-space` and
- *  `GET/PUT /admin/features/diagnostic` (platform admin, audited). The effective mode is `off` when the server's env
+/** E5 rollout switches (docs/designs/e5-rollout.md): `GET/PUT /admin/features/diagnostic` (platform admin, audited). The effective mode is `off` when the server's env
  *  says `off` (kill switch), else the stored mode, else the env value. */
 export type RolloutMode = "off" | "allowlist" | "on";
-export type RolloutFeature = "exam_space" | "diagnostic";
+export type RolloutFeature = "diagnostic";
 
 export interface RolloutUser {
   id: string;
@@ -36,7 +35,7 @@ export interface GateFailure {
   checks: string[];
 }
 
-const PATH: Record<RolloutFeature, string> = { exam_space: "/admin/features/exam-space", diagnostic: "/admin/features/diagnostic" };
+const PATH: Record<RolloutFeature, string> = { diagnostic: "/admin/features/diagnostic" };
 
 export const getRollout = (f: RolloutFeature) => lmsFetch<RolloutFlag>(PATH[f]);
 export const putRollout = (f: RolloutFeature, body: RolloutIn) => lmsFetch<RolloutFlag>(PATH[f], { method: "PUT", body });
