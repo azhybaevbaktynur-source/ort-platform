@@ -1035,6 +1035,7 @@
       "user_enable": "Enabled account",
       "course_delete": "Deleted course",
       "course_restore": "Restored course",
+      "course_merge_lesson": "Merged a lesson course into its exam course",
       "course_unlist": "Course removed from the catalog",
       "course_relist": "Relisted course",
       "course_transfer_ownership": "Transferred course ownership",

@@ -1035,6 +1035,7 @@
       "user_enable": "Аккаунт разблокирован",
       "course_delete": "Курс удалён",
       "course_restore": "Курс восстановлен",
+      "course_merge_lesson": "Курс уроков перенесён в курс экзамена",
       "course_unlist": "Курс снят с каталога",
       "course_relist": "Курс возвращён в каталог",
       "course_transfer_ownership": "Передано владение курсом",
