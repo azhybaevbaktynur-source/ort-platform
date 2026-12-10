@@ -6,8 +6,10 @@ the studio's unpublished course too):
 
 - `checks_unattached`: lesson-placement quizzes of at most `INLINE_MAX_QUESTIONS` questions whose module item has no
   `lesson_item_id` (they render as their own row and the full player instead of the inline check);
-- `reviews_in_lessons`: lesson-placement quizzes with more than `INLINE_MAX_QUESTIONS` questions (module reviews and
-  finals belong to `placement = tests`);
+- `reviews_in_tests` (one course per exam, owner Q1 2026-12-10: module reviews live in Уроки, `placement = lesson`):
+  plain quizzes (preset `none`, not practice) still in `placement = tests` held by a module item of an exam-scope course
+  (linked to an exam, or the exam course itself: a template with a mock preset); they show in no Уроки row. A long
+  lesson-placement quiz on its own row is the correct review (`plans.review`) and is not warned about;
 - `videos_unattached`: video items without `lesson_item_id`.
 
 Questions: the published version's `item_count`, else the draft's items (a pick counts `pick_count`). Three aggregate
@@ -18,7 +20,7 @@ import uuid
 from typing import Iterable
 
 from pydantic import BaseModel
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import and_, case, false, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.lms.assessments.models import Assessment, AssessmentItem, AssessmentVersion
@@ -31,7 +33,7 @@ from app.lms.modules.models import CourseModule, ModuleItem
 
 class ContentLinksOut(BaseModel):
     checks_unattached: int = 0
-    reviews_in_lessons: int = 0
+    reviews_in_tests: int = 0
     videos_unattached: int = 0
 
 
@@ -53,30 +55,38 @@ def counts_by_course(db: Session, course_ids: Iterable[uuid.UUID]) -> dict[uuid.
     out = {cid: ContentLinksOut() for cid in ids}
     if not ids:
         return out
+    from app.lms.exam_prep.service import mock_presets
+
     questions = func.coalesce(AssessmentVersion.item_count, _draft_questions())
+    exam_keys = list(mock_presets())
+    exam_scope = or_(Course.exam_course_id.is_not(None),
+                     Course.template_key.in_(exam_keys) if exam_keys else false())
     quizzes = (select(CourseModule.course_id.label("cid"),
                       case((ModuleItem.lesson_item_id.is_(None), 1), else_=0).label("free"),
+                      case((Assessment.placement == "lesson", 1), else_=0).label("lesson"),
+                      case((and_(Assessment.placement == "tests", Assessment.preset == "none",
+                                 Assessment.is_practice.is_(False), exam_scope), 1), else_=0).label("stray"),
                       questions.label("q"))
                .select_from(ModuleItem)
                .join(CourseModule, CourseModule.id == ModuleItem.module_id)
+               .join(Course, Course.id == CourseModule.course_id)
                .join(Assignment, Assignment.id == ModuleItem.assignment_id)
                .join(Assessment, Assessment.id == Assignment.assessment_id)
                .outerjoin(AssessmentVersion, AssessmentVersion.id == Assessment.published_version_id)
                .where(CourseModule.course_id.in_(ids), CourseModule.deleted_at.is_(None),
                       ModuleItem.deleted_at.is_(None), ModuleItem.kind == "assignment",
                       Assignment.kind == "quiz", Assignment.deleted_at.is_(None),
-                      Assessment.deleted_at.is_(None), Assessment.placement == "lesson")
+                      Assessment.deleted_at.is_(None), Assessment.placement.in_(("lesson", "tests")))
                .subquery())
-    small = quizzes.c.q <= INLINE_MAX_QUESTIONS
+    q = quizzes.c
+    small_check = and_(q.lesson == 1, q.free == 1, q.q <= INLINE_MAX_QUESTIONS)
     with_quizzes = set()
-    for cid, total, unattached, reviews in db.execute(
-            select(quizzes.c.cid, func.count(),
-                   func.sum(case(((quizzes.c.free == 1) & small, 1), else_=0)),
-                   func.sum(case((~small, 1), else_=0)))
-            .group_by(quizzes.c.cid)).all():
-        if total:
+    for cid, lessons, unattached, stray in db.execute(
+            select(q.cid, func.sum(q.lesson), func.sum(case((small_check, 1), else_=0)), func.sum(q.stray))
+            .group_by(q.cid)).all():
+        if lessons:
             with_quizzes.add(cid)
-        out[cid] = ContentLinksOut(checks_unattached=int(unattached or 0), reviews_in_lessons=int(reviews or 0))
+        out[cid] = ContentLinksOut(checks_unattached=int(unattached or 0), reviews_in_tests=int(stray or 0))
 
     linked = set(db.execute(select(Course.id).where(Course.id.in_(ids), Course.exam_course_id.is_not(None))).scalars())
     lesson_courses = list(linked | with_quizzes)
@@ -102,7 +112,7 @@ def course_counts(db: Session, course_id: uuid.UUID) -> ContentLinksOut:
 def total(rows: Iterable[ContentLinksOut]) -> ContentLinksOut:
     rows = list(rows)
     return ContentLinksOut(checks_unattached=sum(r.checks_unattached for r in rows),
-                           reviews_in_lessons=sum(r.reviews_in_lessons for r in rows),
+                           reviews_in_tests=sum(r.reviews_in_tests for r in rows),
                            videos_unattached=sum(r.videos_unattached for r in rows))
 
 

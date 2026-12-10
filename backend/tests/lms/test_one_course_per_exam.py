@@ -248,3 +248,31 @@ async def test_locked_ort_course_takes_lesson_content_through_the_api(db, api):
     kinds = set(db.execute(select(ModuleItem.kind).where(ModuleItem.module_id == uuid.UUID(mid),
                                                          ModuleItem.deleted_at.is_(None))).scalars())
     assert kinds == {"page", "assignment", "video"}
+
+
+# ------------------------------------------------------------------ topic estimates: a review keeps its evidence
+
+@pytest.mark.parametrize("state", ["a", "b"])
+def test_review_answers_keep_the_test_source_in_both_states(db, state):
+    """State A: the review in `tests` in the linked lesson course; state B: in `lesson`, in the exam course. Its answers
+    are `test` evidence (weight 0.8, external) either way, so the data move leaves the estimates unchanged; a lesson
+    check stays `lesson` evidence."""
+    from app.lms.assessments.models import AssessmentVersion
+    from tests.lms import test_plan_d3 as d3
+
+    w = d3.world(db)
+    s = d3.student(db, w)
+    home = w.lesson if state == "a" else w.exam
+    m = make_module(db, home, w.owner, subject="math")
+    asg = lesson_quiz(db, home, w.owner, questions=15, placement="tests" if state == "a" else "lesson",
+                      languages=["ru"])
+    module_item(db, m, asg)
+    review = db.get(Assessment, asg.assessment_id)
+    rv = db.get(AssessmentVersion, review.published_version_id)
+    d3.answers(db, review, rv, s, [(w.q["math_1.t2"], "correct")] * 4)
+    d3.answers(db, w.check, w.cv, s, [(w.q["math_1.t1"], "correct")] * 2)
+    assert d3.refresh(db, s, w.exam) is True
+    e = d3.est_rows(db, s, w.exam)
+    t1, t2 = w.t["math_1.t1"], w.t["math_1.t2"]
+    assert e[t2.id].n_ext == 4 and float(e[t2.id].w_correct) == pytest.approx(0.8 * 4)
+    assert e[t1.id].n_ext == 0 and float(e[t1.id].w_total) == pytest.approx(0.5 * 2)

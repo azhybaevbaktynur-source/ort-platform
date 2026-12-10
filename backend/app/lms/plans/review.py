@@ -5,7 +5,7 @@ A module item that is a published, live quiz, not practice, not the profile's fu
 - `placement = lesson`, NOT attached to a lesson page (`module_items.lesson_item_id` is null) and longer than a lesson
   check (published version with more than `INLINE_MAX_QUESTIONS` questions): after the move (owner Q1 2026-12-10)
   reviews sit in Уроки at the end of their module as their own row, while a lesson check is attached to its page and
-  answered inline (`modules.content_links` counts the same long lesson quizzes as `reviews_in_lessons`).
+  answered inline (`modules.content_links.reviews_in_tests` warns about plain quizzes still in `tests`).
 
 The study plan's `review_first` (`plans.service._modules`, `exam_prep.space._plan_items`) reads it; the plan page's
 «Повторить за 15 минут» (`PlanResult.tsx`) applies the placement and attachment part to the outline rows. A diagnostic

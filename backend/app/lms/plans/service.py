@@ -141,13 +141,28 @@ def _lock_plan(db: Session, user_id: str, exam_id, now: datetime) -> tuple[dict,
 
 # ------------------------------------------------------------------ evidence
 
+def review_ids(db: Session, assessment_ids: list, mock_preset: Optional[str]) -> set:
+    """The ids among `assessment_ids` that are module reviews (`plans.review.review_sql`: held by a live module item
+    on its own row, long enough); one statement, none for an empty list."""
+    if not assessment_ids:
+        return set()
+    return set(db.execute(
+        select(Assessment.id).select_from(ModuleItem)
+        .join(Assignment, Assignment.id == ModuleItem.assignment_id)
+        .join(Assessment, Assessment.id == Assignment.assessment_id)
+        .where(Assessment.id.in_(assessment_ids), ModuleItem.deleted_at.is_(None),
+               review.review_sql(ModuleItem, Assessment, mock_preset))).scalars())
+
+
 def _evidence(db: Session, user_id: str, course_ids: list, visible: dict, profile: ExamProfile,
               now: datetime) -> list[est.Evidence]:
     """One GROUP BY over the student's graded answers of topic-linked questions (C.5)."""
     if not visible:
         return []
+    reviews = review_ids(db, [aid for aid, a in visible.items() if a.placement == "lesson"], profile.mock_preset)
     source = {aid: est.source_of(placement=a.placement, preset=a.preset, is_practice=bool(a.is_practice),
-                                 mock_preset=profile.mock_preset) for aid, a in visible.items()}
+                                 mock_preset=profile.mock_preset, review=aid in reviews)
+              for aid, a in visible.items()}
     progress._prefer_item_index(db)
     i, qv, bq, a = AttemptItem, QuestionVersion, BankQuestion, Attempt.__table__
     day = _day(db, i.answered_at)

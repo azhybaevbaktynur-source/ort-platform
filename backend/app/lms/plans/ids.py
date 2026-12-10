@@ -4,9 +4,10 @@ and are reviewed after the first 200 students). Nothing else in `app/lms/plans/`
 Sources of a graded answer (`estimate.source_of`):
 - `diagnostic`: a block of the diagnostic (`placement = diagnostic`);
 - `mock`: a full mock (`preset = profile.mock_preset`);
-- `test`: any other test (`placement = tests`, not practice: a module review quiz «Обзор модуля», a topic test);
+- `test`: any other test (`placement = tests`, not practice: a module review quiz «Обзор модуля», a topic test), and a
+  module review in the lesson placement (`plans.review`, one course per exam: the same source before and after the move);
 - `practice`: a practice set (section practice, `is_practice`);
-- `lesson`: a lesson check (`placement = lesson`).
+- `lesson`: a lesson check (`placement = lesson`, not a review).
 Every source but `lesson` counts towards `n_ext` (owner Q5: `known` needs evidence beyond the module's own checks)."""
 from __future__ import annotations
 

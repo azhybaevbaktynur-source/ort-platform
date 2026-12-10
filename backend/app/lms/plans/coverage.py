@@ -72,7 +72,7 @@ def _lesson_course_ids(db: Session, exam: Course) -> list[uuid.UUID]:
 
 
 def _has_links(row) -> bool:
-    return bool(row.checks_unattached or row.reviews_in_lessons or row.videos_unattached)
+    return bool(row.checks_unattached or row.reviews_in_tests or row.videos_unattached)
 
 
 def _topics(db: Session, profile: ExamProfile) -> list[TaxonomyTopic]:
