@@ -466,3 +466,123 @@ async def test_play_pro_locked(api, db):
     assert (await api.call(w.S, "GET", path)).status_code == 200
     out = (await api.call(w.S, "GET", f"{C(w)}/modules")).json()
     assert item_row(out, it["id"])["video_file"] is not None
+
+
+# ------------------------------------------------------------------ constant-memory upload (Render free: 512 MB)
+
+_PROBE_CASES = [make_mp4(seconds=61, w=320, h=240, **kw) for kw in (
+    {}, {"moov_last": True}, {"large": True}, {"version": 1}, {"moov_last": True, "large": True}, {"audio": None})] + [
+    b"%PDF-1.4 not a video", b"", make_mp4(video=b"hev1"), make_mp4(audio=b"Opus"),
+    make_mp4(brand=b"qt  ", compat=b"qt  "), box(b"free", b"") + make_mp4(), make_mp4()[:40], make_mp4()[:7],
+    box(b"ftyp", b"isom" + b"\0" * 4) + box(b"mdat", b"x"), make_mp4(seconds=0), make_mp4(w=0, h=0),
+    make_mp4() + b"\0\0\0",
+]
+
+
+@pytest.mark.parametrize("data", _PROBE_CASES)
+def test_probe_file_matches_probe(data):
+    import io
+
+    def run(fn):
+        try:
+            return fn()
+        except mp4_mod.Mp4Invalid:
+            return "invalid"
+
+    assert run(lambda: mp4_mod.probe_file(io.BytesIO(data), len(data))) == run(lambda: mp4_mod.probe(data))
+
+
+def test_probe_file_refuses_huge_moov():
+    import io
+
+    data = make_mp4()
+    with pytest.raises(mp4_mod.Mp4Invalid, match="moov box too large"):
+        mp4_mod.probe_file(io.BytesIO(data), len(data), max_moov=64)
+
+
+async def test_large_upload_streams_a_file_to_the_driver(api, db, monkeypatch):
+    """An 8 MB video reaches the storage driver as a file object (`put_file`), never as bytes; stored blob, sha256
+    and the in-course dedup are unchanged."""
+    import hashlib
+
+    from app.lms.files import storage as storage_mod
+
+    real = storage_mod.get_blob_storage()
+    calls: list[tuple] = []
+
+    class Spy:
+        name = real.name
+
+        def __getattr__(self, attr):
+            return getattr(real, attr)
+
+        def put(self, key, data, mime, *, checked=False):
+            calls.append(("put", key, type(data)))
+            return real.put(key, data, mime, checked=checked)
+
+        def put_file(self, key, fh, size, mime, *, checked=False):
+            is_bytes = isinstance(fh, (bytes, bytearray))
+            calls.append(("put_file", key, size, is_bytes, callable(getattr(fh, "read", None))))
+            return real.put_file(key, fh, size, mime, checked=checked)
+
+    monkeypatch.setattr("app.lms.files.usage.get_blob_storage", lambda: Spy())
+    monkeypatch.setattr(settings, "LMS_VIDEO_MAX_BYTES", 9 * 1024 * 1024)
+    w = structure_world(db)
+    data = make_mp4(seconds=300, w=1280, h=720, moov_last=True, mdat_bytes=8 * 1024 * 1024)
+    assert len(data) > 8 * 1024 * 1024
+    r = await upload(w.O, w, data)
+    assert r.status_code == 201, r.text
+    b = r.json()
+    sha = hashlib.sha256(data).hexdigest()
+    assert (b["sha256"], b["size_bytes"], b["duration_s"], b["width"], b["height"]) == (sha, len(data), 300, 1280, 720)
+    key = f"priv/{sha}.mp4"
+    assert calls == [("put_file", key, len(data), False, True)]
+    assert real.get(key) == data
+    again = await upload(w.T, w, data)
+    assert again.status_code == 200 and again.json()["id"] == b["id"]
+    assert [c[0] for c in calls] == ["put_file"]  # the dedup hit stored nothing
+
+
+def test_local_and_r2_put_file_stream(tmp_path):
+    import io
+
+    from app.lms.files.storage import LocalBlobStorage, R2StorageService, file_blob
+
+    data = make_mp4(mdat_bytes=3 * 1024 * 1024)
+    blob = file_blob(io.BytesIO(data))
+    key = f"priv/{blob.sha256}.mp4"
+    local = LocalBlobStorage(root=str(tmp_path))
+    assert local.put_file(key, blob.fh, blob.size, "video/mp4") is True
+    assert local.get(key) == data
+    assert local.put_file(key, blob.fh, blob.size, "video/mp4") is False  # never overwrites
+
+    sent = {}
+
+    class Client:
+        def put_object(self, **kw):
+            sent.update(kw, body_type=type(kw["Body"]), payload=kw["Body"].read())
+
+    r2 = R2StorageService(client=Client(), bucket="pub", private_bucket="priv-bucket")
+    blob.fh.seek(123)  # put_file sends from the start whatever the position
+    assert r2.put_file(key, blob.fh, blob.size, "video/mp4", checked=True) is True
+    assert sent["body_type"] is io.BytesIO and sent["ContentLength"] == len(data) and sent["payload"] == data
+    assert (sent["Bucket"], sent["Key"], sent["ContentType"]) == ("priv-bucket", key, "video/mp4")
+
+
+def test_measure_upload_stops_reading_past_the_cap(monkeypatch):
+    import io
+
+    from app.lms.core.errors import PayloadTooLarge
+    from app.lms.course_videos import service as video_svc
+
+    reads = []
+
+    class Counting(io.BytesIO):
+        def read(self, n=-1):
+            reads.append(n)
+            return super().read(n)
+
+    monkeypatch.setattr(settings, "LMS_VIDEO_MAX_BYTES", 2 * 1024 * 1024)
+    with pytest.raises(PayloadTooLarge):
+        video_svc.measure_upload(Counting(b"\0" * (5 * 1024 * 1024)))
+    assert len(reads) == 3 and set(reads) == {1024 * 1024}  # 1 MiB pieces; stops at the first one past the cap

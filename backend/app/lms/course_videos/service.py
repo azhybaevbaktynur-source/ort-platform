@@ -14,10 +14,10 @@
   (`stream.py`). Reads are rate-limited per user and never audited."""
 from __future__ import annotations
 
-import hashlib
+import io
 import uuid
 from datetime import datetime, timezone
-from typing import Optional
+from typing import BinaryIO, Optional, Union
 
 from fastapi import Response
 from fastapi.responses import JSONResponse
@@ -36,7 +36,7 @@ from app.lms.courses import service as course_svc
 from app.lms.courses.models import Course
 from app.lms.files import service as files_svc
 from app.lms.files.models import Asset
-from app.lms.files.storage import get_blob_storage
+from app.lms.files.storage import FileBlob, file_blob, get_blob_storage
 
 
 class VideoInvalid(LMSError):
@@ -133,22 +133,30 @@ def prepare_upload(ctx: AuthzContext, course_id: uuid.UUID) -> uuid.UUID:
     return cid
 
 
-def upload(db: Session, ctx: AuthzContext, course_id: uuid.UUID, raw: bytes, *, filename: Optional[str],
-           title: Optional[str]) -> tuple[CourseVideo, bool]:
-    """(row, deduplicated). The bytes are probed before anything is stored."""
+def measure_upload(fh: BinaryIO) -> FileBlob:
+    """Size and sha256 of an upload spooled to disk, read in 1 MiB pieces (413 as soon as it passes
+    `LMS_VIDEO_MAX_BYTES`). Memory stays constant whatever the file size (Render free: 512 MB)."""
+    return file_blob(fh, max_bytes=settings.LMS_VIDEO_MAX_BYTES, too_large=video_too_large)
+
+
+def upload(db: Session, ctx: AuthzContext, course_id: uuid.UUID, raw: Union[bytes, FileBlob], *,
+           filename: Optional[str], title: Optional[str]) -> tuple[CourseVideo, bool]:
+    """(row, deduplicated). The file is probed before anything is stored. `raw` is normally a `FileBlob` (the upload
+    on disk: probed from its box headers and `moov`, stored by the driver in chunks); bytes are accepted too."""
     from app.lms.pages.service import clean_title
 
     course = course_svc.load_course(db, course_id)
     _manage(ctx, course)
     title_ = clean_title(title if (title or "").strip() else _default_title(filename), ids.TITLE_MAX)
-    if len(raw) > settings.LMS_VIDEO_MAX_BYTES:
+    blob = raw if isinstance(raw, FileBlob) else file_blob(io.BytesIO(raw))
+    if blob.size > settings.LMS_VIDEO_MAX_BYTES:
         raise video_too_large()
     try:
-        info = mp4.probe(raw)
+        info = mp4.probe_file(blob.fh, blob.size)
     except mp4.Mp4Invalid as exc:
         raise VideoInvalid("Only MP4 videos with H.264 video (and AAC audio) are accepted",
                            details={"reason": str(exc)}) from None
-    sha = hashlib.sha256(raw).hexdigest()
+    sha = blob.sha256
     course_svc.lock_course(db, course)  # serializes the dedup check (and item writes) of one course
     existing = db.execute(select(CourseVideo).where(
         CourseVideo.course_id == course.id, CourseVideo.sha256 == sha, CourseVideo.deleted_at.is_(None))
@@ -162,13 +170,13 @@ def upload(db: Session, ctx: AuthzContext, course_id: uuid.UUID, raw: bytes, *, 
     used = db.execute(select(func.coalesce(func.sum(CourseVideo.size_bytes), 0)).where(
         CourseVideo.course_id == course.id, CourseVideo.deleted_at.is_(None))).scalar_one()
     cap = settings.LMS_VIDEO_COURSE_MAX_BYTES
-    if int(used) + len(raw) > cap:
+    if int(used) + blob.size > cap:
         db.rollback()
         raise PayloadTooLarge("The course has no room for more videos", code="course_videos_quota",
                               details={"used": int(used), "max": cap})
-    asset, _dup = files_svc.ingest_private_media(db, ctx.user, raw, course_id=course.id, mime=ids.VIDEO_MIME,
+    asset, _dup = files_svc.ingest_private_media(db, ctx.user, blob, course_id=course.id, mime=ids.VIDEO_MIME,
                                                  extension=ids.VIDEO_EXT, filename=filename)
-    row = CourseVideo(course_id=course.id, asset_id=asset.id, title=title_, size_bytes=len(raw), sha256=sha,
+    row = CourseVideo(course_id=course.id, asset_id=asset.id, title=title_, size_bytes=blob.size, sha256=sha,
                       duration_s=info.duration_s, width=info.width, height=info.height, created_by_id=ctx.user.id)
     db.add(row)
     db.commit()

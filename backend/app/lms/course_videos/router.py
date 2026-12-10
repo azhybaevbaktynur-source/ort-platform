@@ -1,8 +1,9 @@
 """Lesson videos routes (prefix /courses; docs/designs/lesson-videos.md V2, V3). Policies: course_videos/policies.py.
 
 Upload is multipart (`file`, optional `title`), Content-Length required, streamed with its own cap
-(`LMS_VIDEO_MAX_BYTES`; exempt from the API body cap like the other upload routes). Captions are a raw `text/vtt`
-body (<= 200 KB)."""
+(`LMS_VIDEO_MAX_BYTES`; exempt from the API body cap like the other upload routes). Constant memory: the multipart
+parser spools the file to a temporary file on disk; it is hashed, probed and stored from there in chunks, never
+loaded whole (Render free has 512 MB). Captions are a raw `text/vtt` body (<= 200 KB)."""
 from __future__ import annotations
 
 import uuid
@@ -52,9 +53,12 @@ def list_videos(course_id: uuid.UUID, cursor: Optional[str] = None, limit: Optio
     return svc.list_videos(ctx.db, ctx, _course(ctx, course_id), cursor=cursor, limit=limit)
 
 
-def _ingest(ctx: AuthzContext, course_id: uuid.UUID, raw: bytes, filename: Optional[str],
+def _ingest(ctx: AuthzContext, course_id: uuid.UUID, file: UploadFile,
             title: Optional[str]) -> tuple[sch.VideoOut, bool]:
-    row, dup = svc.upload(ctx.db, ctx, course_id, raw, filename=filename, title=title)
+    blob = svc.measure_upload(file.file)  # 413 while reading past the cap
+    if blob.size == 0:
+        raise svc.VideoInvalid("Empty file")
+    row, dup = svc.upload(ctx.db, ctx, course_id, blob, filename=file.filename, title=title)
     return svc.out(row), dup
 
 
@@ -77,20 +81,7 @@ async def upload_video(course_id: uuid.UUID, request: Request, response: Respons
         title = form.get("title")
         if title is not None and not isinstance(title, str):
             raise ValidationFailed("title must be text", details=[{"loc": ["title"], "msg": "not text"}])
-        chunks, total = [], 0
-        while True:
-            chunk = await file.read(64 * 1024)
-            if not chunk:
-                break
-            total += len(chunk)
-            if total > cap:
-                raise svc.video_too_large()
-            chunks.append(chunk)
-        raw = b"".join(chunks)
-        del chunks
-        if not raw:
-            raise svc.VideoInvalid("Empty file")
-        out, dup = await run_in_threadpool(_ingest, ctx, cid, raw, file.filename, title)
+        out, dup = await run_in_threadpool(_ingest, ctx, cid, file, title)
     finally:
         await form.close()
     if dup:

@@ -1,13 +1,16 @@
 """Blob storage drivers (local disk, database table, Cloudflare R2) and the public media URL builder."""
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
 import re
+import shutil
 import tempfile
 import threading
 from abc import ABC, abstractmethod
-from typing import Iterable, Optional
+from dataclasses import dataclass
+from typing import BinaryIO, Callable, Iterable, Optional, Union
 
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -23,6 +26,38 @@ logger = logging.getLogger(__name__)
 IMMUTABLE_CACHE = "public, max-age=31536000, immutable"
 _KEY_RE = re.compile(r"^(img|priv)/([0-9a-f]{64})\.(webp|pdf|mp4|vtt)$")  # mp4/vtt: lesson videos, captions
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
+COPY_CHUNK = 1024 * 1024  # bytes read at a time from a FileBlob
+
+
+@dataclass(frozen=True)
+class FileBlob:
+    """A blob already on disk (an upload spooled by the multipart parser): `size` and `sha256` were computed while
+    reading it in `COPY_CHUNK` pieces, and drivers copy it from `fh` with bounded memory (`BlobStorage.put_file`), so a
+    large upload (lesson videos) is never held in memory whole."""
+    fh: BinaryIO
+    size: int
+    sha256: str
+
+
+def file_blob(fh: BinaryIO, *, max_bytes: Optional[int] = None,
+              too_large: Optional[Callable[[], Exception]] = None) -> FileBlob:
+    """Hash and measure a seekable file from its start in `COPY_CHUNK` pieces; raises `too_large()` as soon as more
+    than `max_bytes` were read. Leaves `fh` at its start."""
+    fh.seek(0)
+    h, total = hashlib.sha256(), 0
+    while True:
+        chunk = fh.read(COPY_CHUNK)
+        if not chunk:
+            break
+        total += len(chunk)
+        if max_bytes is not None and total > max_bytes:
+            raise (too_large() if too_large else ValueError("file too large"))
+        h.update(chunk)
+    fh.seek(0)
+    return FileBlob(fh=fh, size=total, sha256=h.hexdigest())
+
+
+BlobData = Union[bytes, FileBlob]
 
 
 def blob_key(sha256: str, visibility: str = "public", extension: str = "webp") -> str:
@@ -46,6 +81,12 @@ class BlobStorage(ABC):
     def put(self, key: str, data: bytes, mime: str, *, checked: bool = False) -> bool:
         """Idempotent; never overwrites an existing key. True when this call wrote a new object. `checked`: the
         caller has just seen exists() == False (drivers whose existence test costs an operation may skip it)."""
+
+    def put_file(self, key: str, fh: BinaryIO, size: int, mime: str, *, checked: bool = False) -> bool:
+        """`put` for a seekable file of `size` bytes (copied from its start). Drivers that can stream override this;
+        the default reads the file into memory (the `db` driver: dev and tests only)."""
+        fh.seek(0)
+        return self.put(key, fh.read(), mime, checked=checked)
 
     @abstractmethod
     def exists(self, key: str) -> bool: ...
@@ -97,6 +138,16 @@ class LocalBlobStorage(BlobStorage):
         return os.path.join(self.root, *_check_key(key).split("/"))
 
     def put(self, key: str, data: bytes, mime: str, *, checked: bool = False) -> bool:
+        return self._store(key, lambda out: out.write(data))
+
+    def put_file(self, key: str, fh: BinaryIO, size: int, mime: str, *, checked: bool = False) -> bool:
+        def _copy(out) -> None:
+            fh.seek(0)
+            shutil.copyfileobj(fh, out, COPY_CHUNK)
+
+        return self._store(key, _copy)
+
+    def _store(self, key: str, write: Callable[[BinaryIO], object]) -> bool:
         path = self._path(key)
         if os.path.exists(path):
             self._touch(path)
@@ -105,7 +156,7 @@ class LocalBlobStorage(BlobStorage):
         fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), suffix=".tmp")
         try:
             with os.fdopen(fd, "wb") as fh:
-                fh.write(data)
+                write(fh)
             try:
                 os.link(tmp, path)  # atomic and exclusive: exactly one concurrent writer reports a new blob
                 created = True
@@ -303,6 +354,18 @@ class R2StorageService(BlobStorage):
             return False
         self.client.put_object(
             Bucket=self._bucket_for(_check_key(key)), Key=key, Body=data, ContentType=mime, CacheControl=IMMUTABLE_CACHE,
+        )
+        return True
+
+    def put_file(self, key: str, fh: BinaryIO, size: int, mime: str, *, checked: bool = False) -> bool:
+        """One PutObject streamed from the file (botocore reads the body in chunks; one class A operation, as the
+        monthly counter assumes; no multipart upload)."""
+        if not checked and self.exists(key):
+            return False
+        fh.seek(0)
+        self.client.put_object(
+            Bucket=self._bucket_for(_check_key(key)), Key=key, Body=fh, ContentLength=size, ContentType=mime,
+            CacheControl=IMMUTABLE_CACHE,
         )
         return True
 
