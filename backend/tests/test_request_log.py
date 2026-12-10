@@ -172,3 +172,54 @@ def test_restore_drill_from_dump_refuses_remote_hosts_and_half_arguments(tmp_pat
     res = subprocess.run([sys.executable, str(path), "--from-dump", str(missing)], env=env, capture_output=True,
                          text=True, timeout=60)
     assert res.returncode == 2 and "go together" in res.stdout
+
+
+# ------------------------------------------------------------------ memory fields and malloc_trim (Render OOM, 2026-12)
+
+
+def test_request_log_carries_rss_fields(captured):
+    TestClient(app).get("/health")
+    line = json.loads(captured[-1])
+    assert isinstance(line["rss_mb"], float) and line["rss_mb"] > 0
+    assert isinstance(line["rss_delta_mb"], float)
+
+
+def test_rss_bytes_is_positive():
+    from app.core.request_log import rss_bytes
+
+    assert rss_bytes() > 1024 * 1024
+
+
+def test_large_rss_growth_trims_and_small_does_not(captured, monkeypatch):
+    from app.core import request_log as rl
+
+    readings = iter([100 * 1024 * 1024, 130 * 1024 * 1024, 100 * 1024 * 1024, 101 * 1024 * 1024])
+    monkeypatch.setattr(rl, "rss_bytes", lambda: next(readings))
+    trims = []
+    monkeypatch.setattr(rl, "malloc_trim", lambda: trims.append(1) or True)
+    monkeypatch.setattr(settings, "LMS_MALLOC_TRIM_MB", 20)
+    client = TestClient(app)
+    client.get("/health")
+    assert trims == [1]
+    first = json.loads(captured[-1])
+    assert (first["rss_mb"], first["rss_delta_mb"]) == (130.0, 30.0)
+    client.get("/health")  # +1 MB: below the threshold
+    assert trims == [1]
+    assert json.loads(captured[-1])["rss_delta_mb"] == 1.0
+
+
+def test_maybe_trim_guard(monkeypatch):
+    from app.core import request_log as rl
+
+    calls = []
+    monkeypatch.setattr(rl, "_trim_fn", lambda pad: calls.append(pad) or 1)
+    monkeypatch.setattr(settings, "LMS_MALLOC_TRIM_MB", 20)
+    assert rl.maybe_trim(None) is False and rl.maybe_trim(19 * 1024 * 1024) is False and calls == []
+    assert rl.maybe_trim(20 * 1024 * 1024) is True and calls == [0]
+    monkeypatch.setattr(settings, "LMS_MALLOC_TRIM_MB", 0)  # 0 turns it off
+    assert rl.maybe_trim(500 * 1024 * 1024) is False and calls == [0]
+    # unavailable (not Linux / no glibc): a no-op
+    monkeypatch.setattr(settings, "LMS_MALLOC_TRIM_MB", 20)
+    monkeypatch.setattr(rl, "_trim_fn", None)
+    monkeypatch.setattr(rl.sys, "platform", "darwin")
+    assert rl.maybe_trim(500 * 1024 * 1024) is False and rl._trim_fn is False
