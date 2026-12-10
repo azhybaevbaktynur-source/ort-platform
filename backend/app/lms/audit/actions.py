@@ -30,6 +30,7 @@ AUDIT_ACTIONS: frozenset[str] = frozenset({
     "course.listing.approve", "course.listing.decline", "course.listing.request", "course.listing.revoke_off",
     "course.listing.withdraw", "course.relist", "course.unlist", "course.template_lock", "course.template_unlock",
     "module.reapply",
+    "course.merge_lesson",  # one course per exam S2: scripts/merge_lesson_course.py (counts only)
     # invitations
     "invitation_created", "invitation_resent", "invitation_revoked", "invitation_accepted",
     # organizations

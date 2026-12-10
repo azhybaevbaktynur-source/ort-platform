@@ -1034,6 +1034,7 @@
       "user_enable": "Аккаунт бөгөттөн чыгарылды",
       "course_delete": "Курс өчүрүлдү",
       "course_restore": "Курс калыбына келтирилди",
+      "course_merge_lesson": "Сабактар курсу экзамен курсуна көчүрүлдү",
       "course_unlist": "Курс каталогдон алынды",
       "course_relist": "Курс каталогго кайтарылды",
       "course_transfer_ownership": "Курстун ээлиги өткөрүлдү",
