@@ -45,10 +45,9 @@
 ## 2. Next
 
 1. **Studio data fix: DONE** (owner OK in the studio window): production now 316/316 lesson checks linked, 22/22 videos,
-   57 module reviews in Уроки (since 2026-12-10), 0 numbered module titles, m00 diagnostics gone from modules. **Open:** the 2 ru diagnostic
-   quizzes 6d7fd073 / 092f43f0 cannot be deleted while the owner's test account (usr_12395e6e1460) has an open attempt
-   on each; until then plan-coverage shows leaked_items 13 (blocks diagnostic «Для всех»). Owner: finish them or say
-   «удали эти 2 попытки» (Neon backup first), then the studio retries the DELETEs.
+   57 module reviews in Уроки (since 2026-12-10), 0 numbered module titles, m00 diagnostics gone from modules. The 2 ru diagnostic quizzes 6d7fd073 / 092f43f0 were
+   **deleted 2026-12-10** (owner: «delete them»; the owner's 2 open test attempts removed first, backup
+   `backup-2026-12-10-before-one-course-merge`); plan-coverage f2a2186b: leaked_items 0. m00 l04/l05 clean-up complete.
 2. **Session A: DONE and deployed** (above). Not done: production journey with the test account (needs the owner or
    re-enabled QA accounts: owner decision); comparison labels in the test language (ky wording); code on
    QuizStatsOut/import summary.
