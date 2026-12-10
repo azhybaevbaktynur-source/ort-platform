@@ -6,7 +6,7 @@
 // server refuses everyone else anyway); the course status card moved to General.
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "@/lib/i18n/context";
-import { getAdminCourse, listAdminCourses } from "@/lib/lms/admin";
+import { getAdminCourse } from "@/lib/lms/admin";
 import { updateCourse } from "@/lib/lms/courses";
 import { pickLocalized } from "@/lib/lms/localized";
 import type { CourseStaffOut, LocalizedText } from "@/lib/lms/types";
@@ -16,19 +16,14 @@ import { SavedNote, SectionLayout, useSave } from "./shared";
 
 // --- TEACHER_TO_STUDENT_MAP §2.6 begin --- (the exam link of a platform lesson course; the server checks every rule)
 interface ExamChoice { id: string; title: LocalizedText }
-const CHOICES_LIMIT = 100;
 
-/** The platform's exam-prep courses in one request (`GET /platform/courses?exam_prep=true`, platform admins only, the
- * server's rule for a link target), plus the linked exam when the list no longer has it (deleted since). */
+/** One course per exam (owner 2026-12-10): no new link is made (the server answers `exam_link_retired`); an existing
+ * link stays readable and can be cleared, so the only choices are the linked exam and «Not linked». */
 async function loadExamChoices(course: CourseStaffOut): Promise<ExamChoice[]> {
-  const page = await listAdminCourses({ exam_prep: true, limit: CHOICES_LIMIT });
-  const out: ExamChoice[] = page.items.filter((c) => c.id !== course.id).map((c) => ({ id: c.id, title: c.title }));
   const linked = course.exam_course_id;
-  if (linked && !out.some((c) => c.id === linked)) {
-    const c = await getAdminCourse(linked).catch(() => null);
-    out.push({ id: linked, title: c?.title ?? {} });
-  }
-  return out;
+  if (!linked) return [];
+  const c = await getAdminCourse(linked).catch(() => null);
+  return [{ id: linked, title: c?.title ?? {} }];
 }
 
 function ExamLinkField({ course, onSaved }: { course: CourseStaffOut; onSaved: (c: CourseStaffOut) => void }) {
@@ -84,7 +79,8 @@ export function AccessSection({ course, onSaved }: { course: CourseStaffOut; onS
             <LinkButton size="sm" variant="secondary" href={`/${lang}/admin/access`}>{t("courses.settings.access.proLink")}</LinkButton>
           </div>
           {/* TEACHER_TO_STUDENT_MAP §2.6: the exam a platform lesson course belongs to */}
-          {!course.template && !course.sandbox_for_template_id && <ExamLinkField course={course} onSaved={onSaved} />}
+          {/* one course per exam: shown only while a link exists (to read or clear it) */}
+          {!course.template && !course.sandbox_for_template_id && course.exam_course_id && <ExamLinkField course={course} onSaved={onSaved} />}
         </div>
       </Card>
     </SectionLayout>

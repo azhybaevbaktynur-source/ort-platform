@@ -41,7 +41,7 @@ from app.lms.enrollments.models import Enrollment
 from app.lms.modules.models import CourseModule, CourseStage, ModuleItem, ModulePrerequisite, ModuleProgress
 from app.lms.plans import build as build_mod
 from app.lms.plans import estimate as est
-from app.lms.plans import gate, ids
+from app.lms.plans import gate, ids, review
 from app.lms.plans import schemas as sch
 from app.lms.plans.models import StudyPlan, StudyPlanModule, TopicEstimate
 from app.lms.progress import service as progress
@@ -141,13 +141,28 @@ def _lock_plan(db: Session, user_id: str, exam_id, now: datetime) -> tuple[dict,
 
 # ------------------------------------------------------------------ evidence
 
+def review_ids(db: Session, assessment_ids: list, mock_preset: Optional[str]) -> set:
+    """The ids among `assessment_ids` that are module reviews (`plans.review.review_sql`: held by a live module item
+    on its own row, long enough); one statement, none for an empty list."""
+    if not assessment_ids:
+        return set()
+    return set(db.execute(
+        select(Assessment.id).select_from(ModuleItem)
+        .join(Assignment, Assignment.id == ModuleItem.assignment_id)
+        .join(Assessment, Assessment.id == Assignment.assessment_id)
+        .where(Assessment.id.in_(assessment_ids), ModuleItem.deleted_at.is_(None),
+               review.review_sql(ModuleItem, Assessment, mock_preset))).scalars())
+
+
 def _evidence(db: Session, user_id: str, course_ids: list, visible: dict, profile: ExamProfile,
               now: datetime) -> list[est.Evidence]:
     """One GROUP BY over the student's graded answers of topic-linked questions (C.5)."""
     if not visible:
         return []
+    reviews = review_ids(db, [aid for aid, a in visible.items() if a.placement == "lesson"], profile.mock_preset)
     source = {aid: est.source_of(placement=a.placement, preset=a.preset, is_practice=bool(a.is_practice),
-                                 mock_preset=profile.mock_preset) for aid, a in visible.items()}
+                                 mock_preset=profile.mock_preset, review=aid in reviews)
+              for aid, a in visible.items()}
     progress._prefer_item_index(db)
     i, qv, bq, a = AttemptItem, QuestionVersion, BankQuestion, Attempt.__table__
     day = _day(db, i.answered_at)
@@ -200,22 +215,24 @@ def _modules(db: Session, course_ids: list, live_topics: set, profile: ExamProfi
         mods[mid].prereqs.add(pre)
     items = db.execute(
         select(ModuleItem.module_id, ModuleItem.kind, ModuleItem.duration_s, ModuleItem.lesson_item_id,
-               Assessment.placement, Assessment.is_practice, Assessment.preset, Assessment.status)
+               Assessment.placement, Assessment.is_practice, Assessment.preset, Assessment.status,
+               AssessmentVersion.item_count)
         .outerjoin(Assignment, Assignment.id == ModuleItem.assignment_id)
         .outerjoin(Assessment, and_(Assessment.id == Assignment.assessment_id, Assessment.deleted_at.is_(None)))
+        .outerjoin(AssessmentVersion, AssessmentVersion.id == Assessment.published_version_id)
         .where(ModuleItem.module_id.in_(mids), ModuleItem.deleted_at.is_(None), ModuleItem.published.is_(True))
     ).all()
     seconds: dict = {}
-    for mid, kind, dur, lesson_item, placement, practice, preset, status in items:
+    for mid, kind, dur, lesson_item, placement, practice, preset, status, questions in items:
         if kind == "page":
             seconds[mid] = seconds.get(mid, 0) + (dur or ids.LESSON_MINUTES_DEFAULT * 60)
         elif kind == "video" and lesson_item is None:
             seconds[mid] = seconds.get(mid, 0) + (dur or 0)
         elif kind in ("url", "file"):
             seconds[mid] = seconds.get(mid, 0) + (dur or 0)
-        elif (kind == "assignment" and placement == "tests" and not practice and status == "published"
-              and (profile.mock_preset is None or preset != profile.mock_preset)):
-            mods[mid].has_review = True
+        elif review.is_review(kind=kind, placement=placement, is_practice=practice, status=status, preset=preset,
+                              lesson_item_id=lesson_item, questions=questions, mock_preset=profile.mock_preset):
+            mods[mid].has_review = True  # one-course-per-exam: tests placement, or a lesson quiz on its own row
     for mid, s in seconds.items():
         mods[mid].minutes = build_mod.minutes_of(s)
     for iid, tid, mid, pos in db.execute(

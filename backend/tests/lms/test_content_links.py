@@ -1,5 +1,6 @@
 """Content-link warnings of lesson courses (consistency audit 2026-12 §1, `modules.content_links`): lesson checks not
-attached, module reviews in the lesson placement, videos not attached; in plan-coverage, the gate card and the
+attached, module reviews still in the tests placement (one course per exam: reviews belong in Уроки), videos not
+attached; in plan-coverage, the gate card and the
 teacher's `GET /courses/{c}/content-links`."""
 from __future__ import annotations
 
@@ -26,8 +27,8 @@ def _link(db, item, owner):
 
 def _lesson_course(db):
     """A lesson course (linked to an ORT exam) with: an attached check, two loose checks (5 and 10 questions), two
-    reviews in the lesson placement (11 and 20), a tests-placement review, an attached and a loose video, and deleted
-    rows that never count."""
+    reviews in the lesson placement (11 and 20: correct, no warning), a tests-placement review (warned), an attached and
+    a loose video, and deleted rows that never count."""
     w = structure_world(db)
     exam = link_to_ort_exam(db, w.course, w.O)
     m = make_module(db, w.course, w.O, title={"en": "01. Fractions"}, subject="math")
@@ -38,7 +39,7 @@ def _lesson_course(db):
     make_item(db, m, lesson_quiz(db, w.course, w.O, questions=INLINE_MAX_QUESTIONS))
     make_item(db, m, lesson_quiz(db, w.course, w.O, questions=INLINE_MAX_QUESTIONS + 1))
     make_item(db, m, lesson_quiz(db, w.course, w.O, questions=20))
-    make_item(db, m, published_quiz(db, w.course, w.O))  # placement tests: never counted
+    make_item(db, m, published_quiz(db, w.course, w.O))  # placement tests: a review not moved to Уроки yet
     vid = make_item(db, m, kind="video", video_id=make_video(db, w.course, w.O).id)
     _link(db, vid, page)
     make_item(db, m, kind="video", video_id=make_video(db, w.course, w.O).id)
@@ -57,7 +58,7 @@ def _lesson_course(db):
 def test_counts_of_a_lesson_course(db):
     w, _exam = _lesson_course(db)
     assert content_links.course_counts(db, w.course.id) == content_links.ContentLinksOut(
-        checks_unattached=2, reviews_in_lessons=2, videos_unattached=1)
+        checks_unattached=2, reviews_in_tests=1, videos_unattached=1)
 
 
 def test_draft_quiz_counts_its_draft_items(db):
@@ -77,7 +78,7 @@ def test_draft_quiz_counts_its_draft_items(db):
         make_item(db, m, mirror_from_assessment(db, a))
     db.commit()
     assert content_links.course_counts(db, w.course.id) == content_links.ContentLinksOut(
-        checks_unattached=1, reviews_in_lessons=1, videos_unattached=0)
+        checks_unattached=1, reviews_in_tests=0, videos_unattached=0)
 
 
 def test_a_plain_course_has_no_warning(db):
@@ -117,16 +118,16 @@ async def test_teacher_route_and_plan_coverage(db, api):
     w, exam = _lesson_course(db)
     r = await api.call(w.O, "GET", f"{C(w)}/content-links")
     assert r.status_code == 200, r.text
-    assert r.json() == {"checks_unattached": 2, "reviews_in_lessons": 2, "videos_unattached": 1}
+    assert r.json() == {"checks_unattached": 2, "reviews_in_tests": 1, "videos_unattached": 1}
     assert (await api.call(w.S, "GET", f"{C(w)}/content-links")).status_code in (403, 404)  # a student
     assert (await api.call(make_user(db), "GET", f"{C(w)}/content-links")).status_code in (403, 404)
 
     r = await api.call(w.O, "GET", f"/courses/{exam.id}/plan-coverage")
     assert r.status_code == 200, r.text
     body = r.json()
-    assert body["content_links"] == {"checks_unattached": 2, "reviews_in_lessons": 2, "videos_unattached": 1}
+    assert body["content_links"] == {"checks_unattached": 2, "reviews_in_tests": 1, "videos_unattached": 1}
     assert body["content_links_courses"] == [
-        {"course_id": str(w.course.id), "checks_unattached": 2, "reviews_in_lessons": 2, "videos_unattached": 1}]
+        {"course_id": str(w.course.id), "checks_unattached": 2, "reviews_in_tests": 1, "videos_unattached": 1}]
     assert "lessons_total" in body and "leaked_items" in body  # the existing fields stay
 
 
@@ -136,14 +137,31 @@ async def test_gate_card_carries_the_warning_row(db, api):
     r = await api.call(admin, "GET", "/admin/diagnostic-gate")
     assert r.status_code == 200, r.text
     row = next(c for c in r.json()["courses"] if c["course_id"] == str(exam.id))
-    assert row["content_links"] == {"checks_unattached": 2, "reviews_in_lessons": 2, "videos_unattached": 1}
+    assert row["content_links"] == {"checks_unattached": 2, "reviews_in_tests": 1, "videos_unattached": 1}
     assert "content_links" not in {c["key"] for c in row["checks"]}  # a warning, not a gate check
 
 
-@pytest.mark.parametrize("questions,expected", [(INLINE_MAX_QUESTIONS, (1, 0)), (INLINE_MAX_QUESTIONS + 1, (0, 1))])
+@pytest.mark.parametrize("questions,expected", [(INLINE_MAX_QUESTIONS, (1, 0)), (INLINE_MAX_QUESTIONS + 1, (0, 0))])
 def test_size_boundary(db, questions, expected):
     w = structure_world(db)
     m = make_module(db, w.course, w.O)
     make_item(db, m, lesson_quiz(db, w.course, w.O, questions=questions))
     got = content_links.course_counts(db, w.course.id)
-    assert (got.checks_unattached, got.reviews_in_lessons) == expected
+    assert (got.checks_unattached, got.reviews_in_tests) == expected
+
+
+def test_exam_course_reviews_in_lessons_are_fine_in_tests_warned(db):
+    """State B (lessons inside the ORT exam course): a review in the lesson placement is correct; a plain quiz still in
+    `tests` inside a module is warned; a full mock (preset) in a module and practice are no review."""
+    w = structure_world(db)
+    exam = link_to_ort_exam(db, w.course, w.O)
+    m = make_module(db, exam, w.O, subject="math")
+    page = make_item(db, m, make_page(db, exam, w.O, title="Lesson 1"))
+    check = make_item(db, m, lesson_quiz(db, exam, w.O, questions=5))
+    _link(db, check, page)
+    make_item(db, m, lesson_quiz(db, exam, w.O, questions=15))  # the review, in Уроки
+    make_item(db, m, published_quiz(db, exam, w.O))  # still in Тесты
+    make_item(db, m, published_quiz(db, exam, w.O, preset="ort_main"))
+    make_item(db, m, published_quiz(db, exam, w.O, is_practice=True))
+    assert content_links.course_counts(db, exam.id) == content_links.ContentLinksOut(
+        checks_unattached=0, reviews_in_tests=1, videos_unattached=0)

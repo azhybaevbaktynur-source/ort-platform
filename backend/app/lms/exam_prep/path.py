@@ -9,7 +9,9 @@ id and the exam's linked courses, never by request input.
 Statements: the membership fallback (one SELECT in the normal case), one for the courses with the caller's enrolment
 ids, then per course the evaluator's bounded load (no statement per module or item). Student view (Q7): the test
 student gets no implicit rows, so the linked courses are listed by title only (`listing`); their lessons open in the
-lesson course's own Student view.
+lesson course's own Student view. One course per exam (docs/designs/one-course-per-exam.md): the exam course's own
+modules come first as a block of their own (the caller's exam enrolment; the test student's too), left out while the
+exam holds no module (before the data move).
 
 D4 (DIAGNOSTIC_ONBOARDING_DESIGN C.6): with the diagnostic flag on for the caller and a built study plan, each module
 gains `plan {mark, reason}` and the modules of a stage follow the plan's order (`_apply_plan`; modules the stored plan
@@ -19,7 +21,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import and_, select
+from sqlalchemy import and_, case, or_, select
 from sqlalchemy.orm import Session
 
 from app.lms.courses.lesson_courses import LESSON_COURSES_MAX, linked_where
@@ -28,6 +30,7 @@ from app.lms.enrollments import exam_membership
 from app.lms.enrollments.models import Enrollment
 from app.lms.exam_prep import space_schemas as sch
 from app.lms.modules import evaluator as ev_mod
+from app.lms.modules.models import CourseModule
 from app.lms.modules.service import student_outline, tier_gated
 from app.lms.plans import gate as plan_gate
 from app.lms.plans import ids as plan_ids
@@ -35,14 +38,22 @@ from app.lms.plans.models import StudyPlanModule
 from app.models.user import User
 
 
-def _courses(db: Session, exam: Course, uid: str) -> list:
-    """(course, enrolment id) of the caller's active student rows in the exam's live, published lesson courses."""
+def _courses(db: Session, exam: Course, uid: str, *, exam_only: bool = False) -> list:
+    """(course, enrolment id) of the caller's active student rows in the exam's lesson scope
+    (`lesson_courses.lesson_scope_ids`): the exam course itself first (one course per exam: its own modules), then the
+    live, published linked lesson courses in path order (`exam_only`: the exam alone, the Student view). The exam is
+    left out while it holds no published live module (before the data move: no evaluation, no empty block)."""
+    own = (select(CourseModule.id).where(CourseModule.course_id == exam.id, CourseModule.deleted_at.is_(None),
+                                         CourseModule.published.is_(True)).exists())
+    mine = and_(Course.id == exam.id, own)
+    scope = mine if exam_only else or_(mine, and_(*linked_where(Course, exam.id)))
     return [tuple(r) for r in db.execute(
         select(Course, Enrollment.id)
         .join(Enrollment, and_(Enrollment.course_id == Course.id, Enrollment.user_id == uid,
                                Enrollment.role == "student", Enrollment.state == "active"))
-        .where(*linked_where(Course, exam.id))
-        .order_by(Course.published_at.asc(), Course.id).limit(LESSON_COURSES_MAX)
+        .where(scope)
+        .order_by(case((Course.id == exam.id, 0), else_=1), Course.published_at.asc(), Course.id)
+        .limit(LESSON_COURSES_MAX + 1)
     ).all()]
 
 
@@ -87,12 +98,12 @@ def _apply_plan(modules: list, plan: dict) -> list[sch.PathModuleOut]:
 
 
 def path(db: Session, exam: Course, user: User, *, now: datetime) -> sch.PathOut:
-    if getattr(user, "is_test_student", False):
-        return _listing(db, exam)
-    exam_membership.heal(db, user, exam)  # the space read's logged fallback; writes nothing in the normal case
+    test_student = bool(getattr(user, "is_test_student", False))
+    if not test_student:
+        exam_membership.heal(db, user, exam)  # the space read's logged fallback; writes nothing in the normal case
     out: list[sch.PathCourseOut] = []
-    study = _plan_rows(db, exam, user.id) if plan_gate.enabled(db, user.id) else {}  # D4
-    for course, enrollment_id in _courses(db, exam, user.id):
+    study = _plan_rows(db, exam, user.id) if not test_student and plan_gate.enabled(db, user.id) else {}  # D4
+    for course, enrollment_id in _courses(db, exam, user.id, exam_only=test_student):
         st, mem, ev = ev_mod.evaluate(db, course, enrollment_id, now)
         gated = tier_gated(db, course, user.id, st)
         plan = student_outline(st, ev, db=db, enrollment_id=enrollment_id, mem=mem, gated=gated)
@@ -102,4 +113,6 @@ def path(db: Session, exam: Course, user: User, *, now: datetime) -> sch.PathOut
             id=course.id, title=dict(course.title or {}), default_language=course.default_language,
             pro=any(m.access_locked for m in plan.modules)))
     db.commit()  # the evaluator's changed caches, as `GET /courses/{lc}/modules` does
+    if test_student:  # Student view: the linked lesson courses by title only (they open in their own Student view)
+        out.extend(_listing(db, exam).courses)
     return sch.PathOut(courses=out)

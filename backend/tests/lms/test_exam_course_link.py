@@ -1,7 +1,7 @@
 """Lesson courses linked to an exam course (docs/archive/2026-11-13_TEACHER_TO_STUDENT_MAP.md 2.2-2.3, slice S1).
 
-`courses.exam_course_id`: set by platform admins only, a platform lesson course without a template -> a live platform
-exam-prep course; null clears. `GET /courses/{exam}/lesson-courses`: enrolled or staff of the exam course, published
+`courses.exam_course_id`: one course per exam (owner 2026-12-10): no new link (`exam_link_retired`); platform admins
+clear an existing one. `GET /courses/{exam}/lesson-courses`: enrolled or staff of the exam course, published
 live lesson courses only, an allow-listed shape (no join code), a fixed statement count. ORT courses get no link."""
 from __future__ import annotations
 
@@ -70,22 +70,18 @@ def link(db, lc, exam):
 
 # ------------------------------------------------------------------ the link (PATCH /courses/{id})
 
-async def test_admin_links_and_clears(db, api):
+async def test_new_link_is_retired_existing_link_reads_and_clears(db, api):
+    """One course per exam (owner 2026-12-10): no new link (`exam_link_retired`); an existing link (state A, set
+    before) stays readable and can be cleared."""
     w = world(db)
     r = await patch(api, w.admin, w.lc, w.exam.id)
-    assert r.status_code == 200, r.text
-    assert r.json()["exam_course_id"] == str(w.exam.id)
+    assert r.status_code == 422 and r.json()["error"]["code"] == "exam_link_retired", r.text
     db.refresh(w.lc)
-    assert w.lc.exam_course_id == w.exam.id
-    # every course shape carries it (staff here; a student of the lesson course too). EXAM_SPACE_DESIGN B.1: the
-    # exam's student got an implicit row in the open lesson course when it was linked
-    assert db.execute(select(Enrollment.source, Enrollment.state).where(
-        Enrollment.course_id == w.lc.id, Enrollment.user_id == w.s.id)).one() == ("exam", "active")
+    assert w.lc.exam_course_id is None
+    link(db, w.lc, w.exam)
     assert (await api.call(w.admin, "GET", f"/courses/{w.lc.id}")).json()["exam_course_id"] == str(w.exam.id)
-    # with the exam space off the implicit row is no enrolment on the course page; joined by hand it is
-    assert (await api.call(w.s, "GET", f"/courses/{w.lc.id}")).status_code == 404
-    assert (await api.call(w.s, "POST", f"/courses/{w.lc.id}/join")).status_code == 200
-    assert (await api.call(w.s, "GET", f"/courses/{w.lc.id}")).json()["exam_course_id"] == str(w.exam.id)
+    r = await patch(api, w.admin, w.lc, w.exam.id)  # the current value: a no-op
+    assert r.status_code == 200 and r.json()["exam_course_id"] == str(w.exam.id), r.text
     r = await patch(api, w.admin, w.lc, None)
     assert r.status_code == 200 and r.json()["exam_course_id"] is None
     db.refresh(w.lc)
@@ -105,30 +101,18 @@ async def test_teacher_cannot_link(db, api):
     assert r.status_code == 422 and r.json()["error"]["code"] == "exam_link_forbidden"
 
 
-async def test_only_platform_courses_without_template(db, api):
+async def test_every_new_target_is_retired(db, api):
     w = world(db)
     school = make_org(db)
     elsewhere = lesson_course(db, w.admin, "School course", organization_id=school.id)
-    r = await patch(api, w.admin, elsewhere, w.exam.id)
-    assert r.status_code == 422 and r.json()["error"]["code"] == "exam_link_not_allowed", r.text
-    other_exam = make_course(
-        db, w.admin, title={"ru": "ОРТ 2"}, languages=["ru"], default_language="ru", status="published",
-        organization_id=platform_org_id(), template_key="ort", template_version=1, template_locked=False)
-    r = await patch(api, w.admin, other_exam, w.exam.id)
-    assert r.status_code == 422 and r.json()["error"]["code"] == "exam_link_not_allowed", r.text
-
-
-async def test_target_must_be_a_live_platform_exam_course(db, api):
-    w = world(db)
     plain = lesson_course(db, w.admin, "Plain")
-    school_exam = make_course(db, w.admin, title={"ru": "Школа ОРТ"}, languages=["ru"], default_language="ru",
-                              organization_id=make_org(db).id, template_key="ort", template_version=1)
     gone = make_course(db, w.admin, title={"ru": "Удалён"}, languages=["ru"], default_language="ru",
                        organization_id=platform_org_id(), template_key="ort", template_version=1,
                        deleted_at=utcnow())
-    for target in (plain.id, school_exam.id, gone.id, uuid.uuid4(), w.lc.id):
-        r = await patch(api, w.admin, w.lc, target)
-        assert r.status_code == 422 and r.json()["error"]["code"] == "exam_link_target_invalid", (target, r.text)
+    for course, target in ((elsewhere, w.exam.id), (w.lc, w.exam.id), (w.lc, plain.id), (w.lc, gone.id),
+                           (w.lc, uuid.uuid4())):
+        r = await patch(api, w.admin, course, target)
+        assert r.status_code == 422 and r.json()["error"]["code"] == "exam_link_retired", (target, r.text)
     db.refresh(w.lc)
     assert w.lc.exam_course_id is None
 

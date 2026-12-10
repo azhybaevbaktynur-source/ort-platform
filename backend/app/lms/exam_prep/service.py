@@ -20,7 +20,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import and_, case, exists, func, or_, select
+from sqlalchemy import and_, case, exists, func, or_, select, true
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
@@ -56,12 +56,34 @@ def require_exam_prep(course: Course) -> None:
 
 # ------------------------------------------------------------------ shared predicates
 
+def mock_presets() -> dict:
+    """template key -> its full mock preset (`exam_prep_preset`, ORT `ort_main`) for the templates that have one."""
+    from app.lms.templates import registry
+
+    return {k: t.exam_prep_preset for k, t in registry.TEMPLATES.items() if t.exam_prep_preset}
+
+
+def mock_only_sql(template_key):
+    """Тесты = full mocks only (owner 2026-12-10, docs/designs/one-course-per-exam.md): in a course whose template has
+    a mock preset (`template_key`: the course's `template_key` column or a scalar subquery of it) only tests of that
+    preset count; any other course keeps every test."""
+    presets = mock_presets()
+    if not presets:
+        return true()
+    # the template's preset, else (no template, or one without a mock) the test's own: always true
+    return Assessment.preset == func.coalesce(case(presets, value=template_key), Assessment.preset)
+
+
 def _visible_test(course_id: uuid.UUID):
     """A published, live, non-practice test of the course: what the student's test list shows as startable. A lesson
-    quiz (`placement = 'lesson'`, LESSON_COURSE_REQUESTS C2) lives in its lesson and is never a test."""
+    quiz (`placement = 'lesson'`, LESSON_COURSE_REQUESTS C2) lives in its lesson and is never a test; in an exam course
+    only the full mocks are (`mock_only_sql`: a module review or a topic test left in `tests` never shows in Тесты)."""
+    owner = aliased(Course)
+    template_key = select(owner.template_key).where(owner.id == Assessment.course_id).scalar_subquery()
     return and_(Assessment.course_id == course_id, Assessment.deleted_at.is_(None), Assessment.is_practice.is_(False),
                 Assessment.status == "published", Assessment.published_version_id.isnot(None),
-                Assessment.placement == "tests")  # D2: a diagnostic block is not a test either
+                Assessment.placement == "tests",  # D2: a diagnostic block is not a test either
+                mock_only_sql(template_key))
 
 
 def _window_open(now: datetime):

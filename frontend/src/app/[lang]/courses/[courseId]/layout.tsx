@@ -204,7 +204,11 @@ function ExamSpace({ pathname, space, children }: {
   const { t } = useTranslation();
   const base = pathname.replace(/^(\/[^/]+\/courses\/[^/]+).*$/, "$1");
   const redirect = examSpaceRedirect(pathname, base, space);
-  const tabs = examTabs(space.exam.id, pathname, t, space.lessonCourseId);
+  // one course per exam: a lesson quiz's lobby or result (placement `lesson`) declares the lessons tab, as in a course
+  // space; the declaration holds only for the path it was made on
+  const [declared, setDeclared] = useState<ParentTabDecl | null>(null);
+  const parent = declared && declared.path === pathname && declared.tab === "lessons" ? "path" : null;
+  const tabs = examTabs(space.exam.id, pathname, t, space.lessonCourseId, parent);
   // D5a: the diagnostic runner is one task on the screen (no exam frame, not remembered as the last place)
   const focus = !space.lessonCourseId && pathname === `${base}/start/run`;
   useRememberPlace(pathname, !redirect && !focus);
@@ -212,8 +216,10 @@ function ExamSpace({ pathname, space, children }: {
   const reading = /^\/[^/]+\/courses\/[^/]+\/(assessments\/[^/]+|attempts\/[^/]+\/result)$/.test(pathname);
   return (
     <ExamSpaceContext.Provider value={space}>
-      {!focus && <ExamFrame exam={space.exam} tabs={tabs} />}
-      {reading ? <div className="mx-auto w-full max-w-[880px]">{children}</div> : children}
+      <ParentTabContext.Provider value={setDeclared}>
+        {!focus && <ExamFrame exam={space.exam} tabs={tabs} />}
+        {reading ? <div className="mx-auto w-full max-w-[880px]">{children}</div> : children}
+      </ParentTabContext.Provider>
     </ExamSpaceContext.Provider>
   );
 }

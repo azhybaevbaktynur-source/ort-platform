@@ -1,7 +1,8 @@
 """Plan coverage of an exam course (DIAGNOSTIC_ONBOARDING_DESIGN C.3, C.10, C.11): the content checklist of the
 studio and the input of the go-live gate. Counts and content ids only (no per-student row, no question text).
 
-Scope: the exam course (its template resolves to a profile) and its live lesson courses (`exam_course_id`). One
+Scope: the exam course (its template resolves to a profile) and its live lesson courses (`exam_course_id`); one course
+per exam (`lesson_courses.lesson_scope_ids`): the exam's own lessons and content links count as a lesson course's. One
 statement per fact, about 13 in all, run only when staff or the admin gate ask:
 
 - topics: the profile's live topics with this language's `weight`, `diag_items`, primary / secondary module and lesson
@@ -36,6 +37,7 @@ from app.lms.content.models import BankQuestion, QuestionVersion
 from app.lms.content.types import get_type
 from app.lms.core import clock
 from app.lms.core.errors import NotFound
+from app.lms.courses.lesson_courses import lesson_scope_ids
 from app.lms.courses.models import Course
 from app.lms.modules import content_links
 from app.lms.modules.models import CourseModule, ModuleItem
@@ -67,6 +69,10 @@ def _lesson_course_ids(db: Session, exam: Course) -> list[uuid.UUID]:
     return list(db.execute(select(Course.id).where(Course.exam_course_id == exam.id, Course.template_key.is_(None),
                                                    Course.deleted_at.is_(None))
                            .order_by(Course.created_at, Course.id)).scalars())
+
+
+def _has_links(row) -> bool:
+    return bool(row.checks_unattached or row.reviews_in_tests or row.videos_unattached)
 
 
 def _topics(db: Session, profile: ExamProfile) -> list[TaxonomyTopic]:
@@ -285,7 +291,7 @@ def block_outs(db: Session, blocks: list[Assessment], items: dict) -> list[sch.D
 def plan_coverage(db: Session, exam: Course) -> sch.PlanCoverageOut:
     profile = exam_profile(exam)
     lesson_ids = _lesson_course_ids(db, exam)
-    course_ids = [exam.id] + lesson_ids
+    course_ids = lesson_scope_ids(exam.id, lesson_ids)  # one course per exam: the exam's own lessons count too
     languages = dict(db.execute(select(Course.id, Course.default_language).where(Course.id.in_(course_ids))).all())
     language = exam.default_language
     topics = _topics(db, profile)
@@ -333,9 +339,9 @@ def plan_coverage(db: Session, exam: Course) -> sch.PlanCoverageOut:
     neutral = profile.neutral_subject
     no_primary = [m for m in modules if m.primary == 0 and (neutral is None or m.subject != neutral)]
     neutral_primary = [m for m in modules if neutral is not None and m.subject == neutral and m.primary > 0]
-    lessons_total, lessons_missing, lesson_refs = _lessons(db, lesson_ids)
+    lessons_total, lessons_missing, lesson_refs = _lessons(db, course_ids)
     leaked_items, leaked = _leaks(db, [a.id for a in published], course_ids)
-    links = content_links.counts_by_course(db, lesson_ids)
+    links = content_links.counts_by_course(db, course_ids)
     return sch.PlanCoverageOut(
         course_id=exam.id, language=language, profile=profile.key, has_diagnostic=profile.diagnostic is not None,
         lesson_course_ids=lesson_ids, topics=topic_outs,
@@ -347,7 +353,7 @@ def plan_coverage(db: Session, exam: Course) -> sch.PlanCoverageOut:
         lessons_without_video_items=lesson_refs, mocks_published=_mocks(db, exam, profile), funnel=_funnel(db, exam),
         leaked_items=leaked_items, leaked_assessments=leaked, content_links=content_links.total(links.values()),
         content_links_courses=[sch.CourseContentLinksOut(course_id=cid, **links[cid].model_dump())
-                               for cid in lesson_ids])
+                               for cid in course_ids if cid != exam.id or _has_links(links[cid])])
 
 
 __all__ = ["plan_coverage", "exam_profile", "block_outs"]

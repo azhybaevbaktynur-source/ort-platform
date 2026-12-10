@@ -5,6 +5,7 @@ exam copies the exam's family; every course shape carries both (student, staff, 
 from __future__ import annotations
 
 from app.lms.courses import exam_families
+from app.lms.courses.models import Course
 from app.lms.organizations.defaults import ort_course_fields
 from tests.lms.factories import enroll, make_course, make_user
 from tests.lms.s3_support import api, clean_rate_limits, db  # noqa: F401
@@ -74,24 +75,17 @@ async def test_only_platform_admins_on_platform_courses(db, api):
     assert own.exam_family is None
 
 
-async def test_linking_an_exam_copies_its_family(db, api):
+async def test_unlinking_keeps_the_family(db, api):
+    """One course per exam (2026-12-10): no new link (`exam_link_retired`), so no family is copied any more; clearing
+    an existing link keeps the family (grouping is its own setting)."""
     w = world(db)
     w.exam.exam_family = "ort"
     db.commit()
     r = await api.call(w.admin, "PATCH", f"/courses/{w.lc.id}", json={"exam_course_id": str(w.exam.id)})
-    assert r.status_code == 200, r.text
-    assert (r.json()["exam_course_id"], r.json()["exam_family"]) == (str(w.exam.id), "ort")
-    # a course that has a family keeps it; a family named in the same request wins
-    other = make_course(db, w.admin, title={"ru": "Другой"}, languages=["ru"], default_language="ru",
-                        status="published", organization_id=w.exam.organization_id, exam_family="nct")
-    r = await api.call(w.admin, "PATCH", f"/courses/{other.id}", json={"exam_course_id": str(w.exam.id)})
-    assert r.status_code == 200 and r.json()["exam_family"] == "nct", r.text
-    third = make_course(db, w.admin, title={"ru": "Третий"}, languages=["ru"], default_language="ru",
-                        status="published", organization_id=w.exam.organization_id)
-    r = await api.call(w.admin, "PATCH", f"/courses/{third.id}",
-                       json={"exam_course_id": str(w.exam.id), "exam_family": "nct"})
-    assert r.status_code == 200 and r.json()["exam_family"] == "nct", r.text
-    # unlinking keeps the family (grouping is its own setting)
+    assert r.status_code == 422 and code(r) == "exam_link_retired", r.text
+    lc = db.get(Course, w.lc.id)
+    lc.exam_course_id, lc.exam_family = w.exam.id, "ort"  # linked before (state A)
+    db.commit()
     r = await api.call(w.admin, "PATCH", f"/courses/{w.lc.id}", json={"exam_course_id": None})
     assert r.json()["exam_course_id"] is None and r.json()["exam_family"] == "ort"
 

@@ -96,7 +96,7 @@ class CourseUpdateIn(BaseModel):
     # Exam prep S2: exam-prep courses only (422 `exam_date_not_supported` otherwise); null clears it
     exam_date: Optional[date] = None
     # TEACHER_TO_STUDENT_MAP 2.2: platform admins only; a platform lesson course -> a platform exam-prep course;
-    # null clears it (422 `exam_link_forbidden` / `exam_link_not_allowed` / `exam_link_target_invalid`)
+    # null clears it (422 `exam_link_forbidden`; a new link: `exam_link_retired`, one course per exam)
     exam_course_id: Optional[uuid.UUID] = None
     # STUDENT_IA_DESIGN 6.1: platform admins on platform courses only (422 `exam_family_forbidden`); values from
     # `courses.exam_families` (422 `exam_family_invalid` / `subject_invalid`); a subject needs a family; null clears

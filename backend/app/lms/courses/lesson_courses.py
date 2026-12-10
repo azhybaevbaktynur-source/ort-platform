@@ -91,6 +91,15 @@ def linked_where(course, exam_id) -> tuple:
     return (course.exam_course_id == exam_id, course.status == "published", course.deleted_at.is_(None))
 
 
+def lesson_scope_ids(exam_id, linked) -> list:
+    """The lesson scope of an exam (docs/designs/one-course-per-exam.md, slice 1): the exam course itself (its own
+    modules, lessons, lesson quizzes, reviews and videos once the data move put them there) followed by its
+    still-linked lesson courses `linked` (in their order; empty after the move). The exam id appears once, first.
+    Every reader of "the exam's lessons" (space «Далее», plan, Путь, hub progress, plan coverage) uses this scope, so
+    the code is correct before the move (lessons in a linked course) and after it (lessons in the exam)."""
+    return [exam_id] + [c for c in linked if c != exam_id]
+
+
 def eligible_course_ids(exam_id):
     """EXAM_SPACE_DESIGN B.1 (owner answer Q1): the ids of the lesson courses an exam student is enrolled in
     implicitly: linked, published, live and open-joinable (`open_joinable_sql`), exactly the courses the student list

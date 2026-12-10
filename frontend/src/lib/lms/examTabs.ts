@@ -58,11 +58,18 @@ function isTabPage(pathname: string, examBase: string): boolean {
   return pathname === examBase || ["/path", "/tests", ...PROGRESS].some((p) => pathname === examBase + p);
 }
 
-export function examTabs(examId: string, pathname: string, t: T, lessonCourseId: string | null = null): ExamTabsResult {
+/**
+ * `parent` (lesson course requests C3, one course per exam): the tab an object page declared for itself, used when the
+ * path alone cannot tell. A lesson quiz's lobby and result live under the exam's `/assessments` and `/attempts` (Тесты
+ * by path) yet belong to the lessons tab once the lessons sit inside the exam course.
+ */
+export function examTabs(examId: string, pathname: string, t: T, lessonCourseId: string | null = null,
+  parent: ExamTabKey | null = null): ExamTabsResult {
   const lang = (pathname.match(LANG_RE) || [])[1] || "ru";
   const examBase = `/${lang}/courses/${examId}`;
   const lessonBase = lessonCourseId ? `/${lang}/courses/${lessonCourseId}` : null;
-  const active = examTabOfPath(pathname, examBase, lessonBase);
+  const byPath = examTabOfPath(pathname, examBase, lessonBase);
+  const active = byPath !== null && parent ? parent : byPath;
   const tabs = EXAM_TAB_ORDER.map((k) => ({
     key: k, href: examBase + EXAM_TAB_PATH[k], label: t(`exam.tabs.${k}`), active: active === k,
   }));

@@ -89,6 +89,8 @@ def test_source_of_an_assessment():
     assert s(placement="tests", preset="ort_main", is_practice=False, mock_preset="ort_main") == "mock"
     assert s(placement="tests", preset="none", is_practice=False, mock_preset="ort_main") == "test"
     assert s(placement="tests", preset="ort_main", is_practice=False, mock_preset=None) == "test"
+    # one course per exam: a module review in the lesson placement keeps the `test` source
+    assert s(placement="lesson", preset="none", is_practice=False, mock_preset="ort_main", review=True) == "test"
 
 
 def test_age_weight_half_life_and_cut():

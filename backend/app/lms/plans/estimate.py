@@ -19,11 +19,13 @@ from app.lms.plans import ids
 # ------------------------------------------------------------------ sources and weights
 
 def source_of(*, placement: Optional[str], preset: Optional[str], is_practice: bool,
-              mock_preset: Optional[str]) -> str:
-    """The evidence source of an assessment (ids module docstring)."""
+              mock_preset: Optional[str], review: bool = False) -> str:
+    """The evidence source of an assessment (ids module docstring). `review`: a module review quiz in the lesson
+    placement (`plans.review`, one course per exam): it keeps the `test` source it had in `tests`, so the data move
+    does not change topic estimates."""
     if placement == "diagnostic":
         return "diagnostic"
-    if placement == "lesson":
+    if placement == "lesson" and not review:
         return "lesson"
     if is_practice:
         return "practice"

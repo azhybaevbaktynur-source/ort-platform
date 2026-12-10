@@ -53,7 +53,8 @@ function CourseBlock({ exam, block, heading, subject, onModule, focus, markOf, o
   const parent = useCourse();
   const [rowError, setRowError] = useState<unknown>(null);
   const errorText = useErrorText();
-  const course = useMemo<CourseOut>(() => ({
+  // one course per exam: the exam's own block is the exam course itself (not a lesson course of it)
+  const course = useMemo<CourseOut>(() => (block.id === exam.id ? exam : {
     ...exam, id: block.id, title: block.title, default_language: block.default_language, exam_course_id: exam.id,
   }), [exam, block.id, block.title, block.default_language]);
   const rows = useMemo(() => planRows(block.modules), [block.modules]);

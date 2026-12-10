@@ -197,7 +197,10 @@ function LikelyKnown({ mods, index, t, lang, onMark, busy }: {
       {mods.map((m) => {
         const refd = index.get(m.module_id);
         if (!refd) return null;
-        const review = refd.mod.items.find((i) => i.link?.assessment_id && i.link.placement === "tests");
+        // the module review (`plans/review.py`): a quiz in `tests`, or (one course per exam) a lesson quiz on its own
+        // row, not attached to a lesson page
+        const review = refd.mod.items.find((i) => i.link?.assessment_id
+          && (i.link.placement === "tests" || (i.link.placement === "lesson" && !i.lesson_item_id)));
         return (
           <li key={m.module_id} className="py-2.5 first:pt-0">
             <p className="break-words text-ui text-slate-900">{titleOf(refd, lang)}</p>
