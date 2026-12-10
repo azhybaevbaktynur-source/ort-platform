@@ -1,6 +1,7 @@
 """The hub's exam cards (docs/designs/exam-space.md B.1 «Sidebar and hub», slice E4): `/home` shows one card per exam
 the caller is a student of, in enrolment order (`activated_at`): progress = the lessons done over the exam's own modules
-(one course per exam, docs/designs/one-course-per-exam.md), next step = the space's «Далее», last result = the newest
+(one course per exam, docs/designs/one-course-per-exam.md; `space.lesson_progress`, the one lesson rule: attached
+videos and checks are part of their lesson), next step = the space's «Далее», last result = the newest
 released mock.
 
 One bounded read for every exam at once (`exam_cards`); the statement count does not grow with the number of exams
@@ -171,7 +172,6 @@ def _last_mocks(db: Session, uid: str, exams: dict, now: datetime) -> dict:
 def exam_cards(db: Session, user: User, *, now: datetime) -> list:
     """The hub's exam cards (`HomeExamOut`), in enrolment order; see the module docstring for the statements."""
     from app.lms.home import schemas as hsch
-    from app.lms.home.service import _progress
 
     uid = user.id
     rows = my_exams(db, uid)
@@ -182,7 +182,7 @@ def exam_cards(db: Session, user: User, *, now: datetime) -> list:
     test_student = bool(getattr(user, "is_test_student", False))
     lock_paid = not test_student and not has_active_pass(db, uid, now=now)
     every = [cid for lst in scope.values() for cid in lst]
-    progress = _progress(db, uid, every) if every else {}
+    progress = space.lesson_progress(db, uid, every)  # «Уроки: X из Y»: the one lesson rule, as the space's parts
     steps = _open_attempts(db, uid, exams)
     plan_steps, built = _plan_steps(db, uid, exams, scope, lock_paid=lock_paid)
     for exam_id, step in plan_steps.items():

@@ -20,7 +20,7 @@ from functools import partial
 from typing import Iterable, Optional
 
 from fastapi import Request
-from sqlalchemy import and_, exists, func, or_, select
+from sqlalchemy import and_, exists, func, select
 from sqlalchemy.orm import Session
 
 from app.core.authz import A, AuthzContext
@@ -75,24 +75,13 @@ def _has_paid_tests():
 
 
 def _lessons_count():
-    """Lessons (F5a L2, the rows `modules.service.lesson_exists` looks for): live, published `page|file|url` items of
-    live, published modules whose target is published and live. Headers and test items are not lessons."""
-    from app.lms.course_files.models import CourseFile
-    from app.lms.modules import ids as module_ids
+    """Lessons: the rows of the one lesson rule (`modules.service.lesson_where`); attached videos and checks, headers
+    and test items are not lessons."""
     from app.lms.modules.models import CourseModule, ModuleItem
-    from app.lms.pages.models import Page
+    from app.lms.modules.service import lesson_from, lesson_where
 
-    return (select(func.count(ModuleItem.id))
-            .select_from(ModuleItem).join(CourseModule, CourseModule.id == ModuleItem.module_id)
-            .outerjoin(Page, Page.id == ModuleItem.page_id)
-            .outerjoin(CourseFile, CourseFile.id == ModuleItem.file_id)
-            .where(CourseModule.course_id == Course.id, CourseModule.deleted_at.is_(None),
-                   CourseModule.published.is_(True), ModuleItem.deleted_at.is_(None),
-                   ModuleItem.published.is_(True), ModuleItem.kind.in_(module_ids.LESSON_KINDS),
-                   or_(ModuleItem.kind.in_(("url", "video")),
-                       and_(ModuleItem.kind == "page", Page.published.is_(True), Page.deleted_at.is_(None)),
-                       and_(ModuleItem.kind == "file", CourseFile.published.is_(True),
-                            CourseFile.deleted_at.is_(None))))
+    return (lesson_from(select(func.count(ModuleItem.id)).select_from(ModuleItem))
+            .where(CourseModule.course_id == Course.id, *lesson_where())
             .correlate(Course).scalar_subquery())
 
 

@@ -5,8 +5,6 @@ linked lesson courses (`courses.exam_course_id`), their listing `GET /courses/{e
 exam membership were removed. What stays: the read check of the exam routes and the SQL rule of a live lesson."""
 from __future__ import annotations
 
-from sqlalchemy import and_, or_
-
 from app.core.authz import A, AuthzContext, can
 from app.lms.core.errors import Forbidden
 from app.lms.courses.models import Course
@@ -22,16 +20,8 @@ def require_member(ctx: AuthzContext, course: Course) -> None:
 
 
 def _lessons_where():
-    """The live, published lessons of `Course` (correlated): published live modules, published live lesson items and
-    their published live page or file."""
-    from app.lms.course_files.models import CourseFile
-    from app.lms.modules import ids as module_ids
-    from app.lms.modules.models import CourseModule, ModuleItem
-    from app.lms.pages.models import Page
+    """The live, published lessons of `Course` (correlated): the one lesson rule (`modules.service.lesson_where`)."""
+    from app.lms.modules.models import CourseModule
+    from app.lms.modules.service import lesson_where
 
-    return (CourseModule.course_id == Course.id, CourseModule.deleted_at.is_(None),
-            CourseModule.published.is_(True), ModuleItem.deleted_at.is_(None),
-            ModuleItem.published.is_(True), ModuleItem.kind.in_(module_ids.LESSON_KINDS),
-            or_(ModuleItem.kind.in_(("url", "video")),
-                and_(ModuleItem.kind == "page", Page.published.is_(True), Page.deleted_at.is_(None)),
-                and_(ModuleItem.kind == "file", CourseFile.published.is_(True), CourseFile.deleted_at.is_(None))))
+    return (CourseModule.course_id == Course.id, *lesson_where())
