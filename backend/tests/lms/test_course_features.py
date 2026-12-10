@@ -73,7 +73,11 @@ async def test_exam_prep_tests_are_its_published_tests(api, db):
     db.commit()
     flags = await course_flags(api, s, ort.id)
     assert (flags["tests"], flags["practice"]) == (False, True)
-    live = make_assessment(db, ort, owner)
+    topic = make_assessment(db, ort, owner)  # one course per exam: Тесты = full mocks only, a plain test is none
+    make_assessment_version(db, topic, owner)
+    db.commit()
+    assert (await course_flags(api, s, ort.id))["tests"] is False
+    live = make_assessment(db, ort, owner, preset="ort_main")
     make_assessment_version(db, live, owner)  # no assignment needed: the exam's own test list
     db.commit()
     assert (await course_flags(api, s, ort.id))["tests"] is True

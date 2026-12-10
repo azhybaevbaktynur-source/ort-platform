@@ -353,19 +353,20 @@ async def test_next_test_and_todo_skip_tests_only_pro_modules_hold(db, api, no_s
         assert page.status_code == 200, page.text
         home = await api.call(s, "GET", "/me/home")
         assert home.status_code == 200, home.text
-        nxt = page.json()["next"]
-        return (nxt.get("assessment_id") or nxt["kind"], {r["assignment_id"] for r in home.json()["todo"]},
+        nxt = page.json()["next"] or {}
+        return (nxt.get("assessment_id") or nxt.get("kind"), {r["assignment_id"] for r in home.json()["todo"]},
                 {r["assignment_id"] for r in home.json()["next_up"]})
 
     nxt, todo, next_up = await state()
-    assert nxt == str(free_a.id)  # the Pro-only test is skipped, the free one is next (not "unlock")
-    assert str(pro_asg.id) not in todo | next_up and str(free_asg.id) in todo
+    # one course per exam (2026-12-10): the exam-prep «next» offers full mocks only, so neither plain test is next
+    assert nxt is None
+    assert str(pro_asg.id) not in todo | next_up and str(free_asg.id) in todo  # the Pro-only test is skipped
     # an ORT preset exam in the same Pro module keeps its own (free) tier
     ort_a, ort_asg = quiz("Ort", "ort_main")
     make_item(db, pro, ort_asg)
     nxt, todo, next_up = await state()
-    assert nxt == str(free_a.id) and {str(ort_asg.id), str(free_asg.id)} <= todo
+    assert nxt == str(ort_a.id) and {str(ort_asg.id), str(free_asg.id)} <= todo  # not locked: not "unlock"
     assert str(pro_asg.id) not in todo | next_up
     give_pass(db, s)
     nxt, todo, next_up = await state()
-    assert nxt == str(pro_a.id) and str(pro_asg.id) in todo
+    assert nxt == str(ort_a.id) and str(pro_asg.id) in todo

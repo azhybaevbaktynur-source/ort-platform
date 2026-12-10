@@ -36,7 +36,7 @@ from app.lms.assignments.models import Assignment
 from app.lms.attempts.models import Attempt, AttemptItem, AttemptSection
 from app.lms.content.models import BankQuestion, QuestionVersion
 from app.lms.course_files.models import CourseFile
-from app.lms.courses.lesson_courses import LESSON_COURSES_MAX, _lessons_where, linked_where
+from app.lms.courses.lesson_courses import LESSON_COURSES_MAX, _lessons_where, lesson_scope_ids, linked_where
 from app.lms.courses.models import Course
 from app.lms.enrollments import exam_membership
 from app.lms.enrollments.models import Enrollment
@@ -57,6 +57,7 @@ from app.lms.organizations.models import Organization
 from app.lms.pages.models import Page
 from app.lms.plans import gate as plan_gate
 from app.lms.plans import ids as plan_ids
+from app.lms.plans import review as plan_review
 from app.lms.plans import service as plan_svc
 from app.lms.plans.models import StudyPlan, StudyPlanModule
 from app.lms.progress import service as progress
@@ -87,6 +88,13 @@ def _linked(db: Session, exam: Course, uid: str) -> list:
 
 
 linked_courses = _linked  # E3: the mistakes / saved `?scope=exam` and «Прогресс» read the same course list
+
+
+def lesson_scope(db: Session, exam: Course, uid: str) -> list:
+    """The caller's lesson scope of `exam` (`lesson_courses.lesson_scope_ids`): the exam course itself, then the linked
+    lesson courses the caller is a student of. Before the one-course data move the exam holds no module and the path
+    lives in the linked courses; after it the exam holds the modules and nothing is linked."""
+    return lesson_scope_ids(exam.id, _linked(db, exam, uid))
 
 
 # ------------------------------------------------------------------ lessons of the path
@@ -326,8 +334,8 @@ def _plan_items(db: Session, uid: str, exam: Optional[Course], linked: list, pro
                 max_rows: int = PLAN_ITEM_ROWS_MAX) -> list:
     """The not-done, visible items «Далее» may name in the caller's lesson courses, with the module's plan row: per
     module the first one (the `home._modules_next` "continue" rule: a requirement without a `met` status, a lesson
-    without a `viewed` fact, a test without a submitted submission; item order), the first review quiz (`plans.build`'s
-    rule: a published test, not practice, not the profile's mock) and, in a `start_here` module, its page lessons (to
+    without a `viewed` fact, a test without a submitted submission; item order), the first review quiz (`plans.review`'s
+    rule, whatever its placement) and, in a `start_here` module, its page lessons (to
     find `reason.first_item_id`). Modules folded as `known` and modules whose stored state is `locked` (prerequisites,
     sequential; the evaluator stays authoritative) are left out; a module without a stored state (a course never
     opened) is open, as in `_first_items`. One statement, at most `PLAN_ITEM_ROWS_MAX` rows; caches only."""
@@ -347,11 +355,7 @@ def _plan_items(db: Session, uid: str, exam: Optional[Course], linked: list, pro
         and_(ItemCompletionRequirement.item_id.is_(None), ModuleItem.kind.in_(mids.LESSON_KINDS), ~viewed),
         and_(ItemCompletionRequirement.item_id.is_(None), ModuleItem.kind == "assignment", ~submitted),
     )
-    review_cond = [ModuleItem.kind == "assignment", Assessment.placement == "tests", Assessment.is_practice.is_(False),
-                   Assessment.status == "published", Assessment.deleted_at.is_(None)]
-    if profile.mock_preset:
-        review_cond.append(Assessment.preset != profile.mock_preset)
-    is_review = case((and_(*review_cond), 1), else_=0)
+    is_review = case((plan_review.review_sql(ModuleItem, Assessment, profile.mock_preset), 1), else_=0)
     rn = func.row_number().over(partition_by=ModuleItem.module_id, order_by=(ModuleItem.position, ModuleItem.id))
     rv = func.row_number().over(partition_by=(ModuleItem.module_id, is_review),
                                 order_by=(ModuleItem.position, ModuleItem.id))
@@ -376,8 +380,10 @@ def _plan_items(db: Session, uid: str, exam: Optional[Course], linked: list, pro
         .outerjoin(ModuleProgress, and_(ModuleProgress.enrollment_id == Enrollment.id,
                                         ModuleProgress.module_id == CourseModule.id))
         .outerjoin(StudyPlanModule, and_(StudyPlanModule.user_id == uid,
-                                         StudyPlanModule.course_id == (exam.id if exam is not None
-                                                                       else Course.exam_course_id),
+                                         # the plan's exam: `exam`, else (the hub) the exam itself or the
+                                         # exam a linked lesson course belongs to
+                                         StudyPlanModule.course_id == (exam.id if exam is not None else func.coalesce(
+                                             Course.exam_course_id, Course.id)),
                                          StudyPlanModule.module_id == CourseModule.id))
         .outerjoin(ItemCompletionRequirement, ItemCompletionRequirement.item_id == ModuleItem.id)
         .outerjoin(ItemRequirementStatus, met)
@@ -775,7 +781,7 @@ def space(db: Session, exam: Course, user: User, *, now: datetime) -> sch.ExamSp
     uid = user.id
     exam_membership.heal(db, user, exam)  # the logged fallback; writes nothing in the normal case
     linked = _linked(db, exam, uid)
-    courses = [exam.id] + linked
+    courses = lesson_scope_ids(exam.id, linked)  # one course per exam: the path starts with the exam's own modules
     gate = access.course_gate(db, exam, uid, now=now)
     lock_paid = not gate.has_pass and not gate.test_student and not getattr(user, "is_test_student", False)
     rows = _mock_rows(db, exam, uid, now, gate, profile)
@@ -799,17 +805,17 @@ def space(db: Session, exam: Course, user: User, *, now: datetime) -> sch.ExamSp
             step = sch.SpaceStepOut(kind="resume", course_id=exam.id, attempt_id=resume.attempt_id,
                                     assessment_id=resume.assessment_id, title=resume.title)
     if step is None and built:  # D4: «Далее» along the plan
-        plan_items = _plan_items(db, uid, exam, linked, profile)
-        step = _plan_step(plan_items, linked, profile, lock_paid=lock_paid, db=db)
-    step = step or (_path_step(db, uid, linked, profile, lock_paid=lock_paid) if not built else None)
+        plan_items = _plan_items(db, uid, exam, courses, profile)
+        step = _plan_step(plan_items, courses, profile, lock_paid=lock_paid, db=db)
+    step = step or (_path_step(db, uid, courses, profile, lock_paid=lock_paid) if not built else None)
     if step is None and mock.status in ("not_started", "done") and mock.available:
         step = _mock_step(mock, exam, last_at=mock.last.at if mock.last else None)
     step = step or sch.SpaceStepOut(kind="open_path")
     free = None
     if step.locked or step.kind == "open_path":
         if built and plan_items is None:
-            plan_items = _plan_items(db, uid, exam, linked, profile)
-        free = _free_next(db, exam, uid, rows=rows, gate=gate, parts=parts, visible=visible, linked=linked,
+            plan_items = _plan_items(db, uid, exam, courses, profile)
+        free = _free_next(db, exam, uid, rows=rows, gate=gate, parts=parts, visible=visible, linked=courses,
                           lock_paid=lock_paid, profile=profile, plan_items=plan_items)
     return sch.ExamSpaceOut(
         exam_course_id=exam.id, next=step, free_next=free, mock=mock, parts=parts,

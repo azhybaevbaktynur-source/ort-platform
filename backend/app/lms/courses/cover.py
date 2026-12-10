@@ -48,26 +48,29 @@ NO_EXTRAS = CardExtras()
 
 def _tests_count():
     """Published, live exams of the course, counted as the Tests page lists them: practice quizzes are not tests, and
-    a test needs a published version."""
+    a test needs a published version; an exam course counts its full mocks only (`exam_prep.service.mock_only_sql`)."""
     from app.lms.assessments.models import Assessment
+    from app.lms.exam_prep.service import mock_only_sql
 
     return (select(func.count(Assessment.id))
             .where(Assessment.course_id == Course.id, Assessment.deleted_at.is_(None),
                    Assessment.status == "published", Assessment.is_practice.is_(False),
                    Assessment.published_version_id.isnot(None),
-                   Assessment.placement == "tests")  # C2 + D2: a lesson quiz or a diagnostic block is no test
+                   Assessment.placement == "tests",  # C2 + D2: a lesson quiz or a diagnostic block is no test
+                   mock_only_sql(Course.template_key))
             .correlate(Course).scalar_subquery())
 
 
 def _has_paid_tests():
     """A test of the Tests page (`_tests_count`'s rule) that needs a pass (S3 access: `paid`, platform courses only)."""
     from app.lms.assessments.models import Assessment
+    from app.lms.exam_prep.service import mock_only_sql
 
     return (select(Assessment.id)
             .where(Assessment.course_id == Course.id, Assessment.deleted_at.is_(None),
                    Assessment.status == "published", Assessment.is_practice.is_(False),
                    Assessment.published_version_id.isnot(None), Assessment.access_tier == "paid",
-                   Assessment.placement == "tests")  # C2 + D2
+                   Assessment.placement == "tests", mock_only_sql(Course.template_key))  # C2 + D2
             .correlate(Course).exists())
 
 

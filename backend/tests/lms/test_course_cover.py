@@ -415,8 +415,9 @@ async def test_has_paid_tests_only_for_published_paid_tests_of_platform_courses(
                            listing="listed")
     free = platform_course(db, owner, visibility="catalog", enrollment_mode="open", published_at=utcnow(),
                            listing="listed")
-    published(db, paid, owner, access_tier="paid")
-    published(db, free, owner)                                            # free
+    published(db, paid, owner, access_tier="paid", preset="ort_main")    # a full mock (ORT: Тесты = mocks only)
+    published(db, free, owner, preset="ort_main")                         # free
+    published(db, free, owner, access_tier="paid")                        # one course per exam: no mock, no test
     published(db, free, owner, access_tier="paid", is_practice=True)      # practice is not a test
     published(db, free, owner, access_tier="paid", deleted_at=utcnow())   # deleted
     make_assessment(db, free, owner, access_tier="paid")                  # draft

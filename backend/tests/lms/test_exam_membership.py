@@ -216,25 +216,20 @@ def _students(db, w, n=3):
     return out
 
 
-async def test_link_creates_rows_for_all_active_students(db, api):
+async def test_a_new_link_is_refused_and_creates_no_rows(db, api):
+    """One course per exam (owner 2026-12-10): `exam_link_retired`, no implicit row."""
     w = world(db)
     new = lesson_course(db, w.admin, "New")
     studs = _students(db, w)
-    gone = make_user(db)
-    enroll(db, w.exam, gone, state="removed")
     r = await api.call(w.admin, "PATCH", f"/courses/{new.id}", json={"exam_course_id": str(w.exam.id)})
-    assert r.status_code == 200, r.text
-    for s in studs:
-        assert new.id in implicit(db, s)
-    assert new.id not in rows(db, gone)
+    assert r.status_code == 422 and r.json()["error"]["code"] == "exam_link_retired", r.text
+    assert all(new.id not in rows(db, s) for s in studs)
 
 
-async def test_link_of_a_private_course_creates_nothing_until_it_opens(db, api):
+async def test_a_linked_private_course_creates_nothing_until_it_opens(db, api):
     w = world(db)
-    new = lesson_course(db, w.admin, "Подготовка (private)", visibility="private", listing="off")
+    new = lesson_course(db, w.admin, "Подготовка (private)", w.exam, visibility="private", listing="off")  # state A
     studs = _students(db, w, 2)
-    r = await api.call(w.admin, "PATCH", f"/courses/{new.id}", json={"exam_course_id": str(w.exam.id)})
-    assert r.status_code == 200, r.text
     assert all(new.id not in rows(db, s) for s in studs)
     r = await api.call(w.admin, "PATCH", f"/courses/{new.id}", json={"visibility": "catalog"})
     assert r.status_code == 200, r.text
@@ -459,10 +454,10 @@ async def test_flag_off_announcements_and_course_page_hide_the_implicit_row(db, 
 
 async def test_a_limited_lesson_course_is_never_filled_implicitly(db, api):
     w = world(db)
-    limited = lesson_course(db, w.admin, "Limited", enrollment_limit=2)
     studs = _students(db, w, 3)
-    r = await api.call(w.admin, "PATCH", f"/courses/{limited.id}", json={"exam_course_id": str(w.exam.id)})
-    assert r.status_code == 200, r.text
+    limited = lesson_course(db, w.admin, "Limited", w.exam, enrollment_limit=2)  # linked before (state A)
+    em.ensure_course_exam_enrolments(db, db.get(Course, limited.id))
+    db.commit()
     assert all(limited.id not in rows(db, s) for s in studs)
     late = make_user(db)
     await api.call(late, "POST", f"/courses/{w.exam.id}/join")

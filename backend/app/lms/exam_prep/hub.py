@@ -1,6 +1,7 @@
 """The hub's exam cards (docs/designs/exam-space.md B.1 «Sidebar and hub», slice E4): with the exam space on for
 the caller, `/home` shows one card per exam the caller is a student of, in enrolment order (`activated_at`): progress =
-the lessons done over the exam's linked lesson courses, next step = the space's «Далее», last result = the newest
+the lessons done over the exam's lesson scope (`lesson_courses.lesson_scope_ids`: the exam's own modules, then
+its linked lesson courses), next step = the space's «Далее», last result = the newest
 released mock.
 
 One bounded read for every exam at once (`exam_cards`); the statement count does not grow with the number of exams
@@ -27,7 +28,7 @@ from sqlalchemy.orm import Session
 from app.lms.access.service import has_active_pass
 from app.lms.assessments.models import Assessment
 from app.lms.attempts.models import Attempt
-from app.lms.courses.lesson_courses import LESSON_COURSES_MAX
+from app.lms.courses.lesson_courses import LESSON_COURSES_MAX, lesson_scope_ids
 from app.lms.courses.models import Course
 from app.lms.enrollments.models import Enrollment
 from app.lms.exam_prep import space
@@ -200,15 +201,17 @@ def exam_cards(db: Session, user: User, *, now: datetime) -> list:
         return []
     exams = {c.id: (c, template_profile(c)) for c, _at in rows}
     linked = linked_of(db, uid, list(exams))
+    # one course per exam: the lessons of an exam are its own modules plus its still-linked lesson courses
+    scope = {e: lesson_scope_ids(e, linked.get(e, [])) for e in exams}
     test_student = bool(getattr(user, "is_test_student", False))
     lock_paid = not test_student and not has_active_pass(db, uid, now=now)
-    every = [cid for lst in linked.values() for cid in lst]
+    every = [cid for lst in scope.values() for cid in lst]
     progress = _progress(db, uid, every) if every else {}
     steps = _open_attempts(db, uid, exams)
-    plan_steps, built = _plan_steps(db, uid, exams, linked, lock_paid=lock_paid)
+    plan_steps, built = _plan_steps(db, uid, exams, scope, lock_paid=lock_paid)
     for exam_id, step in plan_steps.items():
         steps.setdefault(exam_id, step)
-    groups = {e: linked[e] for e in exams if e not in steps and e not in built and linked.get(e)}
+    groups = {e: scope[e] for e in exams if e not in steps and e not in built and scope.get(e)}
     profiles = {e: exams[e][1] for e in groups}
     if groups and all(p is not None for p in profiles.values()):
         for exam_id, step in space._path_steps(db, uid, groups, profiles, lock_paid=lock_paid).items():
@@ -221,7 +224,7 @@ def exam_cards(db: Session, user: User, *, now: datetime) -> list:
     out = []
     for exam_id, (course, profile) in exams.items():
         done = total = 0
-        for cid in linked.get(exam_id, []):
+        for cid in scope.get(exam_id, []):
             d, t = progress.get(cid, (0, 0))
             done, total = done + d, total + t
         last_mock = None

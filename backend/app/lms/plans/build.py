@@ -33,7 +33,7 @@ class ModuleIn:
     index: int                   # the course order (course rank, stage, module position) as one integer
     topics: list                 # live primary topic ids
     minutes: int = 0             # lessons' length
-    has_review: bool = False     # a published review quiz (`placement = tests`, not practice, not a mock)
+    has_review: bool = False     # a published review quiz (`plans.review.is_review`)
     paid: bool = False           # access_tier = paid
     first_items: dict = field(default_factory=dict)  # {topic id: first lesson item id with a primary link}
     prereqs: set = field(default_factory=set)

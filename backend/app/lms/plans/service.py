@@ -41,7 +41,7 @@ from app.lms.enrollments.models import Enrollment
 from app.lms.modules.models import CourseModule, CourseStage, ModuleItem, ModulePrerequisite, ModuleProgress
 from app.lms.plans import build as build_mod
 from app.lms.plans import estimate as est
-from app.lms.plans import gate, ids
+from app.lms.plans import gate, ids, review
 from app.lms.plans import schemas as sch
 from app.lms.plans.models import StudyPlan, StudyPlanModule, TopicEstimate
 from app.lms.progress import service as progress
@@ -200,22 +200,24 @@ def _modules(db: Session, course_ids: list, live_topics: set, profile: ExamProfi
         mods[mid].prereqs.add(pre)
     items = db.execute(
         select(ModuleItem.module_id, ModuleItem.kind, ModuleItem.duration_s, ModuleItem.lesson_item_id,
-               Assessment.placement, Assessment.is_practice, Assessment.preset, Assessment.status)
+               Assessment.placement, Assessment.is_practice, Assessment.preset, Assessment.status,
+               AssessmentVersion.item_count)
         .outerjoin(Assignment, Assignment.id == ModuleItem.assignment_id)
         .outerjoin(Assessment, and_(Assessment.id == Assignment.assessment_id, Assessment.deleted_at.is_(None)))
+        .outerjoin(AssessmentVersion, AssessmentVersion.id == Assessment.published_version_id)
         .where(ModuleItem.module_id.in_(mids), ModuleItem.deleted_at.is_(None), ModuleItem.published.is_(True))
     ).all()
     seconds: dict = {}
-    for mid, kind, dur, lesson_item, placement, practice, preset, status in items:
+    for mid, kind, dur, lesson_item, placement, practice, preset, status, questions in items:
         if kind == "page":
             seconds[mid] = seconds.get(mid, 0) + (dur or ids.LESSON_MINUTES_DEFAULT * 60)
         elif kind == "video" and lesson_item is None:
             seconds[mid] = seconds.get(mid, 0) + (dur or 0)
         elif kind in ("url", "file"):
             seconds[mid] = seconds.get(mid, 0) + (dur or 0)
-        elif (kind == "assignment" and placement == "tests" and not practice and status == "published"
-              and (profile.mock_preset is None or preset != profile.mock_preset)):
-            mods[mid].has_review = True
+        elif review.is_review(kind=kind, placement=placement, is_practice=practice, status=status, preset=preset,
+                              lesson_item_id=lesson_item, questions=questions, mock_preset=profile.mock_preset):
+            mods[mid].has_review = True  # one-course-per-exam: tests placement, or a lesson quiz on its own row
     for mid, s in seconds.items():
         mods[mid].minutes = build_mod.minutes_of(s)
     for iid, tid, mid, pos in db.execute(

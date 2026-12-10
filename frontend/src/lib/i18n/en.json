@@ -364,6 +364,7 @@
       "exam_link_forbidden": "Only a platform administrator links a course to an exam.",
       "exam_link_not_allowed": "This course cannot be linked to an exam.",
       "exam_link_target_invalid": "Choose a published exam course of the platform.",
+      "exam_link_retired": "Lessons now live in the exam course; a course can no longer be linked to an exam.",
       "teacher_cannot_enroll": "You teach on the platform, so you cannot join courses as a student. To study, use a separate student account.",
       "listing_incomplete": "The course cannot be suggested for the catalog yet: something is missing.",
       "listing_state": "The course's catalog state has already changed. Reload the page.",
