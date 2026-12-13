@@ -53,8 +53,8 @@ function ExamTabsNav({ tabs, className }: { tabs: ExamTab[]; className?: string 
           return (
             <li key={tab.key} className="min-w-0">
               <Link href={tab.href} aria-current={tab.active ? "page" : undefined}
-                className={cn("relative flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-t-lg px-0 pb-1.5 pt-1 text-[12px] font-semibold leading-4 tracking-[-0.01em] transition-colors",
-                  "sm:inline-flex sm:min-h-11 sm:flex-row sm:whitespace-nowrap sm:px-3 sm:py-0 sm:text-ui sm:tracking-normal",
+                className={cn("relative flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-t-lg px-0 pb-1.5 pt-1 text-[12px] font-medium leading-4 tracking-[-0.025em] transition-colors",
+                  "sm:inline-flex sm:min-h-11 sm:flex-row sm:whitespace-nowrap sm:px-3 sm:py-0 sm:text-ui sm:font-semibold sm:tracking-normal",
                   focusRing, "focus-visible:ring-offset-0",
                   tab.active
                     ? "text-brand-800 after:absolute after:inset-x-2 after:bottom-0 after:h-[3px] after:rounded-full after:bg-brand-600"
