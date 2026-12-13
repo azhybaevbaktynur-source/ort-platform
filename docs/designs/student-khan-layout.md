@@ -519,3 +519,41 @@ Each is shown on the «Ледник» tile, a white tile (blue book) and a dark 
     `lobby-{desktop,phone}-{ru,ky}`, `review-{desktop,phone}-{ru,ky}`, `result-phone-{ru,ky}` (frame only;
     `docs/phases/ORT_BASELINE/README.md`). Not done here: production journey with the test account (no deploy in
     this slice; UI_CONTRACT §7.3 before «done»).
+- **Slice 4, course menu and lesson-square grid (branch `redesign-s4-grid`, 2026-12-14).**
+  - Backend (derived, no migration): `ItemStudentOut.started` (viewed, or for a lesson any attached part viewed /
+    its video watched / its check submitted, while not done), `ItemStudentOut.review` (`plans.review.is_review`, also
+    on locked rows), `LessonCheckOut.best_percent` (best released percent: the requirement's stored best and the latest
+    released submission; the `acc.high` band ≥ 85 % gives «Проверка на 85%+»), `PathCourseOut.next` (`path.lessons_next`:
+    Сегодня's lesson rule over the evaluated outline: plan order with a plan, `start_here` → `first_item_id`,
+    `review_first` → its review, else the first not-done row, an attached part names its lesson; locked modules and
+    rows are skipped, UI_CONTRACT §2.3). No new statement: everything comes from the evaluator's loaded memory; «Уроки»
+    leaves `started` / `review` out while false. Tests `tests/lms/test_lesson_grid.py`.
+  - «Уроки» (`ExamPath.tsx`, `components/lms/exam/grid/`): from 1024 px `CourseMenu` (312 px, scrolls with the page)
+    + main (summary, legend, parts by subject in first-appearance order, one `ModuleGridRow` per module in studio order).
+    Squares: one per lesson (own rows that are neither lesson checks nor reviews), a divider, a star per review;
+    states Не начат · Начат · Пройден · Проверка на 85%+ (deep teal with a tick) · Закрыт (grey with a lock). One fixed
+    tip per page, clamped to the viewport (hover, focus; on touch the first tap shows it, the second opens the lesson).
+    «Далее» (Q5 name) = `next`; its module is highlighted in place with «Урок N · title», content types with minutes
+    and «Продолжить урок», its square ringed. Chips: «Пройден», else the one «Начните здесь» (earliest unfinished
+    openable `start_here`, §2.2), «Слабая тема» on other `start_here` modules, other plan marks as before (the
+    reason sheet). Known / optional modules stay in place, muted (the «Уже знаете» fold is gone, §2.1). One gold Pro
+    line above the first Pro-locked module (the Pro callout at the top is gone). The row's chevron expands into
+    today's `LessonRow`s. Below 1024 px a «Модули» button (naming the current module) opens the menu in a left
+    sheet; squares 18 / 20 / 22 px. `?subject=` and `#part-{subject}` scroll to the part; `#module-{id}` opens and
+    scrolls to its module; `#c-{course}` kept.
+  - Course menu: title, «N модулей · M уроков», «Мой план» (with «Начните с модуля N») when a plan exists, parts with
+    their subject circle and count, numbered module links (done tick, current dot, lock), «Материалы курса»:
+    Объявления, Файлы курса, Преподаватели (a sheet with the teachers, «Платформа» for platform courses), Покинуть
+    курс (not for the test student). Feature map §8.5 gaps «Мой план» and «Объявления, файлы, преподаватели» closed;
+    «Покинуть курс» now in the menu as well as on Сегодня.
+  - Exam lesson pages (`LessonView.tsx`): the menu on the left from 1024 px (sticky, as the old module column), the
+    current module expanded to its lessons and review with mini squares; below 1024 px one button «Модуль N · урок k
+    из t» opens the menu sheet; prev / next kept; the column max 45 rem (text column 40 rem as before); the meta line
+    numbers lessons as the grid does. General courses keep their Уроки (`StudentSyllabus`) and lesson layout: the
+    menu depends on exam parts and the plan, so sharing it was not trivial.
+  - Gates: backend SQLite 5515 passed + the allow-list fix, 67 skipped; PostgreSQL 18 scratch 5623 passed, 37 skipped;
+    `alembic check` clean; tsc, i18n parity (7056 keys), doc links green; e2e (production build, 8915/3915) of
+    exam-space, lessons, lesson-plan, lesson-inline-check, lesson-video, diagnostic-onboarding, modules, student-saved,
+    course-nav, ort, ort-visual and the new `lesson-grid.spec.ts`: 43 passed, 1 skipped (screens only). No ORT baseline
+    changed. Not done here: the production count (UI_CONTRACT §7.1, SQL in the slice report) and the production
+    journey (§7.3); both need a deploy.

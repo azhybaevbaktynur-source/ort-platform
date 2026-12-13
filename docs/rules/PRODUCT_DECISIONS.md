@@ -1414,3 +1414,16 @@ Implements the owner's «Internal names» rule (audit §5.3).
   courses keep their text tab strip on phones (only the five exam tabs move to the bottom); the course title now
   heads the exam and course frames at every width. Feature map §8.5 checked row by row: nothing lost its place
   (details in the design §9). No backend change.
+- **Result, slice 4 of 5 (course menu and lesson-square grid; branch `redesign-s4-grid`, 2026-12-14, agent):** the
+  exam's Уроки is the course menu + one row of squares per module (design §2.3, §9). Agent decisions: «Начат» is
+  derived (viewed, or a part of the lesson touched, not done; no migration); «Проверка на 85%+» = lesson done and the
+  check's best released percent ≥ 85 (the `acc.high` band); a module review is a gold star after a divider, other
+  states colour + glyph; «Далее» on Уроки is computed on the server by Сегодня's lesson rule and skips locked lessons
+  (so with only Pro lessons left Сегодня shows the Pro step while Уроки highlights nothing); the module numbering
+  in a lesson's meta follows the grid (lessons only, the review is not a lesson); modules group by part in
+  first-appearance order, studio order inside (stages are no longer drawn on the exam's Уроки); known and optional
+  plan modules stay in place, muted (the «Уже знаете» fold is retired, UI_CONTRACT §2.1); other `start_here` modules
+  read «Слабая тема» (UI_CONTRACT §2.2, now built); the top Pro callout is replaced by one gold line above the first
+  locked module (§2.3); the menu sheet slides in from the left at every width below 1024 px; «Преподаватели» is a
+  sheet in the menu (students had no teachers page in the exam space). General courses keep today's Уроки.
+  UI contract touched: §2.1, §2.2, §2.3 applied as written; §3.4 «Далее» kept as the one name (Q5); no rule changed.
