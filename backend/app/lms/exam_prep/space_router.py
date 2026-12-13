@@ -10,6 +10,7 @@ import uuid
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends
+from fastapi.responses import JSONResponse
 
 from app.core.authz import AuthzContext, get_authz
 from app.lms.core import clock
@@ -44,11 +45,12 @@ def exam_space(course_id: uuid.UUID, ctx: AuthzContext = Depends(get_authz)):
 
 @router.get("/courses/{course_id}/path", response_model=PathOut)
 def exam_path(course_id: uuid.UUID, ctx: AuthzContext = Depends(get_authz)):
-    """Exam space E2: «Путь» (course.read, then exam-prep only, as the space read)."""
+    """Exam space E2: «Путь» (course.read, then exam-prep only, as the space read). perf 2026-12-13: sent as
+    `path.slim` data (null optional item keys left out), serialized once (no response-model round trip)."""
     course = load_course(ctx.db, course_id)
     lessons.require_member(ctx, course)
     require_exam_prep(course)
-    return path_svc.path(ctx.db, course, ctx.user, now=clock.now())
+    return JSONResponse(path_svc.slim(path_svc.path(ctx.db, course, ctx.user, now=clock.now())))
 
 
 @router.get("/courses/{course_id}/progress", response_model=ExamProgressOut)

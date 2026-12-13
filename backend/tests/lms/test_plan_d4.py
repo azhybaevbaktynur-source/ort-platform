@@ -18,6 +18,7 @@ from app.lms.assessments.models import AssessmentVersion
 from app.lms.assignments.sync import mirror_from_assessment
 from app.lms.attempts.models import Attempt
 from app.lms.core import clock
+from app.lms.exam_prep.path import slim_modules
 from app.lms.modules.models import ModuleProgress
 from app.lms.plans import service as plan_svc
 from app.lms.plans.models import StudyPlan, StudyPlanModule
@@ -109,7 +110,7 @@ async def test_flag_off_or_no_plan_output_is_unchanged(db, api, flags, monkeypat
     assert await space(api, s, w) == before
     assert await path(api, s, w) == plain_path
     own = (await api.call(s, "GET", f"/courses/{w.lc.id}/modules")).json()
-    assert own["modules"] == plain_path["courses"][0]["modules"]
+    assert slim_modules(own["modules"]) == plain_path["courses"][0]["modules"]  # perf 2026-12-13: «Путь» is slimmed
     # allow-list mode: only the listed user
     monkeypatch.setattr(settings, "LMS_DIAGNOSTIC", "allowlist")
     assert await space(api, s, w) == before

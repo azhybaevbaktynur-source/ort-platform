@@ -17,6 +17,7 @@ from app.db import session as db_session
 from app.lms.core.models import utcnow
 from app.lms.courses.models import Course
 from app.lms.enrollments.models import Enrollment
+from app.lms.exam_prep.path import slim_modules
 from app.lms.exam_prep.space_schemas import PATH_COURSE_KEYS, PATH_KEYS
 from app.lms.organizations.ids import platform_org_id
 from app.lms.student_view.allowlist import TEST_STUDENT_ROUTES
@@ -90,7 +91,10 @@ async def test_student_sees_the_exams_own_plan_and_no_linked_course(db, api, fla
         Enrollment.course_id == linked.id, Enrollment.role == "student")).scalar_one() == 0  # no implicit membership
     # the plan is the exam's own modules read for that enrolment
     own = (await api.call(s, "GET", f"/courses/{w.exam.id}/modules")).json()
-    assert own["modules"] == first["modules"] and own["stages"] == first["stages"]
+    # (perf 2026-12-13: «Путь» leaves out the null optional item keys, `path.slim_modules`)
+    assert slim_modules(own["modules"]) == first["modules"] and own["stages"] == first["stages"]
+    assert "lesson" not in first["modules"][0]["items"][0] and first["modules"][0]["items"][0]["link"] == {
+        "page_id": own["modules"][0]["items"][0]["link"]["page_id"]}
     # a fact moves it
     record_fact(db, enr_of(db, w.exam, s), i1)
     again = (await path(api, s, w))["courses"][0]
@@ -181,3 +185,23 @@ async def test_statement_count_is_flat_in_the_number_of_modules(db, api, flag_on
                 module_item(db, mm, make_page(db, course, w.admin, language="ru", title=f"P{i}{j}"))
     assert await count() == first
     assert first <= 24, first  # one course per exam: the exam's own plan, auth and the exam read included
+
+
+def test_slim_modules_drops_only_null_optional_item_keys():
+    """perf 2026-12-13: «Путь» leaves out null optional item keys and null link fields; set values, `done`, `indent`,
+    `requirement` / `link` (required in the frontend type, even when null) and module keys stay."""
+    item = {"id": "i", "kind": "assignment", "title": {}, "indent": 0, "locked": True, "requirement": None,
+            "link": {"page_id": None, "assignment_id": "a", "assessment_id": "q", "assignment_kind": "quiz",
+                     "url": None, "file_id": None, "placement": "lesson"},
+            "due_at": "2026-12-13T00:00:00Z", "video": None, "duration_s": 0, "done": False,
+            "locked_reason": "pro", "video_file": None, "lesson_item_id": "p", "lesson": None}
+    header = {"id": "h", "kind": "header", "title": {}, "indent": 0, "locked": False, "requirement": None,
+              "link": None, "due_at": None, "done": False}
+    (m,) = slim_modules([{"id": "m", "unlock_at": None, "items": [item, header]}])
+    assert m["unlock_at"] is None and m["items"][0] == {
+        "id": "i", "kind": "assignment", "title": {}, "indent": 0, "locked": True, "requirement": None,
+        "link": {"assignment_id": "a", "assessment_id": "q", "assignment_kind": "quiz", "placement": "lesson"},
+        "due_at": "2026-12-13T00:00:00Z", "duration_s": 0, "done": False, "locked_reason": "pro",
+        "lesson_item_id": "p"}
+    assert m["items"][1] == {"id": "h", "kind": "header", "title": {}, "indent": 0, "locked": False,
+                             "requirement": None, "link": None, "done": False}
