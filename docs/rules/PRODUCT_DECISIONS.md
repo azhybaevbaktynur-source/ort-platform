@@ -1372,3 +1372,8 @@ Implements the owner's «Internal names» rule (audit §5.3).
   spirit was liked, only its Khan-like figure was not. Logo colours must be tried in several treatments. Colours:
   research the published palettes of proven platforms (Khan Academy, Duolingo, Brilliant, Quizlet/Coursera) and
   adopt one (colours only; never their logos, mascots or names); Ледник brighter stays as a comparison.
+- **Round 6 (owner 2026-12-14):** logo **back to B1 «Китеп-Тоо» without the round sun** (the circle made it
+  Khan-like), refined. Brand palette **Ледник brighter**; accents **Duolingo-style hues without green**. Content-type
+  icons **like Khan Academy**: neutral outlined squares with a monochrome glyph (page, play, pencil); colour only for
+  subject circles and states. Icons must read clearly in dark mode too (owner screenshot: dark-mode badges looked
+  alike).
