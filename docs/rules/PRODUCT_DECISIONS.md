@@ -1321,3 +1321,7 @@ Implements the owner's «Internal names» rule (audit §5.3).
 - **Icons and logo (owner: all of them):** 3–4 logo / app-icon options for the owner to pick (then favicon and PWA
   icons); coloured subject badges (math, comparison, analogies, reading, grammar); content-type icons (video,
   reading, check, mock test) in the Sky / teal + gold palette. Lucide stays for buttons and menus.
+- **Paid speed upgrades declined for now (owner 2026-12-13):** no Render Starter ($7/mo, 0.5 CPU) and no Neon Launch
+  (~$15–20/mo, no autosuspend). Only $0 fixes (branch `perf-free`: no course-page waterfall, CORS max-age 7200,
+  fresh-cache reads, lighter `/path`). Known limits that stay: ~1.1 s on the first request after Neon's 5-minute
+  autosuspend, 0.1 CPU queueing; Neon free egress 5 GB/month (1.48 GB used by 2026-12-13).
