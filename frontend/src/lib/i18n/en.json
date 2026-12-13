@@ -4128,7 +4128,13 @@
       "card": {
         "examIn": "{count} days to the exam",
         "examToday": "The exam is today",
-        "lastResult": "Last score {value}"
+        "lastResult": "Last score {value}",
+        "passed": "{percent}% done · {done} of {count} lessons",
+        "passed_one": "{percent}% done · {done} of {count} lesson",
+        "passed_few": "{percent}% done · {done} of {count} lessons",
+        "passed_many": "{percent}% done · {done} of {count} lessons",
+        "passed_other": "{percent}% done · {done} of {count} lessons",
+        "modules": "Modules: {done} of {count} done"
       },
       "openCatalog": "Open the catalog",
       "collapseGroup": "Show fewer",
@@ -4141,6 +4147,24 @@
         "add": "Choose an exam",
         "lessons": "Lessons: {done} of {total}",
         "open": "Open"
+      },
+      "moduleLessons": "{done} of {count} lessons in this module",
+      "moduleLessons_one": "{done} of {count} lesson in this module",
+      "moduleLessons_few": "{done} of {count} lessons in this module",
+      "moduleLessons_many": "{done} of {count} lessons in this module",
+      "moduleLessons_other": "{done} of {count} lessons in this module",
+      "catalog": {
+        "title": "Exams in the catalog",
+        "courses": "{count} courses",
+        "courses_one": "{count} course",
+        "courses_few": "{count} courses",
+        "courses_many": "{count} courses",
+        "courses_other": "{count} courses"
+      },
+      "footer": {
+        "label": "Help and information",
+        "documents": "Documents",
+        "teach": "Become a teacher"
       }
     }
   },

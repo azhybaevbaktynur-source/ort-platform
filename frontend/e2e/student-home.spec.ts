@@ -14,6 +14,9 @@ import { joinEightCourses } from "./hubCourses";
  * the to-do with an announcement row; «Обзор» tags the two exams «Вы учитесь» (slice 3: the course rows left the
  * sidebar for the hub and «Обзор»); old `/courses#ort` links land on
  * `/home#courses`. The hub is one API round on a fresh load (P2). Screens at 375 / 1440 / 1920 (ru) go to $U3_SHOTS.
+ * Redesign slice 5 (docs/designs/student-khan-layout.md §2.2): one «Мои курсы» section (the exams' cards first, `#exams`,
+ * then the groups), «Экзамены в каталоге» tiles (read when near the screen) and the student footer; the empty hub's one
+ * button is «Выбрать экзамен».
  */
 
 const L = "ru" as const;
@@ -52,7 +55,13 @@ test.describe("student hub (ru)", () => {
     await expect(page.getByText(t("home.hub.emptyTitle"))).toBeVisible();
     const main = page.locator("main#main");
     await expect(main.getByText(t("home.hub.emptyBody"))).toBeVisible();
-    await expect(main.getByRole("link", { name: t("home.hub.openCatalog") })).toHaveAttribute("href", `/${L}/courses/catalog`);
+    await expect(main.getByRole("link", { name: t("home.hub.exams.add") })).toHaveAttribute("href", `/${L}/courses/catalog`);
+    // slice 5: no empty section (no tiles, no «Мои курсы»); the footer is there
+    await expect(page.getByRole("heading", { level: 2, name: t("home.hub.catalog.title") })).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 2, name: t("home.hub.coursesTitle") })).toHaveCount(0);
+    const footer = main.getByRole("navigation", { name: t("home.hub.footer.label") });
+    await expect(footer.getByRole("link", { name: t("home.hub.footer.teach") })).toHaveAttribute("href", `/${L}/for-teachers`);
+    await expect(footer.getByRole("link", { name: t("home.hub.footer.documents") })).toHaveAttribute("href", `/${L}/privacy`);
     await expect(main.locator(`a[href="/${L}/courses/join"]`)).toHaveCount(0); // one way on: «Войти по коду» is in the catalog
     await expect(page.getByRole("heading", { level: 2, name: t("home.todo.title") })).toHaveCount(0);
     await expect(continueCard(page)).toHaveCount(0);
@@ -81,9 +90,18 @@ test.describe("student hub (ru)", () => {
     // the page's one primary button (slice 2: white on the card's brand gradient)
     await expect(card.getByRole("link").first()).toHaveClass(/bg-white/);
     await expect(card).toHaveClass(/from-continue-from/);
-    // «Мои экзамены» with the one exam card; no «Мои курсы» section without another course
-    await expect(page.locator("section#exams li")).toHaveCount(1);
-    await expect(page.getByRole("region", { name: t("home.hub.coursesTitle") })).toHaveCount(0);
+    // slice 5: «Мои курсы» with the one exam card (its parts as subject circles); no group without another course
+    const mine = page.getByRole("region", { name: t("home.hub.coursesTitle") });
+    await expect(mine.locator("#exams li")).toHaveCount(1);
+    await expect(mine.locator("#exams li [data-subject]")).toHaveCount(5);
+    await expect(mine.locator("section[aria-labelledby^='group-']")).toHaveCount(0);
+    // the footer's five links; «Экзамены в каталоге» (read once near the screen): the ОРТ tile to the catalog's family
+    const footer = page.getByRole("navigation", { name: t("home.hub.footer.label") });
+    await expect(footer.getByRole("link")).toHaveCount(5);
+    await footer.scrollIntoViewIfNeeded();
+    const tiles = page.getByRole("region", { name: t("home.hub.catalog.title") });
+    await expect(tiles.locator(`a[href="/${L}/courses/catalog?exam=ort"]`)).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 0));
     await expect(page.getByRole("heading", { level: 2, name: t("home.todo.title") })).toBeVisible();
     // no test list, no results list, no statistics on the hub
     for (const key of ["examPrep.next.title", "home.results.title", "examPrep.sections.title", "progress.analytics.tiles.streak"]) {
@@ -112,9 +130,9 @@ test.describe("student hub (ru)", () => {
       await signIn(page, user);
       await page.goto(`/${L}/home`);
       // exam space E4: the two ORT exams are cards of «Мои экзамены»; the six other courses are grouped below
-      await expect(page.locator("section#exams li")).toHaveCount(2);
+      await expect(page.locator("#exams li")).toHaveCount(2);
       const courses = page.getByRole("region", { name: t("home.hub.coursesTitle") });
-      await expect(courses.getByRole("heading", { level: 3 })).toHaveText([
+      await expect(courses.locator("section[aria-labelledby^='group-'] > h3")).toHaveText([
         `${t("home.hub.groups.ort")} (3)`, `${t("home.hub.groups.nct")} (2)`, `${t("home.hub.groups.other")} (1)`,
       ]);
       const ort = page.getByRole("region", { name: new RegExp(`^${t("home.hub.groups.ort")}`) });
@@ -156,7 +174,7 @@ test.describe("student hub (ru)", () => {
       await expect(card.getByRole("link", { name: t("home.hub.continueTest") })).toHaveAttribute("href", `/${L}/courses/${s.course_id}/attempts/${attempt.id}`);
       await expect(todo).toContainText(t("home.todo.inProgress"));
       // the remembered place beats every fallback; the hub's cards keep their order (SUX-1: stable, never by recency)
-      const hubCourses = async () => (await page.locator("section#exams a[href], section#courses a[href]").evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? "")))
+      const hubCourses = async () => (await page.locator("section#courses a[href]").evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? "")))
         .filter((h) => /^\/ru\/courses\/[^/]+$/.test(h) && !h.startsWith("/ru/courses/catalog"));
       const before = await hubCourses();
       await page.goto(`/${L}/courses/${hub.teacher}`);
@@ -212,8 +230,10 @@ test.describe("student hub (ru)", () => {
       expect(boots.map((r) => r.path), `${load}: one bootstrap, with the home`).toEqual([expect.stringContaining("include=home")]);
       const own = seen.filter((r) => /^\/me\/home(\?|$)|\/exam-prep(\?|$)|\/my\/activity/.test(r.path)).map((r) => r.path);
       expect(own, `${load}: the hub asked nothing of its own`).toEqual([]);
-      // one round before the first content: nothing that started before it waited for another API answer
-      const before = seen.filter((r) => r.start <= content);
+      // one round before the first content: nothing that started before it waited for another API answer (redesign
+      // slice 5: the «Экзамены в каталоге» tiles read `/catalog/exams` once the hub is drawn, near the screen; they are
+      // below «Мои курсы», not part of the first content)
+      const before = seen.filter((r) => r.start <= content && !r.path.startsWith("/catalog/exams"));
       const chained = before.filter((r) => before.some((o) => o !== r && o.end <= r.start)).map((r) => r.path);
       expect(chained, `${load}: requests asked after another API answer, before the first content`).toEqual([]);
     }

@@ -116,7 +116,7 @@ test.describe("exam-prep page (ru)", () => {
       await page.goto(`/${L}/home`);
       await expect(page.getByRole("heading", { level: 1 })).toContainText(newcomer.name.split(" ")[0]);
       await expect(page.getByRole("region", { name: t("home.hub.continue") })).toBeVisible();
-      const ortCard = page.locator("section#exams li").filter({ has: page.locator(`a[href="/${L}/courses/${cid}"]`) });
+      const ortCard = page.locator("#exams li").filter({ has: page.locator(`a[href="/${L}/courses/${cid}"]`) });
       await expect(ortCard).toHaveCount(1);
 
       // ---- the target, on the exam's «Прогресс» (exam space E3): out of range is refused, 200 is kept

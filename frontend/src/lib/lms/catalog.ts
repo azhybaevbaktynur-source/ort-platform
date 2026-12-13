@@ -94,6 +94,9 @@ export interface ExamFamilyOut {
 }
 
 export const listExams = () => lmsFetch<ExamFamilyOut[]>("/catalog/exams");
+/** The one cache of `GET /catalog/exams` (5 min, per tab): the top bar's «Обзор» and the home's exam tiles share it. */
+export const CATALOG_EXAMS_KEY = "catalog-exams";
+export const CATALOG_EXAMS_OPTIONS = { ttl: 300_000, storage: "session" as const };
 
 export const getCourseLanding = (courseId: string) => lmsFetch<CourseLandingOut>(`/catalog/courses/${enc(courseId)}`);
 

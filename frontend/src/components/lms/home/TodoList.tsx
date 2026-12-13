@@ -11,10 +11,14 @@ import { KindIcon } from "@/components/lms/assignments/assignmentUi";
 import { cn, focusRing } from "@/components/ui";
 import { fmtDayMonthTime } from "./format";
 
-export function SideSection({ id, title, children }: { id: string; title: React.ReactNode; children: React.ReactNode }) {
+export function SideSection({ id, title, children, titleClassName }: {
+  id: string; title: React.ReactNode; children: React.ReactNode;
+  /** the home (redesign slice 5) sets the phone heading size of its other sections */
+  titleClassName?: string;
+}) {
   return (
     <section aria-labelledby={id}>
-      <h2 id={id} className="mb-2 text-lg font-semibold leading-7 text-slate-900">{title}</h2>
+      <h2 id={id} className={cn("mb-2 text-lg font-semibold leading-7 text-slate-900", titleClassName)}>{title}</h2>
       <div className="rounded-card border border-slate-200 bg-white p-1">{children}</div>
     </section>
   );

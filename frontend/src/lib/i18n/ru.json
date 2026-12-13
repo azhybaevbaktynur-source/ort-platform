@@ -4128,7 +4128,13 @@
       "card": {
         "examIn": "До экзамена {count} дн.",
         "examToday": "Экзамен сегодня",
-        "lastResult": "Последний балл {value}"
+        "lastResult": "Последний балл {value}",
+        "passed": "Пройдено {percent}% · {done} из {count} уроков",
+        "passed_one": "Пройдено {percent}% · {done} из {count} урока",
+        "passed_few": "Пройдено {percent}% · {done} из {count} уроков",
+        "passed_many": "Пройдено {percent}% · {done} из {count} уроков",
+        "passed_other": "Пройдено {percent}% · {done} из {count} урока",
+        "modules": "Модули: пройдено {done} из {count}"
       },
       "openCatalog": "Открыть каталог",
       "collapseGroup": "Свернуть",
@@ -4141,6 +4147,24 @@
         "add": "Выбрать экзамен",
         "lessons": "Уроки: {done} из {total}",
         "open": "Открыть"
+      },
+      "moduleLessons": "{done} из {count} уроков модуля",
+      "moduleLessons_one": "{done} из {count} урока модуля",
+      "moduleLessons_few": "{done} из {count} уроков модуля",
+      "moduleLessons_many": "{done} из {count} уроков модуля",
+      "moduleLessons_other": "{done} из {count} урока модуля",
+      "catalog": {
+        "title": "Экзамены в каталоге",
+        "courses": "{count} курса",
+        "courses_one": "{count} курс",
+        "courses_few": "{count} курса",
+        "courses_many": "{count} курсов",
+        "courses_other": "{count} курса"
+      },
+      "footer": {
+        "label": "Помощь и информация",
+        "documents": "Документы",
+        "teach": "Стать преподавателем"
       }
     }
   },

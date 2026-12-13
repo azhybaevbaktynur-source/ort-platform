@@ -155,32 +155,34 @@ test.describe("course cards", () => {
     // a zero has its maximum (the card's last result line; step 3a S3: no results list on the hub)
     await expect(main).toContainText(t("home.hub.card.lastResult", { value: "0 / 10" }));
 
-    // the side lists sit right of the cards; cards of one row are equally high
-    const left = (await courses(page).boundingBox())!;
+    // redesign slice 5: «К выполнению» sits right of «Продолжить», «Мои курсы» below both; cards of one row are equally high
+    const left = (await page.getByRole("region", { name: t("home.hub.continue") }).boundingBox())!;
     const right = (await todo(page).boundingBox())!;
+    const below = (await courses(page).boundingBox())!;
     expect(right.x).toBeGreaterThan(left.x + left.width - 1);
+    expect(below.y).toBeGreaterThanOrEqual(Math.max(left.y + left.height, right.y + right.height) - 1);
     const boxes = await courses(page).locator("ul > li").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((b) => ({ top: b.top, height: b.height })));
     for (const a of boxes) for (const b of boxes) if (a.top === b.top) expect(a.height).toBe(b.height);
     await page.context().close();
   });
 
-  test("phone, after joining ORT: «Мои экзамены» first, then the other courses, then the to-do; no sideways scroll", async ({ browser }) => {
+  test("phone, after joining ORT: the to-do, then the exam card, then the other courses; no sideways scroll", async ({ browser }) => {
     test.setTimeout(120_000);
     await api(student, "POST", `/courses/${seed().course_id}/join`, {}); // the platform's ORT course
     const page = await open(browser, student, 375, 812);
     await page.goto("/ru/home");
     await expect(group(page, "other").getByRole("link", { name: WITH_ALL, exact: true })).toBeVisible();
     await look(page, "dashboard-375");
-    // exam space E4 (no flag since one course per exam slice 3): the ORT course is a card of «Мои экзамены», above
-    // «Мои курсы»
-    const exams = page.locator("section#exams");
+    // exam space E4 (no flag since one course per exam slice 3): the ORT course is an exam card, above the other
+    // courses' groups; redesign slice 5: «К выполнению» comes before «Мои курсы» (it shares the first row with «Продолжить»)
+    const exams = page.locator("#exams");
     await expect(exams.locator(`a[href="/ru/courses/${seed().course_id}"]`).first()).toBeVisible();
     await expect(group(page, "other").locator(`a[href="/ru/courses/${seed().course_id}"]`)).toHaveCount(0);
     const o = (await exams.boundingBox())!;
     const d = (await group(page, "other").boundingBox())!;
     const b = (await todo(page).boundingBox())!;
+    expect(b.y + b.height).toBeLessThanOrEqual(o.y);
     expect(o.y + o.height).toBeLessThanOrEqual(d.y);
-    expect(d.y + d.height).toBeLessThanOrEqual(b.y);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     await page.context().close();
   });
@@ -216,7 +218,7 @@ test.describe("course cards", () => {
     await ep.goto("/ru/home");
     // step 3a S7 (V8): the empty hub has one button, the catalog (which holds «Войти по коду»)
     await expect(ep.getByText(t("home.hub.emptyTitle"))).toBeVisible();
-    await expect(ep.locator("main#main").getByRole("link", { name: t("home.hub.openCatalog") })).toHaveAttribute("href", "/ru/courses/catalog");
+    await expect(ep.locator("main#main").getByRole("link", { name: t("home.hub.exams.add") })).toHaveAttribute("href", "/ru/courses/catalog");
     await expect(ep.locator("main#main").locator('a[href="/ru/courses/join"]')).toHaveCount(0);
     await look(ep, "dashboard-empty-375");
     await ep.context().close();

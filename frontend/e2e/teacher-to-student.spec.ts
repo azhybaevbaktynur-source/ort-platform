@@ -232,7 +232,7 @@ test.describe("teacher builds a lesson course, the student sees each step (ru)",
       await teacherShot(tp, "01-create-course");
       await sp.goto(`/${L}/home`);
       await expect(sp.getByRole("heading", { level: 1 })).toBeVisible();
-      await expect(sp.locator("section#exams").locator(`a[href^="/${L}/courses/${exam}"]`).first()).toBeVisible(); // the exam's hub card
+      await expect(sp.locator("#exams").locator(`a[href^="/${L}/courses/${exam}"]`).first()).toBeVisible(); // the exam's hub card
       await expect(nav.getByRole("link", { name: COURSE })).toHaveCount(0);
       await expect(sp.locator("main#main").getByText(COURSE)).toHaveCount(0);
       await studentShot(sp, "01-create-course");

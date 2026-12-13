@@ -20,7 +20,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, ChevronDown, CircleHelp, Download, House, Info, KeyRound, Lock, LogOut, Search } from "lucide-react";
 import { useTranslation, type Language } from "@/lib/i18n/context";
 import { fmtPassEnd } from "@/lib/lms/access";
-import { listCatalog, listExams, type CatalogCourseOut, type ExamCourseOut, type ExamFamilyOut } from "@/lib/lms/catalog";
+import { CATALOG_EXAMS_KEY, CATALOG_EXAMS_OPTIONS, listCatalog, listExams, type CatalogCourseOut, type ExamCourseOut, type ExamFamilyOut } from "@/lib/lms/catalog";
 import { CourseMark } from "@/lib/lms/courseIcon";
 import type { CourseMarkInput } from "@/lib/lms/courseMarkKey";
 import type { HomeCourseOut } from "@/lib/lms/homeTypes";
@@ -37,8 +37,8 @@ import { GettingStartedSheet, ProgressRing, useGettingStarted, type GettingStart
 
 const LANGS: Language[] = ["en", "ky", "ru"];
 /** The «Обзор» families: one answer per token, kept 5 minutes (and across reloads of this tab). */
-const EXPLORE_KEY = "catalog-exams";
-const EXPLORE_OPTIONS = { ttl: 300_000, storage: "session" as const };
+const EXPLORE_KEY = CATALOG_EXAMS_KEY;
+const EXPLORE_OPTIONS = CATALOG_EXAMS_OPTIONS;
 /** Courses per family in the dropdown; the rest is one «Ещё N» link to the family in the catalog. */
 const FAMILY_ROWS = 6;
 const SEARCH_MAX = 8;

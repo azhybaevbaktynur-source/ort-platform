@@ -179,6 +179,12 @@ export interface HomeExamOut {
   progress: { done: number; total: number } | null;
   next: SpaceStepOut;
   last_mock: { value: Num | null; max_value: Num | null; at: string | null } | null;
+  /** Redesign slice 5: the exam profile's part icon names in part order (the card's subject circles); absent: older backend */
+  part_icons?: string[];
+  /** Redesign slice 5: one dot per module with lessons, studio order (lessons done / total) */
+  modules?: { done: number; total: number }[];
+  /** Redesign slice 5: the lessons of the «Далее» module (studio order) when `next` is an open lesson; else empty */
+  next_lessons?: { item_id: string; done: boolean }[];
 }
 
 /** Exam prep S2: a platform course card with the one-tap join. */

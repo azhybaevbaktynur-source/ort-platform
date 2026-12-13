@@ -2,71 +2,17 @@
 
 // Step 3a S3 (STUDENT_IA_DESIGN §2.2, §7.1-§7.3): the student's courses grouped ОРТ · НЦТ · Другие курсы on the hub
 // (4 cards per group; S7 v3 V7: «Все курсы … (N)» expands the group in place, «Свернуть» collapses it; the «Мои курсы»
-// page and its `/courses#family` anchors are gone). Each card (`HubCourseCard`): cover, title, provider, progress, for
-// exam courses a small countdown, the last result line and one next-step button from the server's `next_step` (no
-// client-side visibility rule: the server sends only what the student may open).
+// page and its `/courses#family` anchors are gone). Redesign slice 5: each card is the home's own card
+// (`GeneralHomeCard`: subject circle or mark, title, provider, progress, countdown, the last result line and one
+// next-step button from the server's `next_step`; no client-side visibility rule: the server sends only what the
+// student may open).
 import React, { useState } from "react";
-import { ArrowRight, CalendarClock, ChevronDown, ChevronUp, Trophy } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
-import { examDayStart } from "@/components/ui/Countdown";
 import { groupCourses } from "@/lib/lms/examFamilies";
 import type { HomeCourseOut } from "@/lib/lms/homeTypes";
-import { nextStepLink } from "@/lib/lms/lastPlace";
-import { pickLocalized } from "@/lib/lms/localized";
-import { LinkButton, Spinner, cn, focusRing } from "@/components/ui";
-import { CourseCard } from "@/components/lms/course/CourseCard";
-import { useGradeListText } from "@/components/lms/results/GradeBadge";
-
-/** As many 256–360 px columns as fit the container (one at 375 px, two next to the hub's side column at 1440 px);
- * the same grid as the old home's (`ExamPrepHome`, deleted in S5). */
-const HOME_CARD_GRID = "grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(100%,256px),360px))]";
-
-
-/** «До экзамена 30 дн.» / «Экзамен сегодня»; nothing without a date or after the exam day. */
-export function ExamCountdown({ date }: { date: string }) {
-  const { t } = useTranslation();
-  // the same count as the course header's countdown tiles (whole days to the start of the exam day, Bishkek time);
-  // under a day, and during the exam day itself: «Экзамен сегодня»; after it: nothing
-  const ms = examDayStart(date).getTime() - Date.now();
-  if (ms <= -86_400_000) return null;
-  const days = Math.floor(ms / 86_400_000);
-  return (
-    <p className="flex items-center gap-1.5 text-sm font-medium leading-5 text-slate-700">
-      <CalendarClock aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-600" />
-      <span className="min-w-0">{days < 1 ? t("home.hub.card.examToday") : t("home.hub.card.examIn", { count: days })}</span>
-    </p>
-  );
-}
-
-/** One course of the hub (on phones a row with a 64 px cover tile, like every course card: mobile fix). */
-export function HubCourseCard({ course, headingLevel }: {
-  course: HomeCourseOut; headingLevel: 3 | 4;
-}) {
-  const { lang, t } = useTranslation();
-  const gradeText = useGradeListText();
-  const step = nextStepLink(lang, course.id, course.next_step);
-  const last = course.last_result
-    ? gradeText({ display_value: course.last_result.value, max_value: course.last_result.max_value, label: course.last_result.label,
-      labels: course.last_result.labels, scheme_type: course.last_result.scheme_type })
-    : "";
-  return (
-    <CourseCard course={course} href={`/${lang}/courses/${course.id}`} headingLevel={headingLevel} progress={course.progress} nextDue={course.next_due_at}
-      action={(
-        <div className="space-y-2">
-          {course.exam_date && <ExamCountdown date={course.exam_date} />}
-          {last && (
-            <p className="flex items-center gap-1.5 text-sm leading-5 text-slate-700">
-              <Trophy aria-hidden="true" className="h-4 w-4 shrink-0 text-gold-600" />
-              <span className="min-w-0 break-words">{t("home.hub.card.lastResult", { value: last })}</span>
-            </p>
-          )}
-          <LinkButton href={step.href} variant="secondary" size="sm" rightIcon={<ArrowRight aria-hidden="true" className="h-4 w-4" />}>
-            {t(step.label)}
-          </LinkButton>
-        </div>
-      )} />
-  );
-}
+import { Spinner, cn, focusRing } from "@/components/ui";
+import { GeneralHomeCard, HOME_GRID } from "./HomeCourseCard";
 
 /**
  * The grouped cards. `cap`: cards per group, then «Все курсы … (N)», a button that shows the rest in place (client
@@ -77,7 +23,7 @@ export function HubCourseCard({ course, headingLevel }: {
 export function CourseGroups({ courses, cap, level, complete = true, onNeedAll, loadingAll = false }: {
   courses: HomeCourseOut[]; cap?: number; level: 2 | 3; complete?: boolean; onNeedAll?: () => void; loadingAll?: boolean;
 }) {
-  const { lang, t } = useTranslation();
+  const { t } = useTranslation();
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const toggle = (key: string) => {
     const next = new Set(open);
@@ -100,12 +46,12 @@ export function CourseGroups({ courses, cap, level, complete = true, onNeedAll, 
         const listId = `group-${g.key}-list`;
         return (
           <section key={g.key} aria-labelledby={id} className="min-w-0">
-            <H id={id} className="mb-2 text-base font-semibold leading-6 text-slate-800">
+            <H id={id} className="mb-2 text-base font-semibold leading-6 text-slate-800 max-sm:text-[14px] max-sm:leading-5">
               {t(`home.hub.groups.${g.key}`)}
               {" "}<span className="font-medium text-slate-500">({g.courses.length})</span>
             </H>
-            <ul id={listId} className={HOME_CARD_GRID} aria-busy={(expanded && loadingAll) || undefined}>
-              {shown.map((c) => <HubCourseCard key={c.id} course={c} headingLevel={level === 2 ? 3 : 4} />)}
+            <ul id={listId} className={HOME_GRID} aria-busy={(expanded && loadingAll) || undefined}>
+              {shown.map((c) => <GeneralHomeCard key={c.id} course={c} headingLevel={level === 2 ? 3 : 4} />)}
             </ul>
             {(capped || (expanded && !!cap)) && (
               <button type="button" aria-expanded={expanded} aria-controls={listId} onClick={() => toggle(g.key)}

@@ -4128,7 +4128,13 @@
       "card": {
         "examIn": "Сынакка {count} күн калды",
         "examToday": "Сынак бүгүн",
-        "lastResult": "Акыркы балл {value}"
+        "lastResult": "Акыркы балл {value}",
+        "passed": "{percent}% өтүлдү · {done} / {count} сабак",
+        "passed_one": "{percent}% өтүлдү · {done} / {count} сабак",
+        "passed_few": "{percent}% өтүлдү · {done} / {count} сабак",
+        "passed_many": "{percent}% өтүлдү · {done} / {count} сабак",
+        "passed_other": "{percent}% өтүлдү · {done} / {count} сабак",
+        "modules": "Модулдар: {done} / {count} өтүлдү"
       },
       "openCatalog": "Каталогду ачуу",
       "collapseGroup": "Жыйноо",
@@ -4141,6 +4147,24 @@
         "add": "Экзамен тандоо",
         "lessons": "Сабактар: {done} / {total}",
         "open": "Ачуу"
+      },
+      "moduleLessons": "Модулдун сабактары: {done} / {count}",
+      "moduleLessons_one": "Модулдун сабактары: {done} / {count}",
+      "moduleLessons_few": "Модулдун сабактары: {done} / {count}",
+      "moduleLessons_many": "Модулдун сабактары: {done} / {count}",
+      "moduleLessons_other": "Модулдун сабактары: {done} / {count}",
+      "catalog": {
+        "title": "Каталогдогу сынактар",
+        "courses": "{count} курс",
+        "courses_one": "{count} курс",
+        "courses_few": "{count} курс",
+        "courses_many": "{count} курс",
+        "courses_other": "{count} курс"
+      },
+      "footer": {
+        "label": "Жардам жана маалымат",
+        "documents": "Документтер",
+        "teach": "Мугалим болуу"
       }
     }
   },

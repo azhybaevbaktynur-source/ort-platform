@@ -315,6 +315,8 @@ test.describe("student frame (ru)", () => {
       const card = (id: string) => page.locator("main li").filter({ has: page.locator(`a[href="/${L}/courses/${id}"]`) }).first();
       for (const [id, key] of marks) {
         if (key === "cover") await expect(card(id).locator("img").first()).toBeVisible();
+        // redesign slice 5: an exam's home card shows its parts as subject circles (no cover, no family mark)
+        else if (id === s.course_id) await expect(card(id).locator("[data-subject]"), "hub exam card parts").toHaveCount(5);
         else await expect(card(id).locator(`[data-icon="${key}"]`), `hub card ${key}`).toHaveCount(1);
       }
       const shot = async (name: string) => {

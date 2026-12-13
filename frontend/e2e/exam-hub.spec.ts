@@ -114,30 +114,34 @@ for (const vp of [VIEWPORTS.desktop, VIEWPORTS.phone]) {
     const page = await open(browser, student, vp);
     const wide = vp.width >= 1024;
 
-    // the hub: «Мои экзамены» with the exam's card
+    // the hub: «Мои курсы» with the exam's card (redesign slice 5: one section)
     await page.goto(`/${L}/home`);
-    await expect(page.getByRole("heading", { level: 2, name: t("home.hub.exams.title") })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: t("home.hub.coursesTitle") })).toBeVisible();
     const card = hubCard(page, EXAM);
     await expect(card).toHaveCount(1);
-    // the hero names the same step: the card's «Далее» line is left out; progress reads «Уроки: 0 из 3»
+    // the hero names the same step: the card's «Далее» line is left out; progress reads «Пройдено 0% · 0 из 3 уроков»
     await expect(card).not.toContainText(t("home.hub.exams.next", { title: LESSONS[0] }));
-    await expect(card).toContainText(t("home.hub.exams.lessons", { done: 0, total: LESSONS.length }));
-    await expect(page.getByRole("link", { name: t("home.hub.exams.add") })).toBeVisible();
-    await expect(page.getByRole("link", { name: t("home.hub.addCourse") })).toHaveCount(0);
-    await expect(page.getByRole("heading", { level: 2, name: t("home.hub.coursesTitle") })).toHaveCount(0); // no other course
+    await expect(card).toContainText(t("home.hub.card.passed", { percent: 0, done: 0, count: LESSONS.length }));
+    await expect(page.getByRole("link", { name: t("home.hub.addCourse") })).toBeVisible();
+    await expect(page.locator("section[aria-labelledby^='group-']")).toHaveCount(0); // no other course
+    // one module: no module strip on the card
     // «Продолжить» is the exam's «Далее» (the page's one primary button), not the exam's Обзор
     const cont = page.getByRole("region", { name: t("home.hub.continue") });
     await expect(cont).toContainText(LESSONS[0]);
     await expect(cont.getByRole("link", { name: t("home.hub.step.continue_lesson") })).toHaveCount(1);
+    // slice 5: the strip of the module's lessons (3 squares, the first ringed) and «0 из 3 уроков модуля»
+    await expect(card.getByTestId("home-module-strip")).toHaveCount(0);
+    await expect(cont.getByTestId("continue-strip").locator("span")).toHaveCount(LESSONS.length);
+    await expect(cont).toContainText(t("home.hub.moduleLessons", { done: 0, count: LESSONS.length }));
     // redesign slice 3: no sidebar rows; the exam is a card of the hub (the top bar holds no course rows)
     await expect(page.getByRole("navigation", { name: t("student.nav.label") }).getByRole("link", { name: EXAM })).toHaveCount(0);
-    await expect(page.locator("section#exams").getByText(EXAM).first()).toBeVisible();
+    await expect(page.locator("#exams").getByText(EXAM).first()).toBeVisible();
     await noSideScroll(page);
     await shot(page, "hub", wide ? [1440, 1920] : [375]);
     if (!wide) await page.setViewportSize(vp);
 
     // the card's «Открыть» → «Сегодня»
-    await card.getByRole("link", { name: t("home.hub.exams.open") }).click();
+    await card.getByRole("link", { name: t("home.hub.step.open") }).click();
     await page.waitForURL(new RegExp(`/${L}/courses/${examId}$`));
     await expect(examNav(page).getByRole("link", { name: t("exam.tabs.today"), exact: true })).toHaveAttribute("aria-current", "page");
 
