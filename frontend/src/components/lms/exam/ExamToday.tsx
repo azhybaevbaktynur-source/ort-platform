@@ -4,7 +4,7 @@
 // the exam's first tab, from one read (`GET /courses/{exam}/space`).
 //
 // - «Далее»: one card with one primary button for `next` (resume an open attempt, the next lesson, the mock, or «Откройте
-//   Путь»); a Pro-locked lesson shows the Pro mark and «Открыть Pro», and `free_next` as a secondary action under it (Q3).
+//   Уроки»); a Pro-locked lesson shows the Pro mark and «Открыть Pro», and `free_next` as a secondary action under it (Q3).
 // - «Пробный тест»: the mock that applies (continue, start, retake with the last result); none published: «Пробные тесты
 //   появятся здесь», no button.
 // - Parts strip (Q5): one row per `parts[]` entry in the server's order, named by `partLabel`; the bar and the number

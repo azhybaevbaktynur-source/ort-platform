@@ -51,6 +51,7 @@ export function placeOfPath(pathname: string): Omit<LastPlace, "at"> | null {
   const rest = m[3] ?? "";
   const tab: Record<string, PlaceKind> = {
     "": "overview", "/lessons": "lessons", "/tests": "tests", "/analytics": "analytics", "/saved": "saved",
+    "/review": "saved", // redesign S1: an exam's Повторение tab
   };
   if (rest in tab) return { courseId, path, kind: tab[rest] };
   if (new RegExp(`^/modules/${ID}/items/${ID}$`).test(rest) || new RegExp(`^/pages/${ID}$`).test(rest)) {

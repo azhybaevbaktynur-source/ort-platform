@@ -1,16 +1,13 @@
 "use client";
 
-// Exam space E2 (docs/designs/exam-space.md B.1 URLs, B.3): `/courses/{exam}/path` is «Путь» inside the exam
-// space; anywhere else (the flag off, a course that is not an exam, staff) it leads to the course's Уроки.
+// Redesign S1 (UI_CONTRACT §4, docs/designs/student-khan-layout.md §5.1): the old address of the exam's lessons tab.
+// `/courses/{c}/path` leads to Уроки (`/lessons`, the query kept: `?subject=`); inside an exam space the course layout
+// sends it there before this page draws.
 import React from "react";
 import { useCourse } from "@/components/lms/CourseContext";
-import { ExamPath } from "@/components/lms/exam/ExamPath";
-import { useExamSpaceContext } from "@/components/lms/exam/ExamSpaceContext";
 import { ToCourseTab } from "@/components/lms/course/ToCourseTab";
 
 export default function ExamPathRoute() {
   const { course } = useCourse();
-  const space = useExamSpaceContext();
-  if (space) return <ExamPath />;
   return <ToCourseTab courseId={course.id} path="/lessons" />;
 }

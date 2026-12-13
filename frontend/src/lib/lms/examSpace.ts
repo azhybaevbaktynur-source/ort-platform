@@ -2,7 +2,7 @@
 
 /*
  * Exam space E2 (docs/designs/exam-space.md B.1-B.3, C.3; COURSE_GENERALITY_AUDIT §7): the reads of «Сегодня»
- * (`GET /courses/{exam}/space`) and «Путь» (`GET /courses/{exam}/path`).
+ * (`GET /courses/{exam}/space`) and «Уроки» (`GET /courses/{exam}/path`).
  *
  * No part list here or anywhere in the frontend: the parts come from the API (`parts[]`, in the server's order) and
  * their names from the exam's profile (G1: `partLabel` in lib/lms/profile.ts; the raw key when a dictionary has none). The exam space
@@ -94,12 +94,12 @@ export interface SpacePlanOut {
 
 export type PlanMark = "start_here" | "normal" | "review_first" | "known" | "optional";
 
-/** D4: a module of «Путь» with its mark in the caller's study plan (absent without a plan). */
+/** D4: a module of «Уроки» with its mark in the caller's study plan (absent without a plan). */
 export interface PathModuleOut extends ModuleStudentOut {
   plan?: { mark: PlanMark; reason: Record<string, unknown> };
 }
 
-/** One lesson course of «Путь»: step 1's student plan for the caller's own enrolment, plus the block header. */
+/** One lesson course of «Уроки»: step 1's student plan for the caller's own enrolment, plus the block header. */
 export interface PathCourseOut extends ModulesStudentOut {
   id: string;
   title: LocalizedText;
@@ -160,9 +160,9 @@ export function examStepHref(step: SpaceStepOut, lang: string, examId: string): 
     case "practice":
       return c && step.assessment_id ? `${c}/assessments/${step.assessment_id}` : null;
     case "mistakes":
-      return `/${lang}/courses/${examId}/progress?tab=mistakes#review`; // E3: Повторение is a block of Прогресс
+      return `/${lang}/courses/${examId}/review?tab=mistakes`; // redesign S1: Повторение is its own tab
     case "open_path":
-      return `/${lang}/courses/${examId}/path`;
+      return `/${lang}/courses/${examId}/lessons`; // redesign S1: Уроки (formerly «Путь», `/path`)
   }
 }
 
@@ -223,7 +223,7 @@ export function useExamProgress(examId: string | null, lang: string) {
 }
 
 /**
- * perf 2026-12-13 (no waterfall): «Сегодня» (`/courses/{id}`) and «Путь» (`/courses/{id}/path`) of an exam course start
+ * perf 2026-12-13 (no waterfall): «Сегодня» (`/courses/{id}`) and «Уроки» (`/courses/{id}/lessons`) of an exam course start
  * their read together with the course read, from the course id in the URL, instead of after the course arrives. Only
  * on a cold page (the course not cached: a cached course draws the page, which asks at once) and only when the course
  * may be an exam of the caller: the cached bootstrap lists it among the caller's exams, or no bootstrap is known yet
@@ -233,7 +233,7 @@ export function useExamProgress(examId: string | null, lang: string) {
 export function prefetchExamPage(courseId: string, pathname: string, lang: string): void {
   const base = `/${lang}/courses/${courseId}`;
   const path = pathname.replace(/\/+$/, "");
-  const key = path === base ? spaceKey(courseId) : path === `${base}/path` ? pathKey(courseId) : null;
+  const key = path === base ? spaceKey(courseId) : path === `${base}/lessons` ? pathKey(courseId) : null;
   if (!key || peek(`course:${courseId}`) || peek(key)) return;
   const boot = peekBootstrap();
   if (boot && !(boot.student?.exams ?? []).some((e) => e.id === courseId)) return;
@@ -241,7 +241,7 @@ export function prefetchExamPage(courseId: string, pathname: string, lang: strin
   cached<unknown>(key, timed<unknown>(key, fetcher), SPACE_CACHE).catch(() => { /* not an exam course (or refused): silent */ });
 }
 
-/** A local change of «Путь» (a lesson fact recorded from the list): every reader sees it, no request. */
+/** A local change of «Уроки» (a lesson fact recorded from the list): every reader sees it, no request. */
 export function putExamPath(examId: string, data: PathOut): void {
   readAt.set(pathKey(examId), Date.now());
   put(pathKey(examId), data, SPACE_CACHE);

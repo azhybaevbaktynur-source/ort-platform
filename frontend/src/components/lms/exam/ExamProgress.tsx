@@ -1,7 +1,7 @@
 "use client";
 
 // Exam space E3 (docs/designs/exam-space.md B.4, B.5; owner answers Q4, Q5, Q9; MOBILE_REVIEW_2026-12 §3):
-// «Прогресс», the exam's fourth tab, from one read (`GET /courses/{exam}/progress`) plus the Повторение lists.
+// «Прогресс», the exam's last tab, from one read (`GET /courses/{exam}/progress`).
 //
 // - Оценка: the forecast (Q4 label, its basis, «Как считается оценка» with the server's parameters) and the goal editor;
 //   the score history chart with the target line (after the parts on phones, B.5 order).
@@ -9,14 +9,15 @@
 //   half is «Сегодня»'s row (accuracy only, «Мало данных» under the server's threshold, lessons as a plain line); the
 //   right half the part's values in the last usable mocks, its topics (rated first, weakest first; hidden while the
 //   plan's «Темы» card is drawn, D5 polish) and two actions:
-//   «Повторить ошибки» (the Повторение block below, mistakes of that section; only when the part has open ones) and
+//   «Повторить ошибки» (the Повторение tab, mistakes of that section; only when the part has open ones) and
 //   «Тренировать» (the section's practice set, only when one exists).
-// - Повторение (`#review`): Отмеченные · Ошибки over all the exam's courses (`ReviewTabs` with the exam scope).
+// - Redesign S1 (UI_CONTRACT §4, §6): Повторение is its own tab (`/review`, `ExamReview`); the block left Прогресс.
+//   An old link to the block (`/progress#review`, `/progress?tab=…`) is sent there, the query kept.
 // Phones: one column, one surface level (rows divided, no card inside a card); from 1024 px the two halves of a row
 // and the forecast and chart sit side by side.
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Dumbbell, RotateCcw, Target } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { wholeNumber, type ExamGoalOut } from "@/lib/lms/examPrep";
@@ -26,7 +27,6 @@ import { useCourse } from "@/components/lms/CourseContext";
 import { useErrorText } from "@/components/lms/home/useErrorText";
 import { GoalEditor } from "@/components/lms/examPrep/GoalStrip";
 import { ScoreHistory } from "@/components/lms/examPrep/ScoreHistory";
-import { ReviewTabs } from "@/components/lms/progress/SavedPage";
 import { Button, ErrorState, LinkButton, LoadingState, accuracyBand, cn } from "@/components/ui";
 import { ForecastHelp, ForecastSummary } from "./ExamForecast";
 import { PartAccuracy } from "./ExamToday";
@@ -121,7 +121,7 @@ function PartRow({ part, examId, t, profile, lang, showTopics }: {
   const label = partLabel(t, profile, part.key);
   const mocks = part.mocks.map((m) => wholeNumber(m.value)).filter((v): v is number => v !== null);
   const base = `/${lang}/courses/${examId}`;
-  const mistakesHref = `${base}/progress?tab=mistakes&section=${encodeURIComponent(part.key)}#review`;
+  const mistakesHref = `${base}/review?tab=mistakes&section=${encodeURIComponent(part.key)}`;
   const topics = showTopics ? part.topics : [];
   const details = mocks.length > 0 || topics.length > 0 || openMistakes || !!part.practice_assessment_id;
   const [allTopics, setAllTopics] = useState(false);
@@ -154,7 +154,7 @@ function PartRow({ part, examId, t, profile, lang, showTopics }: {
         {(openMistakes || part.practice_assessment_id) && (
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             {openMistakes && (
-              <LinkButton href={mistakesHref} variant="secondary" size="sm" scroll={false}
+              <LinkButton href={mistakesHref} variant="secondary" size="sm"
                 leftIcon={<RotateCcw aria-hidden="true" className="h-4 w-4" />} className="w-full sm:w-auto">
                 {t("exam.progress.repeatMistakes")}<span className="sr-only">: {label}</span>
               </LinkButton>
@@ -193,24 +193,17 @@ function PartsSection({ data, examId, className, planTopics = false }: {
   );
 }
 
-/** Повторение (`#review`): the exam's flagged questions and mistakes; scrolled to when the URL asks for it. */
-function ReviewSection({ examId }: { examId: string }) {
-  const { t } = useTranslation();
-  const params = useSearchParams();
-  const ref = useRef<HTMLElement>(null);
-  const section = params.get("section");
+/** The old Повторение block (`#review`, or a `?tab=` of it): true while the page sends the student to the tab. */
+function useOldReviewLink(base: string): boolean {
+  const router = useRouter();
+  const [old, setOld] = useState(false);
   useEffect(() => {
-    if (typeof window === "undefined" || (window.location.hash !== "#review" && !params.get("tab"))) return;
-    const id = window.setTimeout(() => ref.current?.scrollIntoView({ block: "start" }), 50);
-    return () => window.clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [section]);
-  return (
-    <section ref={ref} id="review" aria-labelledby="exam-review-title" className="scroll-mt-24">
-      <ReviewTabs courseId={examId} exam
-        header={<h2 id="exam-review-title" className="break-words text-heading font-semibold text-slate-900">{t("student.saved.title")}</h2>} />
-    </section>
-  );
+    const { hash, search } = window.location;
+    if (hash !== "#review" && !new URLSearchParams(search).get("tab")) return;
+    setOld(true);
+    router.replace(`${base}/review${search}`);
+  }, [base, router]);
+  return old;
 }
 
 export function ExamProgress() {
@@ -221,6 +214,8 @@ export function ExamProgress() {
   const { data: plan } = usePlan(course.id, lang); // D5a «Темы» (404 while the flag is off: nothing drawn)
   const [goal, setGoal] = useState<ExamGoalOut | null>(null);
   const shown = data && goal ? { ...data, goal } : data;
+  const oldReviewLink = useOldReviewLink(`/${lang}/courses/${course.id}`);
+  if (oldReviewLink) return <LoadingState rows={4} />;
   return (
     <div className="flex w-full flex-col gap-section">
       <h1 className="sr-only">{t("exam.tabs.progress")}</h1>
@@ -234,7 +229,6 @@ export function ExamProgress() {
             topics={plan && plan.topics.length > 0 ? <PlanTopicsSection examId={course.id} plan={plan} /> : null} />
         </>
       )}
-      <ReviewSection examId={course.id} />
     </div>
   );
 }

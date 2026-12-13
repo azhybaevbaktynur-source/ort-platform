@@ -31,7 +31,7 @@ export interface PlanCtx {
   nextId: string | null;
   onFact: (moduleId: string, next: ModuleStudentOut) => void;
   onError: (e: unknown) => void;
-  /** D5b («Путь» with a study plan): the module's mark chip, and what tapping it does */
+  /** D5b («Уроки» with a study plan): the module's mark chip, and what tapping it does */
   markOf?: (mod: ModuleStudentOut) => ModuleMarkInfo | null;
   onMark?: (mod: ModuleStudentOut, info: ModuleMarkInfo) => void;
 }

@@ -1,14 +1,15 @@
 /**
- * Exam space E2 (docs/designs/exam-space.md B.1 URLs, C.3; owner answer Q10): the four tabs of an exam space,
- * Сегодня · Путь · Тесты · Прогресс, and which one a path belongs to. Dependency-free (structural types only).
+ * Exam space E2 (docs/designs/exam-space.md B.1 URLs, C.3; owner answer Q10), redesign S1 (UI_CONTRACT §4,
+ * docs/designs/student-khan-layout.md §5.1): the five tabs of an exam space, Сегодня · Уроки · Тесты · Повторение ·
+ * Прогресс, and which one a path belongs to. Dependency-free (structural types only).
  *
- * - The exam's own pages: `""` Сегодня; `/path`, `/lessons`, `/modules`, `/pages` Путь; `/tests`, `/assessments`,
- *   `/attempts`, `/assignments`, `/practice` Тесты; `/progress`, `/analytics`, `/saved`, `/grades` Прогресс; anything
- *   else of the exam (announcements, files) Сегодня.
- * - `variant`: `full` on the four tab pages of the exam (and their old addresses), `compact` on object pages.
+ * - The exam's own pages: `""` Сегодня; `/lessons`, `/path` (old address), `/modules`, `/pages` Уроки; `/tests`,
+ *   `/assessments`, `/attempts`, `/assignments`, `/practice` Тесты; `/review`, `/saved` (old address) Повторение;
+ *   `/progress`, `/analytics`, `/grades` Прогресс; anything else of the exam (announcements, files) Сегодня.
+ * - `variant`: `full` on the five tab pages of the exam (and their old addresses), `compact` on object pages.
  */
 
-export type ExamTabKey = "today" | "path" | "tests" | "progress";
+export type ExamTabKey = "today" | "lessons" | "tests" | "review" | "progress";
 
 export interface ExamTab {
   key: ExamTabKey;
@@ -26,31 +27,35 @@ export interface ExamTabsResult {
 type T = (key: string, vars?: Record<string, string | number>) => string;
 
 const LANG_RE = /^\/(en|ky|ru)(?=\/|$)/;
-export const EXAM_TAB_ORDER: readonly ExamTabKey[] = ["today", "path", "tests", "progress"];
-/** The URL of each tab relative to the exam (Прогресс: today's route; E3 builds the tab). */
-export const EXAM_TAB_PATH: Record<ExamTabKey, string> = { today: "", path: "/path", tests: "/tests", progress: "/progress" };
+export const EXAM_TAB_ORDER: readonly ExamTabKey[] = ["today", "lessons", "tests", "review", "progress"];
+/** The URL of each tab relative to the exam. */
+export const EXAM_TAB_PATH: Record<ExamTabKey, string> = {
+  today: "", lessons: "/lessons", tests: "/tests", review: "/review", progress: "/progress",
+};
 
 function under(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
-const PROGRESS = ["/progress", "/analytics", "/saved", "/grades"];
+const PROGRESS = ["/progress", "/analytics", "/grades"];
+const REVIEW = ["/review", "/saved"];
 const TESTS = ["/tests", "/assessments", "/attempts", "/assignments", "/practice"];
-const PATH = ["/path", "/lessons", "/modules", "/pages"];
+const LESSONS = ["/lessons", "/path", "/modules", "/pages"];
 
 /** The tab of a path of the exam (`examBase`); null: elsewhere. */
 export function examTabOfPath(pathname: string, examBase: string): ExamTabKey | null {
   if (!under(pathname, examBase)) return null;
   if (pathname === examBase) return "today";
-  if (PATH.some((p) => under(pathname, examBase + p))) return "path";
+  if (LESSONS.some((p) => under(pathname, examBase + p))) return "lessons";
   if (TESTS.some((p) => under(pathname, examBase + p))) return "tests";
+  if (REVIEW.some((p) => under(pathname, examBase + p))) return "review";
   if (PROGRESS.some((p) => under(pathname, examBase + p))) return "progress";
   return "today";
 }
 
-/** The tab pages themselves (the full header): Сегодня, Путь, Тесты, Прогресс and their old addresses. */
+/** The tab pages themselves (the full header): Сегодня, Уроки, Тесты, Повторение, Прогресс and their old addresses. */
 function isTabPage(pathname: string, examBase: string): boolean {
-  return pathname === examBase || ["/path", "/tests", ...PROGRESS].some((p) => pathname === examBase + p);
+  return pathname === examBase || ["/lessons", "/path", "/tests", ...REVIEW, ...PROGRESS].some((p) => pathname === examBase + p);
 }
 
 /**

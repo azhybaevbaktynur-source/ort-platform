@@ -35,10 +35,10 @@ export function PlanView({ data, rows, next, ctx, subject: controlled, focus }: 
   /** the row «Далее» opens */
   next: PlanRef | null;
   ctx: PlanCtx;
-  /** Exam space E2 (Путь): the subject chosen by the page's own chips across several courses; given (null = «Мой
+  /** Exam space E2 (Уроки): the subject chosen by the page's own chips across several courses; given (null = «Мой
    * план»), this plan draws no chips of its own and never touches the URL. */
   subject?: ChipSubject | null;
-  /** D5b («Путь» with a study plan): the module to open and scroll to on the first draw (the plan's «Начните здесь»
+  /** D5b («Уроки» with a study plan): the module to open and scroll to on the first draw (the plan's «Начните здесь»
    * or the current module), as `#module-{id}` does */
   focus?: string | null;
 }) {

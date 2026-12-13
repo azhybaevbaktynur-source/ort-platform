@@ -4,7 +4,7 @@
 // «Мои экзамены», one card per exam in enrolment order (the bootstrap's `student.exams`, then `/me/home`'s `exams`):
 // the exam's cover and title, the progress over its lesson courses, «Далее: …» (the space's next step, as «Сегодня»
 // names it), the countdown, the newest mock result and one secondary «Открыть» to «Сегодня». The lesson courses of an
-// exam have no card of their own (they live in the exam's Путь). Until `/me/home` answers, the card draws from the
+// exam have no card of their own (they live in the exam's Уроки). Until `/me/home` answers, the card draws from the
 // course list and a quiet line stands for the details. The page's one primary button stays «Продолжить» (UX research
 // §0, §9: no 3+ competing cards above the fold at 375 px; a student has one or two exams).
 import React from "react";

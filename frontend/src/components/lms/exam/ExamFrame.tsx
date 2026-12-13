@@ -4,18 +4,20 @@
 // the frame of one exam space, above every page of the exam (for a student; one course
 // per exam: the lessons are the exam's own). It replaces `CourseFrame` there; every other course keeps `CourseFrame`.
 //
-// - `full` (the four tab pages): the exam's mark, its title and the family line («Общереспубликанское тестирование ·
+// - `full` (the five tab pages): the exam's mark, its title and the family line («Общереспубликанское тестирование ·
 //   основной тест», from the dictionary by `exam_family`, none for a family without one), then the tabs.
 // - `compact` (object pages: a lesson, a lobby, a result): the title as a link to Сегодня, then the tabs with the
 //   parent tab current.
 // - Below 1024 px the shell's top bar names the exam, so the tabs follow directly (the title appears once on phones).
-// - Tabs: links in `<nav aria-label>` with `aria-current="page"`, 44 px targets, the strip scrolls sideways inside
-//   itself on a narrow phone (never the page) and keeps the current tab in view.
+// - Tabs: links in `<nav aria-label>` with `aria-current="page"`, 44 px targets. Redesign S1 (UI_CONTRACT §4): five
+//   tabs; below 640 px an icon row with 12 px labels in five equal cells across the full screen width (the header
+//   bleeds over the page gutter; nothing scrolls sideways at 360 px in ru and ky), text tabs from 640 px (the strip
+//   scrolls inside itself if it ever runs out of room, never the page). Lucide icons until the redesign's icon slice.
 import React, { useEffect, useRef } from "react";
 import Link from "next/link";
-import { Award } from "lucide-react";
+import { Award, BookOpen, ChartLine, ClipboardList, House, RotateCcw, type LucideIcon } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
-import type { ExamTab, ExamTabsResult } from "@/lib/lms/examTabs";
+import type { ExamTab, ExamTabKey, ExamTabsResult } from "@/lib/lms/examTabs";
 import { pickLocalized } from "@/lib/lms/localized";
 import type { LocalizedText } from "@/lib/lms/types";
 import { cn, focusRing } from "@/components/ui";
@@ -26,6 +28,10 @@ export interface ExamFrameExam {
   default_language: "en" | "ky" | "ru";
   exam_family?: string | null;
 }
+
+const TAB_ICON: Record<ExamTabKey, LucideIcon> = {
+  today: House, lessons: BookOpen, tests: ClipboardList, review: RotateCcw, progress: ChartLine,
+};
 
 function ExamTabsNav({ tabs, className }: { tabs: ExamTab[]; className?: string }) {
   const { t } = useTranslation();
@@ -40,20 +46,25 @@ function ExamTabsNav({ tabs, className }: { tabs: ExamTab[]; className?: string 
   }, [activeKey]);
   return (
     <nav ref={navRef} aria-label={t("exam.tabs.label")}
-      className={cn("-mx-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none]", className)}>
-      <ul className="flex min-w-max gap-1 px-1">
-        {tabs.map((tab) => (
-          <li key={tab.key}>
-            <Link href={tab.href} aria-current={tab.active ? "page" : undefined}
-              className={cn("relative inline-flex min-h-11 items-center whitespace-nowrap rounded-t-lg px-3 text-ui font-semibold transition-colors",
-                focusRing, "focus-visible:ring-offset-0",
-                tab.active
-                  ? "text-brand-800 after:absolute after:inset-x-2 after:bottom-0 after:h-[3px] after:rounded-full after:bg-brand-600"
-                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")}>
-              {tab.label}
-            </Link>
-          </li>
-        ))}
+      className={cn("sm:-mx-1 sm:overflow-x-auto sm:overscroll-x-contain sm:[scrollbar-width:none]", className)}>
+      <ul className="grid auto-cols-fr grid-flow-col sm:flex sm:min-w-max sm:gap-1 sm:px-1">
+        {tabs.map((tab) => {
+          const Icon = TAB_ICON[tab.key];
+          return (
+            <li key={tab.key} className="min-w-0">
+              <Link href={tab.href} aria-current={tab.active ? "page" : undefined}
+                className={cn("relative flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-t-lg px-0 pb-1.5 pt-1 text-[12px] font-semibold leading-4 tracking-[-0.01em] transition-colors",
+                  "sm:inline-flex sm:min-h-11 sm:flex-row sm:whitespace-nowrap sm:px-3 sm:py-0 sm:text-ui sm:tracking-normal",
+                  focusRing, "focus-visible:ring-offset-0",
+                  tab.active
+                    ? "text-brand-800 after:absolute after:inset-x-2 after:bottom-0 after:h-[3px] after:rounded-full after:bg-brand-600"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900")}>
+                <Icon aria-hidden="true" className="h-5 w-5 shrink-0 sm:hidden" />
+                <span className="max-w-full truncate sm:overflow-visible">{tab.label}</span>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );
@@ -74,7 +85,7 @@ export function ExamFrame({ exam, tabs }: { exam: ExamFrameExam; tabs: ExamTabsR
   const line = useFamilyLine(exam.exam_family);
   if (tabs.variant === "compact") {
     return (
-      <header className="mb-4 border-b border-slate-200 sm:mb-6">
+      <header className="mb-4 border-b border-slate-200 max-sm:-mx-page sm:mb-6">
         <p className="hidden min-w-0 lg:block">
           <Link href={`/${lang}/courses/${exam.id}`}
             className={cn("inline-block max-w-full truncate rounded text-base font-semibold leading-6 text-slate-900 hover:text-brand-700 sm:text-lg sm:leading-7", focusRing)}>
@@ -86,7 +97,7 @@ export function ExamFrame({ exam, tabs }: { exam: ExamFrameExam; tabs: ExamTabsR
     );
   }
   return (
-    <header className="mb-4 border-b border-slate-200 sm:mb-6">
+    <header className="mb-4 border-b border-slate-200 max-sm:-mx-page sm:mb-6">
       {/* not a heading: each tab page has its own h1 */}
       <div className="mb-3 hidden items-center gap-3 lg:flex">
         <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-700">

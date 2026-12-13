@@ -3,14 +3,14 @@
 // Diagnostic onboarding D5a (DIAGNOSTIC_ONBOARDING_DESIGN C.4 «Honesty», C.5, C.6; UX research
 // docs/research/DIAGNOSTIC_UX_RESEARCH.md §4): «Мой план» at `/courses/{exam}/plan`.
 // - Top: ONE sentence and ONE button (start here: «Начни с модуля «…»» → «Открыть урок N»; else the next block; else
-//   «Открыть Путь»).
+//   «Открыть Уроки»).
 // - По частям: «6 из 14» + the band word for a finished block, «не измерено» otherwise (the next block's row links to the
 //   runner); the honesty line once; never a percent or a score.
 // - Time: fits / needed / available, the assumption note when weekly hours are unset, the < 2 weeks message.
 // - Lists (native <details>, a count in the summary): С чего начать (open; title, ≤ 3 weak-topic chips, first lesson),
 //   Скорее знаешь (open; «Проверить: обзор» and «Я это знаю» = PUT override `known`), Уже знаешь (folded; «Вернуть в
 //   план» = override `normal`). Разбор ответов: one link per finished block (its result page with the review).
-// - «Pro открывает N модулей твоего плана» once, «Открыть Путь». Module and lesson titles come from «Путь»
+// - «Pro открывает N модулей твоего плана» once, «Открыть Уроки». Module and lesson titles come from «Уроки»
 //   (`GET /courses/{exam}/path`); without it the lists hide.
 // Phones: one column; from 1024 px two columns.
 import React, { useMemo, useState } from "react";
@@ -290,7 +290,7 @@ export function PlanResult() {
         href: `${base}/start/run`, action: t("plan.diag.continueNext", { part: partLabel(t, profile, nextBlock.part), minutes: nextBlock.minutes ?? 0 }),
       };
     }
-    return { text: t("plan.result.leadPath"), href: `${base}/path`, action: t("plan.result.openPath") };
+    return { text: t("plan.result.leadPath"), href: `${base}/lessons`, action: t("plan.result.openPath") };
   })();
 
   return (
@@ -346,8 +346,8 @@ export function PlanResult() {
           {plan.pro_locked_in_plan > 0 && (
             <GoldPill href={`/${lang}/pro`} icon={<Lock />} className="self-start max-lg:order-7">{t("plan.result.proOpens", { count: plan.pro_locked_in_plan })}</GoldPill>
           )}
-          {lead.href !== `${base}/path` && (
-            <LinkButton href={`${base}/path`} variant="secondary" className="w-full max-lg:order-8 sm:w-auto sm:self-start">{t("plan.result.openPath")}</LinkButton>
+          {lead.href !== `${base}/lessons` && (
+            <LinkButton href={`${base}/lessons`} variant="secondary" className="w-full max-lg:order-8 sm:w-auto sm:self-start">{t("plan.result.openPath")}</LinkButton>
           )}
         </div>
       </div>

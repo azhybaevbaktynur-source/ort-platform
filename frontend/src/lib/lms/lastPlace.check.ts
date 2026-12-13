@@ -27,7 +27,7 @@ class Broken implements PlaceStorage {
 // paths -> kinds
 const KINDS: [string, string | null][] = [
   ["/ru/courses/c1", "overview"], ["/ru/courses/c1/lessons", "lessons"], ["/ru/courses/c1/tests", "tests"],
-  ["/ky/courses/c1/analytics", "analytics"], ["/en/courses/c1/saved", "saved"],
+  ["/ky/courses/c1/analytics", "analytics"], ["/en/courses/c1/saved", "saved"], ["/ru/courses/c1/review", "saved"],
   ["/ru/courses/c1/modules/m1/items/i1", "lesson"], ["/ru/courses/c1/pages/p1", "lesson"],
   ["/ru/courses/c1/assessments/a1", "lobby"], ["/ru/courses/c1/assignments/x1", "assignment"],
   ["/ru/courses/c1/attempts/t1", null], ["/ru/courses/c1/attempts/t1/result", null],

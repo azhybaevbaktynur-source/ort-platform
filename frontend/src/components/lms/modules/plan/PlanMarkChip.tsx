@@ -1,7 +1,7 @@
 "use client";
 
-// Diagnostic onboarding D5b (DIAGNOSTIC_ONBOARDING_DESIGN C.6 «Путь»; UX research §6): the study-plan mark of a module
-// on «Путь» as a small text chip (text first, colour second; gold stays for achievements). Tapping it opens the reason
+// Diagnostic onboarding D5b (DIAGNOSTIC_ONBOARDING_DESIGN C.6 «Уроки»; UX research §6): the study-plan mark of a module
+// on «Уроки» as a small text chip (text first, colour second; gold stays for achievements). Tapping it opens the reason
 // sheet (ExamPath). `likely` is a `normal` module whose topics all lean «known» (no review quiz to point at).
 import React from "react";
 import { useTranslation } from "@/lib/i18n/context";

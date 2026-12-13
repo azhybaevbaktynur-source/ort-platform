@@ -184,7 +184,7 @@ export function putPlanCache(examId: string, lang: string, plan: PlanOut): void 
 /** After a block or a skip: the next read asks the server again. */
 export function invalidatePlan(examId: string): void {
   invalidate(`plan:${examId}:`);
-  // D5b: «Сегодня» (`plan` state, nudge), «Путь» (marks) and «Прогресс» read the plan too
+  // D5b: «Сегодня» (`plan` state, nudge), «Уроки» (marks) and «Прогресс» read the plan too
   invalidate(`exam-space:${examId}`);
   invalidate(`exam-path:${examId}`);
   invalidate(`exam-progress:${examId}:`);

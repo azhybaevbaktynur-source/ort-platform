@@ -46,7 +46,7 @@ export default function CourseLayout({ children }: { children: React.ReactNode }
   // PERFORMANCE_AUDIT S2 (§5.2): the course through the SWR cache, so switching pages inside a course does not ask it
   // again, and a repeat visit draws the frame at once (refreshed in the background once older than a minute)
   const key = `course:${courseId}`;
-  // perf 2026-12-13: «Сегодня» / «Путь» ask together with the course (before `useCached` stores it; effects run in order)
+  // perf 2026-12-13: «Сегодня» / «Уроки» ask together with the course (before `useCached` stores it; effects run in order)
   useEffect(() => {
     prefetchExamPage(courseId, pathname, lang);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -195,9 +195,9 @@ function StudentCourseSpace({ course, pathname, hiddenArea, children }: {
 }
 
 /**
- * Exam space E2 (EXAM_SPACE_DESIGN B.1 URLs, C.3): `ExamFrame` (Сегодня · Путь · Тесты · Прогресс) above the exam's
- * pages; the old Уроки address leads to Путь (query kept): `/lessons` → `/path`; E3 `examSpaceRedirect`. The lobby, the
- * result and the review keep their 880 px reading column; every navigation writes the last place.
+ * Exam space E2 (EXAM_SPACE_DESIGN B.1 URLs, C.3), redesign S1: `ExamFrame` (Сегодня · Уроки · Тесты · Повторение ·
+ * Прогресс) above the exam's pages; the old addresses lead to their tab (query kept): `examSpaceRedirect`. The lobby,
+ * the result and the review keep their 880 px reading column; every navigation writes the last place.
  */
 function ExamSpace({ pathname, space, children }: {
   pathname: string; space: ExamSpaceValue; children: React.ReactNode;
@@ -208,7 +208,7 @@ function ExamSpace({ pathname, space, children }: {
   // one course per exam: a lesson quiz's lobby or result (placement `lesson`) declares the lessons tab, as in a course
   // space; the declaration holds only for the path it was made on
   const [declared, setDeclared] = useState<ParentTabDecl | null>(null);
-  const parent = declared && declared.path === pathname && declared.tab === "lessons" ? "path" : null;
+  const parent = declared && declared.path === pathname && declared.tab === "lessons" ? "lessons" : null;
   const tabs = examTabs(space.exam.id, pathname, t, parent);
   // D5a: the diagnostic runner is one task on the screen (no exam frame, not remembered as the last place)
   const focus = pathname === `${base}/start/run`;
@@ -226,14 +226,16 @@ function ExamSpace({ pathname, space, children }: {
 }
 
 /**
- * The old addresses inside an exam space (query kept by `ToCourseTab`): Уроки → Путь (E2); E3: `/analytics` → the
- * exam's Прогресс, `/saved` → its Повторение block (`/progress#review`, `?tab=` kept).
+ * The old addresses inside an exam space (query kept by `ToCourseTab`): E3 `/analytics` → the exam's Прогресс;
+ * redesign S1: `/path` → Уроки (`/lessons`, `?subject=` kept), `/saved` → Повторение (`/review`, `?tab=` kept). The
+ * old Повторение block of Прогресс (`/progress#review`, `/progress?tab=…`) is sent to `/review` by `ExamProgress`
+ * (the fragment never reaches the server or this layout's first render).
  */
 function examSpaceRedirect(pathname: string, base: string, space: ExamSpaceValue): { id: string; path: string } | null {
   const exam = space.exam.id;
   if (pathname === `${base}/analytics`) return { id: exam, path: "/progress" };
-  if (pathname === `${base}/saved`) return { id: exam, path: "/progress#review" };
-  return pathname === `${base}/lessons` ? { id: exam, path: "/path" } : null;
+  if (pathname === `${base}/saved`) return { id: exam, path: "/review" };
+  return pathname === `${base}/path` ? { id: exam, path: "/lessons" } : null;
 }
 
 function CourseSpace({ course, pathname, hiddenArea, children }: {

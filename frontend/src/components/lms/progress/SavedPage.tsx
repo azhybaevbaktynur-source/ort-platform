@@ -121,9 +121,9 @@ function SavedTabs() {
 }
 
 /**
- * Отмеченные · Ошибки (`?tab=mistakes`). Exam space E3 (B.5, Q9): the Повторение block of «Прогресс» uses it with
- * `exam`: the lists read the exam and its lesson courses (`scope=exam`), the URL's `section` filters both (any section
- * string, named by `sectionLabel`, with a button to clear it), and the query changes keep the block's `#review`.
+ * Отмеченные · Ошибки (`?tab=mistakes`). Exam space E3 (B.5, Q9), redesign S1: the exam's Повторение tab
+ * (`ExamReview`) uses it with `exam`: the lists read the exam and its lesson courses (`scope=exam`), and the URL's
+ * `section` filters both (any section string, named by `sectionLabel`, with a button to clear it).
  */
 export function ReviewTabs({ courseId, header, exam = false }: { courseId: string; header: React.ReactNode; exam?: boolean }) {
   const { t } = useTranslation();
@@ -141,7 +141,7 @@ export function ReviewTabs({ courseId, header, exam = false }: { courseId: strin
       else q.set(k, v);
     }
     const qs = q.toString();
-    router.replace(`${pathname}${qs ? `?${qs}` : ""}${exam ? "#review" : ""}`, { scroll: false });
+    router.replace(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
   };
   const choose = (v: string) => {
     const next = v === "mistakes" ? "mistakes" : "saved";

@@ -7995,7 +7995,7 @@
         "ownerDone": "Done on {date}",
         "ownerTodo": "Not done yet"
       },
-      "ownerToggle": "The owner went through the diagnostic, the plan and the path on a phone (360–412 px)",
+      "ownerToggle": "The owner went through the diagnostic, the plan and the lessons on a phone (360–412 px)",
       "funnel": "Form {form}: offered {offered}, skipped {skipped}",
       "block": "{part}: started {started}, finished {finished}, open over a week {abandoned}",
       "median": " · about {min} min",
@@ -8134,8 +8134,9 @@
     "tabs": {
       "label": "Exam sections",
       "today": "Today",
-      "path": "Path",
+      "lessons": "Lessons",
       "tests": "Tests",
+      "review": "Review",
       "progress": "Progress"
     },
     "frame": {
@@ -8152,7 +8153,7 @@
         "lesson": "Lesson",
         "pro": "Lesson",
         "mock": "Mock test",
-        "open_path": "Path",
+        "open_path": "Lessons",
         "practice": "Practice",
         "mistakes": "Review"
       },
@@ -8161,7 +8162,7 @@
         "lesson": "Next lesson",
         "pro": "Next lesson",
         "mock": "Mock test",
-        "open_path": "Open your Path",
+        "open_path": "Open your Lessons",
         "practice": "Section practice",
         "mistakes": "Review your mistakes"
       },
@@ -8170,7 +8171,7 @@
         "lesson": "Continue",
         "pro": "Unlock Pro",
         "mock": "Start the mock test",
-        "open_path": "Open Path",
+        "open_path": "Open Lessons",
         "practice": "Practise",
         "mistakes": "Review"
       },
@@ -8442,7 +8443,7 @@
       "leadBlocks_many": "{count} diagnostic blocks left (≈ {minutes} min): with them the plan becomes personal.",
       "leadBlocks_other": "{count} diagnostic blocks left (≈ {minutes} min): with them the plan becomes personal.",
       "leadBlocks": "{count} diagnostic blocks left (≈ {minutes} min): with them the plan becomes personal.",
-      "leadPath": "Your plan is ready: go along the Path, step by step.",
+      "leadPath": "Your plan is ready: go through the Lessons, step by step.",
       "partsTitle": "By part",
       "ofCount": "{n} of {total}",
       "honesty": "An estimate from your diagnostic answers, not an ORT score. Lessons and mock tests make it more precise.",
@@ -8461,7 +8462,7 @@
       "assumedHours": "We count {h} h a week: change it any time.",
       "focusMocks": "Less than two weeks left: focus on mock tests and on your mistakes.",
       "startHere": "Where to start",
-      "startHereEmpty": "Nothing urgent: go along the Path in order.",
+      "startHereEmpty": "Nothing urgent: go through the Lessons in order.",
       "weakTopics": "Weak topics",
       "firstLesson": "Lesson {n}: {title}",
       "likelyKnown": "Probably known",
@@ -8477,7 +8478,7 @@
       "proOpens_many": "Pro opens {count} modules of your plan",
       "proOpens_other": "Pro opens {count} modules of your plan",
       "proOpens": "Pro opens {count} modules of your plan",
-      "openPath": "Open the Path",
+      "openPath": "Open the Lessons",
       "retake": "Take the diagnostic again"
     },
     "band": {
@@ -8548,8 +8549,8 @@
         "start_here": "Your answers show weak topics in this module. Start with it.",
         "review_first": "You probably know this module's topics. Take the review to check.",
         "likely": "You probably know this module's topics. The module stays in the plan.",
-        "known": "Your answers show you know this module's topics. The module is folded in «Path», but its lessons are always available.",
-        "knownByYou": "You marked this module as «I know it». The module is folded in «Path», but its lessons are always available.",
+        "known": "Your answers show you know this module's topics. The module is folded in «Lessons», but its lessons are always available.",
+        "knownByYou": "You marked this module as «I know it». The module is folded in «Lessons», but its lessons are always available.",
         "optional": "Little time is left before the exam: this module is optional. The modules above come first.",
         "topics": "Topics: {topics}"
       }
