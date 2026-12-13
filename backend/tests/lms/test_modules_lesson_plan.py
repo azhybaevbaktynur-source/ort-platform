@@ -226,7 +226,7 @@ async def test_student_lesson_unit_payload(db, api):
     assert owner["lesson_item_id"] is None
     assert owner["lesson"] == {"video_item_id": str(x.vid.id), "video_done": False, "check_item_id": str(x.chk.id),
                                "check": {"assessment_id": str(x.quiz.assessment_id), "questions": 5, "state": "none",
-                                         "points": None, "points_possible": None}}
+                                         "points": None, "points_possible": None, "best_percent": None}}
     assert rows[str(x.vid.id)]["lesson_item_id"] == str(x.p1.id) and rows[str(x.vid.id)]["lesson"] is None
     assert rows[str(x.chk.id)]["lesson_item_id"] == str(x.p1.id)
     assert rows[str(x.chk.id)]["link"]["assessment_id"] == str(x.quiz.assessment_id)
@@ -247,7 +247,7 @@ async def test_student_lesson_unit_payload(db, api):
     lesson = rows[str(x.p1.id)]["lesson"]
     assert lesson["video_done"] is True
     assert lesson["check"] == {"assessment_id": str(x.quiz.assessment_id), "questions": 5, "state": "done",
-                               "points": 4.0, "points_possible": 5.0}
+                               "points": 4.0, "points_possible": 5.0, "best_percent": 80.0}
     assert body["progress"]["done"] == 1 and body["progress"]["checks_done"] == 1
     # unreleased grade: done, but no points
     make_submission(db, db.get(Assessment, x.loose_quiz.assessment_id), w.enr, assignment_id=x.loose_quiz.id,

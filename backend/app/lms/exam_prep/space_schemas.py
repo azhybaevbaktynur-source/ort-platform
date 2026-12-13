@@ -10,7 +10,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 from app.lms.exam_prep.schemas import GoalOut, ScorePoint
-from app.lms.modules.schemas import ItemLinkOut, ModuleStudentOut, ModulesStudentOut
+from app.lms.modules.schemas import ItemLinkOut, ItemRefOut, ModuleStudentOut, ModulesStudentOut
 
 
 def _absent(value) -> bool:
@@ -158,6 +158,9 @@ class PathCourseOut(ModulesStudentOut):
     pro: bool = False
     listing: bool = False
     modules: list[PathModuleOut] = []  # D4: inside a stage in plan order when the caller has a plan
+    # redesign S4 (docs/designs/student-khan-layout.md §2.3, §7 Q5): the lesson «Далее» highlights on Уроки, by
+    # Сегодня's rule (`path.lessons_next`), never a locked row; an attached part names its lesson. Null: none left
+    next: Optional[ItemRefOut] = None
 
 
 class PathOut(BaseModel):

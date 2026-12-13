@@ -1114,11 +1114,13 @@ def _item_student_out(course: Course, ie: ev_mod.ItemEval, *, evaluated: bool,
     video_file = None
     if r.kind == "video" and not locked and r.video_duration_s is not None:
         video_file = sch.VideoFileOut(duration_s=r.video_duration_s, has_captions=r.video_has_captions)
+    done = item_done(ie, mem) if evaluated else False
+    # redesign S4 (§7 Q4): viewed but not done (a requirement not met yet); owners also count their parts below
+    started = evaluated and mem is not None and r.kind != "header" and not done and r.id in mem.facts.viewed
     return sch.ItemStudentOut(id=r.id, kind=r.kind, title=title, indent=r.item.indent,
                               locked=locked, requirement=req, link=link, due_at=_utc(due), video=video,
                               duration_s=item_duration(r) if r.kind != "header" else None,
-                              done=item_done(ie, mem) if evaluated else False, locked_reason=reason,
-                              video_file=video_file)
+                              done=done, locked_reason=reason, video_file=video_file, started=started)
 
 
 def _subject_profile_of(st: ev_mod.Structure) -> Optional[ExamProfile]:
@@ -1143,6 +1145,7 @@ def module_student_out(st: ev_mod.Structure, me: ev_mod.ModuleEval, *, evaluated
     items = [_item_student_out(st.course, ie, evaluated=evaluated, due_overrides=due_overrides, mem=mem,
                                tier_locked=tier_locked) for ie in me.items]
     _attach_lessons(me, items, mem)  # STUDENT_STEP1: `lesson_item_id` on attached rows, `lesson` on owners
+    _mark_reviews(st, me, items)  # redesign S4: the module review rows (the grid's star)
     pairs = [(ie, io) for ie, io in zip(me.items, items) if io.kind != "header"]
     rows = [i for i in items if i.kind != "header"]
     own = [io for ie, io in pairs if io.lesson_item_id is None and not ie.row.is_lesson_check]  # 1.6
@@ -1164,7 +1167,8 @@ def module_student_out(st: ev_mod.Structure, me: ev_mod.ModuleEval, *, evaluated
 
 def _check_out(ie: ev_mod.ItemEval, io: sch.ItemStudentOut, mem: Optional[ev_mod.Memory]) -> sch.LessonCheckOut:
     """The attached check's state from the latest submission (`Memory.subs`, already loaded); points only once the
-    grade is released (as everywhere a student reads a score)."""
+    grade is released (as everywhere a student reads a score). Redesign S4: `best_percent` = the best released percent
+    known without another read (the requirement's stored best, `ie.best`, and the latest released submission)."""
     r = ie.row
     sub = mem.subs.get(r.item.assignment_id) if mem is not None else None
     done = sub is not None and sub.state in ids.SUBMIT_MET_STATES
@@ -1173,8 +1177,27 @@ def _check_out(ie: ev_mod.ItemEval, io: sch.ItemStudentOut, mem: Optional[ev_mod
         points = float(sub.effective_points)
         pp = sub.points_possible if sub.points_possible is not None else r.points_possible
         possible = float(pp) if pp is not None else None
+    percents = [float(ie.best)] if ie.best is not None else []
+    if points is not None and possible:
+        percents.append(round(points / possible * 100, 2))
     return sch.LessonCheckOut(assessment_id=None if io.locked else r.assessment_id, questions=r.questions,
-                              state="done" if done else "none", points=points, points_possible=possible)
+                              state="done" if done else "none", points=points, points_possible=possible,
+                              best_percent=max(percents) if percents else None)
+
+
+def _mark_reviews(st: ev_mod.Structure, me: ev_mod.ModuleEval, items: list[sch.ItemStudentOut]) -> None:
+    """Redesign S4: `review` on the module review quizzes (`plans.review.is_review`, the one definition; the rows are
+    visible, so published; a module item is never a practice set). Set on locked rows too (the grid's locked star)."""
+    from app.lms.plans.review import is_review
+
+    profile = _subject_profile_of(st)
+    mock = profile.mock_preset if profile is not None else None
+    for ie, io in zip(me.items, items):
+        r = ie.row
+        if r.kind == "assignment" and r.assessment_id is not None:
+            io.review = is_review(kind=r.kind, placement=r.placement, is_practice=False, status="published",
+                                  preset=r.preset, lesson_item_id=r.lesson_item_id, questions=r.questions,
+                                  mock_preset=mock)
 
 
 def _attach_lessons(me: ev_mod.ModuleEval, items: list[sch.ItemStudentOut], mem: Optional[ev_mod.Memory]) -> None:
@@ -1193,6 +1216,12 @@ def _attach_lessons(me: ev_mod.ModuleEval, items: list[sch.ItemStudentOut], mem:
             continue  # a locked row carries no lesson details
         video = next(((ie, io) for ie, io in parts if ie.row.kind == "video"), None)
         check = next(((ie, io) for ie, io in parts if ie.row.is_lesson_check), None)
+        # redesign S4 (§7 Q4): a lesson is started once any part of it was touched, until it is done
+        if not owner.done and mem is not None and not owner.started:
+            owner.started = any(
+                ie.row.id in mem.facts.viewed or io.done
+                or (ie.row.kind == "assignment" and mem.subs.get(ie.row.item.assignment_id) is not None)
+                for ie, io in parts)
         owner.lesson = sch.LessonOut(video_item_id=video[1].id if video else None,
                                      video_done=bool(video and video[1].done),
                                      check_item_id=check[1].id if check else None,

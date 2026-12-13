@@ -16,7 +16,8 @@ MODULE_KEYS = {"id", "title", "state", "unlock_at", "sequential", "completion_mo
                "subject", "subject_source", "stage_id", "number"}  # + STUDENT_STEP1
 ITEM_KEYS = {"id", "kind", "title", "indent", "locked", "requirement", "link", "due_at", "video",
              "duration_s", "done", "locked_reason", "video_file",  # + F5a, + LESSON_VIDEOS V3
-             "lesson_item_id", "lesson"}  # + STUDENT_STEP1
+             "lesson_item_id", "lesson",  # + STUDENT_STEP1
+             "started", "review"}  # + redesign S4 (the course grid)
 REQ_KEYS = {"type", "threshold", "met", "best_score_percent"}
 LINK_KEYS = {"page_id", "file_id", "assignment_id", "assessment_id", "assignment_kind", "url",
              "placement"}  # LESSON_COURSE_REQUESTS C1

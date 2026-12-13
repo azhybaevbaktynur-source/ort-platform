@@ -15,7 +15,9 @@ does not know keep their course order after the planned ones). One more statemen
 plan the output is unchanged (`plan` absent)."""
 from __future__ import annotations
 
+import uuid
 from datetime import datetime
+from typing import Optional
 
 from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
@@ -25,6 +27,7 @@ from app.lms.enrollments.models import Enrollment
 from app.lms.exam_prep import space_schemas as sch
 from app.lms.modules import evaluator as ev_mod
 from app.lms.modules.models import CourseModule
+from app.lms.modules.schemas import ItemRefOut
 from app.lms.modules.service import student_outline, tier_gated
 from app.lms.plans import gate as plan_gate
 from app.lms.plans import ids as plan_ids
@@ -74,6 +77,55 @@ def _apply_plan(modules: list, plan: dict) -> list[sch.PathModuleOut]:
     return ordered
 
 
+def lessons_next(modules: list, plan: dict) -> Optional[ItemRefOut]:
+    """Redesign S4 (§2.3, §7 Q5): the lesson Уроки highlights as «Далее», by the rule of Сегодня's lesson step
+    (`space._plan_step` with a plan, else `home._modules_next`) over the evaluated outline, so both name the same lesson
+    while it is open. Modules in plan order with a plan (`optional` ones after the others, modules the plan does not
+    know after the planned ones in course order, `known` ones left out), else in course order; per module a
+    `start_here` module names `reason.first_item_id` while that page lesson is not done, a `review_first` module its
+    review quiz while not done, any module else its first not-done row (an attached video or check names its lesson).
+    UI_CONTRACT §2.3: a module or row that is locked for the caller (rule or Pro) is skipped, never named. No reads."""
+    rank = {m.id: k for k, m in enumerate(sorted(modules, key=lambda m: (m.number, str(m.id))))}
+
+    def order(m) -> tuple:
+        row = plan.get(m.id)
+        if row is None:
+            return (1, 0, rank[m.id])
+        return (2 if row[1] == "optional" else 0, row[0], rank[m.id])
+
+    def open_row(io) -> bool:
+        return io.kind != "header" and not io.locked and not io.done
+
+    for m in sorted(modules, key=order):
+        row = plan.get(m.id)
+        mark = row[1] if row else None
+        if mark == "known" or m.state == "locked" or m.access_locked:
+            continue
+        by_id = {io.id: io for io in m.items}
+        pick = None
+        if mark == "start_here":
+            target = by_id.get(_as_uuid((row[2] or {}).get("first_item_id")))
+            if target is not None and target.kind == "page" and target.lesson_item_id is None and open_row(target):
+                pick = target
+        elif mark == "review_first":
+            pick = next((io for io in m.items if io.review and open_row(io)), None)
+        pick = pick or next((io for io in m.items if open_row(io)), None)
+        if pick is None:
+            continue
+        if pick.lesson_item_id is not None:  # an attached part: its lesson (the owner row of this module)
+            pick = by_id.get(pick.lesson_item_id) or pick
+        return ItemRefOut(module_id=m.id, module_title=m.title, item_id=pick.id, kind=pick.kind, title=pick.title,
+                          link=pick.link)
+    return None
+
+
+def _as_uuid(value) -> Optional[uuid.UUID]:
+    try:
+        return uuid.UUID(str(value)) if value else None
+    except (TypeError, ValueError):
+        return None
+
+
 def path(db: Session, exam: Course, user: User, *, now: datetime) -> sch.PathOut:
     test_student = bool(getattr(user, "is_test_student", False))
     out: list[sch.PathCourseOut] = []
@@ -86,7 +138,7 @@ def path(db: Session, exam: Course, user: User, *, now: datetime) -> sch.PathOut
             modules=_apply_plan(plan.modules, study), up_next=plan.up_next, progress=plan.progress,
             stages=plan.stages,
             id=course.id, title=dict(course.title or {}), default_language=course.default_language,
-            pro=any(m.access_locked for m in plan.modules)))
+            pro=any(m.access_locked for m in plan.modules), next=lessons_next(plan.modules, study)))
     db.commit()  # the evaluator's changed caches, as `GET /courses/{c}/modules` does
     return sch.PathOut(courses=out)
 
@@ -96,6 +148,8 @@ def path(db: Session, exam: Course, user: User, *, now: datetime) -> sch.PathOut
 # `ItemLinkOut`) that is about half of a lesson row's bytes (an ORT course has ~600 rows). Required keys (`requirement`,
 # `link`, `done`, `indent`) and every module, stage and course key stay as `GET /courses/{c}/modules` sends them.
 ITEM_OMIT_NULL = ("due_at", "video", "duration_s", "locked_reason", "video_file", "lesson_item_id", "lesson")
+# redesign S4: the grid's flags, left out while false (the frontend reads them by truthiness)
+ITEM_OMIT_FALSE = ("started", "review")
 
 
 def slim_modules(modules: list[dict]) -> list[dict]:
@@ -104,6 +158,9 @@ def slim_modules(modules: list[dict]) -> list[dict]:
         for item in module["items"]:
             for key in ITEM_OMIT_NULL:
                 if item.get(key, 0) is None:
+                    del item[key]
+            for key in ITEM_OMIT_FALSE:
+                if item.get(key) is False:
                     del item[key]
             link = item.get("link")
             if link:

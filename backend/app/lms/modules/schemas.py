@@ -385,6 +385,9 @@ class LessonCheckOut(BaseModel):
     state: Literal["none", "done"] = "none"
     points: Optional[float] = None
     points_possible: Optional[float] = None
+    # redesign S4 (docs/designs/student-khan-layout.md §7 Q4): the best released percent of the check (the requirement's
+    # best and the latest released submission, both already loaded); the grid's «Проверка на 85%+» band reads it
+    best_percent: Optional[float] = None
 
 
 class LessonOut(BaseModel):
@@ -420,6 +423,11 @@ class ItemStudentOut(BaseModel):
     video_file: Optional[VideoFileOut] = None  # LESSON_VIDEOS V3: `video` items only, never on a locked row
     lesson_item_id: Optional[uuid.UUID] = None  # STUDENT_STEP1: an attached row carries its (visible) owner
     lesson: Optional[LessonOut] = None        # STUDENT_STEP1: an unlocked owner page only
+    # redesign S4 (§7 Q4, derived, no stored field): not done, but viewed; an owner page also when an attached part
+    # was viewed, its video watched or its check has a submission
+    started: bool = False
+    # redesign S4: a module review quiz («Обзор модуля», the one rule `plans.review.is_review`); also on a locked row
+    review: bool = False
 
 
 class ModuleStudentOut(BaseModel):
