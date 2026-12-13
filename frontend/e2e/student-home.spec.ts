@@ -95,9 +95,9 @@ test.describe("student hub (ru)", () => {
     await expect(mine.locator("#exams li")).toHaveCount(1);
     await expect(mine.locator("#exams li [data-subject]")).toHaveCount(5);
     await expect(mine.locator("section[aria-labelledby^='group-']")).toHaveCount(0);
-    // the footer's five links; «Экзамены в каталоге» (read once near the screen): the ОРТ tile to the catalog's family
+    // the footer's four links (no teacher link for a student); «Экзамены в каталоге» (read once near the screen): the ОРТ tile to the catalog's family
     const footer = page.getByRole("navigation", { name: t("home.hub.footer.label") });
-    await expect(footer.getByRole("link")).toHaveCount(5);
+    await expect(footer.getByRole("link")).toHaveCount(4);
     await footer.scrollIntoViewIfNeeded();
     const tiles = page.getByRole("region", { name: t("home.hub.catalog.title") });
     await expect(tiles.locator(`a[href="/${L}/courses/catalog?exam=ort"]`)).toBeVisible();
