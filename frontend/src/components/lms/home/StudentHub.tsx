@@ -111,21 +111,23 @@ function ContinueCard({ target, courses, home, streak }: {
   const { t } = useTranslation();
   const text = useContinueText(target, courses, home);
   return (
-    <section aria-labelledby="hub-continue" className={cn(CARD, "border-[#cde5fa] bg-gradient-to-br from-[#dff1ff] to-[#f5fbff] max-sm:p-3")}>
-      <h2 id="hub-continue" className="text-xs font-semibold uppercase leading-4 tracking-wide text-slate-600">{t("home.hub.continue")}</h2>
+    // slice 2 («Ледник»): the continue card is the brand's deep gradient (white text >= 4.7:1), its button white
+    <section aria-labelledby="hub-continue" className={cn(CARD, "border-transparent bg-gradient-to-br from-continue-from to-continue-to text-white max-sm:p-3")}>
+      <h2 id="hub-continue" className="text-xs font-semibold uppercase leading-4 tracking-wide text-white">{t("home.hub.continue")}</h2>
       <div className="mt-2 flex flex-col gap-3 max-sm:mt-1 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="break-words text-lg font-semibold leading-7 text-slate-900 max-sm:text-heading">{text.courseTitle}</p>
+          <p className="break-words text-lg font-semibold leading-7 text-white max-sm:text-heading">{text.courseTitle}</p>
           {/* phones: one meta line (mobile fix) */}
-          <p title={text.place} className="mt-0.5 break-words text-sm leading-5 text-slate-700 max-sm:truncate">{text.place}</p>
+          <p title={text.place} className="mt-0.5 break-words text-sm leading-5 text-white max-sm:truncate">{text.place}</p>
         </div>
-        <LinkButton href={text.href} size="lg" className="w-full shrink-0 max-sm:min-h-11 sm:w-auto" rightIcon={<ArrowRight aria-hidden="true" className="h-5 w-5" />}>
+        <LinkButton href={text.href} size="lg" rightIcon={<ArrowRight aria-hidden="true" className="h-5 w-5" />}
+          className="w-full shrink-0 bg-white text-brand-800 hover:bg-brand-50 active:bg-brand-100 focus-visible:ring-white focus-visible:ring-offset-continue-to max-sm:min-h-11 sm:w-auto">
           {text.action}
         </LinkButton>
       </div>
       {streak >= 2 && (
-        <p className="mt-3 flex items-center gap-1.5 text-sm font-medium leading-5 text-slate-700">
-          <Flame aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-600" />
+        <p className="mt-3 flex items-center gap-1.5 text-sm font-medium leading-5 text-white">
+          <Flame aria-hidden="true" className="h-4 w-4 shrink-0 text-gold-300" />
           {t("home.hub.streak", { count: streak })}
         </p>
       )}

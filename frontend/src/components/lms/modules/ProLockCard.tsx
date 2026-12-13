@@ -14,7 +14,7 @@ export function ProLockCard() {
   return (
     <LockOverlay locked title={t("modules.overview.proLockTitle")} body={t("modules.overview.proLockBody")}
       action={<GoldPill href={`/${lang}/pro`} icon={<Lock />}>{t("access.unlockPro")}</GoldPill>}>
-      <div className="aspect-video min-h-[16rem] w-full rounded-card bg-gradient-to-br from-navy-800 to-[#13698f]" />
+      <div className="aspect-video min-h-[16rem] w-full rounded-card bg-gradient-to-br from-navy-800 to-[#0073af]" />
     </LockOverlay>
   );
 }
