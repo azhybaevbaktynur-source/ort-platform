@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="BilimSpace">
+  <title>BilimSpace</title>
+  <defs>
+    <linearGradient id="bs-bg" x1="0.29" y1="0.05" x2="0.71" y2="0.95"><stop offset="0.000" stop-color="#5cd0ea"/><stop offset="0.167" stop-color="#41c2e9"/><stop offset="0.333" stop-color="#26b3e8"/><stop offset="0.500" stop-color="#14a4e4"/><stop offset="0.667" stop-color="#0994de"/><stop offset="0.833" stop-color="#1387d5"/><stop offset="1.000" stop-color="#1a7acb"/></linearGradient>
+    <radialGradient id="bs-sheen" cx="0.2" cy="0.06" r="0.62"><stop offset="0" stop-color="#fff" stop-opacity="0.30"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="bs-shade" cx="0.9" cy="1" r="0.6"><stop offset="0" stop-color="#000" stop-opacity="0.14"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <g id="bs-half">
+      <path d="M241 268L170 176L99 252V360Q178 368 241 398Z" fill="#fff" stroke="#fff" stroke-width="14" stroke-linejoin="round"/>
+      <path d="M150 206l10-8 10 9 10-9 10 8" fill="none" stroke="#b5dff1" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M122 296Q180 304 224 320M122 326Q180 334 224 350" fill="none" stroke="#b5dff1" stroke-width="9" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bs-bg)"/>
+  <rect width="512" height="512" rx="112" fill="url(#bs-sheen)"/>
+  <rect width="512" height="512" rx="112" fill="url(#bs-shade)"/>
+  <g transform="translate(0 18)">
+    <use href="#bs-half"/>
+    <use href="#bs-half" transform="matrix(-1 0 0 1 512 0)"/>
+    <circle cx="256" cy="148" r="42" fill="#f0c551"/>
+  </g>
+</svg>
