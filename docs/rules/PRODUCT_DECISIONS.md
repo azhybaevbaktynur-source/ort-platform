@@ -1427,3 +1427,15 @@ Implements the owner's «Internal names» rule (audit §5.3).
   locked module (§2.3); the menu sheet slides in from the left at every width below 1024 px; «Преподаватели» is a
   sheet in the menu (students had no teachers page in the exam space). General courses keep today's Уроки.
   UI contract touched: §2.1, §2.2, §2.3 applied as written; §3.4 «Далее» kept as the one name (Q5); no rule changed.
+- **Result, slice 5 of 5 (home; branch `redesign-s5-home`, 2026-12-14, agent):** `/home` as in the mockup (design
+  §2.2, §9): greeting + streak line, «Продолжить» with a strip of the «Далее» module's lessons, «К выполнению» beside
+  it, one «Мои курсы» section (exam cards with part circles, «Пройдено N% · X из M уроков», one dot per module,
+  countdown, «Далее», newest mock; then the other courses in their ОРТ · НЦТ · Другие groups), «Экзамены в каталоге»
+  tiles and a student footer (closes the §8.5 gap). Agent decisions: «Мои экзамены» and «Мои курсы» merge into one
+  «Мои курсы» section (exams first); the home has its own compact card without a cover (catalog and Teaching keep
+  `CourseCard`; reverses «one course card everywhere» of F7c for the home only); the empty hub's button reads «Выбрать
+  экзамен»; «Документы» opens `/privacy` (its documents list), for the test student the privacy policy; the tiles read
+  `GET /catalog/exams` only when they near the screen (the P2 check of one API round before the first content
+  ignores that read); the mascot left the greeting (it stays in the empty state). Backend: three derived fields on
+  the hub's exam card, no migration, no extra statement per exam. UI contract touched: §6, §5, §5.2, §3.1 applied as
+  written; no rule changed.

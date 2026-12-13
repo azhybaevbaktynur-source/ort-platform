@@ -557,3 +557,46 @@ Each is shown on the «Ледник» tile, a white tile (blue book) and a dark 
     course-nav, ort, ort-visual and the new `lesson-grid.spec.ts`: 43 passed, 1 skipped (screens only). No ORT baseline
     changed. Not done here: the production count (UI_CONTRACT §7.1, SQL in the slice report) and the production
     journey (§7.3); both need a deploy.
+- **Slice 5, home `/home` (branch `redesign-s5-home`, 2026-12-14).**
+  - Backend (no migration): `HomeExamOut` gains `part_icons` (the exam profile's part icon names, code only),
+    `modules` (lessons done / total per module with lessons, studio order: `space.module_progress`, which replaces the
+    per-course `lesson_progress` statement on the hub and gives its sums) and `next_lessons` (item id + done of the
+    lessons of an open «Далее» lesson's module: `space.module_lessons`, one statement for every exam, only when a
+    next step is an open lesson; a Pro step names none). The hub's statement count still does not grow with the
+    number of exams. Tests: `tests/lms/test_exam_hub.py::test_hub_card_strips_part_icons_modules_and_next_lessons`.
+  - Layout (`StudentHub.tsx`): greeting with the streak line under it (N ≥ 2, as before; the mascot left the greeting,
+    it stays in the empty state); first row «Продолжить» (deep «Ледник» gradient: eyebrow «Продолжить · course»,
+    the lesson as the title, its module under it, a strip of the «Далее» module's lessons with the next one ringed
+    in gold and «N из M уроков модуля» when the target is that module, the white button) + «К выполнению» (from
+    1024 px side by side, 1.6 : 1); «Мои курсы»: the exams' cards first (enrolment order), then the other courses
+    grouped ОРТ · НЦТ · Другие курсы as before (4 per group, «Все курсы …»); «Экзамены в каталоге» tiles (one per
+    family of `GET /catalog/exams`, the «Обзор» cache, read only when the section nears the screen, to
+    `/courses/catalog?exam=…`; «Весь каталог →»); the student footer (Помощь · О нас · Контакты · Документы →
+    `/privacy` · Стать преподавателем → `/for-teachers`). Phones (§8.3): title 18/24, section headings 15/20, card
+    padding 12, gutter 12, section gap 14.
+  - Card (`HomeCourseCard.tsx`, the home's own card; catalog and Teaching keep `CourseCard` with its cover): exam =
+    subject circles of its parts + countdown pill, title, bar «Пройдено N% · X из M уроков», one dot per module (done
+    teal, started light sky, else grey; drawn from 2 modules), «Далее: …» unless «Продолжить» names the same step,
+    the newest mock, «Открыть курс»; other course = subject circle (or its mark / cover thumbnail) left of the title,
+    meta and teacher, requirements bar or description, countdown, next due, last result, its next-step button.
+  - Empty states: a new student sees the greeting, one empty card with «Выбрать экзамен» (→ the catalog) and the
+    footer, no other section; the test student (Student view): as before (no add link, no tiles, no button in the
+    empty state), the footer without «Стать преподавателем» and with Документы → the privacy policy.
+  - UI_CONTRACT: §6 one place per fact (home keeps countdown, last mock and «Далее»; no mock start button, no
+    forecast, no per-part accuracy), §5 helper texts (no sentence under any section; empty sections are left out),
+    §5.2 empty families hidden (tiles), §3.1 display titles. No rule changed.
+  - **Feature map §8.5, every row that names the home:** Рамка «Главная» (logo + menu) ✓; «Мои экзамены и курсы» →
+    home «Мои курсы» (one section now; «Вы учитесь» in «Обзор») ✓; «Продолжить» → the home card ✓; «Помощь, О нас,
+    Контакты, Стать преподавателем» → profile menu + the **student footer (gap closed)** ✓; Главная «Приветствие,
+    серия дней» ✓; «Карточки экзаменов: отсчёт, последний пробный, «Далее»» → the «Мои курсы» exam card ✓; «Мои курсы
+    по группам ОРТ · НЦТ · Другие» ✓; «К выполнению, объявления курсов» ✓; «Заявка в преподаватели, статус заявок» ✓
+    (notice and pending applications kept); Аккаунт «Документы» → student footer ✓; banners (invitations, consent,
+    platform notices) unchanged ✓. Nothing lost its place.
+  - Gates: backend SQLite 5517 passed, 67 skipped; tsc, i18n parity (7076 keys), doc links green; e2e (production
+    build, 8925/3925) of student-home, student-shell, shell-stable, exam-hub, exam-space, pwa, course-cards, privacy,
+    parent, exam-prep, teacher-to-student, pro-courses, ort and ort-visual: all green (1 screens-only skip). No ORT
+    baseline changed. Spec changes are deliberate (one «Мои курсы» section, `#exams` is a list inside it, the to-do
+    beside «Продолжить», «Выбрать экзамен», the exam card's part circles; P2 ignores the deferred tiles read). UX
+    screens (home with courses, new student, Student view at 375 / 1440 / 1920 ru and 360 ky) checked; fixes: the
+    lesson as the continue title with its module under it, the subject circle left of a course title, phone headings
+    15 px, the tiles on the card grid. Not done here: the production journey (UI_CONTRACT §7.3) needs a deploy.
