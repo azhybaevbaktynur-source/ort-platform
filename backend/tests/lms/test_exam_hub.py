@@ -166,6 +166,39 @@ async def test_hub_card_progress_next_and_last_mock(db, api):
     assert card["next"]["assessment_id"] == str(a.id)
 
 
+async def test_hub_card_strips_part_icons_modules_and_next_lessons(db, api):
+    """Redesign slice 5: the card's subject circles (the profile's part icons), one dot per module with lessons in
+    studio order, and the lessons of the «Далее» module for the continue card; a Pro «Далее» carries no lessons."""
+    from app.lms.taxonomy import template_profile
+
+    w = world(db)
+    first = lessons(db, w, n=3)
+    second = make_module(db, w.exam, w.admin, title={"ru": "Грамматика"}, subject="grammar")
+    module_item(db, second, make_page(db, w.exam, w.admin, language="ru", title="Г1"), requirement=("view",))
+    make_module(db, w.exam, w.admin, title={"ru": "Пусто"}, subject="grammar")  # no lesson: no dot
+    s = await join(api, db, w)
+    card = (await get(api, s, "/me/home"))["exams"][0]
+    assert card["part_icons"] == [p.icon for p in template_profile(w.exam).parts] and len(card["part_icons"]) == 5
+    assert card["modules"] == [{"done": 0, "total": 3}, {"done": 0, "total": 1}]
+    assert card["next"]["item_id"] == str(first[0].id)
+    assert card["next_lessons"] == [{"item_id": str(i.id), "done": False} for i in first]
+    record_fact(db, enr_of(db, w.exam, s), first[0])
+    assert (await api.call(s, "GET", f"/courses/{w.exam.id}/modules")).status_code == 200
+    card = (await get(api, s, "/me/home"))["exams"][0]
+    assert card["modules"][0] == {"done": 1, "total": 3} and card["progress"] == {"done": 1, "total": 4}
+    assert [x["done"] for x in card["next_lessons"]] == [True, False, False]
+    # a Pro «Далее» (locked): no lessons named
+    w2 = world(db)
+    paid = make_module(db, w2.exam, w2.admin, title={"ru": "Математика"}, subject="math", access_tier="paid")
+    module_item(db, paid, make_page(db, w2.exam, w2.admin, language="ru", title="Pro"))
+    s2 = await join(api, db, w2)
+    card = (await get(api, s2, "/me/home"))["exams"][0]
+    assert card["next"]["kind"] == "pro" and card["next_lessons"] == [] and card["modules"] == [{"done": 0, "total": 1}]
+    # another student's facts never show
+    other = await join(api, db, w)
+    assert [x["done"] for x in (await get(api, other, "/me/home"))["exams"][0]["next_lessons"]] == [False, False, False]
+
+
 async def test_hub_card_pro_lesson_and_open_path(db, api):
     w = world(db, lesson=False)
     s = await join(api, db, w)

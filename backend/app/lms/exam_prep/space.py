@@ -560,6 +560,41 @@ def lesson_progress(db: Session, uid: str, course_ids: list) -> dict:
     return {cid: (int(done or 0), int(total or 0)) for cid, done, total in rows}
 
 
+MODULE_DOTS_MAX = 400  # module rows read for the hub's strips (an ORT course has ~30; bounded)
+NEXT_LESSONS_MAX = 200  # lesson rows of the «Далее» modules (a module has under 15; bounded)
+
+
+def module_progress(db: Session, uid: str, course_ids: list) -> dict:
+    """Redesign slice 5: course id -> [(done, total)] per module with lessons, in studio order (the hub's module strip;
+    the same rows and done rule as `lesson_progress`, whose per-course sums it also gives). One statement."""
+    if not course_ids:
+        return {}
+    rows = db.execute(
+        _lessons_from(select(Course.id, CourseModule.id, func.sum(_lesson_done(uid)), func.count(ModuleItem.id)), uid)
+        .where(Course.id.in_(course_ids), *_lessons_where())
+        .group_by(Course.id, CourseModule.id, CourseModule.position)
+        .order_by(Course.id, CourseModule.position, CourseModule.id).limit(MODULE_DOTS_MAX)).all()
+    out: dict = {}
+    for cid, _mid, done, total in rows:
+        out.setdefault(cid, []).append((int(done or 0), int(total or 0)))
+    return out
+
+
+def module_lessons(db: Session, uid: str, module_ids: list) -> dict:
+    """Redesign slice 5: module id -> [(item id, done)] of its lessons in studio order (the continue card's strip of
+    the «Далее» module). One statement for every module."""
+    if not module_ids:
+        return {}
+    rows = db.execute(
+        _lessons_from(select(CourseModule.id, ModuleItem.id, _lesson_done(uid)), uid)
+        .where(CourseModule.id.in_(module_ids), *_lessons_where())
+        .order_by(CourseModule.id, ModuleItem.position, ModuleItem.id).limit(NEXT_LESSONS_MAX)).all()
+    out: dict = {}
+    for mid, iid, done in rows:
+        out.setdefault(mid, []).append((iid, bool(done)))
+    return out
+
+
 def _lessons_by_part(db: Session, uid: str, course_ids: list, profile: ExamProfile) -> dict:
     """part -> [done, total]: the lessons (the one lesson rule) of published modules by the module subject
     (`profile.parts_of_subject`: ORT `math` counts for both М1 and М2, `general` nowhere; Pro modules count in the

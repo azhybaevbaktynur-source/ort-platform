@@ -225,14 +225,32 @@ class HomeExamMockOut(BaseModel):
     at: Optional[datetime] = None
 
 
+class HomeModuleDotOut(BaseModel):
+    """Redesign slice 5: one module of the exam (studio order) on the home card's strip: its lessons done / total."""
+    done: int
+    total: int
+
+
+class HomeLessonDotOut(BaseModel):
+    """Redesign slice 5: one lesson of the «Далее» module (studio order) on the continue card's strip."""
+    item_id: uuid.UUID
+    done: bool
+
+
 class HomeExamOut(BaseModel):
     """One exam of the hub (`exam_prep.hub.exam_cards`): `progress` = the requirements done over the exam's own
     modules (null without any), `next` = the space's «Далее» (`SpaceStepOut`: resume, lesson, pro, mock or
-    open_path), `last_mock` = the newest released mock (null without one)."""
+    open_path), `last_mock` = the newest released mock (null without one). Redesign slice 5: `part_icons` = the exam
+    profile's part icon names in part order (the card's subject circles; empty without a profile), `modules` = one
+    dot per module with lessons (studio order), `next_lessons` = the lessons of the «Далее» module when `next` is an
+    open lesson (else empty)."""
     exam_course_id: uuid.UUID
     progress: Optional[HomeProgressOut] = None
     next: "SpaceStepOut"
     last_mock: Optional[HomeExamMockOut] = None
+    part_icons: list[str] = []
+    modules: list[HomeModuleDotOut] = []
+    next_lessons: list[HomeLessonDotOut] = []
 
 
 class BootstrapExamOut(BaseModel):

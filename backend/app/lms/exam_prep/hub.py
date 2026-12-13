@@ -1,15 +1,17 @@
 """The hub's exam cards (docs/designs/exam-space.md B.1 «Sidebar and hub», slice E4): `/home` shows one card per exam
 the caller is a student of, in enrolment order (`activated_at`): progress = the lessons done over the exam's own modules
-(one course per exam, docs/designs/one-course-per-exam.md; `space.lesson_progress`, the one lesson rule: attached
+(one course per exam, docs/designs/one-course-per-exam.md; `space.module_progress`, the one lesson rule: attached
 videos and checks are part of their lesson), next step = the space's «Далее», last result = the newest
 released mock.
 
 One bounded read for every exam at once (`exam_cards`); the statement count does not grow with the number of exams
-(`tests/lms/test_exam_hub.py`): the exams (1), the pass (1, not for a test student), the progress of the exams (1),
+(`tests/lms/test_exam_hub.py`): the exams (1), the pass (1, not for a test student), the progress of the exams per
+module (1; redesign slice 5: the card's module strip),
 the open attempts (1), the study plans when the diagnostic flag is on (the flag's
 read in allowlist mode, the built plans 1, the plan rows 1 per exam profile), the path scan of `space._path_steps`
 (module scan, item meta, first items: at most 3), the mocks (1, only when an exam has no lesson left) and the last
-mock results (1; the scale of a preset is cached). Never writes.
+mock results (1; the scale of a preset is cached), the lessons of the «Далее» modules (1, only when an exam's next
+step is an open lesson; slice 5: the continue card's strip). Never writes.
 
 «Далее» is the space's rule (`space.space`) for the parts that decide it on the hub: an open test attempt of the exam,
 then the study plan's step (D4) or the first not-done lesson of the path (Pro lessons kept, `pro` when locked), then the
@@ -182,7 +184,9 @@ def exam_cards(db: Session, user: User, *, now: datetime) -> list:
     test_student = bool(getattr(user, "is_test_student", False))
     lock_paid = not test_student and not has_active_pass(db, uid, now=now)
     every = [cid for lst in scope.values() for cid in lst]
-    progress = space.lesson_progress(db, uid, every)  # «Уроки: X из Y»: the one lesson rule, as the space's parts
+    # «Уроки: X из Y»: the one lesson rule, as the space's parts; per module for the card's strip (slice 5)
+    dots = space.module_progress(db, uid, every)
+    progress = {cid: (sum(d for d, _t in mods), sum(t for _d, t in mods)) for cid, mods in dots.items()}
     steps = _open_attempts(db, uid, exams)
     plan_steps, built = _plan_steps(db, uid, exams, scope, lock_paid=lock_paid)
     for exam_id, step in plan_steps.items():
@@ -197,6 +201,9 @@ def exam_cards(db: Session, user: User, *, now: datetime) -> list:
         for exam_id, step in _mock_steps(db, uid, rest, now).items():
             steps.setdefault(exam_id, step)
     last = _last_mocks(db, uid, exams, now)
+    # slice 5: the lessons of each open «Далее» lesson's module (the continue card's strip), one statement for all
+    next_modules = [st.module_id for st in steps.values() if st.kind == "lesson" and not st.locked and st.module_id]
+    lessons_of = space.module_lessons(db, uid, next_modules)
     out = []
     for exam_id, (course, profile) in exams.items():
         done = total = 0
@@ -208,10 +215,15 @@ def exam_cards(db: Session, user: User, *, now: datetime) -> list:
             value, at = last[exam_id]
             hi = preset_scale(db, profile.scale_preset)[1] if profile is not None else None
             last_mock = hsch.HomeExamMockOut(value=value, max_value=hi, at=at)
+        step = steps.get(exam_id) or ssch.SpaceStepOut(kind="open_path")
+        own = lessons_of.get(step.module_id, []) if step.kind == "lesson" and not step.locked else []
         out.append(hsch.HomeExamOut(
             exam_course_id=exam_id,
             progress=hsch.HomeProgressOut(done=done, total=total) if total else None,
-            next=steps.get(exam_id) or ssch.SpaceStepOut(kind="open_path"), last_mock=last_mock))
+            next=step, last_mock=last_mock,
+            part_icons=[p.icon for p in profile.parts] if profile is not None else [],
+            modules=[hsch.HomeModuleDotOut(done=d, total=t) for cid in scope.get(exam_id, []) for d, t in dots.get(cid, [])],
+            next_lessons=[hsch.HomeLessonDotOut(item_id=iid, done=d) for iid, d in own]))
     return out
 
 
