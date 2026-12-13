@@ -21,7 +21,7 @@ export function StudentFooter({ testStudent }: { testStudent: boolean }) {
   return (
     <footer className="border-t border-slate-200 pt-4 max-sm:pt-3">
       <nav aria-label={t("home.hub.footer.label")}>
-        <ul className="flex flex-wrap gap-x-5 gap-y-0 max-sm:gap-x-4">
+        <ul className="flex flex-wrap gap-x-5 gap-y-0 max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-4">
           {links.map(([href, label]) => (
             <li key={href}>
               <Link href={href}
