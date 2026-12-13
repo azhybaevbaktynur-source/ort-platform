@@ -152,7 +152,26 @@ unchanged), UX check at 375 / 1440 / 1920 ru (AGENTS.md rule 10), production jou
 7. **Part chips.** Retire the «Мой план / Математика / …» filter chips in favour of the course menu groups? Note: modules
    carry one subject `math` for both ORT math parts (`backend/app/lms/taxonomy/profiles/ort.py:31-32`), so the menu shows
    one «Математика» group; the two math icons (Сравнение, Задачи) appear where parts are shown (Прогресс, mock sections).
-8. **Logo:** pick A Түндүк, B Китеп-Тоо, C Шаги or D Орбита (agent's pick: A; C if the owner wants the grid language).
+8. **Logo:** pick A Түндүк, B Китеп-Тоо, C Шаги or D Орбита (round 1). Answered: B family, round 2 below.
+
+### Answers (owner, round 1, 2026-12-13)
+
+- **Q1 yes:** top bar everywhere; the 2026-11-07 sidebar shell and the global phone bottom bar go.
+- **Q3:** `/home` stays (logo target, page after sign-in, continue card + course cards).
+- **Q6 yes:** inside a course on phones the five tabs are a fixed bottom icon row with 12 px labels.
+- **Q4 (left to the agent; agent chose):** 4 lesson states, Не начат · Начат · Пройден · Проверка на 85%+, plus
+  Закрыт (Pro / module lock) and the star for the module review. «Начат» needs the small per-lesson `started` field
+  (slice 4).
+- **Q8:** the B family («Китеп-Тоо»). Round 2 in progress: B1 symmetric book-mountains, B2 the mascot's head (snow
+  leopard in a kalpak) in place of the sun, B3 ak-kalpak between the peaks, B4 the book as the leopard's face (ears =
+  peaks, page lines = whiskers, kalpak between the ears). Agent's pick: **B4**, B1 as the calm fallback. Every option is
+  mirror-symmetric by construction (left half drawn, right half `matrix(-1 0 0 1 512 0)`).
+- **Colours (owner: «нужны лучшие градиенты»):** three directions in the mockup's «Цвета» view, generated in OKLCH
+  (multi-stop, no grey middle; white on every subject badge ≥ 5:1, gold-deep ≥ 4.7:1): **Ледник** (ice blue → Issyk-Kul
+  teal), **Сумерки** (indigo → violet → coral), **Луг** (green → emerald → deep teal), each + gold. Agent's pick:
+  **Ледник** (closest to the current brand, richer). The whole mockup switches between them. On build, the chosen
+  direction replaces the `.student-theme` variables in `frontend/src/styles/globals.css` and the gradient tokens.
+- Still open: Q2 (build Session B before or with slice 4), Q5 (one name for «next»), Q7 (retire part chips).
 
 ## 8. Results
 
