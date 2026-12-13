@@ -1,7 +1,7 @@
 """STUDENT_STEP1 S1 (docs/designs/student-lessons.md 2-4): lesson units and the student plan payload.
 
 Staff: `lesson_item_id` link rules (every `details.reason`), attach on create, detach with null, no `rules_version`
-bump, cross-module move 409 `lesson_linked`, deleting an owner detaches its items, `placement: tests` of an attached
+bump, cross-module move 409 `lesson_linked` for an attached item (an owner moves with its parts), deleting an owner detaches its items, `placement: tests` of an attached
 check 409, duplicate copies links/subject/stage. Student: `stages`, `subject`/`subject_source`, the «NN. » strip only
 in fallback mode (a strategy module is `general`, never `math`), the `lesson` block (video state, check points), the
 attached rows' owner, `up_next` skipping attached rows, the two progress figures, a legacy course unchanged, a locked
@@ -173,9 +173,9 @@ async def test_move_delete_placement_and_duplicate(db, api):
     _link(db, x.vid, x.p1)
     _link(db, x.chk, x.p1)
     other = make_module(db, w.course, w.O)
-    for item in (x.p1, x.vid):  # owner or attached: never to another module
-        r = await api.call(w.O, "PUT", f"{I(w, x.m, item)}/move", json={"module_id": str(other.id), "position": 1})
-        assert r.status_code == 409 and r.json()["error"]["code"] == "lesson_linked"
+    # an attached video or check never moves to another module on its own
+    r = await api.call(w.O, "PUT", f"{I(w, x.m, x.vid)}/move", json={"module_id": str(other.id), "position": 1})
+    assert r.status_code == 409 and r.json()["error"]["code"] == "lesson_linked"
     r = await api.call(w.O, "PUT", f"{I(w, x.m, x.vid)}/move", json={"module_id": str(x.m.id), "position": 1})
     assert r.status_code == 200  # within the module: fine
     assert (await api.call(w.O, "PUT", f"{I(w, x.m, x.p2)}/move",
@@ -343,3 +343,38 @@ async def test_legacy_course_progress_unchanged(db, api):
     assert db.execute(select(func.count()).select_from(ModuleItem)
                       .where(ModuleItem.lesson_item_id.isnot(None))).scalar() == 0
 
+
+
+def _order(db, module):
+    return [i.id for i in db.execute(select(ModuleItem).where(ModuleItem.module_id == module.id,
+                                                              ModuleItem.deleted_at.is_(None))
+                                     .order_by(ModuleItem.position)
+                                     .execution_options(populate_existing=True)).scalars()]
+
+
+async def test_lesson_moves_with_its_parts(db, api):
+    """Teacher outline 2026-12-13: moving a lesson page moves its attached video and check, right after it, within the
+    module and to another module (positions dense in both); the student lesson stays one unit."""
+    x = lesson_world(db)
+    w = x.w
+    _link(db, x.vid, x.p1)
+    _link(db, x.chk, x.p1)
+    # within the module: p1 to the end -> p2, loose, review, p1, vid, chk
+    r = await api.call(w.O, "PUT", f"{I(w, x.m, x.p1)}/move", json={"module_id": str(x.m.id), "position": 4})
+    assert r.status_code == 200, r.text
+    assert _order(db, x.m) == [x.p2.id, x.loose.id, x.review.id, x.p1.id, x.vid.id, x.chk.id]
+    # to another module (one item already there), at position 1
+    other = make_module(db, w.course, w.O)
+    first = make_item(db, other, make_page(db, w.course, w.O, title="Other"))
+    r = await api.call(w.O, "PUT", f"{I(w, x.m, x.p1)}/move", json={"module_id": str(other.id), "position": 1})
+    assert r.status_code == 200, r.text
+    assert _order(db, other) == [x.p1.id, x.vid.id, x.chk.id, first.id]
+    assert _order(db, x.m) == [x.p2.id, x.loose.id, x.review.id]
+    positions = db.execute(select(ModuleItem.position).where(ModuleItem.module_id == other.id)
+                           .order_by(ModuleItem.position)).scalars().all()
+    assert positions == [1, 2, 3, 4]
+    for it in (x.vid, x.chk):
+        assert db.get(ModuleItem, it.id, populate_existing=True).lesson_item_id == x.p1.id
+    # the student sees one lesson with its video and check in the new module
+    owner = _rows(await _outline(api, w))[str(x.p1.id)]
+    assert owner["lesson"]["video_item_id"] == str(x.vid.id) and owner["lesson"]["check_item_id"] == str(x.chk.id)

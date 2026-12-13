@@ -1099,22 +1099,57 @@ def exam_template_refs(db: Session, assessments: list[Assessment]) -> dict[uuid.
 # --- Phase 7b S2 end ---
 
 
+def _view_where(view: Optional[str]):
+    if view == "published":  # the default chip: published tests (no lesson checks, no diagnostic blocks)
+        return (Assessment.placement == "tests", Assessment.status == "published")
+    if view == "drafts":
+        return (Assessment.placement == "tests", Assessment.status == "draft")
+    if view in ("lesson", "diagnostic"):
+        return (Assessment.placement == view,)
+    return ()
+
+
+def staff_display_title(a: Assessment, profile=None) -> dict:
+    """UI_CONTRACT §3 for the teacher list: the title as students read it (a leading «NN. » stripped,
+    `modules.plan.strip_number`); a diagnostic block still titled with the importer's old default
+    («Диагностика · math_1») reads as the part name the importer writes today («Диагностика: Математика 1»)."""
+    from app.lms.modules.plan import display_title_of
+
+    title = display_title_of(a.title)
+    if (a.placement or "tests") == "diagnostic" and a.diagnostic_part and profile is not None:
+        from app.lms.diagnostic.importer import _old_default, default_title
+
+        if _old_default(a, a.diagnostic_part):
+            return {lang: default_title(profile, a.diagnostic_part, lang) for lang in title}
+    return title
+
+
 def list_staff(db: Session, course: Course, *, cursor: Optional[str], limit: Optional[int], deleted: bool,
-               q: Optional[str] = None):
+               q: Optional[str] = None, view: Optional[str] = None):
     from sqlalchemy import String, cast, or_
 
     from app.lms.courses.service import paginate_rows
 
     stmt = select(Assessment).where(Assessment.course_id == course.id,
                                     Assessment.is_practice.is_(False),  # Phase 10 S2
-                                    Assessment.deleted_at.is_not(None) if deleted else Assessment.deleted_at.is_(None))
+                                    Assessment.deleted_at.is_not(None) if deleted else Assessment.deleted_at.is_(None),
+                                    *_view_where(view))
     term = (q or "").strip().lower()[:120]
     if term:  # session A4: a substring of the internal code or of the title, case-insensitive
         stmt = stmt.where(or_(func.lower(Assessment.code).contains(term, autoescape=True),
                               func.lower(cast(Assessment.title, String)).contains(term, autoescape=True)))
     rows, nxt = paginate_rows(db, stmt, sort_col=Assessment.position, id_col=Assessment.id,
                               entity_of=lambda r: r[0], cursor=cursor, limit=limit, descending=False)
-    return staff_summaries(db, [r[0] for r in rows]), nxt
+    assessments = [r[0] for r in rows]
+    items = staff_summaries(db, assessments)
+    profile = None
+    if any((a.placement or "tests") == "diagnostic" for a in assessments):
+        from app.lms.diagnostic.service import profile_of
+
+        profile = profile_of(course)
+    for a, out in zip(assessments, items):
+        out.display_title = staff_display_title(a, profile)
+    return items, nxt
 
 
 def list_versions(db: Session, a: Assessment, *, cursor: Optional[str], limit: Optional[int]):
