@@ -89,3 +89,32 @@ def path(db: Session, exam: Course, user: User, *, now: datetime) -> sch.PathOut
             pro=any(m.access_locked for m in plan.modules)))
     db.commit()  # the evaluator's changed caches, as `GET /courses/{c}/modules` does
     return sch.PathOut(courses=out)
+
+
+# perf 2026-12-13: the item keys the frontend's `ItemStudentOut` type marks optional (`?:`, read with `??` / truthiness,
+# never compared with `=== null`) are left out of «Путь» while null; with the null keys of `link` (all optional in
+# `ItemLinkOut`) that is about half of a lesson row's bytes (an ORT course has ~600 rows). Required keys (`requirement`,
+# `link`, `done`, `indent`) and every module, stage and course key stay as `GET /courses/{c}/modules` sends them.
+ITEM_OMIT_NULL = ("due_at", "video", "duration_s", "locked_reason", "video_file", "lesson_item_id", "lesson")
+
+
+def slim_modules(modules: list[dict]) -> list[dict]:
+    """Drops, in place, the null optional item keys (`ITEM_OMIT_NULL`, null `link` fields) of JSON-ready modules."""
+    for module in modules:
+        for item in module["items"]:
+            for key in ITEM_OMIT_NULL:
+                if item.get(key, 0) is None:
+                    del item[key]
+            link = item.get("link")
+            if link:
+                for key in [k for k, v in link.items() if v is None]:
+                    del link[key]
+    return modules
+
+
+def slim(out: sch.PathOut) -> dict:
+    """`out` as JSON-ready data, slimmed (`slim_modules`)."""
+    data = out.model_dump(mode="json")
+    for course in data["courses"]:
+        slim_modules(course["modules"])
+    return data

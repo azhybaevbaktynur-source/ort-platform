@@ -9,10 +9,11 @@
  * flag was removed (one course per exam): the routes answer every reader of the exam.
  */
 import { useEffect } from "react";
-import { lmsFetch } from "./client";
+import { lmsFetch, onLmsWrite } from "./client";
 import type { ExamGoalOut, ScorePoint } from "./examPrep";
 import type { ItemLinkOut, ModuleStudentOut, ModulesStudentOut } from "./modulesTypes";
-import { put, revalidate, useCached, type SwrOptions } from "./swr";
+import { peekBootstrap } from "./bootstrap";
+import { cached, peek, put, revalidate, useCached, type SwrOptions } from "./swr";
 import type { LocalizedText } from "./types";
 
 export type SpaceStepKind = "resume" | "lesson" | "pro" | "mock" | "open_path" | "practice" | "mistakes";
@@ -177,12 +178,33 @@ const spaceKey = (id: string) => `exam-space:${id}`;
 const pathKey = (id: string) => `exam-path:${id}`;
 const progressKey = (id: string, lang: string) => `exam-progress:${id}:${lang}`;
 
-/** A page that draws it: the cached answer at once, asked again on every mount (a finished lesson changes it). */
+/*
+ * perf 2026-12-13: a page asks again on mount only when its cached answer may be out of date. Stale (older than the
+ * 15 s TTL, or from an earlier page load) -> `useCached` asks. Fresh -> asked again only when a write reached the
+ * server after that answer's request started (a finished lesson, a submitted attempt, a plan change: every such change
+ * goes through `lmsFetch`), so switching between the tabs reuses the answer and a lesson finished elsewhere still shows.
+ * `readAt`: when each key's answer was asked (or put locally); a handful of keys, one per exam tab.
+ */
+let lastWriteAt = 0;
+const readAt = new Map<string, number>();
+onLmsWrite(() => { lastWriteAt = Date.now(); });
+
+function timed<V>(key: string, fetcher: () => Promise<V>): () => Promise<V> {
+  return () => {
+    readAt.set(key, Date.now());
+    return fetcher();
+  };
+}
+
+/** A page that draws it: the cached answer at once; asked again on mount when stale or older than the last write. */
 function usePageRead<V>(key: string | null, fetcher: () => Promise<V>) {
-  const state = useCached<V>(key, fetcher, SPACE_CACHE);
+  const read = key ? timed(key, fetcher) : fetcher;
+  const state = useCached<V>(key, read, SPACE_CACHE);
   useEffect(() => {
-    if (!key) return;
-    revalidate(key, fetcher, SPACE_CACHE).catch(() => { /* `useCached` reports a missing answer */ });
+    if (!key || !peek(key)) return; // missing: `useCached` asks (a stale one too; both share one request)
+    const at = readAt.get(key);
+    if (at === undefined || at > lastWriteAt) return;
+    revalidate(key, read, SPACE_CACHE).catch(() => { /* `useCached` reports a missing answer */ });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   return state;
@@ -200,7 +222,27 @@ export function useExamProgress(examId: string | null, lang: string) {
   return usePageRead<ExamProgressOut>(examId ? progressKey(examId, lang) : null, () => getExamProgress(examId ?? "", lang));
 }
 
+/**
+ * perf 2026-12-13 (no waterfall): «Сегодня» (`/courses/{id}`) and «Путь» (`/courses/{id}/path`) of an exam course start
+ * their read together with the course read, from the course id in the URL, instead of after the course arrives. Only
+ * on a cold page (the course not cached: a cached course draws the page, which asks at once) and only when the course
+ * may be an exam of the caller: the cached bootstrap lists it among the caller's exams, or no bootstrap is known yet
+ * (a new tab). A course that is not an exam answers 404 (403 when not a member): nothing is stored, nothing is shown,
+ * and no page reads that key; the server still decides every read.
+ */
+export function prefetchExamPage(courseId: string, pathname: string, lang: string): void {
+  const base = `/${lang}/courses/${courseId}`;
+  const path = pathname.replace(/\/+$/, "");
+  const key = path === base ? spaceKey(courseId) : path === `${base}/path` ? pathKey(courseId) : null;
+  if (!key || peek(`course:${courseId}`) || peek(key)) return;
+  const boot = peekBootstrap();
+  if (boot && !(boot.student?.exams ?? []).some((e) => e.id === courseId)) return;
+  const fetcher = key === spaceKey(courseId) ? () => getExamSpace(courseId) : () => getExamPath(courseId);
+  cached<unknown>(key, timed<unknown>(key, fetcher), SPACE_CACHE).catch(() => { /* not an exam course (or refused): silent */ });
+}
+
 /** A local change of «Путь» (a lesson fact recorded from the list): every reader sees it, no request. */
 export function putExamPath(examId: string, data: PathOut): void {
+  readAt.set(pathKey(examId), Date.now());
   put(pathKey(examId), data, SPACE_CACHE);
 }

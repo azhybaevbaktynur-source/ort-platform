@@ -32,6 +32,7 @@ import { CourseLoadingSkeleton, StudentCourseHeader } from "@/components/lms/hom
 import { ExamFrame } from "@/components/lms/exam/ExamFrame";
 import { ExamSpaceContext, examSpaceFor, type ExamSpaceValue } from "@/components/lms/exam/ExamSpaceContext";
 import { examTabs } from "@/lib/lms/examTabs";
+import { prefetchExamPage } from "@/lib/lms/examSpace"; // perf 2026-12-13: no waterfall on a cold exam page
 import { ToCourseTab } from "@/components/lms/course/ToCourseTab";
 // --- Exam space E2 end ---
 
@@ -45,6 +46,11 @@ export default function CourseLayout({ children }: { children: React.ReactNode }
   // PERFORMANCE_AUDIT S2 (§5.2): the course through the SWR cache, so switching pages inside a course does not ask it
   // again, and a repeat visit draws the frame at once (refreshed in the background once older than a minute)
   const key = `course:${courseId}`;
+  // perf 2026-12-13: «Сегодня» / «Путь» ask together with the course (before `useCached` stores it; effects run in order)
+  useEffect(() => {
+    prefetchExamPage(courseId, pathname, lang);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [courseId]);
   const { data, error, refresh: reload } = useCached<CourseOut>(key, () => getCourse(courseId), COURSE_CACHE);
   const course = data;
   const { me } = useLmsMe(); // fix round 1b: people who teach never study a course here
