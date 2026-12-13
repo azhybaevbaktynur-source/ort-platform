@@ -479,3 +479,43 @@ Each is shown on the «Ледник» tile, a white tile (blue book) and a dark 
   - No dark mode exists in the app, so none was added. Lessons keep Noto Sans (open question).
   - ORT baselines re-approved: `lobby-phone-ru.png`, `teacher-attempts-desktop-ru.png` (logo plus earlier tab and
     sidebar changes); every other ORT screen stays within the 0.5 % tolerance with the new colours.
+- **Slice 3, top bar (branch `redesign-s3-topbar`, 2026-12-14).** `StudentTopBar`
+  (`frontend/src/components/lms/student/StudentTopBar.tsx`) replaces the 264 px sidebar and the phone bottom bar
+  Главная · Продолжить · Каталог · Ещё on every student page; `StudentShell.tsx` keeps the frame constants only.
+  - Sizes: 64 px from 1024 px, 56 px from 640 px (the search field from 768 px, an icon below), 48 px below 640 px
+    (logo mark 28, icons 20, avatar 30; §8.3). The bar is sticky at every width; sticky parts of pages (lesson module
+    column, syllabus card) add its height (`--bar-h` on the frame), the Student view banner sticks under it.
+  - «Обзор»: `GET /catalog/exams` (families with listed open platform courses, cached 5 min per token, asked on the
+    first hover / focus / open); per family 6 courses + «Ещё N» → `/courses/catalog?exam=…`; each course: display title,
+    one meta line (subject, lessons and tests, else the language), «Вы учитесь» from the server flag or the
+    student's own course list; enrolled courses open the course, others their catalog page. Footer «Весь каталог →»
+    and «Войти по коду». The panel is as wide as its families (one family: one column).
+  - Search (courses only): the student's own courses and the families' courses at once, then the catalog's own search
+    (`GET /catalog/courses?q=`, 250 ms debounce, 8 results); arrows move through the results, Enter opens the first.
+    Below 768 px the search icon opens one sheet with the field and «Обзор»; typing replaces «Обзор» with the results.
+  - Account menu (popover from 640 px, sheet below): name and email; phones: the language (the page's one switcher);
+    Главная · Pro («Открыть всё с Pro» / «Pro до …») · «Аккаунт и конфиденциальность» · other areas (Родитель …) ·
+    «Установить приложение» (when the browser can) · «Начало работы» (when enabled) · Помощь · «О нас · Контакты» ·
+    Выйти. From 640 px the language is a «RU ▾» button in the bar.
+  - Inside an exam course below 640 px the five tabs are a fixed bottom icon row (56 px + safe area, icons 20 px,
+    labels 12 px; `ExamTabBar`, rendered after the page with a spacer). Outside a course there is no bottom bar.
+    The exam frame and the course frame show the course title at every width (the top bar no longer names it).
+    General courses keep their text tab strip (their tab set varies; not the five exam tabs).
+  - Test student (Student view): no «Обзор», search, Pro or install; the banner stays.
+  - **Feature map §8.5, every row checked:** Рамка: logo → /home ✓; Главная (logo + menu) ✓; Каталог («Обзор» →
+    «Весь каталог», search; the catalog page) ✓; Мои экзамены и курсы (home «Мои экзамены» / «Мои курсы» cards,
+    «Вы учитесь» in «Обзор» and search) ✓; «Продолжить» (home continue card; «Далее» on Сегодня) ✓; Pro (pill +
+    menu) ✓; install (menu) ✓; other areas (menu) ✓; language (bar from 640 px, account sheet below) ✓; account and
+    privacy (menu) ✓; sign out (menu) ✓; banners (invitations, consent, privacy line, platform notices: under the bar,
+    unchanged) ✓; «Начало работы» (menu row when enabled; still `enabled: false`) ✓; help, about, contacts (menu; «Стать
+    преподавателем» via Помощь) ✓ (the small student footer is slice 5). Главная, Каталог, Курс-экзамен, Обычный
+    курс, Уроки и тесты, Аккаунт rows: unchanged pages, all reachable (documents via Конфиденциальность; Родитель via
+    the menu; Student view banner kept). No row lost its place.
+  - Not in this slice: course grid and course menu (slice 4), home layout (slice 5), lessons and tests in the search.
+  - Bottom-row labels: 12 px medium, tracking −0.03 em, no side padding (lms fix 416f928f: «Повторение» measured
+    77 / 75 px at 375 with CI's Linux fonts in semibold).
+  - Gates: backend SQLite 5508 passed, 67 skipped; tsc, i18n parity, doc links, `studentNav` / `nav` checks green;
+    e2e (production build, 8905/3905) of the slice's specs green after the fixes. ORT baselines re-approved:
+    `lobby-{desktop,phone}-{ru,ky}`, `review-{desktop,phone}-{ru,ky}`, `result-phone-{ru,ky}` (frame only;
+    `docs/phases/ORT_BASELINE/README.md`). Not done here: production journey with the test account (no deploy in
+    this slice; UI_CONTRACT §7.3 before «done»).

@@ -1402,3 +1402,15 @@ Implements the owner's «Internal names» rule (audit §5.3).
   change. Agent decisions: ORT part `math_1` is drawn as «Сравнение» (profile icon `compare`); catalog subject
   courses keep their own mark inside the subject-colour circle; the hub's «Продолжить» card is the deep brand
   gradient with a white button. Details: `docs/designs/student-khan-layout.md` §9.
+- **Result, slice 3 of 5 (top bar; branch `redesign-s3-topbar`, 2026-12-14, agent):** `StudentTopBar` on every
+  student page replaces the 264 px sidebar and the phone bottom bar (owner Q1): logo → /home · «Обзор» (the catalog
+  by exam family from `GET /catalog/exams`, «Вы учитесь», «Весь каталог →», «Войти по коду») · course search · the
+  one language switcher · Pro pill · account menu; 64 / 56 / 48 px (§8.3). Inside an exam course below 640 px the
+  five tabs are the fixed 56 px bottom icon row (owner Q6); no bottom bar outside a course. Agent decisions: «Войти по
+  коду» is back in one frame place, the footer of «Обзор» (design §2.1; reverses step 3a S7 V5 «only in the catalog
+  header», the role-links check now requires it there); the search covers courses only (own courses, the families'
+  courses, then `GET /catalog/courses?q=`), Enter opens the first result; the bar is sticky at every width; «Обзор»
+  shows 6 courses per family plus «Ещё N»; the test student has no «Обзор» or search (they are the catalog); general
+  courses keep their text tab strip on phones (only the five exam tabs move to the bottom); the course title now
+  heads the exam and course frames at every width. Feature map §8.5 checked row by row: nothing lost its place
+  (details in the design §9). No backend change.
