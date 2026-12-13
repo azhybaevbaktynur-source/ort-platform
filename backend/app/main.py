@@ -176,6 +176,9 @@ app.add_middleware(
     # Phase 7b S5: the frontend (another origin) reads the server's file name of downloads (import-format CSV)
     # PERFORMANCE_AUDIT: scripts and developer tools on the frontend's origin read the timings
     expose_headers=["Content-Disposition", "Server-Timing"],
+    # perf 2026-12-13: browsers keep a preflight answer this long (Chrome caps it at 7200 s; Starlette's default is 600),
+    # so a page's API calls skip most OPTIONS round trips
+    max_age=7200,
 )
 
 # --- Phase 6 S2b begin --- (GET /courses/templates; before api_router so it wins over /courses/{course_id})

@@ -7,3 +7,11 @@ def test_main_app_exposes_content_disposition():
 
     cors = next(m for m in app.user_middleware if m.cls is CORSMiddleware)
     assert "Content-Disposition" in (cors.kwargs.get("expose_headers") or [])
+
+
+def test_main_app_caches_preflights_for_two_hours():
+    """perf 2026-12-13: a preflight answer is reused for Chrome's maximum (7200 s), not Starlette's 600 s."""
+    from app.main import app
+
+    cors = next(m for m in app.user_middleware if m.cls is CORSMiddleware)
+    assert cors.kwargs.get("max_age") == 7200
