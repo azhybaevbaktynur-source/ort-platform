@@ -3,7 +3,7 @@
 import React, { useId, useState } from "react";
 import Link from "next/link";
 import {
-  Compass, Download, Ellipsis, GraduationCap, House, LayoutGrid, LogOut, PlayCircle, Settings,
+  Compass, Download, Ellipsis, House, LayoutGrid, LogOut, PlayCircle, Settings,
 } from "lucide-react";
 import { useTranslation, type Language } from "@/lib/i18n/context";
 import { inter } from "@/lib/fonts";
@@ -16,6 +16,7 @@ import { courseIdOfPath, courseRows, studentNavLinks, type StudentNavKey, type S
 import { prefetchExamPrep, prefetchModules } from "@/lib/lms/pageData"; // PERFORMANCE_AUDIT S3
 import { usePwa } from "@/components/pwa/PwaProvider";
 import { GoldPill } from "@/components/ui/GoldPill";
+import { LogoMark } from "@/components/ui/Logo";
 import { Sheet } from "@/components/ui/Sheet";
 import { SidebarNav, type SidebarNavGroup, type SidebarNavItem } from "@/components/ui/SidebarNav";
 import { TabBar, TAB_BAR_SPACE, type TabBarItem } from "@/components/ui/TabBar";
@@ -308,9 +309,7 @@ export function StudentChrome(props: StudentShellProps) {
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pb-4 pt-5">
           <Link href={`/${lang}/home`}
             className="inline-flex min-h-11 items-center gap-2.5 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
-            <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-white/10 text-white">
-              <GraduationCap className="h-5 w-5" />
-            </span>
+            <LogoMark className="h-9 w-9 shrink-0" />
             <span className="min-w-0 truncate text-base font-bold leading-5 text-white">{t("common.appName")}</span>
           </Link>
           {/* PERFORMANCE_AUDIT S3: `contents` keeps the sidebar's layout; the wrapper only listens */}
@@ -340,9 +339,7 @@ export function StudentChrome(props: StudentShellProps) {
         <div className="flex h-14 items-center gap-2 px-4">
           <Link href={`/${lang}/home`} aria-label={t("common.appName")}
             className={cn("inline-flex h-11 shrink-0 items-center rounded-control", focusRing)}>
-            <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-control bg-navy-800 text-white">
-              <GraduationCap className="h-5 w-5" />
-            </span>
+            <LogoMark className="h-9 w-9" />
           </Link>
           {/* MOBILE_REVIEW §3.4: the current place, 17 px on one line (the course title lives here on phones, CourseFrame) */}
           <span className="min-w-0 flex-1 truncate text-[17px] font-semibold leading-[22px] text-slate-900">{pageTitle}</span>

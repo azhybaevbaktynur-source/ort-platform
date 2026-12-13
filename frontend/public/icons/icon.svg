@@ -1,10 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- App icon (S5 installable app): the header's brand mark, lucide "graduation-cap" in white on brand-600.
-       The PNGs next to it are rendered from this mark by scripts/pwa_icons.mjs. -->
-  <rect width="512" height="512" rx="112" fill="#2563eb"/>
-  <g transform="translate(256 256) scale(13.65) translate(-12 -12)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/>
-    <path d="M22 10v6"/>
-    <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="BilimSpace">
+  <title>BilimSpace</title>
+  <!-- App icon and brand mark: B1 «Китеп-Тоо», variant «Чистый» (owner 2026-12-14; docs/designs/student-khan-layout.md §8.9),
+       copied from docs/screens/student-redesign-2026-12/logo-b1.svg. An open book whose pages are two equal peaks with a light
+       snow line and page lines; no sun. Mirror-symmetric: the left half is drawn once and mirrored about x = 256.
+       The PNGs next to it are rendered from this file by scripts/pwa_icons.mjs; components/ui/Logo.tsx draws the same mark inline. -->
+  <defs>
+    <linearGradient id="bs-bg" x1="0.29" y1="0.05" x2="0.71" y2="0.95"><stop offset="0.000" stop-color="#5cd0ea"/><stop offset="0.167" stop-color="#41c2e9"/><stop offset="0.333" stop-color="#26b3e8"/><stop offset="0.500" stop-color="#14a4e4"/><stop offset="0.667" stop-color="#0994de"/><stop offset="0.833" stop-color="#1387d5"/><stop offset="1.000" stop-color="#1a7acb"/></linearGradient>
+    <radialGradient id="bs-sheen" cx="0.2" cy="0.06" r="0.62"><stop offset="0" stop-color="#fff" stop-opacity="0.30"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="bs-shade" cx="0.9" cy="1" r="0.6"><stop offset="0" stop-color="#000" stop-opacity="0.14"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <g id="bs-half">
+      <path d="M241 268L170 176L99 252V360Q178 368 241 398Z" fill="#fff" stroke="#fff" stroke-width="14" stroke-linejoin="round"/>
+      <path d="M122 296Q180 304 224 320M122 326Q180 334 224 350" fill="none" stroke="#b5dff1" stroke-width="9" stroke-linecap="round"/>
+      <path d="M146 208l12-10 12 11 12-11 12 10" fill="none" stroke="#b5dff1" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bs-bg)"/>
+  <rect width="512" height="512" rx="112" fill="url(#bs-sheen)"/>
+  <rect width="512" height="512" rx="112" fill="url(#bs-shade)"/>
+  <g transform="translate(256 256) scale(1.12) translate(-256 -287)">
+    <use href="#bs-half"/>
+    <use href="#bs-half" transform="matrix(-1 0 0 1 512 0)"/>
   </g>
 </svg>
