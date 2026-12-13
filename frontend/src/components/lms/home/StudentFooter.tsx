@@ -1,9 +1,9 @@
 "use client";
 
-// Student redesign slice 5 (docs/designs/student-khan-layout.md §8.5, gap «Помощь, О нас, Контакты, Стать
-// преподавателем»): the home's small footer. Помощь · О нас · Контакты · Документы (the privacy page's documents list;
-// the test student, who has no account page of their own, reads the policy itself) · Стать преподавателем (not for the
-// test student).
+// Student redesign slice 5 (docs/designs/student-khan-layout.md §8.5, gap «Помощь, О нас, Контакты»): the home's small
+// footer. Помощь · О нас · Контакты · Документы (the privacy page's documents list; the test student, who has no account
+// page of their own, reads the policy itself). No «Стать преподавателем»: a student never gets a teacher link
+// (teacher-signup.spec «no teacher link anywhere for a student"); teaching starts from the public site.
 import React from "react";
 import Link from "next/link";
 import { useTranslation } from "@/lib/i18n/context";
@@ -17,7 +17,6 @@ export function StudentFooter({ testStudent }: { testStudent: boolean }) {
     [`/${lang}/contacts`, t("student.top.account.contacts")],
     [testStudent ? `/${lang}/policies/privacy` : `/${lang}/privacy`, t("home.hub.footer.documents")],
   ];
-  if (!testStudent) links.push([`/${lang}/for-teachers`, t("home.hub.footer.teach")]);
   return (
     <footer className="border-t border-slate-200 pt-4 max-sm:pt-3">
       <nav aria-label={t("home.hub.footer.label")}>

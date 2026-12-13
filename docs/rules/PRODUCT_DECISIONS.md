@@ -1439,3 +1439,6 @@ Implements the owner's «Internal names» rule (audit §5.3).
   ignores that read); the mascot left the greeting (it stays in the empty state). Backend: three derived fields on
   the hub's exam card, no migration, no extra statement per exam. UI contract touched: §6, §5, §5.2, §3.1 applied as
   written; no rule changed.
+- **Agent 2026-12-14 (slice 5 fix):** the student home footer has no «Стать преподавателем». The standing rule «no
+  teacher link anywhere for a student» (teacher-signup.spec) wins over the feature-map gap; teaching starts from the
+  public site (`/for-teachers`).

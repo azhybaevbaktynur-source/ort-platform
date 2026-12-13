@@ -572,7 +572,7 @@ Each is shown on the «Ледник» tile, a white tile (blue book) and a dark 
     grouped ОРТ · НЦТ · Другие курсы as before (4 per group, «Все курсы …»); «Экзамены в каталоге» tiles (one per
     family of `GET /catalog/exams`, the «Обзор» cache, read only when the section nears the screen, to
     `/courses/catalog?exam=…`; «Весь каталог →»); the student footer (Помощь · О нас · Контакты · Документы →
-    `/privacy` · Стать преподавателем → `/for-teachers`). Phones (§8.3): title 18/24, section headings 15/20, card
+    `/privacy`; no «Стать преподавателем»: a student never gets a teacher link, owner rule tested by teacher-signup.spec). Phones (§8.3): title 18/24, section headings 15/20, card
     padding 12, gutter 12, section gap 14.
   - Card (`HomeCourseCard.tsx`, the home's own card; catalog and Teaching keep `CourseCard` with its cover): exam =
     subject circles of its parts + countdown pill, title, bar «Пройдено N% · X из M уроков», one dot per module (done

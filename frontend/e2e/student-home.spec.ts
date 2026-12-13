@@ -60,7 +60,7 @@ test.describe("student hub (ru)", () => {
     await expect(page.getByRole("heading", { level: 2, name: t("home.hub.catalog.title") })).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 2, name: t("home.hub.coursesTitle") })).toHaveCount(0);
     const footer = main.getByRole("navigation", { name: t("home.hub.footer.label") });
-    await expect(footer.getByRole("link", { name: t("home.hub.footer.teach") })).toHaveAttribute("href", `/${L}/for-teachers`);
+    await expect(footer.locator('a[href*="for-teachers"]')).toHaveCount(0); // a student never gets a teacher link
     await expect(footer.getByRole("link", { name: t("home.hub.footer.documents") })).toHaveAttribute("href", `/${L}/privacy`);
     await expect(main.locator(`a[href="/${L}/courses/join"]`)).toHaveCount(0); // one way on: «Войти по коду» is in the catalog
     await expect(page.getByRole("heading", { level: 2, name: t("home.todo.title") })).toHaveCount(0);
