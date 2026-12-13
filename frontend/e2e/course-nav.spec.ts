@@ -90,9 +90,11 @@ const LINKS = {
   analytics: "analytics.nav", // Phase 10
 } as const;
 
-/** FB8-5 S1 (D-FB8-5-1): the staff sidebar: five sections, then the "More" group. */
+/** FB8-5 S1 (D-FB8-5-1): the staff sidebar: five sections, then the "More" group. Teacher outline 2026-12-13: Tests
+ * (here «Задания», a general course) right after Content, no tab row. */
 const STAFF_LINKS = {
   content: "courseNav.content",
+  assignments: "assignments.tab",
   people: "courseNav.students",
   grades: "gradebook.tab",
   analytics: "analytics.nav",
@@ -133,7 +135,7 @@ test.describe("course navigation (ru)", () => {
   });
 
   // ---------------------------------------------------------------- 1. sidebar, teacher
-  test("teacher: sidebar sections and More group, hidden badges, Content tabs, active states, no Teaching sub-menu", async ({ browser }) => {
+  test("teacher: sidebar sections and More group, hidden badges, no Content tabs, active states, no Teaching sub-menu", async ({ browser }) => {
     const tp = await open(browser, nav().teacher);
     await tp.goto(base());
     await expect(sidebar(tp)).toBeVisible();
@@ -142,18 +144,16 @@ test.describe("course navigation (ru)", () => {
     await expect(sidebar(tp).getByText(t("courseNav.more"), { exact: true })).toBeVisible();
     await expect(sidebar(tp).locator('[role="img"]')).toHaveCount(0);
     await expect(link(tp, STAFF_LINKS.content)).toHaveAttribute("aria-current", "page");
-    // the Content tab row (Structure active) under the course bar
-    const tabs = tp.getByRole("navigation", { name: t("courseNav.tabs.label") });
-    await expect(tabs.getByRole("link", { name: t("courseNav.tabs.structure"), exact: true })).toHaveAttribute("aria-current", "page");
+    // teacher outline 2026-12-13: no tab row under the course bar; Content is the module outline
+    await expect(tp.getByRole("heading", { name: t("modules.editor.title"), exact: true })).toBeVisible();
     // the Teaching sub-menu (Courses / Create / Grading schemes / Exam templates) is gone inside a course (2.5)
     await expect(tp.getByRole("link", { name: t("lms.nav.gradingSchemes"), exact: true })).toHaveCount(0);
     // Student view button in the course bar (2.4)
     await expect(tp.getByRole("button", { name: t("studentView.button") })).toBeVisible();
-    // the Assignments tab: /assignments, same tab row, Content stays active
-    await tabs.getByRole("link", { name: t("courseNav.tabs.assignments"), exact: true }).click();
+    // Assignments is its own sidebar link (/assignments)
+    await link(tp, STAFF_LINKS.assignments).click();
     await tp.waitForURL(new RegExp(`/courses/${nav().course_id}/assignments$`));
-    await expect(tabs.getByRole("link", { name: t("courseNav.tabs.assignments"), exact: true })).toHaveAttribute("aria-current", "page");
-    await expect(link(tp, STAFF_LINKS.content)).toHaveAttribute("aria-current", "page");
+    await expect(link(tp, STAFF_LINKS.assignments)).toHaveAttribute("aria-current", "page");
 
     // clicking a link navigates and moves the active state
     for (const [k, path] of [["people", "people"], ["grades", "grades"], ["analytics", "analytics"], ["settings", "settings"],
@@ -169,10 +169,10 @@ test.describe("course navigation (ru)", () => {
         await expect(badge).toHaveText(t("ui.hidden"));
       }
     }
-    // Content stays active on the quiz builder, the quiz lobby / attempts list (/assessments/**) and the objects
+    // Assignments stays active on the quiz builder, the quiz lobby / attempts list (/assessments/**) and the objects
     for (const path of [`assessments/${quizAssessment}/edit`, `assessments/${quizAssessment}`, `assessments/${quizAssessment}/attempts`, `assignments/${quizAssignment}`]) {
       await tp.goto(`${base()}/${path}`);
-      await expect(link(tp, STAFF_LINKS.content)).toHaveAttribute("aria-current", "page");
+      await expect(link(tp, STAFF_LINKS.assignments)).toHaveAttribute("aria-current", "page");
     }
     // a page belongs to Content too (pages are reached from the course page)
     await tp.goto(`${base()}/pages/${pageId}`);
@@ -296,11 +296,22 @@ test.describe("course navigation (ru)", () => {
     await went("/people", new RegExp(`${c}$`));
     await sp.context().close();
 
-    // ORT courses: ?new=1 goes to the Course page (exam list), which opens its create dialog
+    // ORT courses: ?new=1 goes to the Tests page (teacher outline 2026-12-13), which opens its create dialog; the old
+    // Course page links (?tab=structure, ?tab=exams, ?new=1) land on the outline or the Tests page
     const ap = await open(browser, seed().admin);
     await ap.goto(`/${L}/courses/${seed().course_id}/assessments?new=1`);
-    await ap.waitForURL(new RegExp(`/courses/${seed().course_id}\\?new=1$`));
+    await ap.waitForURL(new RegExp(`/courses/${seed().course_id}/assignments(\\?.*)?$`));
     await expect(ap.getByRole("dialog", { name: t("assessments.create.title") })).toBeVisible();
+    const oc = `/${L}/courses/${seed().course_id}`;
+    await ap.goto(`${oc}?new=1`);
+    await ap.waitForURL(new RegExp(`/courses/${seed().course_id}/assignments(\\?.*)?$`));
+    await expect(ap.getByRole("dialog", { name: t("assessments.create.title") })).toBeVisible();
+    await ap.goto(`${oc}?tab=exams`);
+    await ap.waitForURL(new RegExp(`/courses/${seed().course_id}/assignments$`));
+    await expect(ap.getByRole("heading", { level: 1, name: t("courseNav.tests") })).toBeVisible();
+    await ap.goto(`${oc}?tab=structure`);
+    await ap.waitForURL(new RegExp(`/courses/${seed().course_id}$`));
+    await expect(ap.getByRole("heading", { name: t("modules.editor.title"), exact: true })).toBeVisible();
     await ap.context().close();
   });
 
@@ -447,8 +458,8 @@ test.describe("course navigation (ru)", () => {
     expect(new URL(tp.url()).searchParams.get("filter")).toBe("to_grade");
     await expect(tp.getByRole("tab", { name: t("assignments.page.tabs.submissions") })).toHaveAttribute("aria-selected", "true");
     await expect(tp.locator("button:visible", { hasText: "Nav handin" }).first()).toBeVisible();
-    // the sidebar keeps Content active (Assignments is its tab), not Grades
-    await expect(link(tp, STAFF_LINKS.content)).toHaveAttribute("aria-current", "page");
+    // the sidebar marks Assignments active, not Grades
+    await expect(link(tp, STAFF_LINKS.assignments)).toHaveAttribute("aria-current", "page");
     await tp.context().close();
   });
 
@@ -510,7 +521,7 @@ test.describe("course navigation (ru)", () => {
     const from = new URL(tp.url()).searchParams.get("from");
     expect(from).toBe(`${base()}#m-${mod.id}`);
     await expect(tp.getByText(t("quizEditor.section.emptyQuizTitle"))).toBeVisible();
-    await expect(link(tp, STAFF_LINKS.content)).toHaveAttribute("aria-current", "page");
+    await expect(link(tp, STAFF_LINKS.assignments)).toHaveAttribute("aria-current", "page");
     // Back / Close returns to the Course page at the module, which now lists the quiz
     await tp.locator(`a[href="${base()}#m-${mod.id}"]`).first().click();
     await tp.waitForURL(new RegExp(`${base()}#m-${mod.id}$`));
@@ -562,8 +573,9 @@ test.describe("course navigation (ru)", () => {
     await add("page", "Новая страница");
     await add("assignment", "Новая сдача файла", "file");
     await add("header", "Новый заголовок");
-    // page and assignment stay in the list with a link to edit
-    await expect(card.getByRole("link", { name: "Новая страница", exact: true })).toHaveAttribute("href", /\/pages\/[0-9a-f-]{36}/);
+    // page and assignment stay in the list with a link to edit (teacher outline 2026-12-13: a page is a lesson row and
+    // opens the lesson editor)
+    await expect(card.getByRole("link", { name: "Новая страница", exact: true })).toHaveAttribute("href", /\/modules\/[0-9a-f-]{36}\/items\/[0-9a-f-]{36}/);
     await expect(card.getByRole("link", { name: "Новая сдача файла", exact: true })).toHaveAttribute("href", /\/assignments\/[0-9a-f-]{36}/);
 
     // by id: while it is renamed, the row's title is an input value, not text
