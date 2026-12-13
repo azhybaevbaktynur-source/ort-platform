@@ -1,20 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="BilimSpace">
   <title>BilimSpace</title>
-  <!-- B1 «Китеп-Тоо», round 6 «Крупный»: open book whose pages are two equal peaks, gold snow line, no sun.
-       Strictly mirror-symmetric: the left half is drawn once and mirrored about x = 256. -->
+  <!-- B1 «Китеп-Тоо», variant «Чистый» (owner's choice 2026-12-14): an open book whose pages are two equal peaks with a
+       light snow line and page lines; no sun. Strictly mirror-symmetric: the left half is drawn once and mirrored about x = 256. -->
   <defs>
     <linearGradient id="bs-bg" x1="0.29" y1="0.05" x2="0.71" y2="0.95"><stop offset="0.000" stop-color="#5cd0ea"/><stop offset="0.167" stop-color="#41c2e9"/><stop offset="0.333" stop-color="#26b3e8"/><stop offset="0.500" stop-color="#14a4e4"/><stop offset="0.667" stop-color="#0994de"/><stop offset="0.833" stop-color="#1387d5"/><stop offset="1.000" stop-color="#1a7acb"/></linearGradient>
     <radialGradient id="bs-sheen" cx="0.2" cy="0.06" r="0.62"><stop offset="0" stop-color="#fff" stop-opacity="0.30"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
     <radialGradient id="bs-shade" cx="0.9" cy="1" r="0.6"><stop offset="0" stop-color="#000" stop-opacity="0.14"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
     <g id="bs-half">
       <path d="M241 268L170 176L99 252V360Q178 368 241 398Z" fill="#fff" stroke="#fff" stroke-width="14" stroke-linejoin="round"/>
-      <path d="M142 212l14-12 14 13 14-13 14 12" fill="none" stroke="#f0c551" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M122 296Q180 304 224 320M122 326Q180 334 224 350" fill="none" stroke="#b5dff1" stroke-width="9" stroke-linecap="round"/>
+      <path d="M146 208l12-10 12 11 12-11 12 10" fill="none" stroke="#b5dff1" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
     </g>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#bs-bg)"/>
   <rect width="512" height="512" rx="112" fill="url(#bs-sheen)"/>
   <rect width="512" height="512" rx="112" fill="url(#bs-shade)"/>
-  <g transform="translate(256 256) scale(1.24) translate(-256 -287)">
+  <g transform="translate(256 256) scale(1.12) translate(-256 -287)">
     <use href="#bs-half"/>
     <use href="#bs-half" transform="matrix(-1 0 0 1 512 0)"/>
   </g>

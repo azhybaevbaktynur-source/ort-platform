@@ -1381,3 +1381,5 @@ Implements the owner's «Internal names» rule (audit §5.3).
   no sun; `docs/screens/student-redesign-2026-12/logo-b1.svg`). Palette **«Ледник + акценты»** (agent proposal)
   accepted, except the pink (Аналогии) and red (Грамматика) subject colours, which are replaced by two hues that
   harmonise with Ледник. Font Inter. Khan-style monochrome content-type icons. After this: start building.
+  Result: Аналогии = Beetle #CE82FF, Грамматика = Fox #FF9600 (dark glyphs); future Язык indigo #5b5bd6, Наука
+  #0b6aa8. Design `docs/designs/student-khan-layout.md` **approved**; build starts.

@@ -1,6 +1,6 @@
 # Student area with a top bar and a course grid (Khan-style layout)
 
-Status: proposed (owner 2026-12-13: mockups first)
+Status: approved (owner 2026-12-14: logo B1 «Чистый», palette «Ледник + акценты» with Beetle/Fox for Аналогии/Грамматика, Inter, Khan-style content icons)
 
 Mockups: https://claude.ai/artifact/EryMihQpPV6sN1DsKpoLaU (private to the owner; copy `docs/screens/student-redesign-2026-12/mockups.html`; one page, views `#logo`, `#icons`, `#explore`, `#course`, each screen at 1440 and
 375 px, ru). Owner decision: `docs/rules/PRODUCT_DECISIONS.md`, section «Owner 2026-12-13: speed, teacher lesson
@@ -205,7 +205,7 @@ unchanged), UX check at 375 / 1440 / 1920 ru (AGENTS.md rule 10), production jou
 
 - **Logo: back to B1 «Китеп-Тоо», without the sun** (the circle over the book made it read like Khan). Round-5 B
   monograms and round-4 concepts withdrawn (kept under «Было» in the mockup). Four sunless variants (§8.9); agent's
-  pick **«Крупный»** (larger book, no page lines, gold snow line on both peaks): it reads best at 16 and 32 px.
+  pick was «Крупный»; **the owner chose «Чистый»** (page lines and a light snow line).
   Final asset `logo-b1.svg` (one file, gradient, sheen and shade inside); used in every top bar of the mockup.
 - **One palette:** «Ледник», brighter, stays the brand (tile, buttons, page). Subject accents follow Duolingo without
   green (§8.10). The theme switch is gone; round-5 themes only under «Другие темы» in the Цвета view.
@@ -215,6 +215,10 @@ unchanged), UX check at 375 / 1440 / 1920 ru (AGENTS.md rule 10), production jou
 - **Dark mode:** the soft tints of rounds 3–5 mixed with the dark surface and looked muddy. Subjects are now solid
   circles (same in both themes), content types take the text colour of the surface; the Иконки view shows a light and a
   dark panel side by side.
+
+- **Final (owner, 2026-12-14):** logo **B1 «Чистый»** (`logo-b1.svg`, rewritten); palette «Ледник + акценты» with
+  **Аналогии = Beetle #CE82FF** and **Грамматика = Fox #FF9600** (replacing pink and red, which did not sit with
+  «Ледник»).
 
 ## 8. Round 3–6 details
 
@@ -413,29 +417,39 @@ to ours. White text passes without changes (5.0 : 1). It has a calm off-white pa
 for mocks, and only five small icon darkenings. «как Duolingo» needed the most changes: its green fails white text
 (2.1 : 1) and two icon colours collide for colour-blind students.
 
-### 8.9 Logo: sunless B1 (round 6)
+### 8.9 Logo: sunless B1 (round 6; owner chose «Чистый»)
 
 Variants, all strictly mirror-symmetric (left half drawn once, right half `matrix(-1 0 0 1 512 0)`), the book centred
 and enlarged (scale 1.12, «Крупный» 1.24) so it balances the tile without the sun:
 
 | Variant | What changes | 16 / 32 px |
 |---|---|---|
-| Чистый | page lines and a light snow zig-zag on both peaks | lines merge at 16 |
+| **Чистый** (owner's choice) | page lines and a light snow zig-zag on both peaks | lines merge at 16 |
 | Золотой снег | the snow line is gold (the only warm accent, not a circle) | gold reads at 32 |
 | Золотой корешок | light snow, thin gold spine in the gap between pages | spine is lost at 16 |
-| **Крупный** (agent's pick) | larger book, no page lines, gold snow line | cleanest silhouette at 16 and 32 |
+| Крупный (agent's pick) | larger book, no page lines, gold snow line | cleanest silhouette at 16 and 32 |
 
 Each is shown on the «Ледник» tile, a white tile (blue book) and a dark tile, at 512 / 64 / 32 / 16 and as a lockup.
 
-### 8.10 Palette: «Ледник» + Duolingo-style accents without green (round 6)
+### 8.10 Palette: «Ледник» + Duolingo accents (round 6, final)
 
-- Brand, buttons, page background, continue card, logo tile: «Ледник», brighter (§ round 3 values; white on buttons
-  4.6 : 1).
-- Subject circles (solid; glyph white where white reaches 3 : 1, else dark ink #1b2a3a): сравнение Macaw, задачи
-  Humpback #2B70C9, аналогии pink, чтение Bee #FFC800, грамматика Cardinal #FF4B4B; future язык Beetle, наука Fox. The
-  set of five was chosen by search over the seven hues for the best deuteranopia separation: closest pair
-  12.2 normal / 11.9 deuteranopia (ΔE OKLab × 100).
-- Adjustments: Macaw #1CB0F6 → #009de2 (белый рисунок 2.4 → 3,0 : 1, светлота −0.06); Pink #F06AB0 → #e964aa (белый рисунок 2.8 → 3,0 : 1, светлота −0.02); Bee #FFC800: цвет без изменений, рисунок тёмный #1b2a3a (9.4 : 1), белый был бы 1.6 : 1; Beetle #CE82FF → #be72ee (белый рисунок 2.5 → 3,0 : 1, светлота −0.05); Fox #FF9600: цвет без изменений, рисунок тёмный #1b2a3a (6.7 : 1), белый был бы 2.2 : 1.
+- Brand, buttons, page background, continue card, logo tile: «Ледник», brighter (white on buttons 4.6 : 1).
+- Subject circles (solid; glyph white where white reaches 3 : 1, else dark ink #1b2a3a):
+
+| Subject | Colour | Glyph |
+|---|---|---|
+| Математика: сравнение | Macaw #1CB0F6 → #009de2 | white |
+| Математика: задачи | Humpback #2B70C9 | white |
+| Аналогии | **Beetle #CE82FF** (final round; was pink) | dark |
+| Чтение | Bee #FFC800 | dark |
+| Грамматика | **Fox #FF9600** (final round; was Cardinal red) | dark |
+| future: язык / наука | indigo #5b5bd6 / deep blue #0b6aa8 | white |
+
+- No pink, red or green. Closest pair of the five ORT subjects: **11.9 normal / 7.8 deuteranopia** (ΔE OKLab × 100;
+  normal: Bee/Fox, deuteranopia: Macaw/Beetle); every subject is ≥ 20 from «пройдено» teal #008388 in both.
+  Beetle and Fox were chosen from the Duolingo hues by search over pairs; a derived lilac would give 8.9 in
+  deuteranopia but is not a Duolingo colour.
+- Adjustments: Macaw #1CB0F6 → #009de2 (белый рисунок 2.4 → 3,0 : 1, светлота −0.06); Beetle #CE82FF: цвет без изменений, рисунок тёмный #1b2a3a (5.7 : 1); затемнение до белого рисунка сливало бы его с Macaw при дейтеранопии; Bee #FFC800: цвет без изменений, рисунок тёмный #1b2a3a (9.4 : 1), белый был бы 1.6 : 1; Fox #FF9600: цвет без изменений, рисунок тёмный #1b2a3a (6.7 : 1), белый был бы 2.2 : 1.
 - Content types: no colour (text colour, outlined square). States: done = «Ледник» teal #008388 (white 4.6 : 1),
   locked = grey outline, next = sky ring, Pro and the module-review star = gold.
 
