@@ -245,6 +245,10 @@ export interface ItemStudentOut {
   lesson_item_id?: string | null;
   /** Student step 1 §4: on an owner page only (never on a locked row) */
   lesson?: LessonPartsOut | null;
+  /** Redesign S4 (§7 Q4): viewed (or a part of the lesson touched) but not done; absent while false on «Уроки» */
+  started?: boolean;
+  /** Redesign S4: a module review quiz («Обзор модуля», `plans.review`); also on a locked row */
+  review?: boolean;
 }
 
 /** Student step 1 §4: the check of a lesson; `points` from the latest met submission (`state = "done"`). */
@@ -254,6 +258,8 @@ export interface LessonCheckOut {
   state: "none" | "done";
   points: number | null;
   points_possible: number | null;
+  /** Redesign S4: the best released percent (0-100), the grid's «Проверка на 85%+» band; absent on an older backend */
+  best_percent?: number | null;
 }
 
 /** Student step 1 §4: what an owner page says about its attached video and check. */

@@ -8275,6 +8275,84 @@
     "review": {
       "filteredBy": "Показаны вопросы части:",
       "clearFilter": "Показать все части (убрать «{section}»)"
+    },
+    "grid": {
+      "done": "Пройдено {percent}%",
+      "progressLabel": "Пройдено уроков",
+      "lessonsOf": "{done} из {count} уроков",
+      "lessonsOf_one": "{done} из {count} урока",
+      "lessonsOf_few": "{done} из {count} уроков",
+      "lessonsOf_many": "{done} из {count} уроков",
+      "lessonsOf_other": "{done} из {count} урока",
+      "modulesOf": "{done} из {count} модулей",
+      "modulesOf_one": "{done} из {count} модуля",
+      "modulesOf_few": "{done} из {count} модулей",
+      "modulesOf_many": "{done} из {count} модулей",
+      "modulesOf_other": "{done} из {count} модуля",
+      "lessonsCount": "{count} уроков",
+      "lessonsCount_one": "{count} урок",
+      "lessonsCount_few": "{count} урока",
+      "lessonsCount_many": "{count} уроков",
+      "lessonsCount_other": "{count} урока",
+      "chip": {
+        "done": "Пройден",
+        "weak": "Слабая тема"
+      },
+      "legend": {
+        "label": "Обозначения",
+        "none": "Не начат",
+        "started": "Начат",
+        "done": "Пройден",
+        "high": "Проверка на 85%+",
+        "locked": "Закрыт",
+        "review": "Обзор модуля"
+      },
+      "state": {
+        "none": "Не начат",
+        "started": "Начат",
+        "done": "Пройден",
+        "high": "Пройден, проверка на 85%+",
+        "locked": "Закрыт",
+        "pro": "Закрыт: Pro",
+        "reviewOpen": "Тест по всему модулю"
+      },
+      "tip": {
+        "lesson": "Урок {n} · {title}",
+        "check": "проверка",
+        "next": "далее"
+      },
+      "review": "Обзор модуля",
+      "squaresLabel": "Уроки модуля {n}",
+      "showLessons": "Показать уроки",
+      "hideLessons": "Скрыть уроки",
+      "next": {
+        "video": "видео {duration}",
+        "text": "текст {duration}",
+        "check": "проверка, {count} вопросов",
+        "check_one": "проверка, {count} вопрос",
+        "check_few": "проверка, {count} вопроса",
+        "check_many": "проверка, {count} вопросов",
+        "check_other": "проверка, {count} вопроса",
+        "checkPlain": "проверка",
+        "review": "тест по всему модулю"
+      },
+      "proLine": "Ещё {count} модулей открываются в Pro",
+      "proLine_one": "Ещё {count} модуль открывается в Pro",
+      "proLine_few": "Ещё {count} модуля открываются в Pro",
+      "proLine_many": "Ещё {count} модулей открываются в Pro",
+      "proLine_other": "Ещё {count} модуля открываются в Pro",
+      "proAction": "Открыть Pro",
+      "menu": {
+        "label": "Модули курса",
+        "button": "Модули",
+        "planStart": "Начните с модуля {n}",
+        "materials": "Материалы курса",
+        "files": "Файлы курса",
+        "teachersTitle": "Преподаватели курса",
+        "noTeachers": "Преподаватели пока не указаны",
+        "lessonButton": "Модуль {n} · урок {k} из {total}",
+        "close": "Закрыть"
+      }
     }
   },
   "course": {

@@ -93,6 +93,9 @@ const config: Config = {
         },
         // states: done = «Ледник» teal (white 4.6:1), locked = grey outline
         state: { done: "#008388", lock: "#7b8794" },
+        // redesign S4 (§2.3, mockup `.sq`): the lesson squares of the course grid; done = brand-500, check 85%+ = the
+        // deep teal (with a tick), closed = light grey (with a lock), the module review star = gold (3.6:1 on white)
+        square: { line: "#9dbfcf", started: "#85cff3", high: "#005b8b", lock: "#e6edf3", gold: "#b07a00" },
         // activity heatmap levels (0, 1-4, 5-14, 15-29, 30+ answers a day)
         heat: { 0: "#eef2f7", 1: "#c7d7fb", 2: "#8fb0f6", 3: "#4f82ee", 4: "#1d4ed8" },
       },

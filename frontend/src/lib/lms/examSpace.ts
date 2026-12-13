@@ -11,7 +11,7 @@
 import { useEffect } from "react";
 import { lmsFetch, onLmsWrite } from "./client";
 import type { ExamGoalOut, ScorePoint } from "./examPrep";
-import type { ItemLinkOut, ModuleStudentOut, ModulesStudentOut } from "./modulesTypes";
+import type { ItemLinkOut, ItemRefOut, ModuleStudentOut, ModulesStudentOut } from "./modulesTypes";
 import { peekBootstrap } from "./bootstrap";
 import { cached, peek, put, revalidate, useCached, type SwrOptions } from "./swr";
 import type { LocalizedText } from "./types";
@@ -110,6 +110,8 @@ export interface PathCourseOut extends ModulesStudentOut {
   listing: boolean;
   /** D4: inside a stage in plan order when the caller has a plan */
   modules: PathModuleOut[];
+  /** Redesign S4 (§7 Q5): the lesson «Далее» highlights (Сегодня's rule, never locked); absent on an older backend */
+  next?: ItemRefOut | null;
 }
 
 export interface PathOut {
@@ -239,6 +241,11 @@ export function prefetchExamPage(courseId: string, pathname: string, lang: strin
   if (boot && !(boot.student?.exams ?? []).some((e) => e.id === courseId)) return;
   const fetcher = key === spaceKey(courseId) ? () => getExamSpace(courseId) : () => getExamPath(courseId);
   cached<unknown>(key, timed<unknown>(key, fetcher), SPACE_CACHE).catch(() => { /* not an exam course (or refused): silent */ });
+}
+
+/** Redesign S4: the cached «Уроки» answer, if any (the lesson page's course menu reads the plan marks from it). */
+export function peekExamPath(examId: string): PathOut | null {
+  return peek<PathOut>(pathKey(examId))?.value ?? null;
 }
 
 /** A local change of «Уроки» (a lesson fact recorded from the list): every reader sees it, no request. */

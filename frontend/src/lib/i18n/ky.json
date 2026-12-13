@@ -8275,6 +8275,84 @@
     "review": {
       "filteredBy": "Бөлүмдүн суроолору көрсөтүлдү:",
       "clearFilter": "Бардык бөлүмдөрдү көрсөтүү («{section}» алып салуу)"
+    },
+    "grid": {
+      "done": "{percent}% өтүлдү",
+      "progressLabel": "Өтүлгөн сабактар",
+      "lessonsOf": "{count} сабактын {done}",
+      "lessonsOf_one": "{count} сабактын {done}",
+      "lessonsOf_few": "{count} сабактын {done}",
+      "lessonsOf_many": "{count} сабактын {done}",
+      "lessonsOf_other": "{count} сабактын {done}",
+      "modulesOf": "{count} модулдун {done}",
+      "modulesOf_one": "{count} модулдун {done}",
+      "modulesOf_few": "{count} модулдун {done}",
+      "modulesOf_many": "{count} модулдун {done}",
+      "modulesOf_other": "{count} модулдун {done}",
+      "lessonsCount": "{count} сабак",
+      "lessonsCount_one": "{count} сабак",
+      "lessonsCount_few": "{count} сабак",
+      "lessonsCount_many": "{count} сабак",
+      "lessonsCount_other": "{count} сабак",
+      "chip": {
+        "done": "Өтүлдү",
+        "weak": "Алсыз тема"
+      },
+      "legend": {
+        "label": "Белгилер",
+        "none": "Башталган эмес",
+        "started": "Башталды",
+        "done": "Өтүлдү",
+        "high": "Текшерүү 85%+",
+        "locked": "Жабык",
+        "review": "Модулдун кайталоосу"
+      },
+      "state": {
+        "none": "Башталган эмес",
+        "started": "Башталды",
+        "done": "Өтүлдү",
+        "high": "Өтүлдү, текшерүү 85%+",
+        "locked": "Жабык",
+        "pro": "Жабык: Pro",
+        "reviewOpen": "Бүт модуль боюнча тест"
+      },
+      "tip": {
+        "lesson": "{n}-сабак · {title}",
+        "check": "текшерүү",
+        "next": "кийинки"
+      },
+      "review": "Модулдун кайталоосу",
+      "squaresLabel": "{n}-модулдун сабактары",
+      "showLessons": "Сабактарды көрсөтүү",
+      "hideLessons": "Сабактарды жашыруу",
+      "next": {
+        "video": "видео {duration}",
+        "text": "текст {duration}",
+        "check": "текшерүү, {count} суроо",
+        "check_one": "текшерүү, {count} суроо",
+        "check_few": "текшерүү, {count} суроо",
+        "check_many": "текшерүү, {count} суроо",
+        "check_other": "текшерүү, {count} суроо",
+        "checkPlain": "текшерүү",
+        "review": "бүт модуль боюнча тест"
+      },
+      "proLine": "Дагы {count} модуль Pro менен ачылат",
+      "proLine_one": "Дагы {count} модуль Pro менен ачылат",
+      "proLine_few": "Дагы {count} модуль Pro менен ачылат",
+      "proLine_many": "Дагы {count} модуль Pro менен ачылат",
+      "proLine_other": "Дагы {count} модуль Pro менен ачылат",
+      "proAction": "Pro ачуу",
+      "menu": {
+        "label": "Курстун модулдары",
+        "button": "Модулдар",
+        "planStart": "{n}-модулдан баштаңыз",
+        "materials": "Курстун материалдары",
+        "files": "Курстун файлдары",
+        "teachersTitle": "Курстун мугалимдери",
+        "noTeachers": "Мугалимдер азырынча көрсөтүлгөн эмес",
+        "lessonButton": "{n}-модуль · {total} ичинен {k}-сабак",
+        "close": "Жабуу"
+      }
     }
   },
   "course": {

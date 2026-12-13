@@ -8275,6 +8275,84 @@
     "review": {
       "filteredBy": "Showing questions of part:",
       "clearFilter": "Show all parts (remove “{section}”)"
+    },
+    "grid": {
+      "done": "{percent}% complete",
+      "progressLabel": "Lessons completed",
+      "lessonsOf": "{done} of {count} lessons",
+      "lessonsOf_one": "{done} of {count} lesson",
+      "lessonsOf_few": "{done} of {count} lessons",
+      "lessonsOf_many": "{done} of {count} lessons",
+      "lessonsOf_other": "{done} of {count} lessons",
+      "modulesOf": "{done} of {count} modules",
+      "modulesOf_one": "{done} of {count} module",
+      "modulesOf_few": "{done} of {count} modules",
+      "modulesOf_many": "{done} of {count} modules",
+      "modulesOf_other": "{done} of {count} modules",
+      "lessonsCount": "{count} lessons",
+      "lessonsCount_one": "{count} lesson",
+      "lessonsCount_few": "{count} lessons",
+      "lessonsCount_many": "{count} lessons",
+      "lessonsCount_other": "{count} lessons",
+      "chip": {
+        "done": "Completed",
+        "weak": "Weak topic"
+      },
+      "legend": {
+        "label": "Legend",
+        "none": "Not started",
+        "started": "Started",
+        "done": "Completed",
+        "high": "Check 85%+",
+        "locked": "Locked",
+        "review": "Module review"
+      },
+      "state": {
+        "none": "Not started",
+        "started": "Started",
+        "done": "Completed",
+        "high": "Completed, check 85%+",
+        "locked": "Locked",
+        "pro": "Locked: Pro",
+        "reviewOpen": "A test on the whole module"
+      },
+      "tip": {
+        "lesson": "Lesson {n} · {title}",
+        "check": "check",
+        "next": "next"
+      },
+      "review": "Module review",
+      "squaresLabel": "Lessons of module {n}",
+      "showLessons": "Show lessons",
+      "hideLessons": "Hide lessons",
+      "next": {
+        "video": "video {duration}",
+        "text": "text {duration}",
+        "check": "check, {count} questions",
+        "check_one": "check, {count} question",
+        "check_few": "check, {count} questions",
+        "check_many": "check, {count} questions",
+        "check_other": "check, {count} questions",
+        "checkPlain": "check",
+        "review": "a test on the whole module"
+      },
+      "proLine": "{count} more modules open with Pro",
+      "proLine_one": "{count} more module opens with Pro",
+      "proLine_few": "{count} more modules open with Pro",
+      "proLine_many": "{count} more modules open with Pro",
+      "proLine_other": "{count} more modules open with Pro",
+      "proAction": "Get Pro",
+      "menu": {
+        "label": "Course modules",
+        "button": "Modules",
+        "planStart": "Start with module {n}",
+        "materials": "Course materials",
+        "files": "Course files",
+        "teachersTitle": "Course teachers",
+        "noTeachers": "No teachers listed yet",
+        "lessonButton": "Module {n} · lesson {k} of {total}",
+        "close": "Close"
+      }
     }
   },
   "course": {

@@ -1,82 +1,41 @@
 "use client";
 
-// Exam space E2 (docs/designs/exam-space.md B.3; owner answers Q2, Q7): «Уроки», the exam's lesson courses as
-// step 1's plan (stages, modules, lessons with their checks), from one read (`GET /courses/{exam}/path`).
+// «Уроки» of an exam course (one read: `GET /courses/{exam}/path`). Redesign S4 (docs/designs/student-khan-layout.md
+// §2.3, §3; mockup #course): the course menu and the lesson-square grid.
 //
-// - One block per lesson course in path order, `id="c-{course}"` (the old lesson course addresses land here); with
-//   exactly one course the block header is dropped. Stage numbering restarts per course (each block is its own plan).
-// - The subject chips sit above every block and filter across the courses (`?subject=` keeps the choice); a course
-//   without that subject is left out while the chip is on.
-// - The Pro bar once at the top when any course has a module locked for the caller.
-// - A lesson opens the lesson course's own page (one lesson = one page) inside the exam frame.
-// - Student view (Q7): the test student has no lesson course rows, so the courses are listed by title only.
-// - D5b (DIAGNOSTIC_ONBOARDING_DESIGN C.6; UX research §6): with a study plan each marked module carries a text chip
-//   («Начните здесь», «Повторить», «Скорее знаете», «Знаете», «По желанию»); tapping it opens a sheet with the reason in
-//   words (topic titles from `GET /plan`, read only when a sheet opens) and «Вернуть в план» for a known module. Known
-//   modules fold per stage, optional ones sit muted at the end of their stage. On open the plan's «Начните здесь»
-//   module (else the current one) is opened and scrolled into view; «К текущему» floats back to it when it is away.
+// - ≥ 1024 px: two columns, the course menu (312 px, scrolls with the page, not sticky) and the main column: «Пройдено
+//   N%» + bar + «X из M уроков · Y из Z модулей», the legend, then per part a heading and one row per module.
+//   640–1023 px: the menu is a «Модули» button + sheet. < 640 px: the same button names the current module; squares 18 px.
+// - Modules keep studio order (UI_CONTRACT §2.1) and group by part (the module subject; ORT modules carry one `math`
+//   for both math parts). The old part chips are gone: `?subject=` is an anchor to its part (old links keep working).
+// - «Далее» (§7 Q5: the name of Сегодня's card) is the server's `next` (Сегодня's lesson rule, never locked): its module
+//   is highlighted in place with a footer, its square ringed. A study plan only adds marks: the one «Начните здесь»
+//   (UI_CONTRACT §2.2), «Слабая тема» on other weak modules, the other marks as before; known and optional modules stay
+//   in place, muted. Tapping a mark opens the reason sheet («Вернуть в план» for a known module).
+// - Pro: lock squares, and one gold line above the first locked module only (UI_CONTRACT §2.3).
+// - `#module-{id}` (lesson breadcrumb, menu) opens and scrolls to that module; `#c-{course}` stays the block's id.
+// - Student view (Q7): the test student has no lesson rows; the course is listed by title.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, BookOpen } from "lucide-react";
+import { BookOpen, Lock, ListTree } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
-import { putExamPath, useExamPath, type PathCourseOut, type PathModuleOut, type PathOut } from "@/lib/lms/examSpace";
+import { putExamPath, useExamPath, type PathCourseOut, type PathOut } from "@/lib/lms/examSpace";
 import { putPlan, putPlanCache, usePlan } from "@/lib/lms/plan";
 import { pickLocalized } from "@/lib/lms/localized";
 import type { ModuleStudentOut } from "@/lib/lms/modulesTypes";
-import { chipSubjects, useProfile } from "@/lib/lms/profile";
+import { subjectLabel, useProfile } from "@/lib/lms/profile";
 import type { CourseOut } from "@/lib/lms/types";
 import { CourseContext, useCourse } from "@/components/lms/CourseContext";
-import { ProCallout } from "@/components/lms/access/ProCallout";
 import { useErrorText } from "@/components/lms/home/useErrorText";
-import { isDone, nextOpen } from "@/components/lms/modules/lessons";
 import type { PlanCtx } from "@/components/lms/modules/plan/LessonRow";
 import { chipMarkOf, type ModuleMarkInfo } from "@/components/lms/modules/plan/PlanMarkChip";
-import { PlanView } from "@/components/lms/modules/plan/PlanView";
-import { SubjectChips } from "@/components/lms/modules/plan/SubjectChips";
-import { moduleFinished, parseSubject, planRows, presentSubjects, bySubject } from "@/components/lms/modules/plan/plan";
-import { Button, EmptyState, ErrorState, LoadingState, Sheet, Skeleton, cn, focusRing } from "@/components/ui";
-
-/** a chip subject of the exam's profile (G1) */
-type ChipSubject = string;
-
-/** One lesson course's plan with the course's own context (its language, its links). */
-function CourseBlock({ exam, block, heading, subject, onModule, focus, markOf, onMark }: {
-  exam: CourseOut;
-  block: PathCourseOut;
-  heading: boolean;
-  subject: ChipSubject | null;
-  onModule: (courseId: string, mod: ModuleStudentOut) => void;
-  focus: string | null;
-  markOf?: PlanCtx["markOf"];
-  onMark?: PlanCtx["onMark"];
-}) {
-  const { lang } = useTranslation();
-  const parent = useCourse();
-  const [rowError, setRowError] = useState<unknown>(null);
-  const errorText = useErrorText();
-  // one course per exam: the exam's own block is the exam course itself (not a lesson course of it)
-  const course = useMemo<CourseOut>(() => (block.id === exam.id ? exam : {
-    ...exam, id: block.id, title: block.title, default_language: block.default_language, exam_course_id: exam.id,
-  }), [exam, block.id, block.title, block.default_language]);
-  const rows = useMemo(() => planRows(block.modules), [block.modules]);
-  const next = useMemo(() => nextOpen(rows, block.up_next), [rows, block.up_next]);
-  const title = pickLocalized(block.title, lang, block.default_language);
-  const base = `/${lang}/courses/${block.id}`;
-  return (
-    <section id={`c-${block.id}`} aria-label={heading ? undefined : title} aria-labelledby={heading ? `c-${block.id}-title` : undefined}
-      className="scroll-mt-20">
-      {heading && <h2 id={`c-${block.id}-title`} className="mb-3 break-words text-heading font-semibold text-slate-900">{title}</h2>}
-      {rowError ? <div className="mb-3"><ErrorState variant="inline" message={errorText(rowError)} /></div> : null}
-      <CourseContext.Provider value={{ course, reload: parent.reload, setCourse: parent.setCourse }}>
-        <PlanView data={block} rows={rows} next={next} subject={subject} focus={focus}
-          ctx={{
-            base, courseId: block.id, student: true, nextId: next?.item.id ?? null, onError: setRowError,
-            onFact: (_moduleId, mod) => { setRowError(null); onModule(block.id, mod); },
-            markOf, onMark,
-          }} />
-      </CourseContext.Provider>
-    </section>
-  );
-}
+import { planRows, type PlanRef } from "@/components/lms/modules/plan/plan";
+import { SubjectBadge } from "@/components/lms/modules/plan/SubjectChips";
+import { Button, EmptyState, ErrorState, GoldPill, LoadingState, Sheet, Skeleton, cn, focusRing } from "@/components/ui";
+import { CourseMenu, CourseMenuSheet, type MenuJump } from "./grid/CourseMenu";
+import { ModuleGridRow, type RowChip } from "./grid/ModuleGridRow";
+import { SquareGlyph, SquareTipProvider, squareClasses } from "./grid/LessonSquare";
+import { useGridModel, type GridModel } from "./grid/useGridModel";
+import type { ModuleGrid, SquareState } from "./grid/grid";
 
 function Listing({ courses }: { courses: PathCourseOut[] }) {
   const { lang, t } = useTranslation();
@@ -95,74 +54,234 @@ function Listing({ courses }: { courses: PathCourseOut[] }) {
   );
 }
 
+/** «Пройдено N%», the bar and «X из M уроков · Y из Z модулей». */
+function Summary({ model }: { model: GridModel }) {
+  const { t } = useTranslation();
+  const s = model.stats;
+  const line = `${t("exam.grid.lessonsOf", { done: s.lessonsDone, count: s.lessonsTotal })} · ${t("exam.grid.modulesOf", { done: s.modulesDone, count: s.modulesTotal })}`;
+  return (
+    <div data-testid="grid-summary" className="min-w-0">
+      <p className="text-[18px] font-bold leading-6 text-slate-900 sm:text-[20px] sm:leading-7">{t("exam.grid.done", { percent: s.percent })}</p>
+      <div role="progressbar" aria-label={t("exam.grid.progressLabel")} aria-valuemin={0} aria-valuemax={s.lessonsTotal}
+        aria-valuenow={s.lessonsDone} aria-valuetext={line} className="mt-2 h-2 overflow-hidden rounded-full bg-brand-100">
+        <div className="h-full rounded-full bg-brand-500 transition-[width]" style={{ width: `${s.percent}%` }} />
+      </div>
+      <p className="mt-1.5 text-[12.5px] leading-5 tabular-nums text-slate-600 sm:text-[13px]">{line}</p>
+    </div>
+  );
+}
+
+/** The legend replaces explanations (UI_CONTRACT §5); only the states this course can show. */
+function Legend({ model }: { model: GridModel }) {
+  const { t } = useTranslation();
+  const hasReview = model.grids.some((g) => g.reviews.length > 0);
+  const hasCheck = model.grids.some((g) => g.lessons.some((s) => s.check));
+  const hasLock = model.grids.some((g) => g.lessons.some((s) => s.state === "locked"));
+  const items: [SquareState, boolean, string][] = [
+    ["none", false, t("exam.grid.legend.none")],
+    ["started", false, t("exam.grid.legend.started")],
+    ["done", false, t("exam.grid.legend.done")],
+    ...(hasCheck ? [["high", false, t("exam.grid.legend.high")] as [SquareState, boolean, string]] : []),
+    ...(hasLock ? [["locked", false, t("exam.grid.legend.locked")] as [SquareState, boolean, string]] : []),
+    ...(hasReview ? [["none", true, t("exam.grid.legend.review")] as [SquareState, boolean, string]] : []),
+  ];
+  return (
+    <ul aria-label={t("exam.grid.legend.label")} data-testid="grid-legend" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11.5px] leading-4 text-slate-600 sm:text-[12.5px]">
+      {items.map(([state, review, label]) => (
+        <li key={`${state}-${review}`} className="inline-flex items-center gap-1.5">
+          <span aria-hidden="true" className={cn("inline-flex h-4 w-4 items-center justify-center rounded-[4px] border-[1.5px]", squareClasses(state, review))}>
+            <SquareGlyph state={state} review={review} />
+          </span>
+          {label}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The one Pro line (UI_CONTRACT §2.3), above the first locked module. */
+function ProLine({ count }: { count: number }) {
+  const { lang, t } = useTranslation();
+  return (
+    <div data-testid="pro-line" className="flex flex-col gap-2 rounded-2xl border border-gold-300 bg-gold-50 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+      <p className="inline-flex min-w-0 items-center gap-2 text-[13.5px] font-semibold leading-5 text-gold-900">
+        <Lock aria-hidden="true" className="h-4 w-4 shrink-0" />{t("exam.grid.proLine", { count })}
+      </p>
+      <GoldPill href={`/${lang}/pro`} className="w-full justify-center sm:w-auto sm:shrink-0">{t("exam.grid.proAction")}</GoldPill>
+    </div>
+  );
+}
+
+/** Below 1024 px: «Модули» (on phones naming the current module) opens the menu sheet. */
+function MenuButton({ model, onOpen }: { model: GridModel; onOpen: () => void }) {
+  const { lang, t } = useTranslation();
+  const { course } = useCourse();
+  const cur = model.grids.find((g) => g.mod.id === model.menu.currentModuleId)?.mod ?? null;
+  const name = cur ? pickLocalized(cur.title, lang, course.default_language) : "";
+  return (
+    <button type="button" onClick={onOpen} aria-haspopup="dialog" data-testid="menu-button"
+      className={cn("flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-left hover:bg-slate-50 sm:w-auto sm:max-w-full", focusRing)}>
+      <ListTree aria-hidden="true" className="h-5 w-5 shrink-0 text-brand-700" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13.5px] font-semibold leading-5 text-slate-900">{t("exam.grid.menu.button")}</span>
+        {cur && <span className="block truncate text-[12px] leading-4 text-slate-600">{t("modules.lesson.moduleEyebrow", { n: cur.number || 1 })} · {name}</span>}
+      </span>
+    </button>
+  );
+}
+
+function scrollToId(id: string, block: ScrollLogicalPosition = "start") {
+  document.getElementById(id)?.scrollIntoView({ block });
+}
+
+function Grid({ exam, block, onModule, onMark }: {
+  exam: CourseOut;
+  block: PathCourseOut;
+  onModule: (courseId: string, mod: ModuleStudentOut) => void;
+  onMark: (mod: ModuleStudentOut, info: ModuleMarkInfo, weak: boolean) => void;
+}) {
+  const { lang, t } = useTranslation();
+  const parent = useCourse();
+  const profile = useProfile();
+  const [rowError, setRowError] = useState<unknown>(null);
+  const errorText = useErrorText();
+  const course = useMemo<CourseOut>(() => (block.id === exam.id ? exam : {
+    ...exam, id: block.id, title: block.title, default_language: block.default_language, exam_course_id: exam.id,
+  }), [exam, block.id, block.title, block.default_language]);
+  const model = useGridModel(block.modules, block.next, block.up_next);
+  const rows = useMemo(() => {
+    const map = new Map<string, PlanRef[]>();
+    for (const r of planRows(block.modules)) map.set(r.mod.id, [...(map.get(r.mod.id) ?? []), r]);
+    return map;
+  }, [block.modules]);
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const [sheet, setSheet] = useState(false);
+  const landed = useRef(false);
+
+  // once: `#module-{id}` opens and scrolls to its module, `?subject=` / `#part-{x}` scrolls to its part; a plan's
+  // «Далее» module lands mid-screen (as D5b did)
+  useEffect(() => {
+    if (landed.current) return;
+    landed.current = true;
+    const hash = window.location.hash;
+    const mod = /^#module-([0-9a-f-]{36})$/.exec(hash)?.[1] ?? null;
+    const subject = /^#part-(.+)$/.exec(hash)?.[1] ?? new URLSearchParams(window.location.search).get("subject");
+    if (mod && model.grids.some((g) => g.mod.id === mod)) {
+      setOpen(new Set([mod]));
+      requestAnimationFrame(() => scrollToId(`module-${mod}`));
+    } else if (subject && model.parts.some((p) => (p.subject ?? "none") === subject)) {
+      requestAnimationFrame(() => scrollToId(`part-${subject}`));
+    } else if (model.hasPlan && model.next) {
+      const id = model.next.mod.id;
+      requestAnimationFrame(() => scrollToId(`module-${id}`, "center"));
+    }
+  }, [model]);
+
+  const jump = useCallback((to: MenuJump) => {
+    setSheet(false);
+    try {
+      const url = new URL(window.location.href);
+      if (to.kind === "part") url.searchParams.set("subject", to.subject); else url.searchParams.delete("subject");
+      url.hash = to.kind === "part" ? `part-${to.subject}` : `module-${to.id}`;
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    } catch {
+      // the address is a convenience
+    }
+    // after the sheet has closed and given the focus back
+    window.setTimeout(() => scrollToId(to.kind === "part" ? `part-${to.subject}` : `module-${to.id}`), 60);
+  }, []);
+
+  const ctx: PlanCtx = {
+    base: `/${lang}/courses/${block.id}`, courseId: block.id, student: true, nextId: model.next?.item.id ?? null,
+    onError: setRowError, onFact: (_m, mod) => { setRowError(null); onModule(block.id, mod); },
+  };
+  const proModules = model.grids.filter((g) => g.mod.access_locked);
+  const firstPro = proModules[0]?.mod.id ?? null;
+  const chipOf = (g: ModuleGrid): RowChip => {
+    if (g.finished) return { kind: "done" };
+    const info = chipMarkOf((g.mod as PathCourseOut["modules"][number]).plan);
+    if (!info) return null;
+    if (info.mark === "start_here") return g.mod.id === model.startId ? { kind: "mark", info } : { kind: "weak", info };
+    return { kind: "mark", info };
+  };
+  const muted = (g: ModuleGrid) => {
+    const mark = (g.mod as PathCourseOut["modules"][number]).plan?.mark;
+    return mark === "known" || mark === "optional";
+  };
+
+  return (
+    <SquareTipProvider>
+      <CourseContext.Provider value={{ course, reload: parent.reload, setCourse: parent.setCourse }}>
+        <div className="flex w-full flex-col gap-4 lg:grid lg:grid-cols-[312px_minmax(0,1fr)] lg:items-start lg:gap-8">
+          <aside className="hidden min-w-0 rounded-card border border-slate-200 bg-white px-3 py-4 lg:block">
+            <CourseMenu data={model.menu} mode="lessons" onJump={jump} />
+          </aside>
+          <section id={`c-${block.id}`} aria-label={pickLocalized(block.title, lang, block.default_language)} className="flex min-w-0 flex-col gap-4 lg:gap-5">
+            <div className="flex flex-col gap-3 rounded-card border border-slate-200 bg-white p-3.5 sm:p-4 lg:p-5">
+              <Summary model={model} />
+              <div className="lg:hidden"><MenuButton model={model} onOpen={() => setSheet(true)} /></div>
+              <Legend model={model} />
+            </div>
+            {rowError ? <ErrorState variant="inline" message={errorText(rowError)} /> : null}
+            {model.parts.map((part) => {
+              const key = part.subject ?? "none";
+              return (
+                <section key={key} id={`part-${key}`} aria-labelledby={part.subject ? `part-${key}-title` : undefined}
+                  className="flex scroll-mt-[calc(var(--bar-h,0px)+1rem)] flex-col gap-2.5">
+                  {part.subject && (
+                    <div className="flex items-center gap-2.5 px-0.5">
+                      <SubjectBadge subject={part.subject} size="md" className="max-sm:h-6 max-sm:w-6" />
+                      <h2 id={`part-${key}-title`} className="min-w-0 break-words text-[15px] font-bold leading-6 text-slate-900 sm:text-[19px]">
+                        {subjectLabel(t, profile, part.subject)}
+                      </h2>
+                      <span className="shrink-0 text-[12.5px] text-slate-500 sm:text-[13px]">{t("modules.plan.stageModules", { count: part.modules.length })}</span>
+                    </div>
+                  )}
+                  {part.modules.map((g) => (
+                    <React.Fragment key={g.mod.id}>
+                      {g.mod.id === firstPro && <ProLine count={proModules.length} />}
+                      <ModuleGridRow grid={g} rows={rows.get(g.mod.id) ?? []} ctx={ctx} chip={chipOf(g)} muted={muted(g)}
+                        onMark={(info) => onMark(g.mod, info, info.mark === "start_here" && g.mod.id !== model.startId)}
+                        next={model.next && model.next.mod.id === g.mod.id ? model.next : null}
+                        open={open.has(g.mod.id)}
+                        onToggle={() => setOpen((s) => { const n = new Set(s); if (n.has(g.mod.id)) n.delete(g.mod.id); else n.add(g.mod.id); return n; })} />
+                    </React.Fragment>
+                  ))}
+                </section>
+              );
+            })}
+          </section>
+        </div>
+        <CourseMenuSheet open={sheet} onClose={() => setSheet(false)}>
+          <CourseMenu data={model.menu} mode="lessons" onJump={jump} />
+        </CourseMenuSheet>
+      </CourseContext.Provider>
+    </SquareTipProvider>
+  );
+}
+
 export function ExamPath() {
   const { t } = useTranslation();
   const { course: exam } = useCourse();
   const errorText = useErrorText();
   const { data, error, refresh } = useExamPath(exam.id);
-  const [subject, setSubject] = useState<ChipSubject | null>(null);
-  const scrolled = useRef(false);
   const dataRef = useRef<PathOut | null>(data);
   dataRef.current = data;
 
   const plans = useMemo(() => (data?.courses ?? []).filter((c) => !c.listing), [data]);
   const listed = useMemo(() => (data?.courses ?? []).filter((c) => c.listing), [data]);
-  const profile = useProfile();
-  const chips = useMemo(() => chipSubjects(profile), [profile]);
-  const subjects = useMemo(() => presentSubjects(plans.flatMap((c) => c.modules), chips), [plans, chips]);
-
-  // once the plan is known: the chip of `?subject=`, and the block of `#c-{course}` scrolled into view
-  useEffect(() => {
-    if (!data || scrolled.current) return;
-    scrolled.current = true;
-    const fromUrl = parseSubject(new URLSearchParams(window.location.search).get("subject"), chips);
-    if (fromUrl && subjects.includes(fromUrl)) setSubject(fromUrl);
-    const m = /^#c-([0-9a-f-]{36})$/.exec(window.location.hash);
-    if (m) requestAnimationFrame(() => document.getElementById(`c-${m[1]}`)?.scrollIntoView());
-  }, [data, subjects, chips]);
-
-  const choose = (s: ChipSubject | null) => {
-    setSubject(s);
-    try {
-      const url = new URL(window.location.href);
-      if (s) url.searchParams.set("subject", s); else url.searchParams.delete("subject");
-      url.hash = "";
-      window.history.replaceState(window.history.state, "", url.pathname + url.search);
-    } catch {
-      // the address is a convenience; the view already changed
-    }
-  };
 
   // a fact recorded from a row: that module at once, then the server's plan quietly (a module may open later ones)
   const onModule = (courseId: string, mod: ModuleStudentOut) => {
     const cur = dataRef.current;
     if (cur) {
       putExamPath(exam.id, { courses: cur.courses.map((c) => (c.id === courseId
-        ? { ...c, modules: c.modules.map((m) => (m.id === mod.id ? mod : m)) } : c)) });
+        ? { ...c, modules: c.modules.map((m) => (m.id === mod.id ? { ...mod, plan: m.plan } : m)) } : c)) });
     }
     void refresh();
   };
+  const [sheet, setSheet] = useState<{ mod: ModuleStudentOut; info: ModuleMarkInfo; weak: boolean } | null>(null);
 
-  // D5b: the study plan's marks (absent without a plan: the page is as before)
-  const hasMarks = useMemo(() => plans.some((c) => c.modules.some((m) => !!m.plan)), [plans]);
-  const marks = useMemo(() => {
-    const map = new Map<string, ModuleMarkInfo>();
-    for (const c of plans) for (const m of c.modules as PathModuleOut[]) { const x = chipMarkOf(m.plan); if (x) map.set(m.id, x); }
-    return map;
-  }, [plans]);
-  const markOf = useCallback((m: ModuleStudentOut) => marks.get(m.id) ?? null, [marks]);
-  const [sheet, setSheet] = useState<{ mod: ModuleStudentOut; info: ModuleMarkInfo } | null>(null);
-  // the module to land on: the first «Начните здесь» not finished, else the first course's current module
-  const focus = useMemo(() => {
-    if (!hasMarks) return null;
-    for (const c of plans) for (const m of c.modules as PathModuleOut[]) {
-      if (m.plan?.mark === "start_here" && !moduleFinished(m, isDone)) return m.id;
-    }
-    const first = plans.find((c) => c.up_next);
-    return first?.up_next?.module_id ?? null;
-  }, [hasMarks, plans]);
-
-  const shown = subject ? plans.filter((c) => bySubject(c.modules, subject).length > 0) : plans;
   let body: React.ReactNode;
   if (error && !data) body = <ErrorState message={errorText(error)} onRetry={() => void refresh()} />;
   else if (!data) body = <LoadingState rows={4} />;
@@ -171,60 +290,19 @@ export function ExamPath() {
   } else {
     body = (
       <>
-        {plans.some((c) => c.pro) && <ProCallout variant="course" />}
-        {subjects.length > 0 && <SubjectChips subjects={subjects} value={subject} onChange={choose} />}
-        {shown.map((c) => (
-          <CourseBlock key={c.id} exam={exam} block={c} heading={plans.length > 1} subject={subject} onModule={onModule}
-            focus={focus && c.modules.some((m) => m.id === focus) ? focus : null}
-            markOf={hasMarks ? markOf : undefined} onMark={hasMarks ? (mod, info) => setSheet({ mod, info }) : undefined} />
+        {plans.map((c) => (
+          <Grid key={c.id} exam={exam} block={c} onModule={onModule} onMark={(mod, info, weak) => setSheet({ mod, info, weak })} />
         ))}
         {listed.length > 0 && <Listing courses={listed} />}
       </>
     );
   }
   return (
-    <div className={cn("flex w-full flex-col gap-4 lg:gap-5")}>
+    <div className="flex w-full flex-col gap-4 lg:gap-5">
       <h1 className="sr-only">{t("exam.tabs.lessons")}</h1>
       {body}
-      {focus && !subject && <ToCurrent moduleId={focus} />}
       <MarkSheet examId={exam.id} open={sheet} onClose={() => setSheet(null)} onChanged={() => void refresh()} />
     </div>
-  );
-}
-
-/** D5b (research §6.3): «К текущему» floats above the phone tab bar while the plan's module is scrolled away. */
-function ToCurrent({ moduleId }: { moduleId: string }) {
-  const { t } = useTranslation();
-  const [away, setAway] = useState<"up" | "down" | null>(null);
-  useEffect(() => {
-    let io: IntersectionObserver | null = null;
-    let tries = 0;
-    let timer = 0;
-    const attach = () => {
-      const el = document.getElementById(`module-${moduleId}`);
-      if (!el) {
-        if (tries++ < 20) timer = window.setTimeout(attach, 150);
-        return;
-      }
-      io = new IntersectionObserver(([e]) => {
-        // a module inside a closed stage has no box: nothing to go back to
-        if (e.isIntersecting || el.getClientRects().length === 0) setAway(null);
-        else setAway(e.boundingClientRect.top < 0 ? "up" : "down");
-      });
-      io.observe(el);
-    };
-    attach();
-    return () => { window.clearTimeout(timer); io?.disconnect(); };
-  }, [moduleId]);
-  if (!away) return null;
-  const Icon = away === "up" ? ArrowUp : ArrowDown;
-  return (
-    <button type="button" data-testid="to-current"
-      onClick={() => document.getElementById(`module-${moduleId}`)?.scrollIntoView({ block: "center", behavior: "smooth" })}
-      className={cn("fixed right-4 z-20 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-brand-200 bg-white px-4 text-ui font-semibold text-brand-700 shadow-md hover:bg-brand-50",
-        "bottom-[calc(4.5rem+env(safe-area-inset-bottom))] sm:bottom-6", focusRing)}>
-      <Icon aria-hidden="true" className="h-4 w-4" />{t("plan.path.toCurrent")}
-    </button>
   );
 }
 
@@ -232,7 +310,7 @@ function ToCurrent({ moduleId }: { moduleId: string }) {
  * The topic titles and «отмечено вами» come from `GET /plan`, asked only while a sheet is open. */
 function MarkSheet({ examId, open, onClose, onChanged }: {
   examId: string;
-  open: { mod: ModuleStudentOut; info: ModuleMarkInfo } | null;
+  open: { mod: ModuleStudentOut; info: ModuleMarkInfo; weak: boolean } | null;
   onClose: () => void;
   onChanged: () => void;
 }) {
@@ -246,7 +324,7 @@ function MarkSheet({ examId, open, onClose, onChanged }: {
   if (open) last.current = open;
   const cur = open ?? last.current;
   if (!cur) return null;
-  const { mod, info } = cur;
+  const { mod, info, weak } = cur;
   const entry = plan?.modules.find((m) => m.module_id === mod.id) ?? null;
   const byYou = info.mark === "known" && !!entry?.overridden;
   const ids = info.mark === "start_here" ? info.reason.weak ?? [] : info.mark === "optional" ? [] : info.reason.strong ?? [];
@@ -268,7 +346,7 @@ function MarkSheet({ examId, open, onClose, onChanged }: {
   };
   const title = pickLocalized(mod.title, lang, course.default_language);
   return (
-    <Sheet open={!!open} onClose={onClose} title={t("plan.path.whyTitle", { mark: t(`plan.mark.${info.mark}`) })}
+    <Sheet open={!!open} onClose={onClose} title={t("plan.path.whyTitle", { mark: weak ? t("exam.grid.chip.weak") : t(`plan.mark.${info.mark}`) })}
       footer={info.mark === "known" ? (
         <Button fullWidth loading={busy} onClick={() => void restore()}>{t("plan.result.restore")}</Button>
       ) : undefined}>

@@ -44,6 +44,14 @@ import { LessonVideo } from "./LessonVideo"; // LESSON_VIDEOS V4
 import { InlineCheck, LockedCheck } from "./InlineCheck"; // student step 1 S4
 import { StatusIcon, viewOnOpen } from "./StudentSyllabus";
 import { ProChip, ProLockCard } from "./ProLockCard";
+// redesign S4 (docs/designs/student-khan-layout.md §2.3, §8.4): in an exam course the course menu sits on the left
+import { useExamSpaceContext } from "@/components/lms/exam/ExamSpaceContext";
+import { peekExamPath } from "@/lib/lms/examSpace";
+import { CourseMenu, CourseMenuSheet } from "@/components/lms/exam/grid/CourseMenu";
+import { SquareTipProvider } from "@/components/lms/exam/grid/LessonSquare";
+import { useGridModel } from "@/components/lms/exam/grid/useGridModel";
+
+const NO_MODULES: ModuleStudentOut[] = [];
 
 /** The student's outline (student shape only; staff are sent to the course page). */
 function useOutline() {
@@ -181,6 +189,12 @@ export function LessonView({ moduleId, itemId }: { moduleId: string; itemId: str
   const reqText = useRequirementText();
   const errorText = useModuleErrorText();
   const { data, setData, error, loading, load } = useOutline();
+  // redesign S4: an exam course shows the course menu (plan marks and «Далее» from the cached «Уроки» answer, if any)
+  const examSpace = !!useExamSpaceContext();
+  const cachedPath = useMemo(() => (examSpace ? peekExamPath(course.id)?.courses.find((c) => c.id === course.id) ?? null : null),
+    [examSpace, course.id]);
+  const grid = useGridModel(data?.modules ?? NO_MODULES, cachedPath ? cachedPath.next : undefined, data?.up_next ?? null, cachedPath?.modules);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
   const base = `/${lang}/courses/${course.id}`;
@@ -396,10 +410,14 @@ export function LessonView({ moduleId, itemId }: { moduleId: string; itemId: str
     doneRow = <p className="inline-flex items-center gap-2 text-sm font-medium text-success-800"><CheckCircle2 aria-hidden="true" className="h-4 w-4" />{t("modules.lesson.done")}</p>;
   }
 
-  const position = inModule.findIndex((l) => l.item.id === item.id) + 1;
+  // redesign S4: an exam course numbers lessons as its grid does (lesson squares; the review is no lesson)
+  const gridModule = examSpace ? grid.grids.find((g) => g.mod.id === mod.id) ?? null : null;
+  const gridAt = gridModule ? gridModule.lessons.findIndex((sq) => sq.item.id === item.id) : -1;
+  const position = gridAt >= 0 ? gridAt + 1 : inModule.findIndex((l) => l.item.id === item.id) + 1;
+  const inModuleTotal = gridAt >= 0 && gridModule ? gridModule.total : inModule.length;
   const meta: React.ReactNode[] = [];
   if (subject) meta.push(<span key="s">{subjectLabel(t, profile, subject)}</span>);
-  if (inModule.length > 1) meta.push(<span key="p" className="tabular-nums">{t("modules.lesson.positionInModule", { n: position, total: inModule.length })}</span>);
+  if (inModuleTotal > 1) meta.push(<span key="p" className="tabular-nums">{t("modules.lesson.positionInModule", { n: position, total: inModuleTotal })}</span>);
   if (!locked && duration) meta.push(<span key="d" className="tabular-nums">{duration}</span>);
   const outlineHead = (
     <>
@@ -408,11 +426,30 @@ export function LessonView({ moduleId, itemId }: { moduleId: string; itemId: str
     </>
   );
 
-  return (
-    <div className="grid w-full gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start xl:gap-8">
-      <div className="flex min-w-0 flex-col gap-5 max-sm:gap-4">
-        <div className="hidden sm:flex">{back}</div>
-        {/* phones and tablets: the module's lessons in one collapsible row above the lesson */}
+  // redesign S4: the course menu (exam courses): left from 1024 px, the current module expanded; below, one button
+  // «Модуль N · урок k из t» opens it in a sheet. Other courses keep the module column on the right.
+  const menuButtonText = gridModule && gridAt >= 0
+    ? t("exam.grid.menu.lessonButton", { n: moduleNumber, k: gridAt + 1, total: gridModule.total })
+    : t("modules.lesson.moduleEyebrow", { n: moduleNumber });
+  const menu = (inSheet: boolean) => (
+    <CourseMenu data={grid.menu} mode="lesson" expandModuleId={mod.id} currentItemId={item.id}
+      onNavigate={inSheet ? () => setMenuOpen(false) : undefined} />
+  );
+  const mainColumn = (
+    <div className={cn("flex min-w-0 flex-col gap-5 max-sm:gap-4", examSpace && "w-full max-w-[45rem]")}>
+      <div className="hidden sm:flex">{back}</div>
+      {examSpace ? (
+        <button type="button" onClick={() => setMenuOpen(true)} aria-haspopup="dialog" data-testid="lesson-menu-button"
+          className={cn("flex min-h-12 w-full items-center gap-2.5 rounded-card border border-slate-200 bg-white px-3 py-1.5 text-left hover:bg-slate-50 lg:hidden", focusRing)}>
+          <ListTree aria-hidden="true" className="h-5 w-5 shrink-0 text-brand-700" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs leading-4 text-slate-500">{menuButtonText}</span>
+            <span className="block truncate text-sm font-semibold leading-5 text-slate-900">{moduleTitle}</span>
+          </span>
+          <ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 -rotate-90 text-slate-500" />
+        </button>
+      ) : (
+        /* phones and tablets: the module's lessons in one collapsible row above the lesson */
         <details className="group rounded-card border border-slate-200 bg-white lg:hidden">
           <summary className={cn("flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-2 max-sm:min-h-12 max-sm:gap-2.5 max-sm:px-3 max-sm:py-1.5 [&::-webkit-details-marker]:hidden", focusRing, "focus-visible:ring-inset focus-visible:ring-offset-0")}>
             <ListTree aria-hidden="true" className="h-5 w-5 shrink-0 text-brand-700" />
@@ -427,6 +464,7 @@ export function LessonView({ moduleId, itemId }: { moduleId: string; itemId: str
             <div className="px-2 pt-1 sm:hidden">{back}</div>
           </div>
         </details>
+      )}
         {media}
         <div className="min-w-0">
           {/* exam-prep courses show no course header here: the lesson title is the page's h1 */}
@@ -447,7 +485,25 @@ export function LessonView({ moduleId, itemId }: { moduleId: string; itemId: str
         {actionError ? <ErrorState variant="inline" message={errorText(actionError)} /> : null}
         {doneRow && <div className="flex flex-col sm:items-start">{doneRow}</div>}
         <LessonPager lessons={lessons} current={current} track={!readOnly} />
-      </div>
+    </div>
+  );
+  if (examSpace) {
+    return (
+      <SquareTipProvider>
+        <div className="grid w-full gap-6 lg:grid-cols-[312px_minmax(0,1fr)] lg:items-start xl:gap-8">
+          <aside className="hidden min-w-0 rounded-card border border-slate-200 bg-white px-3 py-4 lg:sticky lg:top-[calc(var(--bar-h,0px)+2rem)] lg:block lg:max-h-[calc(100vh-4rem-var(--bar-h,0px))] lg:overflow-y-auto">
+            {menu(false)}
+          </aside>
+          {mainColumn}
+        </div>
+        <CourseMenuSheet open={menuOpen} onClose={() => setMenuOpen(false)}>{menu(true)}</CourseMenuSheet>
+      </SquareTipProvider>
+    );
+  }
+
+  return (
+    <div className="grid w-full gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start xl:gap-8">
+      {mainColumn}
       <aside className="hidden min-w-0 lg:sticky lg:top-[calc(var(--bar-h,0px)+2rem)] lg:block lg:max-h-[calc(100vh-4rem-var(--bar-h,0px))] lg:overflow-y-auto">
         <div className="rounded-card border border-slate-200 bg-white p-3">
           <p className="border-b border-slate-100 px-2 pb-3 pt-1">{outlineHead}</p>
