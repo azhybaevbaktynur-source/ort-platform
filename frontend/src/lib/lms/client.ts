@@ -25,6 +25,15 @@ export interface LmsFetchOptions {
   keepalive?: boolean;
 }
 
+/** perf 2026-12-13: told after each write through `lmsFetch` that the server accepted (POST/PUT/PATCH/DELETE, 2xx), before
+ * the caller sees the answer; caches that a write may change use it to read again next time (`examSpace.usePageRead`). */
+type WriteListener = () => void;
+const writeListeners = new Set<WriteListener>();
+export function onLmsWrite(listener: WriteListener): () => void {
+  writeListeners.add(listener);
+  return () => { writeListeners.delete(listener); };
+}
+
 export async function lmsFetch<T>(path: string, opts: LmsFetchOptions = {}): Promise<T> {
   const { method = "GET", body, params, signal, keepalive } = opts;
   let url = `${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
@@ -56,6 +65,7 @@ export async function lmsFetch<T>(path: string, opts: LmsFetchOptions = {}): Pro
   }
 
   studentViewUnauthorized(res.status); // UX rework S1
+  if (res.ok && method !== "GET") writeListeners.forEach((l) => l());
   if (res.status === 204) return undefined as T;
 
   const text = await res.text();
