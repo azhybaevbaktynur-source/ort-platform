@@ -2,7 +2,7 @@
 
 Status: proposed (owner 2026-12-13: mockups first)
 
-Mockups: https://claude.ai/artifact/EryMihQpPV6sN1DsKpoLaU (private to the owner; one page, views `#logo`, `#icons`, `#explore`, `#course`, each screen at 1440 and
+Mockups: https://claude.ai/artifact/EryMihQpPV6sN1DsKpoLaU (private to the owner; copy `docs/screens/student-redesign-2026-12/mockups-round3.html`; one page, views `#logo`, `#icons`, `#explore`, `#course`, each screen at 1440 and
 375 px, ru). Owner decision: `docs/rules/PRODUCT_DECISIONS.md`, section «Owner 2026-12-13: speed, teacher lesson
 rows, Khan-style student area, icons and logo». Order: speed, then the teacher outline, then this.
 
@@ -33,8 +33,9 @@ courses are hidden (UI_CONTRACT §5.2); «Скоро» rows in the mockup are pl
 ### 2.2 Home `/home`
 
 Greeting, one «Продолжить» card (the last place, `lastPlace.ts` + server fallback, as today), «Мои курсы» cards
-(subject badges, progress bar, a tiny strip with one dot per module), «Экзамены в каталоге» tiles. No countdown, mock or
-forecast here: they live in the course's Сегодня / Прогресс (UI_CONTRACT §6).
+(subject badges, progress bar, a tiny strip with one dot per module), «Экзамены в каталоге» tiles. The course card keeps what the hub shows
+today (countdown to the exam, last mock score, `ExamHubCards.tsx`), plus «К выполнению» and a small footer (help, about,
+contacts, documents).
 
 ### 2.3 Course page, tab «Уроки»
 
@@ -112,7 +113,7 @@ unchanged), UX check at 375 / 1440 / 1920 ru (AGENTS.md rule 10), production jou
 | §3.4 one name per thing | **touched:** «Дальше для вас» is a new name next to «Далее» (Сегодня) and «Начните здесь» (Q5) |
 | §4 tabs | kept as written; icon row below 640 px moves to the bottom of the screen inside a course (Q6) |
 | §5 helper texts | the legend replaces explanations; empty families hidden; no sentence under the grid |
-| §6 one place per fact | home shows no mock, countdown or forecast |
+| §6 one place per fact | home keeps today's hub facts (countdown, last mock score) without a mock start button; forecast and per-part accuracy stay in Прогресс |
 | §7 live data | depends on: lesson rows per module (one lesson rule), `subject` per module, check scores, module reviews at the end of modules; report production counts before «done» |
 | §8.2 one language switcher | top bar on desktop, avatar menu on phones |
 
@@ -164,15 +165,142 @@ unchanged), UX check at 375 / 1440 / 1920 ru (AGENTS.md rule 10), production jou
   (slice 4).
 - **Q8:** the B family («Китеп-Тоо»). Round 2 in progress: B1 symmetric book-mountains, B2 the mascot's head (snow
   leopard in a kalpak) in place of the sun, B3 ak-kalpak between the peaks, B4 the book as the leopard's face (ears =
-  peaks, page lines = whiskers, kalpak between the ears). Agent's pick: **B4**, B1 as the calm fallback. Every option is
+  peaks, page lines = whiskers, kalpak between the ears). Agent's pick was B4; **owner chose B1** (round 3). Every option is
   mirror-symmetric by construction (left half drawn, right half `matrix(-1 0 0 1 512 0)`).
 - **Colours (owner: «нужны лучшие градиенты»):** three directions in the mockup's «Цвета» view, generated in OKLCH
   (multi-stop, no grey middle; white on every subject badge ≥ 5:1, gold-deep ≥ 4.7:1): **Ледник** (ice blue → Issyk-Kul
-  teal), **Сумерки** (indigo → violet → coral), **Луг** (green → emerald → deep teal), each + gold. Agent's pick:
-  **Ледник** (closest to the current brand, richer). The whole mockup switches between them. On build, the chosen
+  teal), **Сумерки** (indigo → violet → coral), **Луг** (green → emerald → deep teal), each + gold. Owner chose
+  **Ледник**, then asked for a brighter version (round 3). The whole mockup switches between them. On build, the chosen
   direction replaces the `.student-theme` variables in `frontend/src/styles/globals.css` and the gradient tokens.
 - Still open: Q2 (build Session B before or with slice 4), Q5 (one name for «next»), Q7 (retire part chips).
 
-## 8. Results
+### Answers (owner, round 3, 2026-12-13/14)
+
+- **Logo: B1 «Китеп-Тоо»** (symmetric book-mountains, snow line, gold sun on the axis). Final asset: `logo-b1.svg`
+  (one file, tile gradient, sheen and shade inside, 512 viewBox). Favicon 16/32 and PWA PNGs are rendered from it by
+  `frontend/scripts/pwa_icons.mjs` when built. B2–B4 stay in the mockup under «Другие варианты».
+- **Palette: «Ледник», brighter** (owner: more light). Logo tile #5cd0ea → #1a7acb (no navy end); page tint
+  oklch(0.985 0.010 220); primary #0081d3, buttons #0078c9 (white text 4.6:1); continue card #13559b → #0079bd (white
+  text ≥ 4.7:1). The round-2 «Ледник» stays in the mockup as «было»; Сумерки and Луг under «Другие направления».
+
+## 8. Round 3 details
+
+### 8.1 Icon colours
+
+- One set for subjects and content types, OKLCH lightness 0.44–0.58 and chroma 0.045–0.11 (was up to 0.19), hues
+  spread: сравнение 248 (blue), задачи 292 (iris, a bit darker so it stays apart from blue for colour-blind
+  students), аналогии 198 (teal), чтение 42 (terracotta), грамматика 342 (berry); future язык 150, наука 268.
+  Types: видео 245, текст slate 250 (low chroma), проверка 292, повторение 18, **пробный тест / обзор модуля amber
+  oklch(0.55 0.12 78)** with gold #f0c551 for fills (no orange), **пройдено calm teal-green oklch(0.58 0.10 168)**.
+- **Recommended style: soft** (tint of the same hue + darker glyph), solid discs shown for comparison only.
+- Distinguishability (ΔE OKLab × 100, closest pair): subjects 9.0 normal / 5.7 deuteranopia; types 8.8 / 6.9
+  (Machado 2009 full deuteranopia; shown in the mockup via an SVG filter). Colour is never the only cue: each subject
+  and type has its own glyph.
+
+### 8.2 Fonts
+
+- Today: student shell **Inter** (`frontend/src/lib/fonts.ts:13-18`, `--font-inter` → `font-sans`,
+  `frontend/tailwind.config.ts` fontFamily), lesson text **Noto Sans** (`fonts.ts` `noto`, `.page-body` in
+  `frontend/src/styles/globals.css:155-176`), staff frames the system stack (`frontend/src/app/layout.tsx:46`).
+- Kyrgyz letters Ң ң Ө ө Ү ү checked in each font's cmap (Google Fonts files): present in Inter, Onest, Golos Text,
+  Nunito Sans, IBM Plex Sans; **missing Ң ң in Manrope** (dropped); Unbounded has none of them (only used for the
+  mockup's own page titles).
+- **Recommendation: Onest for headings, Golos Text for UI and lesson text** (replaces Inter and Noto Sans in the
+  student area; self-hosted with `next/font/google`, subsets latin + cyrillic + cyrillic-ext, `preload: false` as
+  today). The mockup is set this way. Staff frames unchanged.
+
+### 8.3 Phone sizes (owner: «слишком огромно»)
+
+| Element | Production today | Proposed |
+|---|---|---|
+| Top bar | 56 px (`StudentShell.tsx:340` `h-14`) | 48 px; logo 28, icons 20, avatar 30 |
+| Bottom bar | 56 px row + 72 px reserved (`TabBar.tsx:32`, `:42`) | 56 px, only inside a course; icons 20, labels 12 (UI_CONTRACT §4) |
+| Page title | 22/28 (`globals.css:56` `--fs-title`) | 18/24 |
+| Section heading | 18/24 (`globals.css:58`) | 15/20 |
+| UI text (buttons, rows, tabs) | 15/20 (`globals.css:60` `--fs-ui`) | 13.5–14 |
+| Meta lines | 13/18 | 11.5–12 |
+| Reading text, inputs | 16 | 16 (kept; inputs never below 16 px: iOS zoom) |
+| Page gutter / card padding / section gap | 16 / 16 / 16 (`globals.css:61-63`) | 12 / 12 / 14 |
+| Lesson squares | 20 (round-1 mockup) | 18, gap 5 |
+| Mockup frame | 375 px at 100 % | shown at 80 % on screen |
+
+### 8.4 Lesson reading view
+
+- Today (`LessonView.tsx`, `.page-body`): Noto Sans 16 px phone / 18 px from 640 px, line-height 1.6, text column
+  `--pb-col` 40 rem (≈ 65–70 Cyrillic characters at 18 px), figures and tables up to 45 rem, h2 24/20 px, h3 19.2/17 px,
+  KaTeX 1.05 em, display math margin 0.75 em; desktop puts a 320 px module column on the right (`LessonView.tsx:412`).
+- Proposed: same 40 rem column and 1.6 line-height; Golos Text 18 px desktop / 16 px phone; h2 Onest 24 px desktop,
+  19 px phone; display math 1.35 em with 1.1 em above and 1.3 em below; figures 1.6 em apart with a 14 px caption;
+  tables tabular figures; callouts (key / tip / trap) as tinted blocks with an icon label. The course menu moves to the
+  left (current module expanded with its lessons) and replaces the right column; «Назад / Дальше» cards at the end.
+  The video keeps our controls (captions, speed). The lesson check stays inline (≤ 10 questions) and uses the one
+  `QuestionView` (UI_CONTRACT §1.1, §1.3); display titles only (§3.1).
+
+### 8.5 Карта функций (nothing gets lost)
+
+Built from the code (routes under `frontend/src/app/[lang]/`, `StudentShell.tsx`, `studentNav.ts`, `examTabs.ts`,
+`courseTabs.ts`, lesson, player, account). Status: «на месте» = same place in the new frame; «переезжает» = new place;
+«пробел закрыт» = today reachable only by a direct link, now has a place; «нет и сейчас» = does not exist today.
+The staff header (teacher, organization, admin) stays as is.
+
+| Раздел | Функция | Сейчас | Новое место | Статус |
+|---|---|---|---|---|
+| Рамка | Логотип → главная | бренд в боковой панели (`StudentShell.tsx`) | логотип в верхней строке | переезжает |
+| Рамка | Главная | боковая панель, нижняя панель | логотип; «Главная» в меню профиля | переезжает |
+| Рамка | Каталог | «Каталог» в панели, `/courses/catalog` | «Обзор» → «Весь каталог»; поиск | переезжает |
+| Рамка | Мои экзамены и курсы (строки, кольцо прогресса, последняя вкладка) | группы панели, лист «Ещё» (`courseRows`) | главная «Мои курсы»; «Вы учитесь» в «Обзоре» | переезжает |
+| Рамка | «Продолжить» (последнее место) | нижняя панель (`continueTarget`) | карточка «Продолжить» на главной; «Далее» в курсе | переезжает |
+| Рамка | Pro | золотая плашка в панели → `/pro` | плашка Pro в верхней строке; меню профиля | переезжает |
+| Рамка | Установить приложение | панель / «Ещё» (`PwaProvider`) | меню профиля | переезжает |
+| Рамка | Другие разделы (Родитель) | панель / «Ещё» (`OtherAreas`) | меню профиля | переезжает |
+| Рамка | Язык EN / KY / RU | лист аккаунта (`AccountPanel`) | кнопка в верхней строке; на телефоне в меню профиля | переезжает |
+| Рамка | Аккаунт и конфиденциальность | лист аккаунта → `/privacy` | меню профиля | переезжает |
+| Рамка | Выйти | лист аккаунта | меню профиля | переезжает |
+| Рамка | Баннеры: приглашения, согласие, конфиденциальность, объявления платформы | под шапкой | под верхней строкой | на месте |
+| Рамка | «Начало работы» (сейчас выключено) | `gettingStarted.tsx`, `enabled: false` | меню профиля, если включат | на месте |
+| Рамка | Помощь, О нас, Контакты, Стать преподавателем | только публичный подвал | меню профиля «Помощь» + подвал ученика | пробел закрыт |
+| Главная | Приветствие, серия дней | `StudentHub.tsx` | главная, под приветствием | на месте |
+| Главная | Карточки экзаменов: отсчёт, последний пробный, «Далее» | `ExamHubCards.tsx` | карточка «Мои курсы» | на месте |
+| Главная | Мои курсы по группам ОРТ · НЦТ · Другие | `CourseGroups.tsx`, `/home#courses` | главная «Мои курсы» | на месте |
+| Главная | К выполнению, объявления курсов | `TodoList.tsx` | блок «К выполнению» | на месте |
+| Главная | Заявка в преподаватели, статус заявок | `TeacherApplicationNotice.tsx` | главная | на месте |
+| Каталог | Каталог: семейства, поиск, фильтры, вступить / заявка | `CatalogView.tsx` | «Обзор» по экзаменам + страница каталога | на месте |
+| Каталог | Страница курса в каталоге, анкета | `CourseLanding.tsx`, `ApplyPage.tsx` | из каталога | на месте |
+| Каталог | Войти по коду | шапка каталога, `/courses/join` | «Обзор» → «Войти по коду»; каталог | на месте |
+| Каталог | Приглашения | баннер, `/invitations`, `/invite/[token]` | баннер под верхней строкой; письмо | на месте |
+| Курс-экзамен | Сегодня: «Далее», пробный тест, прогноз, диагностика | `ExamToday.tsx` | вкладка «Сегодня» | на месте |
+| Курс-экзамен | Путь: план, «Начните здесь», Pro | `ExamPath.tsx`, `/path` | вкладка «Уроки»: меню курса + сетка | переезжает |
+| Курс-экзамен | Фильтр по предметам (чипы) | `ExamPath` `?subject=` | группы частей в меню курса | переезжает |
+| Курс-экзамен | Мой план | `/plan`, ссылки только после диагностики | «Мой план» в меню курса | пробел закрыт |
+| Курс-экзамен | Тесты: библиотека, тренировки | `TestsPage.tsx` | вкладка «Тесты» | на месте |
+| Курс-экзамен | Прогресс: оценка, по частям, темы, история | `ExamProgress.tsx` | вкладка «Прогресс» | на месте |
+| Курс-экзамен | Повторение: отмеченные, ошибки | Прогресс `#review` (`SavedPage.tsx`) | вкладка «Повторение» (UI_CONTRACT §4) | переезжает |
+| Курс-экзамен | Онбординг и диагностика | `/start`, `/start/run` | без изменений | на месте |
+| Курс-экзамен | Объявления, файлы, преподаватели курса | только по прямой ссылке | «Материалы курса» в меню курса | пробел закрыт |
+| Курс-экзамен | Покинуть курс | Сегодня | низ меню курса | переезжает |
+| Обычный курс | Обзор · Уроки · Тесты/Задания · Аналитика · Сохранённые | `CourseFrame.tsx` | те же вкладки в новой рамке; Уроки = сетка | на месте |
+| Уроки и тесты | Урок: видео, текст, ссылки, файлы, назад / дальше | `LessonView.tsx` | вид «Урок»: меню курса слева, назад / дальше внизу | на месте |
+| Уроки и тесты | Проверка в уроке (до 10 вопросов) | `InlineCheck.tsx` | в конце урока, та же карточка вопроса | на месте |
+| Уроки и тесты | Лобби теста, мои попытки | `LobbyView.tsx`, `MyAttemptsPanel.tsx` | без изменений | на месте |
+| Уроки и тесты | Плеер | `PlayerShell.tsx` | без изменений, без рамки | на месте |
+| Уроки и тесты | Результат и разбор | `StudentResult.tsx` | без изменений | на месте |
+| Уроки и тесты | Сдача задания | `StudentAssignmentView.tsx` | без изменений | на месте |
+| Аккаунт | Pro, подарочный код | `/pro` | плашка Pro; меню профиля | на месте |
+| Аккаунт | Конфиденциальность: почта, данные, родители, код родителя | `/privacy` | меню профиля | на месте |
+| Аккаунт | Родительский раздел | `/parent` | меню профиля (если вы родитель) | на месте |
+| Аккаунт | Документы | `/policies/[kind]` | подвал ученика; страница конфиденциальности | на месте |
+| Аккаунт | Смена имени или пароля в приложении | нет (только «Забыли пароль») | без изменений; вопрос владельцу | нет и сейчас |
+| Аккаунт | Офлайн, обновление приложения | `PwaProvider`, `/offline` | без изменений | на месте |
+| Аккаунт | «Глазами ученика» (тестовый ученик) | `StudentViewBanner.tsx` | баннер в новой рамке; без Каталога и Pro | на месте |
+| Персонал | Шапка преподавателя, организации, админа | `AppHeader` | без изменений | вне объёма |
+
+Gaps found today and closed by the design: `c/plan` had no entry (now «Мой план» at the top of the course menu);
+announcements, files and teachers had no link in the exam space (now «Материалы курса» at the bottom of the course
+menu); help, about, contacts and «Стать преподавателем» were only in the public footer (now the profile menu «Помощь»
+and a small student footer). Still missing in the product and out of this design's scope: changing the name or the
+password in the app (owner question). The getting-started checklist is coded but switched off
+(`gettingStarted.tsx`, `enabled: false`); its place would be the profile menu.
+
+## 9. Results
 
 (filled after the owner's answers and each slice)

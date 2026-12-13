@@ -3,29 +3,22 @@
 **Current state only** (AGENTS.md rule 12: replace this file at the end of each session; do not append). History up to
 2026-12-08 is in `docs/archive/HANDOFF_HISTORY_2026-10_to_12.md`. Updated 2026-12-13 (session 7: speed, teacher outline, student redesign mockups).
 
-## 0. RESUME HERE (session 7, 2026-12-13, owner disconnected mid-work)
+## 0. RESUME HERE (session 7, 2026-12-13/14)
 
-- **Production = `main` 8637168** (deployed 2026-12-13, Render `/health` + Worker `SW_VERSION` 8637168c2711; no
-  migration): $0 speed fixes (no course-page waterfall, CORS max-age 7200, fresh-cache exam reads, slimmer `/path`).
-  Diagnosis: `docs/research/PERF_FINDINGS_2026-12-13.md` (Render free 0.1 CPU, Neon autosuspend ~1.1 s, waterfall).
-  Owner declined paid plans for now.
-- **`lms` 41770596 = + teacher outline** (merge of `teacher-outline`: one row per lesson with chips, lesson editor
-  Видео/Текст/Проверка, lesson moves with attached items, no Экзамены/Структура/Задания tab layer, ORT «Тесты» list
-  with server filters + display titles; no migration). **CI was running when the session stopped: check
-  check-runs for 41770596, then `git push origin 41770596:main` (fast-forward; no Neon backup needed: no models or
-  migrations), verify /health + SW_VERSION.** The later docs commits on `lms` can go with it.
-- **Student redesign (Khan-style), mockups first** — design `docs/designs/student-khan-layout.md` (proposed), owner
-  decisions in `PRODUCT_DECISIONS.md` «Owner 2026-12-13» (top bar everywhere, /home stays, phone course tabs at the
-  bottom, 4 square states, logo **B1 «Китеп-Тоо»**, palette **Ледник brighter**). Published mockup (owner's private
-  artifact): https://claude.ai/artifact/EryMihQpPV6sN1DsKpoLaU (v2 = logo round 2 + colours). **Round 3 was
-  interrupted mid-splice**: partial file `docs/screens/student-redesign-2026-12/mockups-round3-wip.html` (may be
-  broken; v2 is the safe base), `logo-b1.svg` (final single-file logo), scratch doc copy. Round 3 to finish: B1 only
-  (+ favicon), brighter Ледник (show «было»), calm even-lightness icon colours (no carrot orange / pale green,
-  colour-blind check), «Шрифты» view (ru + Kyrgyz Ң Ө Ү: Inter / Onest / Golos Text / Manrope / Nunito Sans / IBM
-  Plex Sans), denser phone sizes (owner: «too huge»), «Урок» reading view (65–72 ch, 17–18 px desktop / 16 px phone),
-  and **«Карта функций»: every current student feature mapped to its place in the new design (owner: very
-  important, nothing may be lost)**. Republish the same artifact URL (read it first), then ask the owner to approve
-  before any build. Build order after approval: Session B tabs → logo + icons → top bar → course grid → home.
+- **Production = `main` a7a287b** (pushed 2026-12-14; verify /health + SW_VERSION): $0 speed fixes (8637168: no
+  course-page waterfall, CORS max-age 7200, fresh-cache exam reads, slimmer `/path`; diagnosis
+  `docs/research/PERF_FINDINGS_2026-12-13.md`, owner declined paid plans) + **teacher outline** (one row per lesson
+  with chips, lesson editor Видео/Текст/Проверка, a lesson moves with its attached items, no Экзамены/Структура/Задания
+  tab layer, ORT «Тесты» list with server filters + display titles; no migration).
+- **Student redesign (Khan-style): mockups round 3 done, waiting for the owner's approval.** Design
+  `docs/designs/student-khan-layout.md` (proposed; feature map «Карта функций» §8.5: 48 functions, none lost),
+  mockup https://claude.ai/artifact/EryMihQpPV6sN1DsKpoLaU v3 (copy `docs/screens/student-redesign-2026-12/`
+  `mockups-round3.html`, final logo `logo-b1.svg`). Owner decisions: `PRODUCT_DECISIONS.md` «Owner 2026-12-13» (top
+  bar everywhere, /home stays, phone course tabs at the bottom, 4 square states, logo B1, palette Ледник brighter,
+  calm icon colours). Agent proposals in v3: fonts Onest (headings) + Golos Text (UI, lessons; Manrope lacks Ң),
+  denser phone sizes, lesson reading 40rem / 18 px / 16 px phone. Open owner questions: in-app name/password change
+  (does not exist today), Q2/Q5/Q7 of the doc. Build order after approval: Session B tabs → logo + icons → top bar →
+  course grid → home; each slice keeps every function of the feature map.
 
 ## 1. Where we are (before session 7)
 
