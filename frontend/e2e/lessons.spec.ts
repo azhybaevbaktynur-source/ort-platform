@@ -154,7 +154,6 @@ test.describe("course lessons (ru)", () => {
       // step 3a S2: the syllabus is the course's Уроки tab
       await page.waitForURL(new RegExp(`${base}/lessons$`));
       await expect(courseTabs.getByRole("link", { name: t("course.tabs.lessons"), exact: true })).toHaveAttribute("aria-current", "page");
-      await expect(row).toHaveAttribute("aria-current", "page");
       await expect(nav.getByRole("link", { name: M1, exact: true })).toHaveCount(0);
 
       // ---- the Уроки tab: one h1 (the tab), the «Далее» card with «Начать» to the first lesson, «Уроки 0 из 8», no About

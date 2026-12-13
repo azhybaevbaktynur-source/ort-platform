@@ -64,6 +64,9 @@ async function collect(page: Page, from: string, into: Map<string, Found>) {
 
 /** Step 3a S7 (V1, V5): the student's page rules, on the page as it landed (frame and content). */
 async function studentPageRules(page: Page, label: string, landed: string, problems: string[]) {
+  // redesign slice 3: the account menu links the public Помощь / О нас / Контакты pages; they keep the public site's own
+  // header and footer, so the student frame's rules apply to LMS pages only
+  if (!LMS_ROUTE.test(landed)) return;
   const hrefs = await page.locator("a[href]").evaluateAll((els) => els.map((a) => a.getAttribute("href") || ""));
   const paths = hrefs.filter((h) => h.startsWith("/ru/")).map((h) => norm(h));
   if (paths.some((h) => h === "/ru/courses" || h.startsWith("/ru/courses?"))) problems.push(`${label}: a link to /ru/courses on ${landed}`);

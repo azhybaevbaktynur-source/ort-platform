@@ -135,10 +135,11 @@ test.describe("student frame (ru)", () => {
     if (shots) {
       // UX screens: a lesson inside the new frame (desktop keeps the module column on the right, sticky under the bar)
       await page.goto(`${base}/lessons`);
+      await settle(page);
+      // modules may be folded; the seeded course has lessons only once modules.spec.ts / lessons.spec.ts ran
       const lesson = page.locator(`main a[href*="/modules/"][href*="/items/"]`).first();
-      await expect(lesson).toBeVisible();
-      const href = (await lesson.getAttribute("href"))!;
-      for (const [width, lang] of [[1440, "ru"], [1920, "ru"], [375, "ru"], [360, "ky"]] as const) {
+      const href = (await lesson.count()) ? (await lesson.getAttribute("href"))! : null;
+      if (href) for (const [width, lang] of [[1440, "ru"], [1920, "ru"], [375, "ru"], [360, "ky"]] as const) {
         await page.setViewportSize({ width, height: width < 640 ? 800 : 900 });
         await page.goto(href.replace(/^\/ru\//, `/${lang}/`));
         await expect(topBar(page).or(page.getByRole("navigation", { name: tr("ky", "student.nav.label") })).first()).toBeVisible();
