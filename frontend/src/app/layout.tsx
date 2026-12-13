@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   // S5 installable app: icons (public/icons, scripts/pwa_icons.mjs) and the iOS home screen tags; the manifest is app/manifest.ts
   icons: {
     icon: [
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
       { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
     ],

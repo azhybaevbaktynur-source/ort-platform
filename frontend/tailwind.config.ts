@@ -3,8 +3,8 @@ import colors from "tailwindcss/colors";
 
 /*
  * Design tokens (Phase 6b S5a, docs/rules/UX_GUIDELINES.md §5, 2026-10-25_PHASE_6_DESIGN.md §8.3).
- * - brand-*: primary actions and links. The values are Tailwind blue, the same as the
- *   brand blue used since Phase 1 (50/100/500/600/700/800/900 unchanged).
+ * - brand-*: primary actions and links: «Ледник, ярче» since student redesign slice 2 (CSS variables in
+ *   styles/globals.css; docs/designs/student-khan-layout.md §8.10). Tailwind blue before.
  * - slate: text and borders (Tailwind slate + the two extra dark shades used before).
  * - success / warning / danger: full scales for states. Text on white uses the 700 shade
  *   (contrast >= 4.5:1); filled buttons use the 600 shade with white text.
@@ -40,9 +40,8 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Student UI colour (STUDENT_UI_DESIGN §1.1): `brand` reads CSS variables (space-separated RGB channels, so
-        // opacity modifiers keep working). `:root` in styles/globals.css holds exactly the blue used since Phase 1
-        // (Tailwind blue); the student frame (`.student-theme`) overrides the variables with the owner's sky blue.
+        // `brand` reads CSS variables (space-separated RGB channels, so opacity modifiers keep working): `:root` in
+        // styles/globals.css holds the «Ледник» brand blue for every frame (student redesign slice 2).
         brand: Object.fromEntries(
           [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map((k) => [k, `rgb(var(--brand-${k}) / <alpha-value>)`]),
         ),
@@ -75,6 +74,25 @@ const config: Config = {
           mid: { DEFAULT: "#f59e0b", text: "#b45309" },
           high: { DEFAULT: "#10b981", text: "#047857" },
         },
+        // --- Student redesign slice 2 (docs/designs/student-khan-layout.md §8.10, mockup `[data-pal="glacier"]`) ---
+        // the student page tint and the «Продолжить» card's gradient (white text >= 4.7:1)
+        page: "#f3fcff",
+        continue: { from: "#13559b", to: "#0079bd" },
+        // subject circles (`SubjectBadge`): the fill; the glyph is white on cmp/ops/lang/sci/neutral and `subject-ink`
+        // on ana/read/gram (white would be under 3:1 there)
+        subject: {
+          cmp: "#009de2", // Математика: сравнение (Macaw, darkened for a white glyph 3:1)
+          ops: "#2b70c9", // Математика: задачи (Humpback)
+          ana: "#ce82ff", // Аналогии (Beetle)
+          read: "#ffc800", // Чтение (Bee)
+          gram: "#ff9600", // Грамматика (Fox)
+          lang: "#5b5bd6", // future: язык
+          sci: "#0b6aa8", // future: наука
+          neutral: "#5a6c79", // lessons without a subject (ORT «Общее»), unknown icon names
+          ink: "#1b2a3a",
+        },
+        // states: done = «Ледник» teal (white 4.6:1), locked = grey outline
+        state: { done: "#008388", lock: "#7b8794" },
         // activity heatmap levels (0, 1-4, 5-14, 15-29, 30+ answers a day)
         heat: { 0: "#eef2f7", 1: "#c7d7fb", 2: "#8fb0f6", 3: "#4f82ee", 4: "#1d4ed8" },
       },

@@ -10,7 +10,9 @@ from app.lms.taxonomy.base import DiagnosticSpec, ExamProfile, Part, Subject
 ORT_KEY = "ort"
 ORT_MOCK_PRESET = "ort_main"
 
-_PART_ICONS = {"math_1": "calculator", "math_2": "calculator", "analogies": "link", "reading": "book",
+# student redesign slice 2: math_1 is drawn as «Сравнение» (frontend `SubjectBadge`: compare = Macaw, calculator = the
+# «Задачи» circle, also the math subject's)
+_PART_ICONS = {"math_1": "compare", "math_2": "calculator", "analogies": "link", "reading": "book",
                "grammar": "pencil"}
 
 # session A4: the frontend's `sections.*` names, for titles the server writes (the diagnostic blocks)

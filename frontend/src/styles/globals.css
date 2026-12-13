@@ -16,12 +16,12 @@
   --c-ink-900: #0f172a;
   --c-ink-700: #334155;
   --c-ink-500: #64748b;
-  --c-brand-50: #eff6ff;
-  --c-brand-100: #dbeafe;
-  --c-brand-200: #bfdbfe;
-  --c-brand-600: #2563eb;
-  --c-brand-700: #1d4ed8;
-  --c-brand-800: #1e40af;
+  --c-brand-50: #ebf8fe;
+  --c-brand-100: #d2effc;
+  --c-brand-200: #aadff8;
+  --c-brand-600: #0078c9;
+  --c-brand-700: #0067ad;
+  --c-brand-800: #00568f;
   --c-navy-800: #1b2a4a;
   --c-navy-900: #13203a;
   --c-navy-hover: rgba(255, 255, 255, 0.08);
@@ -62,20 +62,22 @@
   --sp-section: 1rem;
   --sp-card: 1rem;
 
-  /* Student UI colour (STUDENT_UI_DESIGN §1.1): Tailwind's `brand-*` and `navy-*` read these RGB channels. These
-     defaults are exactly the colours used before (Tailwind blue, our navy), so the teacher and admin frames do not
-     change; `.student-theme` below overrides them inside the student frame and the full-screen player. */
-  --brand-50: 239 246 255;
-  --brand-100: 219 234 254;
-  --brand-200: 191 219 254;
-  --brand-300: 147 197 253;
-  --brand-400: 96 165 250;
-  --brand-500: 59 130 246;
-  --brand-600: 37 99 235;
-  --brand-700: 29 78 216;
-  --brand-800: 30 64 175;
-  --brand-900: 30 58 138;
-  --brand-950: 23 37 84;
+  /* Brand colour, «Ледник, ярче» (student redesign slice 2, docs/designs/student-khan-layout.md §8.10; owner 2026-12-14).
+     Tailwind's `brand-*` and `navy-*` read these RGB channels, so every frame (student, teacher, admin, auth, landing)
+     uses one brand blue. 500 #0081d3 is the primary, 600 #0078c9 the button (white text 4.6:1), 700 #0067ad links
+     and text on white (5.9:1; 5.5:1 on brand-50), 50/100/300 the mockup's sky tints. `.student-theme` below adds the
+     student frame's teal. Before: Tailwind blue here, the owner's sky blue (#1a70d8) inside `.student-theme`. */
+  --brand-50: 235 248 254; /* #ebf8fe */
+  --brand-100: 210 239 252; /* #d2effc */
+  --brand-200: 170 223 248; /* #aadff8 */
+  --brand-300: 133 207 243; /* #85cff3 */
+  --brand-400: 63 179 234; /* #3fb3ea */
+  --brand-500: 0 129 211; /* #0081d3 */
+  --brand-600: 0 120 201; /* #0078c9 */
+  --brand-700: 0 103 173; /* #0067ad */
+  --brand-800: 0 86 143; /* #00568f */
+  --brand-900: 6 72 115; /* #064873 */
+  --brand-950: 12 54 84; /* #0c3654 */
   --navy-800: 27 42 74;
   --navy-900: 19 32 58;
 }
@@ -94,24 +96,12 @@
   }
 }
 
-/* Student UI colour, "Sky and teal" (owner 2026-11-06, STUDENT_UI_DESIGN §1.1): set on the StudentShell root only.
-   Primary sky blue: 50 #eaf4fe, 100 #d4e9fd, 500 #1e7bea (the owner's 600), 700 #1764c4; 600 is #1a70d8, a shade
-   deeper than the owner's #1e7bea so white button text keeps 4.5:1 (it has 4.8:1; #1e7bea has 4.1:1). Teal sidebar
-   #0e4a6b (navy-800) to #13698f; page background #eef6fc (STUDENT_FRAME). */
+/* Student frame (set on the StudentShell root and the full-screen player): the «Ледник» teal for the sidebar and the
+   phone sheet headers, navy-800 #005b8b to #0073af (STUDENT_SIDEBAR_BG; white text 7.3:1 / 5.2:1). The page tint
+   #f3fcff is `bg-page` (STUDENT_FRAME). Before slice 2: the owner's sky blue and teal #0e4a6b -> #13698f. */
 .student-theme {
-  --brand-50: 234 244 254;
-  --brand-100: 212 233 253;
-  --brand-200: 174 214 251;
-  --brand-300: 125 189 247;
-  --brand-400: 74 159 241;
-  --brand-500: 30 123 234;
-  --brand-600: 26 112 216;
-  --brand-700: 23 100 196;
-  --brand-800: 20 79 156;
-  --brand-900: 18 64 124;
-  --brand-950: 12 42 82;
-  --navy-800: 14 74 107;
-  --navy-900: 11 58 85;
+  --navy-800: 0 91 139;
+  --navy-900: 0 74 114;
 }
 
 body {

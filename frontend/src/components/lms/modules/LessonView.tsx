@@ -30,7 +30,7 @@ import { inCourseSpace } from "@/lib/lms/templates";
 import { isStaffModules, type ModuleStudentOut, type ModulesStudentOut } from "@/lib/lms/modulesTypes";
 import { inlineEligible, lessonOf, ownRows, ownerOf, subjectOf, type UnitModule } from "@/lib/lms/inlineTypes";
 import { subjectIcon, subjectLabel, useProfile } from "@/lib/lms/profile";
-import { ProfileIcon } from "@/components/lms/ProfileIcon";
+import { SubjectBadge } from "./plan/SubjectChips";
 import { useCourse } from "@/components/lms/CourseContext";
 import { STUDENT_TITLE } from "@/components/lms/student/StudentPageHeader";
 import { SafeHtml } from "@/components/lms/pages/SafeHtml";
@@ -435,11 +435,7 @@ export function LessonView({ moduleId, itemId }: { moduleId: string; itemId: str
             : <h2 className="break-words text-2xl font-bold leading-8 text-slate-900 max-sm:text-title">{title}</h2>}
           {meta.length > 0 && (
             <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm leading-5 text-slate-600 max-sm:mt-1 max-sm:text-meta">
-              {subjectMark && (
-                <span aria-hidden="true" className="mr-0.5 flex h-6 w-6 items-center justify-center rounded-md bg-brand-50 text-brand-700 max-sm:h-5 max-sm:w-5">
-                  <ProfileIcon name={subjectMark} className="h-3.5 w-3.5" />
-                </span>
-              )}
+              {subjectMark && <SubjectBadge subject={subject} size="sm" className="mr-0.5 max-sm:h-5 max-sm:w-5" />}
               {meta.map((m, i) => <React.Fragment key={i}>{i > 0 && <span aria-hidden="true">·</span>}{m}</React.Fragment>)}
             </p>
           )}

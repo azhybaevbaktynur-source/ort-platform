@@ -1383,3 +1383,9 @@ Implements the owner's «Internal names» rule (audit §5.3).
   harmonise with Ледник. Font Inter. Khan-style monochrome content-type icons. After this: start building.
   Result: Аналогии = Beetle #CE82FF, Грамматика = Fox #FF9600 (dark glyphs); future Язык indigo #5b5bd6, Наука
   #0b6aa8. Design `docs/designs/student-khan-layout.md` **approved**; build starts.
+- **Student redesign slice 2 built (2026-12-14, branch `redesign-s2-brand`):** logo B1 «Чистый» everywhere (app
+  icon, favicon, PWA icons, every header), «Ледник» brand blue for every frame (staff follow the brand blue only),
+  solid subject circles and Khan-style content-type squares on existing screens, done = teal #008388; no layout
+  change. Agent decisions: ORT part `math_1` is drawn as «Сравнение» (profile icon `compare`); catalog subject
+  courses keep their own mark inside the subject-colour circle; the hub's «Продолжить» card is the deep brand
+  gradient with a white button. Details: `docs/designs/student-khan-layout.md` §9.

@@ -5,6 +5,7 @@
 // never the brand's graduation cap), the tint picked from the course id, so a course looks the same everywhere. Never a dark or saturated colour (STUDENT_UI_FIX_PLAN 4.1, 7.1).
 import React from "react";
 import { CourseMark } from "@/lib/lms/courseIcon";
+import { SubjectBadge, toneOfCourseSubject } from "@/components/lms/SubjectBadge";
 import { cn } from "@/components/ui";
 
 const TINTS = [
@@ -34,6 +35,7 @@ export function CourseCardCover({ courseId, coverUrl, examFamily, subject, card 
   className?: string;
 }) {
   const h = hash(courseId);
+  const tone = toneOfCourseSubject(subject);
   return (
     <div className={cn("relative w-full overflow-hidden bg-brand-50", card ? "h-[150px]" : "aspect-video",
       thumb && "max-sm:h-16 max-sm:w-16 max-sm:shrink-0 max-sm:rounded-xl", className)}>
@@ -44,8 +46,16 @@ export function CourseCardCover({ courseId, coverUrl, examFamily, subject, card 
           <div aria-hidden="true" className={cn("absolute inset-0 bg-gradient-to-br", TINTS[(h >>> 3) % TINTS.length])}>
             <span className={cn("absolute -right-8 -top-10 h-36 w-36 rounded-full bg-navy-800/10", thumb && "max-sm:hidden")} />
             <span className={cn("absolute -bottom-12 left-6 h-28 w-28 rounded-full bg-white/50", thumb && "max-sm:hidden")} />
-            <CourseMark course={{ exam_family: examFamily, subject }} strokeWidth={1.5}
-              className={cn("absolute bottom-3 right-4 h-12 w-12 text-brand-700/60", thumb && "max-sm:inset-0 max-sm:m-auto max-sm:h-8 max-sm:w-8 max-sm:text-brand-700/80")} />
+            {/* slice 2: a subject course shows its mark in its subject colour's circle (`SubjectBadge`); others keep
+                the quiet mark */}
+            {tone
+              ? (
+                <SubjectBadge tone={tone} size="xl" className={cn("absolute bottom-3 right-4", thumb && "max-sm:inset-0 max-sm:m-auto max-sm:h-8 max-sm:w-8")}>
+                  <CourseMark course={{ exam_family: examFamily, subject }} strokeWidth={2} />
+                </SubjectBadge>
+              )
+              : <CourseMark course={{ exam_family: examFamily, subject }} strokeWidth={1.5}
+                className={cn("absolute bottom-3 right-4 h-12 w-12 text-brand-700/60", thumb && "max-sm:inset-0 max-sm:m-auto max-sm:h-8 max-sm:w-8 max-sm:text-brand-700/80")} />}
           </div>
         )}
     </div>
