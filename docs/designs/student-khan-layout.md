@@ -194,14 +194,29 @@ unchanged), UX check at 375 / 1440 / 1920 ru (AGENTS.md rule 10), production jou
 ### Answers (owner, round 5, 2026-12-14)
 
 - **Logo = the letter «B»** for BilimSpace; no pictogram or story. «B1 was good, only too close to Khan.» Round-4
-  concepts withdrawn (kept under «Было»). Six B monograms × six colour treatments (§8.7). Agent's pick: **«Шаг»
-  (offset bowls) on the theme gradient tile**.
+  concepts withdrawn (kept under «Было»). Six B monograms × six colour treatments (§8.7). Agent's pick was «Шаг»
+  on the theme gradient tile (superseded in round 6).
 - **Colours: adopt proven platforms.** Four themes built from published palettes plus «Ледник» for comparison (§8.8).
-  One theme switch recolours everything (icons, buttons, squares, continue card, logo tile). Agent's pick: **«как
-  Khan»**. Only colours are adopted, never logos, mascots or names.
+  One theme switch recolours everything (icons, buttons, squares, continue card, logo tile). Agent's pick was «как
+  Khan» (superseded in round 6: one palette). Only colours are adopted, never logos, mascots or names.
 - **Font:** Inter (unchanged).
 
-## 8. Round 3–5 details
+### Answers (owner, round 6, 2026-12-14)
+
+- **Logo: back to B1 «Китеп-Тоо», without the sun** (the circle over the book made it read like Khan). Round-5 B
+  monograms and round-4 concepts withdrawn (kept under «Было» in the mockup). Four sunless variants (§8.9); agent's
+  pick **«Крупный»** (larger book, no page lines, gold snow line on both peaks): it reads best at 16 and 32 px.
+  Final asset `logo-b1.svg` (one file, gradient, sheen and shade inside); used in every top bar of the mockup.
+- **One palette:** «Ледник», brighter, stays the brand (tile, buttons, page). Subject accents follow Duolingo without
+  green (§8.10). The theme switch is gone; round-5 themes only under «Другие темы» in the Цвета view.
+- **Content types like Khan Academy:** monochrome outlined squares in the text colour, identical in every row (lesson
+  or text = page, video = play triangle, check or exercise = pencil, mock = stopwatch, module review = star,
+  Повторение = arrows). Colour only for subjects (solid circles) and states.
+- **Dark mode:** the soft tints of rounds 3–5 mixed with the dark surface and looked muddy. Subjects are now solid
+  circles (same in both themes), content types take the text colour of the surface; the Иконки view shows a light and a
+  dark panel side by side.
+
+## 8. Round 3–6 details
 
 ### 8.1 Icon colours (round 4: three systems, default A)
 
@@ -397,6 +412,32 @@ deuteranopia separation):
 to ours. White text passes without changes (5.0 : 1). It has a calm off-white page, purple and teal for variety and gold
 for mocks, and only five small icon darkenings. «как Duolingo» needed the most changes: its green fails white text
 (2.1 : 1) and two icon colours collide for colour-blind students.
+
+### 8.9 Logo: sunless B1 (round 6)
+
+Variants, all strictly mirror-symmetric (left half drawn once, right half `matrix(-1 0 0 1 512 0)`), the book centred
+and enlarged (scale 1.12, «Крупный» 1.24) so it balances the tile without the sun:
+
+| Variant | What changes | 16 / 32 px |
+|---|---|---|
+| Чистый | page lines and a light snow zig-zag on both peaks | lines merge at 16 |
+| Золотой снег | the snow line is gold (the only warm accent, not a circle) | gold reads at 32 |
+| Золотой корешок | light snow, thin gold spine in the gap between pages | spine is lost at 16 |
+| **Крупный** (agent's pick) | larger book, no page lines, gold snow line | cleanest silhouette at 16 and 32 |
+
+Each is shown on the «Ледник» tile, a white tile (blue book) and a dark tile, at 512 / 64 / 32 / 16 and as a lockup.
+
+### 8.10 Palette: «Ледник» + Duolingo-style accents without green (round 6)
+
+- Brand, buttons, page background, continue card, logo tile: «Ледник», brighter (§ round 3 values; white on buttons
+  4.6 : 1).
+- Subject circles (solid; glyph white where white reaches 3 : 1, else dark ink #1b2a3a): сравнение Macaw, задачи
+  Humpback #2B70C9, аналогии pink, чтение Bee #FFC800, грамматика Cardinal #FF4B4B; future язык Beetle, наука Fox. The
+  set of five was chosen by search over the seven hues for the best deuteranopia separation: closest pair
+  12.2 normal / 11.9 deuteranopia (ΔE OKLab × 100).
+- Adjustments: Macaw #1CB0F6 → #009de2 (белый рисунок 2.4 → 3,0 : 1, светлота −0.06); Pink #F06AB0 → #e964aa (белый рисунок 2.8 → 3,0 : 1, светлота −0.02); Bee #FFC800: цвет без изменений, рисунок тёмный #1b2a3a (9.4 : 1), белый был бы 1.6 : 1; Beetle #CE82FF → #be72ee (белый рисунок 2.5 → 3,0 : 1, светлота −0.05); Fox #FF9600: цвет без изменений, рисунок тёмный #1b2a3a (6.7 : 1), белый был бы 2.2 : 1.
+- Content types: no colour (text colour, outlined square). States: done = «Ледник» teal #008388 (white 4.6 : 1),
+  locked = grey outline, next = sky ring, Pro and the module-review star = gold.
 
 ## 9. Results
 

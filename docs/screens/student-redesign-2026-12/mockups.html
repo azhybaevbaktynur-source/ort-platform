@@ -31,6 +31,7 @@
 [data-ic="A"],[data-ic="A"] [data-pal]{--s-cmp:#1882c0;--s-math:#2e3a81;--s-ana:#1d97a3;--s-read:#006a61;--s-gram:#724aab;--s-lang:#318267;--s-sci:#2f8baf;--c-video:#1882c0;--c-text:#4f6778;--c-check:#2e3a81;--c-mock:#b07a00;--c-repeat:#724aab;--c-done:#358660;--c-lock:#667380;--ic-mix:12%;--ic-ringw:0px;--ic-ringc:transparent;--ic-du:transparent;--ic-duw:0}
 [data-ic="B"],[data-ic="B"] [data-pal]{--s-cmp:#1c83b9;--s-math:#724aab;--s-ana:#19966e;--s-read:#c56e4c;--s-gram:#b0457b;--s-lang:#7c7000;--s-sci:#0f919c;--c-video:#1c83b9;--c-text:#0f919c;--c-check:#724aab;--c-mock:#a87600;--c-repeat:#c56e4c;--c-done:#318f5a;--c-lock:#717c86;--ic-mix:24%;--ic-ringw:0px;--ic-ringc:transparent;--ic-du:transparent;--ic-duw:0}
 [data-ic="C"],[data-ic="C"] [data-pal]{--s-cmp:var(--p-sky600);--s-math:var(--p-sky600);--s-ana:var(--p-sky600);--s-read:var(--p-sky600);--s-gram:var(--p-sky600);--s-lang:var(--p-sky600);--s-sci:var(--p-sky600);--c-video:var(--p-sky600);--c-text:var(--p-sky600);--c-check:var(--p-sky600);--c-repeat:var(--p-sky600);--c-mock:#a87600;--c-done:#358660;--c-lock:#667380;--ic-mix:0%;--ic-bg:var(--p-surface);--ic-ringw:1.5px;--ic-ringc:var(--p-sky300);--ic-du:var(--p-sky100);--ic-duw:5.5px}
+:root,[data-pal="glacier"]{--s-cmp:#009de2;--sg-cmp:#ffffff;--s-math:#2B70C9;--sg-math:#ffffff;--s-ana:#e964aa;--sg-ana:#ffffff;--s-read:#FFC800;--sg-read:#1b2a3a;--s-gram:#FF4B4B;--sg-gram:#ffffff;--s-lang:#be72ee;--sg-lang:#ffffff;--s-sci:#FF9600;--sg-sci:#1b2a3a;--c-done:#008388;--c-lock:#7b8794;--sg-done:#ffffff}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0b1824; --surface:#112332; --ink:#e3eef7; --muted:#97afc3; --line:#21394d; --accent:#6fb4f5; --accent-ink:#06192a;
   --gold-ink:#fcd34d; --bezel:#02070c; --chip:#17324a; color-scheme:dark}}
@@ -624,6 +625,35 @@ code{font-size:.9em}
 .th-notes li{margin:2px 0}
 .more.sm>summary{padding:6px 10px;font-size:12.5px;border-radius:10px}
 
+/* ===== round 6 ===== */
+:root{--ct-c:var(--ink);--prev-lt-bg:#ffffff;--prev-lt-ink:#0f2a3d;--prev-lt-line:#d6e4f0;--prev-dk-bg:#0b1824;--prev-dk-ink:#e3eef7;--prev-dk-line:#21394d}
+.scr{--ct-c:var(--p-ink)}
+.bdg.sub{background:var(--c);color:var(--g,#fff)}
+.bdg.state{background:var(--c);color:#fff}
+.bdg.lockb{background:transparent;color:var(--c);box-shadow:inset 0 0 0 1.5px var(--c)}
+.ct{display:inline-grid;place-items:center;flex:none;border:1.5px solid currentColor;border-radius:26%;color:var(--ct-c);background:transparent}
+.ct svg{width:60%;height:60%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.tile.wt{background:#fff;box-shadow:inset 0 0 0 1.5px #d6e4f0;--bk-page:var(--p-sky600);--bk-line:rgba(255,255,255,.55)}
+.tile.dt{background:#0b1f2e;--bk-line:#5f8fb0}
+.s-tiles{display:flex;gap:14px;flex-wrap:wrap}
+.s-tiles figure{margin:0;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.lg .szrow{align-items:flex-end}
+.icp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;align-items:start}
+.icp .icg{align-content:start;align-items:start}
+.icp{border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.icp h3{font:600 17px var(--f-display)}
+.icp.plt{background:var(--prev-lt-bg);color:var(--prev-lt-ink);border:1px solid var(--prev-lt-line);--ct-c:var(--prev-lt-ink)}
+.icp.pdk{background:var(--prev-dk-bg);color:var(--prev-dk-ink);border:1px solid var(--prev-dk-line);--ct-c:var(--prev-dk-ink)}
+.icp .lbl,.icp .icc figcaption{color:inherit;opacity:.72}
+.icg.wide{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+.pairb{display:flex;align-items:center;gap:8px}
+.ct-rows{display:flex;flex-direction:column;gap:2px}
+.ct-row{display:flex;align-items:center;gap:10px;padding:6px 4px;border-bottom:1px solid currentColor;border-bottom-color:color-mix(in srgb,currentColor 14%,transparent);font-size:14px}
+.ct-row small{margin-left:auto;opacity:.7;font-size:12px}
+.st-ic.half{width:36px;height:36px;border-radius:50%;background:linear-gradient(90deg,var(--c-done) 50%,transparent 50%);box-shadow:inset 0 0 0 2px var(--c-done);display:block}
+.cm .cm-l .ct{margin-right:2px}
+.cm .cm-l .lst{margin-left:auto}
+
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 @media (max-width:520px){.ph h1{font-size:19px}.lg-big .tile{width:128px!important;height:128px!important}}
 </style>
@@ -674,6 +704,16 @@ code{font-size:.9em}
     <path d="M244 318H268L256 333Z" style="fill:var(--gold-hi);stroke:var(--gold-hi)" stroke-width="6" stroke-linejoin="round"/>
   </g></symbol>
   <!-- glyphs, 24 px grid, 2 px stroke -->
+  <!-- round 6: sunless B1 «Китеп-Тоо» (pages via --bk-page, lines via --bk-line, gold via --gold-hi) -->
+  <g id="bh6"><path d="M241 268L170 176L99 252V360Q178 368 241 398Z" style="fill:var(--bk-page,#fff);stroke:var(--bk-page,#fff)" stroke-width="14" stroke-linejoin="round"/></g>
+  <g id="bl6"><path d="M122 296Q180 304 224 320M122 326Q180 334 224 350" fill="none" style="stroke:var(--bk-line,var(--lg-line))" stroke-width="9" stroke-linecap="round"/></g>
+  <g id="bs6"><path d="M146 208l12-10 12 11 12-11 12 10" fill="none" style="stroke:var(--bk-line,var(--lg-line))" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g id="bg6"><path d="M142 212l14-12 14 13 14-13 14 12" fill="none" style="stroke:var(--gold-hi)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <symbol id="logo-s1" viewBox="0 0 512 512"><g transform="translate(256 256) scale(1.12) translate(-256 -287)"><use href="#bh6"/><use href="#bh6" transform="matrix(-1 0 0 1 512 0)"/><use href="#bl6"/><use href="#bl6" transform="matrix(-1 0 0 1 512 0)"/><use href="#bs6"/><use href="#bs6" transform="matrix(-1 0 0 1 512 0)"/></g></symbol>
+  <symbol id="logo-s2" viewBox="0 0 512 512"><g transform="translate(256 256) scale(1.12) translate(-256 -287)"><use href="#bh6"/><use href="#bh6" transform="matrix(-1 0 0 1 512 0)"/><use href="#bl6"/><use href="#bl6" transform="matrix(-1 0 0 1 512 0)"/><use href="#bg6"/><use href="#bg6" transform="matrix(-1 0 0 1 512 0)"/></g></symbol>
+  <symbol id="logo-s3" viewBox="0 0 512 512"><g transform="translate(256 256) scale(1.12) translate(-256 -287)"><use href="#bh6"/><use href="#bh6" transform="matrix(-1 0 0 1 512 0)"/><use href="#bl6"/><use href="#bl6" transform="matrix(-1 0 0 1 512 0)"/><use href="#bs6"/><use href="#bs6" transform="matrix(-1 0 0 1 512 0)"/><path d="M256 272V402" style="stroke:var(--gold-hi)" stroke-width="12" stroke-linecap="round"/></g></symbol>
+  <symbol id="logo-s4" viewBox="0 0 512 512"><g transform="translate(256 256) scale(1.24) translate(-256 -287)"><use href="#bh6"/><use href="#bh6" transform="matrix(-1 0 0 1 512 0)"/><use href="#bg6"/><use href="#bg6" transform="matrix(-1 0 0 1 512 0)"/></g></symbol>
+  <symbol id="g-pencil" viewBox="0 0 24 24"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></symbol>
   <!-- round 5: letter-B monograms (fill currentColor; --k-acc gold accent; --k-acc3 optional lower-counter accent) -->
   <symbol id="b1" viewBox="0 0 512 512"><g transform="translate(-5 0)"><path fill="currentColor" fill-rule="evenodd" d="M150 106H272A70 70 0 0 1 272 246H292A80 80 0 0 1 292 406H150Z M214 152H268A24 24 0 0 1 268 200H214Z M214 290H288A36 36 0 0 1 288 362H214Z"/><path style="fill:var(--k-acc3,transparent)" d="M224 300H288A26 26 0 0 1 288 352H224Z"/></g></symbol>
   <symbol id="b2" viewBox="0 0 512 512"><g transform="translate(-5 0)"><path fill="currentColor" fill-rule="evenodd" d="M200 106H272A70 70 0 0 1 272 246H292A80 80 0 0 1 292 406H150V156Z M214 152H268A24 24 0 0 1 268 200H214Z M214 290H288A36 36 0 0 1 288 362H214Z"/><path style="fill:var(--k-acc3,transparent)" d="M224 300H288A26 26 0 0 1 288 352H224Z"/></g></symbol>
@@ -722,7 +762,7 @@ code{font-size:.9em}
   <header class="ph">
     <div>
       <h1>BilimSpace: новая ученическая часть</h1>
-      <p>Макеты для владельца, круг 5 (14 декабря 2026). Логотип — буква «B» (6 вариантов × 6 цветов), темы взяты у проверенных платформ, шрифт Inter. Тема вверху перекрашивает всё. Это картинки, а не код.</p>
+      <p>Макеты для владельца, круг 6 (14 декабря 2026). Логотип: B1 «Китеп-Тоо» без солнца. Одна палитра: бренд «Ледник», акценты предметов в духе Duolingo без зелёного; типы материалов монохромные, как у Khan. Шрифт Inter. Это картинки, а не код.</p>
     </div>
     <div class="ph-r">
       <nav class="sw" aria-label="Разделы макета">
@@ -735,43 +775,36 @@ code{font-size:.9em}
         <button type="button" data-act="view" data-v="lesson" aria-pressed="false">Урок</button>
         <button type="button" data-act="view" data-v="features" aria-pressed="false">Функции</button>
       </nav>
-      <div class="ph-segs"><div class="seg" id="palseg" role="group" aria-label="Тема всего макета"><button type="button" data-act="pal" data-p="khan" aria-pressed="true">как Khan</button><button type="button" data-act="pal" data-p="duo" aria-pressed="false">Duolingo</button><button type="button" data-act="pal" data-p="brilliant" aria-pressed="false">Brilliant</button><button type="button" data-act="pal" data-p="quizlet" aria-pressed="false">Quizlet/Coursera</button><button type="button" data-act="pal" data-p="glacier" aria-pressed="false">Ледник</button></div></div>
+      
     </div>
   </header>
 
   <!-- ===== LOGO ===== -->
   <section id="v-logo" data-view="logo">
     <div class="wrap" style="gap:16px">
-      <div class="note"><b>Логотип, круг 5: буква «B».</b>
-        <span>Знак ничего не изображает: главное — буква «B» от BilimSpace. Шесть монограмм, каждая в шести цветовых решениях. Нажмите на цветной квадрат: выбранная буква и цвет сразу встают в шапку во всех видах. Первые два цвета берутся из выбранной темы вверху.</span></div>
-      <div class="bsel-bar" id="bsel-bar"></div>
-      <div class="lg-grid" id="b-cards"></div>
-      <details class="more"><summary>Было: круг 4 (Тоо-B, bilim, Ойму, Түндүк-B) и B1</summary><div class="lg-mini" id="logo-was"></div><ul class="avoid" id="avoid"></ul></details>
+      <div class="note"><b>Логотип, круг 6: B1 «Китеп-Тоо» без солнца.</b>
+        <span>Круг над книгой делал знак похожим на Khan — его больше нет. Книга-вершины строго зеркальная (левая половина нарисована, правая отражена), крупнее и по центру; тёплый акцент — не круг, а золотая снежная линия или корешок. Каждый вариант на плитке «Ледник», белой и тёмной, в 512 / 64 / 32 / 16 и рядом с названием. Совет агента уже стоит в шапке всех видов; файл <code>logo-b1.svg</code>.</span></div>
+      <div class="lg-grid" id="s-cards"></div>
+      <details class="more"><summary>Было: B1 с солнцем, монограммы «B» (круг 5), знаки круга 4</summary><div class="lg-mini" id="logo-was"></div></details>
     </div>
   </section>
 
   <!-- ===== COLORS ===== -->
   <section id="v-colors" data-view="colors" hidden>
     <div class="wrap" style="gap:16px">
-      <div class="note"><b>Темы с цветами проверенных платформ.</b>
-        <span>Каждая тема собрана из опубликованных цветов одной платформы: бренд, фон, значки предметов и материалов, «пройдено», золото. Берём только цвета — не их логотипы, маскотов и названия. Где проверка не прошла (белый текст на кнопке ≥ 4,5 : 1, рисунок значка ≥ 3 : 1, различимость при дейтеранопии), цвет чуть затемнён — список под «Подправлено». Наш «Ледник» — пятая тема для сравнения.</span></div>
+      <div class="note"><b>Одна палитра: «Ледник» + акценты Duolingo без зелёного.</b>
+        <span>Бренд, кнопки, фон и плитка логотипа — «Ледник», ярче. Цвета предметов — яркие оттенки Duolingo (Macaw, Humpback, Bee, Cardinal, Beetle, Fox) и наш розовый; зелёного нет. Типы материалов не цветные. Пройдено — бирюза «Ледника». Темы круга 5 — ниже, в «Другие темы».</span></div>
       <div class="pal-grid" id="pals"></div>
-      <details class="more"><summary>Другие направления (Ледник «было», Сумерки, Луг)</summary><div class="pal-grid" id="pals-other" style="margin-top:14px"></div></details>
+      <details class="more"><summary>Другие темы (как Khan, Duolingo, Brilliant, Quizlet/Coursera; Ледник «было», Сумерки, Луг)</summary><div class="pal-grid" id="pals-other" style="margin-top:14px"></div></details>
     </div>
   </section>
 
   <!-- ===== ICONS ===== -->
   <section id="v-icons" data-view="icons" hidden>
     <div class="wrap" style="gap:16px">
-      <div class="note"><b>Цвета значков: три системы.</b>
-        <span>Одни и те же 7 значков предметов и 9 значков материалов в трёх системах, каждая показана в строке модуля и в меню курса, с проверкой дейтеранопии. Это сравнение систем круга 4; в макете цвета значков теперь задаёт тема вверху. Кнопки и меню остаются на Lucide.</span></div>
-      <div class="ics-grid" id="ic-systems"></div>
-      <div class="ic-sec"><h3>Как построены</h3>
-        <div class="grid-demo">
-          <svg class="big" viewBox="0 0 24 24" aria-label="Иконка «Сравнение» на сетке 24 px" role="img"><rect width="24" height="24" fill="url(#grid24)" style="color:var(--ink)"/><rect x="2" y="2" width="20" height="20" fill="none" stroke="var(--accent)" stroke-opacity=".35" stroke-width=".25" stroke-dasharray=".6 .6"/><g class="glyph" style="color:var(--s-cmp)"><use href="#g-cmp"/></g></svg>
-          <ul id="ic-notes"><li>Поле 24 × 24, рисунок внутри рамки 20 × 20, линия 2 px, концы скруглены.</li><li>Цвет никогда не единственный признак: у каждого предмета и типа свой рисунок.</li><li>Дейтеранопия — имитация Machado 2009 (полная форма) через фильтр.</li></ul>
-        </div>
-      </div>
+      <div class="note"><b>Значки: итоговый набор.</b>
+        <span>Цвет только у предметов и состояний. <b>Предметы</b> — цветные круги с белым или тёмным рисунком, яркие оттенки в духе Duolingo без зелёного. <b>Типы материалов</b> — как у Khan: одинаковые монохромные квадратики с тонкой обводкой цвета текста. <b>Состояния</b> — пройдено (бирюза «Ледника»), начато, закрыто, дальше, Pro. Показано на светлом и тёмном фоне сразу; круги сплошные, поэтому на тёмном не тускнеют.</span></div>
+      <div class="icp-grid" id="icp"></div>
     </div>
   </section>
 
@@ -831,48 +864,34 @@ code{font-size:.9em}
 "use strict";
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const ico=(id,cls="glyph")=>`<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
-const badge=(g,c,s,soft=1,extra="")=>`<span class="bdg${soft?" soft":""}${extra}" style="--c:var(${c});width:${s}px;height:${s}px"><svg aria-hidden="true"><use class="du" href="#${g}"/><use href="#${g}"/></svg></span>`;
+const CTMAP={"g-video":"g-play","g-check":"g-pencil","g-half":"g-play"};
+const ctIcon=(g,s)=>`<span class="ct" style="width:${s}px;height:${s}px"><svg aria-hidden="true"><use href="#${CTMAP[g]||g}"/></svg></span>`;
+const badge=(g,c,s)=>{
+  if(c==="--c-done") return `<span class="bdg state" style="--c:var(--c-done);width:${s}px;height:${s}px"><svg aria-hidden="true"><use href="#g-done"/></svg></span>`;
+  if(c==="--c-lock") return `<span class="bdg lockb" style="--c:var(--c-lock);width:${s}px;height:${s}px"><svg aria-hidden="true"><use href="#g-lock"/></svg></span>`;
+  if(c.startsWith("--c-")) return ctIcon(g,s);
+  return `<span class="bdg sub" style="--c:var(${c});--g:var(${c.replace("--s-","--sg-")},#fff);width:${s}px;height:${s}px"><svg aria-hidden="true"><use href="#${g}"/></svg></span>`;};
 
-/* ---------- logo, round 5: letter-B monograms × colour treatments ---------- */
-const REC_LOGO="logo-b1";
-const mark=(id,sz,label)=>`<span class="tile" style="width:${sz}px;height:${sz}px"${label?` role="img" aria-label="${label}"`:' aria-hidden="true"'}><svg viewBox="0 0 512 512"><use href="#${id}"/></svg></span>`;
+/* ---------- logo, round 6: B1 «Китеп-Тоо» without the sun ---------- */
+const REC_LOGO="logo-s4";
+const mark=(id,sz,label,cls="")=>`<span class="tile ${cls}" style="width:${sz}px;height:${sz}px"${label?` role="img" aria-label="${label}"`:' aria-hidden="true"'}><svg viewBox="0 0 512 512"><use href="#${id}"/></svg></span>`;
 const bm=(id,sz,cls="")=>`<span class="bm ${cls}" style="width:${sz}px;height:${sz}px" aria-hidden="true"><svg viewBox="0 0 512 512"><use href="#${id}"/></svg></span>`;
-const BS=[
- {id:"b1",n:"Гео",why:"Геометрическая «B»: прямой ствол, две полукруглые чаши, нижняя шире. Спокойная и уверенная."},
- {id:"b2",n:"Срез",why:"Та же «B» с одним срезом верхнего левого угла. Единственная деталь, которая делает её своей."},
- {id:"b3",n:"b",why:"Строчная «b»: высокий ствол и круглая чаша. Мягче и моложе заглавной."},
- {id:"b4",n:"Золотое окно",why:"Геометрическая «B», верхний просвет залит золотом. В одном цвете просвет просто пустой."},
- {id:"b5",n:"Вершина",why:"Нижний просвет — острая вершина: намёк на B1 и горы только в форме просвета, без фигуры."},
- {id:"b6",n:"Шаг",why:"Чаши смещены: верхняя меньше, нижняя выступает вперёд ступенькой. Читается как движение вперёд."}];
-const TR=[["t1","Градиент темы"],["t2","Цвет темы"],["t3","Ночь + золото"],["t4","Белая плитка"],["t5","Бирюза"],["t6","Индиго"]];
-const REC_B={m:"b6",t:"t1"};
-let BSEL={...REC_B};
 const btile=(id,sz,t,cls="")=>`<span class="btile ${t} ${cls}" style="width:${sz}px;height:${sz}px" aria-hidden="true"><svg viewBox="0 0 512 512"><use href="#${id}"/></svg></span>`;
-const selTile=sz=>btile(BSEL.m,sz,BSEL.t,"sel");
-const lockupB=(id,t,dark)=>`<div class="lockup ${dark?"d":"l"}">${btile(id,40,t)}<span class="wm">Bilim<b>Space</b></span></div>`;
-function renderBCards(){
-  $("#b-cards").innerHTML=BS.map(b=>`<article class="lg" aria-label="Монограмма ${b.n}">
-   <header><div><h3>${b.n}</h3></div>${b.id===REC_B.m?'<span class="rec">Совет агента</span>':""}</header><p>${b.why}</p>
-   <div class="lg-row">
-    <figure class="lg-big">${btile(b.id,168,BSEL.t)}<figcaption>512 · значок приложения</figcaption></figure>
-    <div class="lg-side">
-     <div class="szrow"><span class="szl">Светлый</span>${[64,32,16].map(s=>`<figure>${bm(b.id,s)}<figcaption>${s}</figcaption></figure>`).join("")}<figure>${btile(b.id,32,BSEL.t)}<figcaption>favicon</figcaption></figure></div>
-     <div class="szrow dkrow"><span class="szl">Тёмный</span>${[64,32,16].map(s=>`<figure>${bm(b.id,s,"dk")}<figcaption>${s}</figcaption></figure>`).join("")}<figure>${btile(b.id,32,BSEL.t)}<figcaption>favicon</figcaption></figure></div>
-     ${lockupB(b.id,BSEL.t,false)}${lockupB(b.id,BSEL.t,true)}
-    </div>
-   </div>
-   <div class="sim-h">Цвета</div>
-   <div class="trgrid">${TR.map(([t,n])=>`<button type="button" class="trb" data-act="bsel" data-m="${b.id}" data-t="${t}" aria-pressed="${BSEL.m===b.id&&BSEL.t===t}">${btile(b.id,64,t)}<span>${n}</span></button>`).join("")}</div>
-  </article>`).join("");
-  const B=BS.find(x=>x.id===BSEL.m), T=TR.find(x=>x[0]===BSEL.t);
-  $("#bsel-bar").innerHTML=`${btile(BSEL.m,56,BSEL.t)}<div class="lockup l" style="padding:8px 12px">${btile(BSEL.m,32,BSEL.t)}<span class="wm" style="font-size:20px">Bilim<b>Space</b></span></div><div><b>В шапке сейчас: «${B.n}» · ${T[1]}</b><span>Совет агента: «${BS.find(x=>x.id===REC_B.m).n}» · ${TR.find(x=>x[0]===REC_B.t)[1]}</span></div><button type="button" class="pal-apply" data-act="bsel" data-m="${REC_B.m}" data-t="${REC_B.t}">Вернуть совет</button>`;
-}
-function setBrand(m,t){ BSEL={m,t}; $$(".btile.sel use").forEach(u=>u.setAttribute("href","#"+m));
-  $$(".btile.sel").forEach(e=>{TR.forEach(([x])=>e.classList.remove(x)); e.classList.add(t);}); renderBCards(); }
-renderBCards();
-$("#logo-was").innerHTML=[["Тоо-B","k1",0],["bilim","k2",0],["Ойму","k3",0],["Түндүк-B","k4",0],["B1 Китеп-Тоо","logo-b1",1],["B2","logo-b2",1],["B3","logo-b3",1],["B4","logo-b4",1]].map(([n,id,old])=>`<figure>${old?mark(id,84):`<span class="apic" style="width:84px;height:84px"><svg viewBox="0 0 512 512"><use href="#${id}"/></svg></span>`}<figcaption>${n}</figcaption></figure>`).join("");
-const AVOID=[["Khan Academy","шестиугольник с фигурой: круглая голова над листом-телом, белое на цветной плитке"],["Coursera","синий словесный знак «coursera»"],["Duolingo","зелёная сова-маскот"],["Udemy","«U» с «шапочкой»"],["Quizlet","жирная «Q» на синей плитке"],["Фоксфорд","голова лисы"]];
-$("#avoid").innerHTML=AVOID.map(([b,t])=>`<li><b>${b}:</b> ${t}</li>`).join("");
+const selTile=sz=>mark(REC_LOGO,sz);
+const SV=[
+ {id:"logo-s1",n:"Чистый",why:"B1 без солнца: две равные вершины, корешок, строки и светлая снежная линия. Книга чуть крупнее и стоит по центру плитки."},
+ {id:"logo-s2",n:"Золотой снег",why:"То же, снежная линия на вершинах золотая — единственный тёплый акцент, не круг."},
+ {id:"logo-s3",n:"Золотой корешок",why:"Светлый снег и тонкий золотой корешок между страницами: ось симметрии видна."},
+ {id:"logo-s4",n:"Крупный",why:"Книга крупнее, без строк: только страницы-вершины и золотой снег. Самый чёткий в 16 и 32 px."}];
+const TILES=[["","Ледник"],["wt","Белая плитка"],["dt","Тёмная плитка"]];
+$("#s-cards").innerHTML=SV.map(v=>`<article class="lg" aria-label="Вариант ${v.n}">
+  <header><div><h3>${v.n}</h3></div>${v.id===REC_LOGO?'<span class="rec">Совет агента</span>':""}</header><p>${v.why}</p>
+  <div class="s-tiles">${TILES.map(([c,n])=>`<figure>${mark(v.id,132,"Значок, "+n,c)}<figcaption>512 · ${n}</figcaption></figure>`).join("")}</div>
+  <div class="szrow">${TILES.map(([c,n])=>[64,32,16].map(s=>`<figure>${mark(v.id,s,"",c)}<figcaption>${s}</figcaption></figure>`).join("")+'<span class="vsep"></span>').join("")}</div>
+  <div class="lockup l">${mark(v.id,40)}<span class="wm">Bilim<b>Space</b></span></div>
+  <div class="lockup d">${mark(v.id,40)}<span class="wm">Bilim<b>Space</b></span></div>
+ </article>`).join("");
+$("#logo-was").innerHTML=[["B1 с солнцем (круг 3)",mark("logo-b1",84)],...["b1","b2","b3","b4","b5","b6"].map((id,i)=>[["Гео","Срез","b","Золотое окно","Вершина","Шаг"][i]+" (круг 5)",btile(id,84,"t1")]),...[["Тоо-B","k1"],["bilim","k2"],["Ойму","k3"],["Түндүк-B","k4"]].map(([n,id])=>[n+" (круг 4)",`<span class="apic" style="width:84px;height:84px"><svg viewBox="0 0 512 512"><use href="#${id}"/></svg></span>`])].map(([n,h])=>`<figure>${h}<figcaption>${n}</figcaption></figure>`).join("");
 
 /* ---------- course data ---------- */
 const PARTS=[
@@ -960,7 +979,7 @@ function courseMenu(expand){
    PARTS.map(p=>`<div class="cm-p">${badge(p.g,p.c,26)}<span>${p.name}</span><span class="n">${p.mods.length}</span></div><ol>`+
      MODS.filter(m=>m.part===p).map(m=>{const all=modDone(m)===m.lessons.length, cur=NEXT.m===m.n;
        const s=m.locked?`<svg class="ms glyph"><use href="#g-lock"/></svg>`:all?`<svg class="ms ok glyph"><use href="#g-done"/></svg>`:cur?`<i class="ms cur"></i>`:`<i class="ms"></i>`;
-       const sub=(expand&&cur)?`<ol class="cm-l">${m.lessons.map((l,i)=>`<li><a href="#" data-act="noop"${i===NEXT.i?' class="on" aria-current="page"':""}><i class="lst st-${l.s}"></i><span>${l.t}</span></a></li>`).join("")}<li><a href="#" data-act="noop"><i class="lst star"></i><span>Обзор модуля</span></a></li></ol>`:"";
+       const sub=(expand&&cur)?`<ol class="cm-l">${m.lessons.map((l,i)=>`<li><a href="#" data-act="noop"${i===NEXT.i?' class="on" aria-current="page"':""}>${ctIcon(i===0?"g-play":"g-text",18)}<span>${l.t}</span><i class="lst st-${l.s}"></i></a></li>`).join("")}<li><a href="#" data-act="noop">${ctIcon("g-star",18)}<span>Обзор модуля</span><i class="lst star"></i></a></li></ol>`:"";
        return `<li><a href="#m-${m.n}" data-act="jump"${cur?' class="cur" aria-current="true"':""}><span class="mn">${m.n}</span><span class="mt">${m.title}</span>${s}</a>${sub}</li>`;}).join("")+`</ol>`).join("")+
    `<div class="cm-p cm-x"><span>Материалы курса</span></div><ol class="cm-more"><li><a href="#" data-act="noop">Объявления <span class="cm-c">2 новых</span></a></li><li><a href="#" data-act="noop">Файлы курса</a></li><li><a href="#" data-act="noop">Преподаватели</a></li><li><a href="#" data-act="noop" class="muted">Покинуть курс</a></li></ol></nav>`;
 }
@@ -972,7 +991,7 @@ function partsHTML(){return PARTS.map(p=>{let firstLocked=true;
 /* ---------- shared top bar + catalog ---------- */
 const CAT=[
  {exam:"ОРТ",sub:"Общереспубликанское тестирование",g:"g-mock",c:"--s-cmp",courses:[["ОРТ (на русском)","28 модулей · 193 урока · пробные тесты","Вы учитесь"],["ЖРТ (кыргыз тилинде)","Уроки и пробные тесты на кыргызском",""]]},
- {exam:"Олимпиады",sub:"Предметные олимпиады школьников",g:"g-star",c:"--c-mock",courses:[["Математика","9–11 класс","Скоро"],["Физика","9–11 класс","Скоро"]]},
+ {exam:"Олимпиады",sub:"Предметные олимпиады школьников",g:"g-star",c:"--s-sci",courses:[["Математика","9–11 класс","Скоро"],["Физика","9–11 класс","Скоро"]]},
  {exam:"НЦТ",sub:"Тесты Национального центра тестирования",g:"g-text",c:"--s-ana",courses:[["Математика","Школьная программа","Скоро"],["Кыргызский язык","Школьная программа","Скоро"],["Русский язык","Школьная программа","Скоро"]]}];
 const catCol=x=>`<div class="ex-g"><div class="ex-h">${badge(x.g,x.c,36)}<div><b>${x.exam}</b><small>${x.sub}</small></div></div><div class="ex-c">`+
   x.courses.map(([t,m,tag])=>`<a href="#" data-act="noop"><span class="t">${t}${tag?` <i class="tag${tag==="Скоро"?" soon":""}" style="font-style:normal">${tag}</i>`:""}</span><span>${m}</span></a>`).join("")+`</div></div>`;
@@ -1027,41 +1046,37 @@ function courseMain(phone){
   return `<div class="cmain"><div><div class="crumb">Курсы · ОРТ</div><h1>ОРТ (на русском)</h1></div>${tabs}${sum}${partsHTML()}</div>`;
 }
 
-/* ---------- icon colour systems ---------- */
-const SUBJ=[["g-cmp","--s-cmp","Сравнение"],["g-ops","--s-math","Задачи"],["g-ana","--s-ana","Аналогии"],["g-book","--s-read","Чтение"],["g-gram","--s-gram","Грамматика"],["g-lang","--s-lang","Язык"],["g-sci","--s-sci","Наука"]];
-const TYPES=[["g-video","--c-video","Видео"],["g-text","--c-text","Текст"],["g-check","--c-check","Проверка"],["g-mock","--c-mock","Пробный"],["g-star","--c-mock","Обзор"],["g-repeat","--c-repeat","Повторение"],["g-done","--c-done","Пройден"],["g-half","--c-video","Начат"],["g-lock","--c-lock","Закрыто"]];
-const ICSYS=[
- {k:"A",name:"Холодная семья",rec:1,why:"Только оттенки «Ледника»: небо, циан, бирюза, индиго, сине-фиолетовый, разная светлота. Одно тёплое золото для пробных тестов и обзора модуля.",de:"предметы: соседи различаются на 8,8 (обычное) и 7,9 (дейтеранопия)"},
- {k:"B",name:"Свежая пастель",why:"Чистые разные оттенки: небо, мята, сирень, персик, роза; светлая подложка и рисунок среднего тона. Дружелюбно, без коричневого.",de:"предметы: 14,1 и 5,4; на подложке рисунок от 2,8 : 1"},
- {k:"C",name:"Дуотон",why:"Белая плитка с тонким кольцом, рисунок в двух тонах фирменного синего. Предметы различаются только рисунком; золото и зелёный остаются у «пробного» и «пройдено».",de:"цвет не различает предметы вовсе — только рисунок"}];
-const icCell=(g,c,s,n)=>`<figure class="icc">${badge(g,c,s)}<figcaption>${n}</figcaption></figure>`;
-function icPreview(){
-  const m=MODS[3];
-  return `<div class="scr ic-prev"><article class="mc"><div class="mc-t"><div class="mc-h">${badge("g-ops","--s-math",22)} Модуль 4</div><h4>${m.title}</h4></div>${squares(m)}
-    <div class="lchips">${badge("g-video","--c-video",22)} видео 10 мин ${badge("g-text","--c-text",22)} текст 4 мин ${badge("g-check","--c-check",22)} проверка ${badge("g-star","--c-mock",22)} обзор</div></article>
-   <nav class="cm mini" aria-label="Меню курса (пример)">${PARTS.map(p=>`<div class="cm-p">${badge(p.g,p.c,24)}<span>${p.name}</span><span class="n">${p.mods.length}</span></div>`).join("")}<div class="cm-p">${badge("g-cmp","--s-cmp",24)}<span>Математика I: сравнение</span><span class="n">часть</span></div></nav>
-   <div class="tip" hidden></div></div>`;
-}
-$("#ic-systems").innerHTML=ICSYS.map(s=>`<article class="ics" data-ic="${s.k}" aria-label="Система значков ${s.k}">
-  <header><div><h3>${s.k} · ${s.name}</h3></div>${s.rec?'<span class="rec">Совет агента</span>':""}</header><p>${s.why}</p>
-  <span class="lbl">Предметы</span><div class="icg">${SUBJ.map(([g,c,n])=>icCell(g,c,44,n)).join("")}</div>
-  <span class="lbl">Материалы и состояния</span><div class="icg">${TYPES.map(([g,c,n])=>icCell(g,c,40,n)).join("")}</div>
-  <span class="lbl">В модуле и меню курса</span>${icPreview()}
-  <span class="lbl">Дейтеранопия</span><div class="icg deut">${SUBJ.map(([g,c,n])=>icCell(g,c,32,n)).join("")}${TYPES.map(([g,c,n])=>icCell(g,c,32,n)).join("")}</div>
-  <p class="cr">Различимость: ${s.de}</p></article>`).join("");
+/* ---------- icons, round 6: final set ---------- */
+const SUBJ=[["g-cmp","--s-cmp","Математика: сравнение"],["g-ops","--s-math","Математика: задачи"],["g-ana","--s-ana","Аналогии"],["g-book","--s-read","Чтение"],["g-gram","--s-gram","Грамматика"],["g-lang","--s-lang","Язык (будущее)"],["g-sci","--s-sci","Наука (будущее)"]];
+const CTS=[["g-text","Урок / текст"],["g-play","Видео"],["g-pencil","Проверка / упражнение"],["g-mock","Пробный тест"],["g-star","Обзор модуля"],["g-repeat","Повторение"]];
+const STATES=()=>`<figure class="icc">${badge("g-done","--c-done",36)}<figcaption>Пройдено</figcaption></figure>
+  <figure class="icc"><span class="st-ic half" aria-hidden="true"></span><figcaption>Начато</figcaption></figure>
+  <figure class="icc">${badge("g-lock","--c-lock",36)}<figcaption>Закрыто</figcaption></figure>
+  <figure class="icc"><span class="sq is-next st-started" style="width:26px;height:26px"></span><figcaption>Дальше</figcaption></figure>
+  <figure class="icc"><span class="pro">Pro</span><figcaption>Pro</figcaption></figure>
+  <figure class="icc"><span class="sq star" style="width:26px;height:26px">${ico("g-star","")}</span><figcaption>Обзор (в сетке)</figcaption></figure>`;
+const rowsDemo=()=>`<div class="ct-rows">${[["g-play","Видео: обратная пропорциональность","9 мин"],["g-text","Текст: что это значит","4 мин"],["g-pencil","Проверка","6 вопросов"],["g-star","Обзор модуля","15 вопросов"]].map(([g,t,m])=>`<div class="ct-row">${ctIcon(g,26)}<span>${t}</span><small>${m}</small></div>`).join("")}</div>`;
+const panel=(cls,title)=>`<article class="icp ${cls}" aria-label="${title}"><h3>${title}</h3>
+  <span class="lbl">Предметы (48 и 24 px)</span><div class="icg wide">${SUBJ.map(([g,c,n])=>`<figure class="icc"><span class="pairb">${badge(g,c,48)}${badge(g,c,24)}</span><figcaption>${n}</figcaption></figure>`).join("")}</div>
+  <span class="lbl">Типы материалов (32 и 24 px)</span><div class="icg wide">${CTS.map(([g,n])=>`<figure class="icc"><span class="pairb">${ctIcon(g,32)}${ctIcon(g,24)}</span><figcaption>${n}</figcaption></figure>`).join("")}</div>
+  <span class="lbl">Как в строке урока</span>${rowsDemo()}
+  <span class="lbl">Состояния</span><div class="icg">${STATES()}</div>
+  <span class="lbl">Дейтеранопия</span><div class="icg deut">${SUBJ.map(([g,c,n])=>`<figure class="icc">${badge(g,c,34)}<figcaption>${n.replace(/ \(.*\)/,"")}</figcaption></figure>`).join("")}</div>
+ </article>`;
+$("#icp").innerHTML=panel("plt","Светлая тема")+panel("pdk","Тёмная тема")+`<p class="cr" style="grid-column:1/-1">Различимость предметов: соседние цвета различаются на 12,2 (обычное зрение) и 11,9 (дейтеранопия), ΔE OKLab × 100. Белый рисунок на круге ≥ 3 : 1; на жёлтом и оранжевом рисунок тёмный.</p>`;
 
 /* ---------- colours, round 5: themes adopted from proven platforms ---------- */
-const TH={"metrics": {"glacier": {"dn": 8.6, "dd": 8.0, "pair": "", "btn": 4.6}, "khan": {"dn": 14.0, "dd": 5.1, "pair": "cmp/math", "btn": 5.0}, "duo": {"dn": 7.8, "dd": 5.4, "pair": "math/read", "btn": 4.6}, "brilliant": {"dn": 11.6, "dd": 6.5, "pair": "read/gram", "btn": 16.4}, "quizlet": {"dn": 8.2, "dd": 6.6, "pair": "ana/gram", "btn": 5.3}}, "notes": {"khan": ["значок «ana»: #14bf96 → #00966f (рисунок на подложке до 3 : 1)", "значок «lang»: #00a60e → #009900 (рисунок на подложке до 3 : 1)", "значок «sci»: #5b95f8 → #4c85e7 (рисунок на подложке до 3 : 1)", "значок «mock»: #ffb100 → #bf7500 (рисунок на подложке до 3 : 1)", "значок «done»: #00a60e → #009900 (рисунок на подложке до 3 : 1)"], "duo": ["карточка «Продолжить», шаг 2: #2780d5 → #1a77cb (белый текст 4.1 → 4.6 : 1)", "карточка «Продолжить», шаг 3: #2390e1 → #007ac9 (белый текст 3.4 → 4.5 : 1)", "карточка «Продолжить», шаг 4: #1ea0ec → #007ac4 (белый текст 2.9 → 4.6 : 1)", "карточка «Продолжить», шаг 5: #1cb0f6 → #007bbd (белый текст 2.4 → 4.6 : 1)", "кнопка: #58CC02 → #008800 (белый текст 2.1 → 4.6 : 1)", "значок «cmp»: #1CB0F6 → #008dd1 (рисунок на подложке до 3 : 1)", "значок «ana»: #FF9600 → #cf6a00 (рисунок на подложке до 3 : 1)", "значок «lang»: #89E219 → #419700 (рисунок на подложке до 3 : 1)", "значок «sci»: #1899D6 → #008cc9 (рисунок на подложке до 3 : 1)", "значок «video»: #1CB0F6 → #008dd1 (рисунок на подложке до 3 : 1)", "значок «check»: #CE82FF → #b166e0 (рисунок на подложке до 3 : 1)", "значок «mock»: #FFC800 → #b07c00 (рисунок на подложке до 3 : 1)", "значок «repeat»: #FF4B4B → #f43f42 (рисунок на подложке до 3 : 1)", "значок «done»: #58CC02 → #1d9b00 (рисунок на подложке до 3 : 1)", "значок «Грамматика»: Cardinal #FF4B4B → #c42b3a (иначе при дейтеранопии сливается с Fox #FF9600)", "значок «Чтение»: Beetle #CE82FF → #7a36b8 (темнее, иначе при дейтеранопии сливается с Macaw и Humpback)"], "brilliant": ["значок «cmp»: #5ac3e5 → #1890b1 (рисунок на подложке до 3 : 1)", "значок «math»: #b582ff → #9f6ce7 (рисунок на подложке до 3 : 1)", "значок «ana»: #fc6e51 → #e3573b (рисунок на подложке до 3 : 1)", "значок «read»: #2ea86b → #12985c (рисунок на подложке до 3 : 1)", "значок «gram»: #ff7eb6 → #d55891 (рисунок на подложке до 3 : 1)", "значок «lang»: #2ea86b → #12985c (рисунок на подложке до 3 : 1)", "значок «sci»: #5ac3e5 → #1890b1 (рисунок на подложке до 3 : 1)", "значок «video»: #5ac3e5 → #1890b1 (рисунок на подложке до 3 : 1)", "значок «check»: #b582ff → #9f6ce7 (рисунок на подложке до 3 : 1)", "значок «mock»: #ffd44d → #a77e00 (рисунок на подложке до 3 : 1)", "значок «repeat»: #fc6e51 → #e3573b (рисунок на подложке до 3 : 1)", "значок «done»: #2ea86b → #12985c (рисунок на подложке до 3 : 1)"], "quizlet": ["значок «ana»: #3CCFCF → #009696 (рисунок на подложке до 3 : 1)", "значок «gram»: #e5508a → #e14d87 (рисунок на подложке до 3 : 1)", "значок «lang»: #23b26d → #009956 (рисунок на подложке до 3 : 1)", "значок «sci»: #6f7dff → #6c7afb (рисунок на подложке до 3 : 1)", "значок «mock»: #FFCD1F → #ad7e00 (рисунок на подложке до 3 : 1)", "значок «repeat»: #e5508a → #e14d87 (рисунок на подложке до 3 : 1)", "значок «done»: #23b26d → #009956 (рисунок на подложке до 3 : 1)"]}};
+const TH={"metrics": {"glacier": {"dn": 12.2, "dd": 11.9, "pair": "", "btn": 4.6}, "khan": {"dn": 14.0, "dd": 5.1, "pair": "cmp/math", "btn": 5.0}, "duo": {"dn": 7.8, "dd": 5.4, "pair": "math/read", "btn": 4.6}, "brilliant": {"dn": 11.6, "dd": 6.5, "pair": "read/gram", "btn": 16.4}, "quizlet": {"dn": 8.2, "dd": 6.6, "pair": "ana/gram", "btn": 5.3}}, "notes": {"khan": ["значок «ana»: #14bf96 → #00966f (рисунок на подложке до 3 : 1)", "значок «lang»: #00a60e → #009900 (рисунок на подложке до 3 : 1)", "значок «sci»: #5b95f8 → #4c85e7 (рисунок на подложке до 3 : 1)", "значок «mock»: #ffb100 → #bf7500 (рисунок на подложке до 3 : 1)", "значок «done»: #00a60e → #009900 (рисунок на подложке до 3 : 1)"], "duo": ["карточка «Продолжить», шаг 2: #2780d5 → #1a77cb (белый текст 4.1 → 4.6 : 1)", "карточка «Продолжить», шаг 3: #2390e1 → #007ac9 (белый текст 3.4 → 4.5 : 1)", "карточка «Продолжить», шаг 4: #1ea0ec → #007ac4 (белый текст 2.9 → 4.6 : 1)", "карточка «Продолжить», шаг 5: #1cb0f6 → #007bbd (белый текст 2.4 → 4.6 : 1)", "кнопка: #58CC02 → #008800 (белый текст 2.1 → 4.6 : 1)", "значок «cmp»: #1CB0F6 → #008dd1 (рисунок на подложке до 3 : 1)", "значок «ana»: #FF9600 → #cf6a00 (рисунок на подложке до 3 : 1)", "значок «lang»: #89E219 → #419700 (рисунок на подложке до 3 : 1)", "значок «sci»: #1899D6 → #008cc9 (рисунок на подложке до 3 : 1)", "значок «video»: #1CB0F6 → #008dd1 (рисунок на подложке до 3 : 1)", "значок «check»: #CE82FF → #b166e0 (рисунок на подложке до 3 : 1)", "значок «mock»: #FFC800 → #b07c00 (рисунок на подложке до 3 : 1)", "значок «repeat»: #FF4B4B → #f43f42 (рисунок на подложке до 3 : 1)", "значок «done»: #58CC02 → #1d9b00 (рисунок на подложке до 3 : 1)", "значок «Грамматика»: Cardinal #FF4B4B → #c42b3a (иначе при дейтеранопии сливается с Fox #FF9600)", "значок «Чтение»: Beetle #CE82FF → #7a36b8 (темнее, иначе при дейтеранопии сливается с Macaw и Humpback)"], "brilliant": ["значок «cmp»: #5ac3e5 → #1890b1 (рисунок на подложке до 3 : 1)", "значок «math»: #b582ff → #9f6ce7 (рисунок на подложке до 3 : 1)", "значок «ana»: #fc6e51 → #e3573b (рисунок на подложке до 3 : 1)", "значок «read»: #2ea86b → #12985c (рисунок на подложке до 3 : 1)", "значок «gram»: #ff7eb6 → #d55891 (рисунок на подложке до 3 : 1)", "значок «lang»: #2ea86b → #12985c (рисунок на подложке до 3 : 1)", "значок «sci»: #5ac3e5 → #1890b1 (рисунок на подложке до 3 : 1)", "значок «video»: #5ac3e5 → #1890b1 (рисунок на подложке до 3 : 1)", "значок «check»: #b582ff → #9f6ce7 (рисунок на подложке до 3 : 1)", "значок «mock»: #ffd44d → #a77e00 (рисунок на подложке до 3 : 1)", "значок «repeat»: #fc6e51 → #e3573b (рисунок на подложке до 3 : 1)", "значок «done»: #2ea86b → #12985c (рисунок на подложке до 3 : 1)"], "quizlet": ["значок «ana»: #3CCFCF → #009696 (рисунок на подложке до 3 : 1)", "значок «gram»: #e5508a → #e14d87 (рисунок на подложке до 3 : 1)", "значок «lang»: #23b26d → #009956 (рисунок на подложке до 3 : 1)", "значок «sci»: #6f7dff → #6c7afb (рисунок на подложке до 3 : 1)", "значок «mock»: #FFCD1F → #ad7e00 (рисунок на подложке до 3 : 1)", "значок «repeat»: #e5508a → #e14d87 (рисунок на подложке до 3 : 1)", "значок «done»: #23b26d → #009956 (рисунок на подложке до 3 : 1)"], "glacier": ["Macaw #1CB0F6 → #009de2 (белый рисунок 2.4 → 3,0 : 1, светлота −0.06)", "Pink #F06AB0 → #e964aa (белый рисунок 2.8 → 3,0 : 1, светлота −0.02)", "Bee #FFC800: цвет без изменений, рисунок тёмный #1b2a3a (9.4 : 1), белый был бы 1.6 : 1", "Beetle #CE82FF → #be72ee (белый рисунок 2.5 → 3,0 : 1, светлота −0.05)", "Fox #FF9600: цвет без изменений, рисунок тёмный #1b2a3a (6.7 : 1), белый был бы 2.2 : 1"]}};
 const PALS=[
- {k:"khan",name:"как Khan",sub:"Khan Academy · Wonder Blocks",rec:1,src:"Источник: npm @khanacademy/wonder-blocks-tokens 18.4.0 (baseColors): blue #1865f2, darkBlue #0b2149, purple #9059ff, teal #14bf96, gold #ffb100, green #00a60e, red #d92916, offBlack #21242c, offWhite #f7f8fa."},
- {k:"duo",name:"как Duolingo",sub:"Duolingo",src:"Источник: design.duolingo.com (Feather Green #58CC02 подтверждён; Macaw #1CB0F6, Bee #FFC800, Cardinal #FF4B4B — по сторонним сводкам; Humpback #2B70C9, Beetle #CE82FF, Fox #FF9600, Mask #89E219, Eel #4B4B4B, Wolf #777777, Hare #AFAFAF, Polar #F7F7F7 — по памяти)."},
- {k:"brilliant",name:"как Brilliant",sub:"Brilliant",src:"Источник неофициальный (разбор сайта на webdesignhot): коралл #fc6e51 / #ff8268 / #e25738, фон #0c0e16–#1c1f2c, акценты #ffd44d, #5ac3e5, #b582ff. Зелёный #2ea86b и розовый #ff7eb6 добавлены нами."},
- {k:"quizlet",name:"как Quizlet / Coursera",sub:"Quizlet + Coursera",src:"Источники: Quizlet #4255FF, #1A1D5C, #FFCD1F, #EDEFF4, #303545 (Mobbin, сторонний brand guide; официально не подтверждено); Coursera #0056D2 (официальный brand guide). Бирюза #3CCFCF — сторонняя сводка; розовый и зелёный добавлены нами."},
- {k:"glacier",name:"Ледник, ярче",sub:"наш, для сравнения",src:"Наш вариант круга 3–4 с холодной системой значков A."},
+ {k:"khan",name:"как Khan",sub:"Khan Academy · Wonder Blocks",other:1,src:"Источник: npm @khanacademy/wonder-blocks-tokens 18.4.0 (baseColors): blue #1865f2, darkBlue #0b2149, purple #9059ff, teal #14bf96, gold #ffb100, green #00a60e, red #d92916, offBlack #21242c, offWhite #f7f8fa."},
+ {k:"duo",name:"как Duolingo",sub:"Duolingo",other:1,src:"Источник: design.duolingo.com (Feather Green #58CC02 подтверждён; Macaw #1CB0F6, Bee #FFC800, Cardinal #FF4B4B — по сторонним сводкам; Humpback #2B70C9, Beetle #CE82FF, Fox #FF9600, Mask #89E219, Eel #4B4B4B, Wolf #777777, Hare #AFAFAF, Polar #F7F7F7 — по памяти)."},
+ {k:"brilliant",name:"как Brilliant",sub:"Brilliant",other:1,src:"Источник неофициальный (разбор сайта на webdesignhot): коралл #fc6e51 / #ff8268 / #e25738, фон #0c0e16–#1c1f2c, акценты #ffd44d, #5ac3e5, #b582ff. Зелёный #2ea86b и розовый #ff7eb6 добавлены нами."},
+ {k:"quizlet",name:"как Quizlet / Coursera",sub:"Quizlet + Coursera",other:1,src:"Источники: Quizlet #4255FF, #1A1D5C, #FFCD1F, #EDEFF4, #303545 (Mobbin, сторонний brand guide; официально не подтверждено); Coursera #0056D2 (официальный brand guide). Бирюза #3CCFCF — сторонняя сводка; розовый и зелёный добавлены нами."},
+ {k:"glacier",name:"Ледник + акценты",sub:"одна палитра (круг 6)",rec:1,src:"Бренд — «Ледник», ярче. Предметы: Macaw #1CB0F6, Humpback #2B70C9, Bee #FFC800, Cardinal #FF4B4B, Beetle #CE82FF, Fox #FF9600 (Duolingo) и розовый #F06AB0; зелёного нет. Пройдено — бирюза «Ледника» #008388."},
  {k:"glacierold",name:"Ледник",sub:"было",other:1,src:""},
  {k:"dusk",name:"Сумерки",sub:"круг 2",other:1,src:""},
  {k:"meadow",name:"Луг",sub:"круг 2",other:1,src:""}];
-const REC_PAL="khan";
+const REC_PAL="glacier";
 const SUBJ_KEYS=[["g-cmp","--s-cmp","Сравнение"],["g-ops","--s-math","Задачи"],["g-ana","--s-ana","Аналогии"],["g-book","--s-read","Чтение"],["g-gram","--s-gram","Грамматика"]];
 const TYPE_KEYS=[["g-video","--c-video"],["g-text","--c-text"],["g-check","--c-check"],["g-mock","--c-mock"],["g-repeat","--c-repeat"],["g-done","--c-done"]];
 const gradVars=(pre,n)=>Array.from({length:n},(_,i)=>`var(--${pre}${i+1})`).join(",");
@@ -1070,18 +1085,17 @@ const palCard=p=>{const t=TH.metrics[p.k], notes=TH.notes[p.k]||[];
  return `<article class="pal" data-pal="${p.k}" aria-label="Тема ${p.name}">
   <header><div><h3>${p.name}</h3><span class="pal-sub">${p.sub}</span></div>${p.rec?'<span class="rec">Совет агента</span>':""}</header>
   ${p.src?`<p class="th-src">${p.src}</p>`:""}
-  <div class="pal-hero">${btile(BSEL.m,104,"t1")}<div class="pal-grad"><span class="lbl">Градиент логотипа</span><div class="strip" style="background:linear-gradient(90deg,${gradVars("lg",7)})"></div><span class="lbl">Карточка «Продолжить»</span><div class="strip" style="background:linear-gradient(90deg,${gradVars("cd",5)})"></div><span class="lbl">Фон, линии, кнопка, «отлично»</span><div class="swatches"><i style="background:var(--p-bg)"></i><i style="background:var(--p-sky50)"></i><i style="background:var(--p-sky100)"></i><i style="background:var(--p-line)"></i><i style="background:var(--p-sky)"></i><i style="background:var(--p-sky600)"></i><i style="background:var(--p-teal)"></i><i style="background:var(--gold-hi)"></i></div></div></div>
-  <div class="pal-row"><span class="lbl">Предметы и материалы</span><div class="pal-b">${SUBJ_KEYS.map(([g,c,n])=>`<span title="${n}">${badge(g,c,34)}</span>`).join("")}<span class="vsep"></span>${TYPE_KEYS.map(([g,c])=>badge(g,c,30)).join("")}</div>
+  <div class="pal-hero">${mark(REC_LOGO,104)}<div class="pal-grad"><span class="lbl">Градиент логотипа</span><div class="strip" style="background:linear-gradient(90deg,${gradVars("lg",7)})"></div><span class="lbl">Карточка «Продолжить»</span><div class="strip" style="background:linear-gradient(90deg,${gradVars("cd",5)})"></div><span class="lbl">Фон, линии, кнопка, «отлично»</span><div class="swatches"><i style="background:var(--p-bg)"></i><i style="background:var(--p-sky50)"></i><i style="background:var(--p-sky100)"></i><i style="background:var(--p-line)"></i><i style="background:var(--p-sky)"></i><i style="background:var(--p-sky600)"></i><i style="background:var(--p-teal)"></i><i style="background:var(--gold-hi)"></i></div></div></div>
+  <div class="pal-row"><span class="lbl">Предметы и типы материалов</span><div class="pal-b">${SUBJ_KEYS.map(([g,c,n])=>`<span title="${n}">${badge(g,c,34)}</span>`).join("")}<span class="vsep"></span>${TYPE_KEYS.map(([g,c])=>badge(g,c,30)).join("")}</div>
    <span class="lbl">Дейтеранопия</span><div class="pal-b deut">${SUBJ_KEYS.map(([g,c])=>badge(g,c,30)).join("")}<span class="vsep"></span>${TYPE_KEYS.map(([g,c])=>badge(g,c,26)).join("")}</div>
    ${t?`<span class="cr">Белый на кнопке ${fmt(t.btn)} : 1 · предметы различаются на ${fmt(t.dn)} (обычное зрение) и ${fmt(t.dd)} (дейтеранопия)</span>`:""}
    ${notes.length?`<details class="more sm"><summary>Подправлено: ${notes.length}</summary><ul class="th-notes">${notes.map(n=>`<li>${n}</li>`).join("")}</ul></details>`:""}</div>
   <div class="scr pal-prev">
-    <div class="mtb">${btile(BSEL.m,22,"t1")}<span class="wm" style="font-size:15px">Bilim<b>Space</b></span><span class="mtb-ex">Обзор ▾</span><span class="mtb-s">Поиск</span><span class="av" style="width:26px;height:26px;font-size:10px">АК</span></div>
+    <div class="mtb">${mark(REC_LOGO,22)}<span class="wm" style="font-size:15px">Bilim<b>Space</b></span><span class="mtb-ex">Обзор ▾</span><span class="mtb-s">Поиск</span><span class="av" style="width:26px;height:26px;font-size:10px">АК</span></div>
     <div class="card cont pal-cont"><span class="eb">Продолжить · Уроки</span><b>Урок 3 · Обратная пропорциональность</b><div class="bar" aria-hidden="true"><i style="width:34%"></i></div><button type="button" class="btn w" style="align-self:flex-start;padding:7px 14px;font-size:13px">Продолжить</button></div>
     <div class="mc"><div class="mc-t"><div class="mc-h">Модуль 4 <span class="chip weak">Слабая тема</span></div><h4>Пропорции и отношения</h4></div>${squares(MODS[3])}<button type="button" class="btn" style="align-self:flex-start;margin-top:6px">Продолжить урок</button></div>
     <div class="tip" hidden></div>
   </div>
-  <button type="button" class="pal-apply" data-act="pal" data-p="${p.k}">Применить ко всему макету</button>
 </article>`;};
 function renderPals(){ $("#pals").innerHTML=PALS.filter(p=>!p.other).map(palCard).join(""); $("#pals-other").innerHTML=PALS.filter(p=>p.other).map(palCard).join(""); }
 renderPals();
@@ -1203,7 +1217,6 @@ document.addEventListener("click",e=>{
   if(act==="noop"){e.preventDefault(); return;}
   if(act==="pal"){ setPal(a.dataset.p); return; }
   if(act==="ic"){ setIc(a.dataset.p); return; }
-  if(act==="bsel"){ setBrand(a.dataset.m,a.dataset.t); return; }
   if(act==="acct"){ const tb=a.closest(".tb"), m=$(".am",tb), open=m.hidden; m.hidden=!open; a.setAttribute("aria-expanded",String(open)); return; }
   if(act==="view"){ try{location.hash=a.dataset.v;}catch(_){} show(a.dataset.v); return; }
   if(act==="dev"){ const sec=a.closest("[data-view]");
@@ -1228,7 +1241,7 @@ document.addEventListener("keydown",e=>{ if(e.key!=="Escape") return;
 function setPal(k){ document.documentElement.setAttribute("data-pal",k);
   $$('#palseg [data-act="pal"]').forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.p===k)));
   $$(".pal").forEach(c=>c.classList.toggle("on",c.dataset.pal===k)); }
-setPal(REC_PAL);
+setPal("glacier");
 function setIc(k){ document.documentElement.setAttribute("data-ic",k);
   $$('#icseg [data-act="ic"]').forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.p===k)));
   $$(".ics").forEach(c=>c.classList.toggle("on",c.dataset.ic===k)); }

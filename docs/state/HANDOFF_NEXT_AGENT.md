@@ -12,9 +12,9 @@
   tab layer, ORT «Тесты» list with server filters + display titles; no migration).
 - **Student redesign (Khan-style): mockups round 3 done, waiting for the owner's approval.** Design
   `docs/designs/student-khan-layout.md` (proposed; feature map «Карта функций» §8.5: 48 functions, none lost),
-  mockup https://claude.ai/artifact/EryMihQpPV6sN1DsKpoLaU v5 (copy `docs/screens/student-redesign-2026-12/`
-  `mockups.html`; round 5 = 6 letter-B monograms × 6 colour treatments, 4 themes adopted from Khan / Duolingo /
-  Brilliant / Quizlet-Coursera palettes + Ледник; font stays Inter). Owner decisions: `PRODUCT_DECISIONS.md` «Owner 2026-12-13» (top
+  mockup https://claude.ai/artifact/EryMihQpPV6sN1DsKpoLaU v6 (copy `docs/screens/student-redesign-2026-12/`
+  `mockups.html`; round 6 = B1 «Китеп-Тоо» without the sun (pick «Крупный», `logo-b1.svg`), one palette Ледник +
+  Duolingo accents without green, Khan-style monochrome content-type icons; font stays Inter). Owner decisions: `PRODUCT_DECISIONS.md` «Owner 2026-12-13» (top
   bar everywhere, /home stays, phone course tabs at the bottom, 4 square states, logo B1, palette Ледник brighter,
   calm icon colours). Agent proposals in v3: fonts Onest (headings) + Golos Text (UI, lessons; Manrope lacks Ң),
   denser phone sizes, lesson reading 40rem / 18 px / 16 px phone. Open owner questions: in-app name/password change
