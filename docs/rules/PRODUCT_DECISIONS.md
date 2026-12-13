@@ -1364,3 +1364,7 @@ Implements the owner's «Internal names» rule (audit §5.3).
     stored title and the small code line stay.
   - UI contract: §3.1 applied to the teacher list (display titles); §5.2 kept (the only new text is filter feedback);
     no student screen changed.
+- **Round 4 (owner 2026-12-14):** B1 rejected after all — it reads like a copy of the Khan Academy mark; we need a
+  unique logo of our own (round 4: 4 new concepts with a «похож на…?» check against other education brands). Icon
+  colours from round 3 still not right (3 colour systems shown side by side). **Font: keep Inter** (owner saw no
+  difference with Onest / Golos Text); Onest/Golos proposal dropped.
