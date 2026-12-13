@@ -221,7 +221,8 @@ test.describe("teacher builds a lesson course, the student sees each step (ru)",
     const thirdParty: string[] = [];
     sp.context().on("request", (r: Request) => { if (THIRD_PARTY.test(new URL(r.url()).hostname)) thirdParty.push(r.url()); });
     const nav = sp.getByRole("navigation", { name: t("student.nav.label") }).first();
-    // step 3a S3: a joined course is a card of the hub's «Мои курсы» and a row of the sidebar's «Мои курсы»
+    // step 3a S3: a joined course is a card of the hub's «Мои курсы» (redesign slice 3: the sidebar rows are gone; the
+    // top bar holds no course rows)
     const hubCard = sp.locator("section#courses li").filter({ has: sp.locator(`a[href="${base}"]`) });
     try {
       // ---- 01 the course exists (a draft): nothing for the student yet
@@ -231,7 +232,7 @@ test.describe("teacher builds a lesson course, the student sees each step (ru)",
       await teacherShot(tp, "01-create-course");
       await sp.goto(`/${L}/home`);
       await expect(sp.getByRole("heading", { level: 1 })).toBeVisible();
-      await expect(nav.locator(`a[href^="/${L}/courses/${exam}"]`)).toBeVisible(); // the exam's «Мои экзамены» row
+      await expect(sp.locator("section#exams").locator(`a[href^="/${L}/courses/${exam}"]`).first()).toBeVisible(); // the exam's hub card
       await expect(nav.getByRole("link", { name: COURSE })).toHaveCount(0);
       await expect(sp.locator("main#main").getByText(COURSE)).toHaveCount(0);
       await studentShot(sp, "01-create-course");
@@ -252,7 +253,7 @@ test.describe("teacher builds a lesson course, the student sees each step (ru)",
       await tp.getByRole("button", { name: t("courses.settings.publish") }).click();
       await expect(tp.getByRole("button", { name: t("courses.settings.publish") })).toHaveCount(0);
       await teacherShot(tp, "02-publish-course");
-      // the student: not joined, so no sidebar row and no hub card
+      // the student: not joined, so no hub card
       await sp.goto(`/${L}/home`);
       await expect(nav.getByRole("link", { name: COURSE })).toHaveCount(0);
       await expect(sp.locator("main#main").getByText(COURSE)).toHaveCount(0);
@@ -337,7 +338,7 @@ test.describe("teacher builds a lesson course, the student sees each step (ru)",
       await expect(hero.getByRole("heading", { level: 1, name: COURSE })).toBeVisible();
       await expect(hero.locator("img").first()).toHaveAttribute("src", coverUrl);
       await expect(hero.getByRole("progressbar", { name: t("course.header.progressLabel") })).toHaveAttribute("aria-valuemax", "6");
-      await expect(nav.getByRole("link", { name: COURSE })).toHaveAttribute("href", base);
+      await expect(sp.locator("main#main header").first()).toContainText(COURSE); // the course names its own frame
       await expect(sp.getByRole("navigation", { name: t("courses.home.tabsLabel") })).toHaveCount(0); // no course sidebar
       const courseTabs = sp.getByRole("navigation", { name: t("course.tabs.label") });
       await expect(courseTabs.getByRole("link", { name: t("course.tabs.overview"), exact: true })).toHaveAttribute("aria-current", "page");

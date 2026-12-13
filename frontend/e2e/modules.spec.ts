@@ -448,9 +448,10 @@ test.describe("modules walk (ru)", () => {
       // Student UI U2/U4: inside an exam-prep course the student shell navigates (no course sidebar); without modules
       // it has no Видеоуроки link, and Files / Announcements stay hidden from the student (auto-hide)
       const studentNav = sp.getByRole("navigation", { name: t("student.nav.label") });
-      // the exam's row is current; the exam frame (one course per exam slice 3: every student) has its four tabs and no
-      // Files / Announcements link
-      await expect(studentNav.locator(`a[href^="${base}"]`)).toHaveAttribute("aria-current", "page");
+      // redesign slice 3: the top bar holds no course rows; the exam frame (one course per exam slice 3: every student)
+      // has its five tabs and no Files / Announcements link
+      await expect(studentNav).toBeVisible();
+      await expect(studentNav.locator(`a[href^="${base}"]`)).toHaveCount(0);
       const examTabs = sp.getByRole("navigation", { name: t("exam.tabs.label") });
       await expect(examTabs.getByRole("link")).toHaveText([t("exam.tabs.today"), t("exam.tabs.lessons"), t("exam.tabs.tests"), t("exam.tabs.review"), t("exam.tabs.progress")]);
       await expect(tabs(sp)).toHaveCount(0);

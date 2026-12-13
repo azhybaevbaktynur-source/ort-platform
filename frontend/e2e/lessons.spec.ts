@@ -141,12 +141,12 @@ test.describe("course lessons (ru)", () => {
         return mod.items.find((i) => i.id === itemId)!;
       };
 
-      // ---- step 3a S3: the sidebar's «Мои курсы» row opens the course (no global Уроки / Тесты links); its Уроки tab
+      // ---- redesign slice 3: the hub's course card opens the course (no global Уроки / Тесты links); its Уроки tab
       await page.goto(`/${L}/home`);
       const nav = page.getByRole("navigation", { name: t("student.nav.label") });
-      const row = nav.locator(`a[href^="${base}"]`);
-      await expect(row).toHaveCount(1);
+      await expect(nav.locator(`a[href^="${base}"]`)).toHaveCount(0);
       await expect(nav.getByRole("link", { name: t("student.nav.tests"), exact: true })).toHaveCount(0);
+      const row = page.locator("main#main").locator(`a[href="${base}"]`).first();
       await row.click();
       await page.waitForURL(new RegExp(`${base}(/[a-z]+)?$`));
       const courseTabs = page.getByRole("navigation", { name: t("course.tabs.label") });

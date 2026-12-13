@@ -57,13 +57,13 @@ test.describe("global frame and hub screenshots (ru)", () => {
     await shoot(page, `/${L}/courses`, "courses-8");
     await shoot(page, `/${L}/courses/${s.course_id}`, "course-ort-overview");
     await shoot(page, `/${L}/courses/${hub.teacher}`, "course-teacher-overview");
-    // the phone «Ещё» sheet
+    // the phone search sheet (redesign slice 3 replaced the «Ещё» sheet)
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(`/${L}/home`);
     await settle(page);
-    await page.getByRole("navigation", { name: t("student.nav.tabBar") }).getByRole("button", { name: t("student.nav.more") }).click();
-    await expect(page.getByRole("dialog", { name: t("student.nav.more") })).toBeVisible();
+    await page.getByRole("navigation", { name: t("student.nav.label") }).getByRole("button", { name: t("student.top.searchAndExplore") }).click();
+    await expect(page.getByRole("dialog", { name: t("student.top.searchAndExplore") })).toBeVisible();
     await page.waitForTimeout(500);
-    await page.screenshot({ path: path.join(OUT as string, "more-sheet-375.png"), animations: "disabled", caret: "hide" });
+    await page.screenshot({ path: path.join(OUT as string, "search-sheet-375.png"), animations: "disabled", caret: "hide" });
   });
 });

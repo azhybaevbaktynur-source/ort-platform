@@ -85,9 +85,11 @@ test.describe("exam-prep page (ru)", () => {
       const tabs = page.getByRole("navigation", { name: t("exam.tabs.label") });
       await expect(tabs.getByRole("link", { name: t("exam.tabs.today"), exact: true })).toHaveAttribute("aria-current", "page");
       // PERFORMANCE_AUDIT S2: the shell shows the joined course without a page reload (the bootstrap is asked again)
-      // step 3a S3: as a «Мои курсы» row of the sidebar (current: the student is inside it)
-      await expect(page.getByRole("navigation", { name: t("student.nav.label") }).locator(`a[href^="/${L}/courses/${cid}"]`))
-        .toHaveAttribute("aria-current", "page");
+      // redesign slice 3: tagged «Вы учитесь» in the top bar's «Обзор» (the sidebar rows are gone)
+      await page.getByRole("navigation", { name: t("student.nav.label") }).getByRole("button", { name: t("student.top.explore"), exact: true }).click();
+      await expect(page.getByRole("region", { name: t("student.top.exploreTitle") }).locator(`a[href="/${L}/courses/${cid}"]`))
+        .toContainText(t("student.top.enrolled"));
+      await page.keyboard.press("Escape");
       expect(await samePage(page), "joining reloaded the page").toBe(true);
       await tabs.getByRole("link", { name: t("exam.tabs.tests"), exact: true }).click();
       await page.waitForURL(new RegExp(`/${L}/courses/${cid}/tests$`));

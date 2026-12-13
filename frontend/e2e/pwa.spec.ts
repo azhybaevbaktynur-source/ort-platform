@@ -7,7 +7,8 @@ import { seed, settle, signIn, tr, type SeedUser } from "./helpers";
  * S5 installable app (docs/state/ROADMAP.md): manifest and icons, the service worker (production build only),
  * nothing from the API or any page in its caches, the offline page, the update toast (never on exam routes) and the
  * "Install the app" entry (Chrome prompt, iOS sheet, hidden in the installed app); since the student shell (Student UI
- * U2) the entry sits in the student sidebar (desktop) and the "More" sheet (phone), no longer in the account menu.
+ * U2) the entry sat in the student sidebar and the "More" sheet; redesign slice 3: it is in the top bar's account menu
+ * (a popover from 640 px, a sheet on phones).
  *
  * Screens (ru, 375 / 1440 / 1920) go to $S5_SHOTS only when set.
  */
@@ -51,15 +52,15 @@ async function cachedUrls(page: Page): Promise<string[]> {
 }
 
 const accountMenu = (page: Page, user: SeedUser) => page.getByRole("button", { name: t("shell.account.menu", { name: user.name }) });
-/** Student UI U2: the student shell's link list (desktop sidebar). */
+/** The student frame's top bar (redesign slice 3). */
 const studentNav = (page: Page) => page.getByRole("navigation", { name: t("student.nav.label") }).first();
-/** Student UI U2: "Install the app" moved from the account menu to the student sidebar (desktop) and "More" (phone). */
+/** Redesign slice 3: "Install the app" is a row of the account menu. */
 const installEntry = (page: Page) => page.getByRole("button", { name: t("pwa.install.menu") });
 
-/** Opens the phone tab bar's "More" sheet and returns it. */
-async function openMore(page: Page) {
-  await page.getByRole("navigation", { name: t("student.nav.tabBar") }).getByRole("button", { name: t("student.nav.more") }).click();
-  const sheet = page.getByRole("dialog", { name: t("student.nav.more") });
+/** Opens the phone account sheet (the avatar) and returns it. */
+async function openMore(page: Page, user: SeedUser) {
+  await accountMenu(page, user).click();
+  const sheet = page.getByRole("dialog", { name: t("student.account.title") });
   await expect(sheet).toBeVisible();
   return sheet;
 }
@@ -196,7 +197,7 @@ test.describe("installable app (ru)", () => {
     }
   });
 
-  test("Install the app: Chrome prompt from the student sidebar, dismissal remembered", async ({ browser }) => {
+  test("Install the app: Chrome prompt from the account menu, dismissal remembered", async ({ browser }) => {
     const s = seed();
     const user = s.modules.ort_student;
     const ctx = await newContext(browser);
@@ -204,9 +205,11 @@ test.describe("installable app (ru)", () => {
     try {
       await signIn(page, user);
       await page.goto(`/${L}/courses`);
-      // Student UI U2: the entry sits in the sidebar of the student shell (desktop), above the other areas
+      // redesign slice 3: the entry is a row of the account menu
       await expect(studentNav(page)).toBeVisible();
       await expect(accountMenu(page, user)).toBeVisible();
+      await accountMenu(page, user).click();
+      await expect(page.getByText(user.email)).toBeVisible();
       await expect(installEntry(page)).toHaveCount(0); // no prompt yet
 
       // Chrome offers installation (the event the browser fires, with a stub prompt)
@@ -233,10 +236,10 @@ test.describe("installable app (ru)", () => {
         window.dispatchEvent(e);
       });
       await accountMenu(page, user).click(); // the page answers (hydrated) before the entry's absence is checked
-      await expect(page.getByText(t("shell.account.signedInAs"))).toBeVisible();
-      await page.keyboard.press("Escape");
-      await expect(page.getByText(t("shell.account.signedInAs"))).toBeHidden();
+      await expect(page.getByText(user.email)).toBeVisible();
       await expect(installEntry(page)).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(page.getByText(user.email)).toBeHidden();
     } finally {
       await ctx.close();
     }
@@ -250,8 +253,8 @@ test.describe("installable app (ru)", () => {
     try {
       await signIn(page, user);
       await page.goto(`/${L}/courses`);
-      // Student UI U2: on phones the entry is in the "More" sheet of the tab bar
-      const more = await openMore(page);
+      // redesign slice 3: on phones the entry is in the account sheet (the avatar)
+      const more = await openMore(page, user);
       await more.getByRole("button", { name: t("pwa.install.menu") }).click();
       const sheet = page.getByRole("dialog", { name: t("pwa.install.iosTitle") });
       await expect(sheet).toBeVisible();
@@ -261,8 +264,8 @@ test.describe("installable app (ru)", () => {
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "ios-sheet-375-ru.png"), animations: "disabled", caret: "hide" });
       await sheet.getByRole("button", { name: t("pwa.install.iosDone") }).click();
       await expect(sheet).toHaveCount(0);
-      const again = await openMore(page);
-      await expect(again.getByText(t("shell.account.signedInAs"))).toBeVisible();
+      const again = await openMore(page, user);
+      await expect(again.getByText(user.email)).toBeVisible();
       await expect(again.getByRole("button", { name: t("pwa.install.menu") })).toHaveCount(0); // dismissal remembered
     } finally {
       await ctx.close();
@@ -275,8 +278,8 @@ test.describe("installable app (ru)", () => {
       await p2.addInitScript(() => Object.defineProperty(navigator, "standalone", { get: () => true }));
       await signIn(p2, user);
       await p2.goto(`/${L}/courses`);
-      const more = await openMore(p2);
-      await expect(more.getByText(t("shell.account.signedInAs"))).toBeVisible();
+      const more = await openMore(p2, user);
+      await expect(more.getByText(user.email)).toBeVisible();
       await expect(more.getByRole("button", { name: t("pwa.install.menu") })).toHaveCount(0);
     } finally {
       await app.close();

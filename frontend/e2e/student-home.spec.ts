@@ -6,12 +6,13 @@ import { joinEightCourses } from "./hubCourses";
 
 /**
  * Step 3a S3, S7 (docs/designs/student-ia.md §2.2, §7.1-§7.3, v3 V1, V3, V7, V8): Главная `/home` is a hub only.
- * With no course: the greeting and the empty state with one button «Открыть каталог», no to-do, no «Мои курсы» group in
- * the sidebar; the phone bar's «Продолжить» leads to the catalog. With one course: the «Продолжить» card (the course's
+ * With no course: the greeting and the empty state with one button «Открыть каталог», no to-do; the top bar has no
+ * course rows and no phone bottom bar (redesign slice 3). With one course: the «Продолжить» card (the course's
  * Обзор, then the remembered last place), one group with one card, «К выполнению». With eight courses: groups ОРТ · НЦТ
  * · Другие курсы (4 cards + «Все курсы ОРТ (5)», which expands in place and «Свернуть» collapses), «Добавить курс» →
  * the catalog, the continue fallback order (exam Обзор → next lesson → in-progress attempt; a remembered place first),
- * the to-do with an announcement row; the sidebar holds «Мои экзамены» (2) and «Мои курсы» (6) rows; old `/courses#ort` links land on
+ * the to-do with an announcement row; «Обзор» tags the two exams «Вы учитесь» (slice 3: the course rows left the
+ * sidebar for the hub and «Обзор»); old `/courses#ort` links land on
  * `/home#courses`. The hub is one API round on a fresh load (P2). Screens at 375 / 1440 / 1920 (ru) go to $U3_SHOTS.
  */
 
@@ -32,7 +33,9 @@ async function noOverflowAndShoot(page: Page, name: string, dir = process.env.U3
 }
 
 const continueCard = (page: Page) => page.getByRole("region", { name: t("home.hub.continue") });
-const sidebar = (page: Page) => page.getByRole("navigation", { name: t("student.nav.label") });
+const topBar = (page: Page) => page.getByRole("navigation", { name: t("student.nav.label") });
+/** Redesign slice 3: the logo is the way home (the sidebar's «Главная» is gone). */
+const goHome = (page: Page) => topBar(page).getByRole("link", { name: `${t("common.appName")}, ${t("student.nav.home")}` }).click();
 
 /** Forget this device's last place (the server fallback decides again). */
 async function forgetPlace(page: Page, userId: string) {
@@ -53,14 +56,15 @@ test.describe("student hub (ru)", () => {
     await expect(main.locator(`a[href="/${L}/courses/join"]`)).toHaveCount(0); // one way on: «Войти по коду» is in the catalog
     await expect(page.getByRole("heading", { level: 2, name: t("home.todo.title") })).toHaveCount(0);
     await expect(continueCard(page)).toHaveCount(0);
-    // the sidebar: Главная · Каталог, no «Мои курсы» group with no course
-    await expect(sidebar(page).getByText(t("student.nav.myCourses"), { exact: true })).toHaveCount(0);
-    await expect(sidebar(page).getByRole("link", { name: t("student.nav.catalog") })).toHaveAttribute("href", `/${L}/courses/catalog`);
-    await expect(sidebar(page).getByRole("link", { name: t("student.nav.home") })).toHaveAttribute("aria-current", "page");
+    // the top bar (slice 3): the logo leads home, no course rows; the catalog is one click away in «Обзор»
+    await expect(topBar(page).locator(`a[href^="/${L}/courses/"]`)).toHaveCount(0);
+    await topBar(page).getByRole("button", { name: t("student.top.explore"), exact: true }).click();
+    await expect(page.getByRole("region", { name: t("student.top.exploreTitle") }).getByRole("link", { name: t("student.top.allCatalog") }))
+      .toHaveAttribute("href", `/${L}/courses/catalog`);
+    await page.keyboard.press("Escape");
     await noOverflowAndShoot(page, "hub-empty");
     await page.setViewportSize(VIEWPORTS.phone);
-    const bar = page.getByRole("navigation", { name: t("student.nav.tabBar") });
-    await expect(bar.getByRole("link", { name: t("student.nav.continue") })).toHaveAttribute("href", `/${L}/courses/catalog`);
+    await expect(page.getByRole("navigation", { name: t("student.nav.tabBar") })).toHaveCount(0); // no global bottom bar
   });
 
   test("one course: the continue card (Обзор, then the last place), one group, the to-do", async ({ page }) => {
@@ -85,17 +89,14 @@ test.describe("student hub (ru)", () => {
     for (const key of ["examPrep.next.title", "home.results.title", "examPrep.sections.title", "progress.analytics.tiles.streak"]) {
       await expect(page.getByRole("region", { name: t(key) })).toHaveCount(0);
     }
-    await expect(sidebar(page).getByRole("link", { name: /ОРТ/ })).toHaveCount(1); // one «Мои курсы» row
     await noOverflowAndShoot(page, "hub-one");
     // the last place wins once the student opened a tab
     await page.goto(`/${L}/courses/${s.course_id}/tests`);
     await expect(page.getByRole("navigation", { name: t("exam.tabs.label") })).toBeVisible();
-    await sidebar(page).getByRole("link", { name: t("student.nav.home") }).click();
+    await goHome(page);
     await page.waitForURL(new RegExp(`/${L}/home$`));
     await expect(card.getByRole("link", { name: t("home.hub.open") })).toHaveAttribute("href", `/${L}/courses/${s.course_id}/tests`);
     await expect(card).toContainText(t("home.hub.place.tests"));
-    // ...and the sidebar row reopens that tab
-    await expect(sidebar(page).getByRole("link", { name: /ОРТ/ })).toHaveAttribute("href", `/${L}/courses/${s.course_id}/tests`);
   });
 
   test("eight courses: groups (expand in place), the continue fallback order, the to-do, «Все курсы» → #courses", async ({ page }) => {
@@ -121,9 +122,11 @@ test.describe("student hub (ru)", () => {
       await expect(page.getByRole("region", { name: new RegExp(`^${t("home.hub.groups.nct")}`) }).getByRole("listitem")).toHaveCount(2);
       await expect(courses.getByRole("link", { name: t("home.hub.addCourse") })).toHaveAttribute("href", `/${L}/courses/catalog`);
       await expect(page.locator("section#courses")).toHaveCount(1);
-      // the sidebar: «Мои экзамены» (the two exams) and «Мои курсы» (six rows), no «Все курсы» link (nothing hidden)
-      await expect(sidebar(page).getByText(t("student.nav.myExams"), { exact: true })).toBeVisible();
-      await expect(sidebar(page).getByRole("link", { name: new RegExp(`^${t("student.nav.allCourses", { n: 8 }).split(" (")[0]}`) })).toHaveCount(0);
+      // slice 3: «Обзор» tags the two exams «Вы учитесь» (the sidebar's «Мои экзамены» rows are gone)
+      await topBar(page).getByRole("button", { name: t("student.top.explore"), exact: true }).click();
+      const explore = page.getByRole("region", { name: t("student.top.exploreTitle") });
+      for (const id of [hub.ortRu, hub.ortKy]) await expect(explore.locator(`a[href="/${L}/courses/${id}"]`)).toContainText(t("student.top.enrolled"));
+      await page.keyboard.press("Escape");
       // the to-do across courses, with the announcement row
       const todo = page.locator('section[aria-labelledby="home-todo"]');
       await expect(todo.getByRole("link", { name: /Разбор задач в субботу/ })).toHaveAttribute("href", `/${L}/courses/${hub.maths}/announcements`);
@@ -152,19 +155,18 @@ test.describe("student hub (ru)", () => {
       await page.reload();
       await expect(card.getByRole("link", { name: t("home.hub.continueTest") })).toHaveAttribute("href", `/${L}/courses/${s.course_id}/attempts/${attempt.id}`);
       await expect(todo).toContainText(t("home.todo.inProgress"));
-      // the remembered place beats every fallback; the sidebar keeps its order (SUX-1: stable, never by recency)
-      const sidebarCourses = async () => (await sidebar(page).locator("a[href]").evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? "")))
-        .filter((h) => /^\/ru\/courses\/[^/]+/.test(h) && !h.startsWith("/ru/courses/catalog"));
-      const before = await sidebarCourses();
+      // the remembered place beats every fallback; the hub's cards keep their order (SUX-1: stable, never by recency)
+      const hubCourses = async () => (await page.locator("section#exams a[href], section#courses a[href]").evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? "")))
+        .filter((h) => /^\/ru\/courses\/[^/]+$/.test(h) && !h.startsWith("/ru/courses/catalog"));
+      const before = await hubCourses();
       await page.goto(`/${L}/courses/${hub.teacher}`);
       await expect(page.getByRole("navigation", { name: t("course.tabs.label") })).toBeVisible();
-      await sidebar(page).getByRole("link", { name: t("student.nav.home") }).click();
+      await goHome(page);
       await page.waitForURL(new RegExp(`/${L}/home$`));
       // (its Обзор stands for the course's next step when it has one: either way the button stays in that course)
       await expect(card.getByRole("link")).toHaveAttribute("href", new RegExp(`^/${L}/courses/${hub.teacher}(/|$)`));
-      const courseRows = await sidebarCourses();
-      expect(courseRows, "opening a course does not reorder the sidebar").toEqual(before);
-      expect(courseRows.length).toBe(8); // two exams + six courses
+      expect(await hubCourses(), "opening a course does not reorder the hub").toEqual(before);
+      expect(before.length).toBeGreaterThan(0);
       await noOverflowAndShoot(page, "hub-eight");
 
       // the old «Мои курсы» page and its anchors lead to the hub's «Мои курсы» section (V1, V15)

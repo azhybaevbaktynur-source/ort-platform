@@ -124,9 +124,11 @@ async function walk(page: Page, role: Role, user: SeedUser, entries: string[]): 
     if (role === "student") await studentPageRules(page, `entry ${entry}`, landed, problems);
     await collect(page, norm(page.url()), links);
   }
-  // step 3a S7 (V5): no menu, sheet or sidebar carries «Войти по коду» any more (the catalog's page header does)
+  // step 3a S7 (V5) kept «Войти по коду» out of every menu; redesign slice 3 (student-khan-layout.md §2.1, owner
+  // 2026-12-13/14) puts it back in one place of the frame: the footer of «Обзор» (dropdown and phone search sheet).
+  // Pages themselves still carry it only on the catalog (`studentPageRules`, menus closed).
   const code = links.get("/ru/courses/join");
-  if (role === "student" && code && !code.from.startsWith("/ru/courses/catalog")) problems.push(`«Войти по коду» in a menu (from ${code.from})`);
+  if (role === "student" && !code) problems.push("«Войти по коду» missing from «Обзор»");
   for (const link of links.values()) {
     failed.length = 0;
     await open(page, link.href);

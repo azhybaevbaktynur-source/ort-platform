@@ -394,7 +394,8 @@ test.describe("course navigation (ru)", () => {
     await expect(link(tp, LINKS.settings)).toHaveCount(0);
     await expect(link(tp, LINKS.bank)).toHaveCount(0);
     await expect(tp.getByRole("button", { name: t("studentView.button") })).toHaveCount(0);
-    await expect(tp.getByText(SV_NAME()).first()).toBeAttached();
+    // redesign slice 3: the top bar names the test student on its account button (the sidebar name is gone)
+    await expect(tp.getByRole("button", { name: t("shell.account.menu", { name: SV_NAME() }) })).toBeVisible();
     // the owner's token keeps the staff shape; the tab's token gets the student shape
     const staff = await api(owner, "GET", `/courses/${cid}`);
     expect("join_code" in staff).toBe(true);

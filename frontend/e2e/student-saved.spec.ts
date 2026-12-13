@@ -87,13 +87,12 @@ test.describe("student saved, checklist, practice, unlock (ru)", () => {
       await expect(page.getByRole("heading", { level: 1, name: t("exam.tabs.review") })).toBeAttached();
       await expect(page.getByRole("navigation", { name: t("exam.tabs.label") }).getByRole("link", { name: t("exam.tabs.review"), exact: true }))
         .toHaveAttribute("aria-current", "page");
-      const nav = w >= 1024 ? page.getByRole("navigation", { name: t("student.nav.label") }) : null;
-      if (nav) {
-        // step 3a S3: no global Повторение link; the course's «Мои курсы» row is current
-        await expect(nav.locator(`a[href^="/ru/courses/${seed().course_id}"]`)).toHaveAttribute("aria-current", "page");
-        await expect(nav.getByRole("link", { name: t("student.nav.saved") })).toHaveCount(0);
-        await expect(nav.getByRole("link", { name: t("student.nav.mistakes") })).toHaveCount(0);
-      }
+      // redesign slice 3: the top bar at every width, no global Повторение link and no course rows in it
+      const nav = page.getByRole("navigation", { name: t("student.nav.label") });
+      await expect(nav).toBeVisible();
+      await expect(nav.locator(`a[href^="/ru/courses/${seed().course_id}"]`)).toHaveCount(0);
+      await expect(nav.getByRole("link", { name: t("student.nav.saved") })).toHaveCount(0);
+      await expect(nav.getByRole("link", { name: t("student.nav.mistakes") })).toHaveCount(0);
       await settle(page);
       await noSideScroll(page, `saved empty at ${w}px`);
       await shot(page, `saved-empty-${w}`);
@@ -105,7 +104,7 @@ test.describe("student saved, checklist, practice, unlock (ru)", () => {
       await shot(page, `mistakes-empty-${w}`);
 
       // getting started: no checklist since the exam space is on for every student (exam space E4: «Сегодня»'s «Далее»
-      // card carries the first steps), neither in the sidebar nor in «Ещё»
+      // card carries the first steps), not in the account menu either
       await page.goto("/ru/home"); // step 3a S3: the hub
       await expect(page.getByRole("region", { name: t("home.hub.continue") })).toBeVisible();
       await expect(page.getByRole("button", { name: new RegExp(`^${t("student.nav.gettingStarted")}`) })).toHaveCount(0);
@@ -158,8 +157,7 @@ test.describe("student saved, checklist, practice, unlock (ru)", () => {
       await page.goto("/ru/pro");
       await expect(page.getByRole("heading", { level: 1, name: t("access.pro.title") })).toBeVisible();
       // inside the student shell: its navigation, not the AppHeader's areas
-      const shellNav = w >= 1024 ? t("student.nav.label") : t("student.nav.tabBar");
-      await expect(page.getByRole("navigation", { name: shellNav })).toBeVisible();
+      await expect(page.getByRole("navigation", { name: t("student.nav.label") })).toBeVisible(); // slice 3: one top bar
       await settle(page);
       await noSideScroll(page, `pro at ${w}px`);
       await shot(page, `unlock-${w}`);

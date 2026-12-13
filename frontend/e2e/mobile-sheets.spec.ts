@@ -41,26 +41,28 @@ test.describe("phone sheets keep sign out visible (ru)", () => {
   });
 
   for (const size of SIZES) {
-    test(`student: account sheet and More sheet at ${size.width}x${size.height}`, async ({ page }) => {
+    test(`student: account sheet and search sheet at ${size.width}x${size.height}`, async ({ page }) => {
       const s = seed();
       const user = s.students["vis-desktop-ru"];
       await page.setViewportSize(size);
       await signIn(page, user);
       await page.goto(`/${L}/home`); // step 3a S3: the hub
-      const tabBar = page.getByRole("navigation", { name: t("student.nav.tabBar") });
-      await expect(tabBar).toBeVisible();
+      // redesign slice 3: one top bar, no bottom bar outside a course
+      const topBar = page.getByRole("navigation", { name: t("student.nav.label") });
+      await expect(topBar).toBeVisible();
+      await expect(page.getByRole("navigation", { name: t("student.nav.tabBar") })).toHaveCount(0);
       await settle(page);
-      await inView(page, tabBar, "tab bar");
+      await inView(page, topBar, "top bar");
       await shot(page, "student-home");
 
-      // More (tab bar): the sheet scrolls, sign out is pinned
-      await tabBar.getByRole("button", { name: t("student.nav.more") }).click();
-      const more = page.getByRole("dialog", { name: t("student.nav.more") });
-      await expect(more).toBeVisible();
-      await inView(page, more.getByRole("button", { name: t("common.logout") }), "More: sign out");
-      await shot(page, "student-more");
+      // search and «Обзор» (the search icon): the sheet fits
+      await topBar.getByRole("button", { name: t("student.top.searchAndExplore") }).click();
+      const search = page.getByRole("dialog", { name: t("student.top.searchAndExplore") });
+      await expect(search).toBeVisible();
+      await inView(page, search.getByRole("searchbox", { name: t("student.top.search") }), "search: field");
+      await shot(page, "student-search");
       await page.keyboard.press("Escape");
-      await expect(more).toBeHidden();
+      await expect(search).toBeHidden();
 
       // account (top bar)
       await page.getByRole("button", { name: t("shell.account.menu", { name: accountName(user) }) }).click();
@@ -75,20 +77,20 @@ test.describe("phone sheets keep sign out visible (ru)", () => {
     });
   }
 
-  // step 3a S3: no exam sheet any more; the «Ещё» sheet carries the «Мои курсы» rows (S7, V5: no «Войти по коду»)
-  test("student: the More sheet's course rows fit the short viewport", async ({ page }) => {
+  // redesign slice 3: the search sheet carries «Обзор» (the student's course tagged «Вы учитесь», «Войти по коду»)
+  test("student: the search sheet's «Обзор» rows fit the short viewport", async ({ page }) => {
     const s = seed();
     const user = s.students["vis-desktop-ru"];
     await page.setViewportSize(SHORT);
     await signIn(page, user);
     await page.goto(`/${L}/home`);
     await settle(page);
-    await page.getByRole("navigation", { name: t("student.nav.tabBar") }).getByRole("button", { name: t("student.nav.more") }).click();
-    const dialog = page.getByRole("dialog", { name: t("student.nav.more") });
-    await inView(page, dialog, "More sheet");
-    await inView(page, dialog.locator(`a[href^="/${L}/courses/${s.course_id}"]`), "More: the course row");
-    await expect(dialog.locator(`a[href="/${L}/courses/join"]`)).toHaveCount(0);
-    await shot(page, "student-more-rows");
+    await page.getByRole("navigation", { name: t("student.nav.label") }).getByRole("button", { name: t("student.top.searchAndExplore") }).click();
+    const dialog = page.getByRole("dialog", { name: t("student.top.searchAndExplore") });
+    await inView(page, dialog, "search sheet");
+    await inView(page, dialog.locator(`a[href="/${L}/courses/${s.course_id}"]`), "search sheet: the course row");
+    await expect(dialog.locator(`a[href="/${L}/courses/join"]`)).toHaveCount(1);
+    await shot(page, "student-search-rows");
   });
 
   for (const size of SIZES) {

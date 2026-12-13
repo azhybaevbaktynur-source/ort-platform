@@ -129,11 +129,9 @@ for (const vp of [VIEWPORTS.desktop, VIEWPORTS.phone]) {
     const cont = page.getByRole("region", { name: t("home.hub.continue") });
     await expect(cont).toContainText(LESSONS[0]);
     await expect(cont.getByRole("link", { name: t("home.hub.step.continue_lesson") })).toHaveCount(1);
-    if (wide) {
-      const side = page.getByRole("navigation", { name: t("student.nav.label") });
-      await expect(side.getByText(t("student.nav.myExams"), { exact: true })).toBeVisible();
-      await expect(side.getByRole("link", { name: EXAM })).toBeVisible();
-    }
+    // redesign slice 3: no sidebar rows; the exam is a card of the hub (the top bar holds no course rows)
+    await expect(page.getByRole("navigation", { name: t("student.nav.label") }).getByRole("link", { name: EXAM })).toHaveCount(0);
+    await expect(page.locator("section#exams").getByText(EXAM).first()).toBeVisible();
     await noSideScroll(page);
     await shot(page, "hub", wide ? [1440, 1920] : [375]);
     if (!wide) await page.setViewportSize(vp);

@@ -211,11 +211,8 @@ for (const vp of [VIEWPORTS.desktop, VIEWPORTS.phone]) {
     await expect(parts).toHaveCount(5);
     await expect(parts.first()).toContainText(t("exam.parts.math_1"));
     await expect(parts.first()).toContainText(t("exam.strip.noAnswers"));
-    if (vp.width >= 1024) {
-      const side = page.getByRole("navigation", { name: t("student.nav.label") });
-      await expect(side.getByText(t("student.nav.myExams"), { exact: true })).toBeVisible();
-      await expect(side.getByRole("link", { name: EXAM })).toHaveAttribute("aria-current", "page");
-    }
+    // redesign slice 3: the exam's title heads the frame at every width (the top bar no longer names it)
+    await expect(page.locator("main#main header").first()).toContainText(EXAM);
     await noSideScroll(page);
     await shot(page, "today", vp.width >= 1024 ? [1440, 1920] : [375]);
 
