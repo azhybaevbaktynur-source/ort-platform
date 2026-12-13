@@ -191,7 +191,17 @@ unchanged), UX check at 375 / 1440 / 1920 ru (AGENTS.md rule 10), production jou
 - **Icon colours:** round-3 set withdrawn; three systems A / B / C (§8.1), default A.
 - **Fonts:** keep Inter (§8.2).
 
-## 8. Round 3 and 4 details
+### Answers (owner, round 5, 2026-12-14)
+
+- **Logo = the letter «B»** for BilimSpace; no pictogram or story. «B1 was good, only too close to Khan.» Round-4
+  concepts withdrawn (kept under «Было»). Six B monograms × six colour treatments (§8.7). Agent's pick: **«Шаг»
+  (offset bowls) on the theme gradient tile**.
+- **Colours: adopt proven platforms.** Four themes built from published palettes plus «Ледник» for comparison (§8.8).
+  One theme switch recolours everything (icons, buttons, squares, continue card, logo tile). Agent's pick: **«как
+  Khan»**. Only colours are adopted, never logos, mascots or names.
+- **Font:** Inter (unchanged).
+
+## 8. Round 3–5 details
 
 ### 8.1 Icon colours (round 4: three systems, default A)
 
@@ -336,6 +346,57 @@ What other education brands use (avoid; from memory: the sites of Khan, Duolingo
 - Учи.ру: wordmark «учи.ру» with a dot, mascot characters.
 - Skysmart: wordmark «skysmart» in blue-violet.
 - Фоксфорд: orange fox head.
+
+### 8.7 Logo: letter-B monograms (round 5)
+
+Six B letterforms drawn as paths (one colour, `currentColor`; optional gold accent): **Гео** (geometric, two half-round
+bowls, lower wider), **Срез** (one chamfered top-left corner), **b** (lowercase), **Золотое окно** (upper counter
+filled gold), **Вершина** (lower counter is a peak, the only trace of B1), **Шаг** (offset bowls, the lower one steps
+forward). Each is shown at 512 / 64 / 32 / 16 on light and dark, as a «BilimSpace» lockup, and in six colour treatments:
+theme gradient tile, theme solid tile, deep navy with a white B and gold, white tile with a blue B, teal, indigo. The
+first two follow the selected theme. A click on a treatment puts that B and colour into every top bar of the mockup.
+**Agent's pick: «Шаг» on the theme gradient tile** (a plain letterform, reads as «B» at 16 px, the step makes it ours;
+«Вершина» if the owner wants a trace of B1). After the choice: one SVG with the tile inside, favicon 16/32, PWA PNGs.
+
+### 8.8 Colours adopted from proven platforms (round 5)
+
+Research (text only; the npm package was read as text from unpkg in its own directory, never run):
+
+| Platform | Values used | Source and confidence |
+|---|---|---|
+| Khan Academy | blue #1865f2, darkBlue #0b2149, purple #9059ff, teal #14bf96, gold #ffb100, green #00a60e, red #d92916, offBlack #21242c, offWhite #f7f8fa | `@khanacademy/wonder-blocks-tokens` 18.4.0, `dist/es/index.js` `baseColors` (unpkg): **verified** |
+| Duolingo | Feather Green #58CC02, Macaw #1CB0F6, Bee #FFC800, Cardinal #FF4B4B; Humpback #2B70C9, Beetle #CE82FF, Fox #FF9600, Mask Green #89E219, Eel #4B4B4B, Wolf #777777, Hare #AFAFAF, Polar #F7F7F7 | design.duolingo.com/identity/color (now redirects to blog.duolingo.com/hub/design); Feather Green confirmed there; Macaw/Bee/Cardinal from third-party summaries (brand-atoms, Mobbin); the rest from memory: **partly verified** |
+| Brilliant | coral #fc6e51 / #ff8268 / #e25738, backgrounds #0c0e16 #13151f #1c1f2c, accents #ffd44d #5ac3e5 #b582ff, muted #a8acba | webdesignhot.com «design.md» extraction of brilliant.org: **unofficial**; no public brand guide found |
+| Quizlet | #4255FF, Midnight Indigo #1A1D5C, Highlighter Yellow #FFCD1F, Card Grey #EDEFF4, Ebony Clay #303545; aqua #3CCFCF | Mobbin colour page, a third-party brand-guide page; aqua from a palette site: **unverified** |
+| Coursera | blue #0056D2 (black, white) | about.coursera.org/brand-guide: **verified** |
+| Учи.ру, Skysmart | none found | Skysmart logo files exist (light/dark SVG on a Skyeng CDN) but no colour values; Учи.ру page blocked |
+
+Themes (each sets brand, page background, ink, buttons, «отлично» squares, gold, logo gradient, continue card, 7
+subject and 7 content-type colours; soft icon tiles at 16 %):
+
+| Theme | White on button | Subjects apart, normal / deuteranopia (ΔE OKLab × 100) | Values adjusted |
+|---|---|---|---|
+| как Khan | 5.0 : 1 | 14.0 / 5.1 | 5 |
+| как Duolingo | 4.6 : 1 | 7.8 / 5.4 | 16 |
+| как Brilliant | 16.4 : 1 | 11.6 / 6.5 | 12 |
+| как Quizlet / Coursera | 5.3 : 1 | 8.2 / 6.6 | 7 |
+| Ледник, ярче (наш) | 4.6 : 1 | 8.6 / 8.0 | 0 |
+
+Adjustments (a value changed only where a check failed: white text ≥ 4.5 : 1, icon glyph on its tint ≥ 3 : 1, or
+deuteranopia separation):
+- **как Khan:** значок «ana»: #14bf96 → #00966f (рисунок на подложке до 3 : 1); значок «lang»: #00a60e → #009900 (рисунок на подложке до 3 : 1); значок «sci»: #5b95f8 → #4c85e7 (рисунок на подложке до 3 : 1); значок «mock»: #ffb100 → #bf7500 (рисунок на подложке до 3 : 1); значок «done»: #00a60e → #009900 (рисунок на подложке до 3 : 1)
+- **как Duolingo:** карточка «Продолжить», шаг 2: #2780d5 → #1a77cb (белый текст 4.1 → 4.6 : 1); карточка «Продолжить», шаг 3: #2390e1 → #007ac9 (белый текст 3.4 → 4.5 : 1); карточка «Продолжить», шаг 4: #1ea0ec → #007ac4 (белый текст 2.9 → 4.6 : 1); карточка «Продолжить», шаг 5: #1cb0f6 → #007bbd (белый текст 2.4 → 4.6 : 1); кнопка: #58CC02 → #008800 (белый текст 2.1 → 4.6 : 1); значок «cmp»: #1CB0F6 → #008dd1 (рисунок на подложке до 3 : 1); значок «ana»: #FF9600 → #cf6a00 (рисунок на подложке до 3 : 1); значок «lang»: #89E219 → #419700 (рисунок на подложке до 3 : 1); значок «sci»: #1899D6 → #008cc9 (рисунок на подложке до 3 : 1); значок «video»: #1CB0F6 → #008dd1 (рисунок на подложке до 3 : 1); значок «check»: #CE82FF → #b166e0 (рисунок на подложке до 3 : 1); значок «mock»: #FFC800 → #b07c00 (рисунок на подложке до 3 : 1); значок «repeat»: #FF4B4B → #f43f42 (рисунок на подложке до 3 : 1); значок «done»: #58CC02 → #1d9b00 (рисунок на подложке до 3 : 1); значок «Грамматика»: Cardinal #FF4B4B → #c42b3a (иначе при дейтеранопии сливается с Fox #FF9600); значок «Чтение»: Beetle #CE82FF → #7a36b8 (темнее, иначе при дейтеранопии сливается с Macaw и Humpback)
+- **как Brilliant:** значок «cmp»: #5ac3e5 → #1890b1 (рисунок на подложке до 3 : 1); значок «math»: #b582ff → #9f6ce7 (рисунок на подложке до 3 : 1); значок «ana»: #fc6e51 → #e3573b (рисунок на подложке до 3 : 1); значок «read»: #2ea86b → #12985c (рисунок на подложке до 3 : 1); значок «gram»: #ff7eb6 → #d55891 (рисунок на подложке до 3 : 1); значок «lang»: #2ea86b → #12985c (рисунок на подложке до 3 : 1); значок «sci»: #5ac3e5 → #1890b1 (рисунок на подложке до 3 : 1); значок «video»: #5ac3e5 → #1890b1 (рисунок на подложке до 3 : 1); значок «check»: #b582ff → #9f6ce7 (рисунок на подложке до 3 : 1); значок «mock»: #ffd44d → #a77e00 (рисунок на подложке до 3 : 1); значок «repeat»: #fc6e51 → #e3573b (рисунок на подложке до 3 : 1); значок «done»: #2ea86b → #12985c (рисунок на подложке до 3 : 1)
+- **как Quizlet / Coursera:** значок «ana»: #3CCFCF → #009696 (рисунок на подложке до 3 : 1); значок «gram»: #e5508a → #e14d87 (рисунок на подложке до 3 : 1); значок «lang»: #23b26d → #009956 (рисунок на подложке до 3 : 1); значок «sci»: #6f7dff → #6c7afb (рисунок на подложке до 3 : 1); значок «mock»: #FFCD1F → #ad7e00 (рисунок на подложке до 3 : 1); значок «repeat»: #e5508a → #e14d87 (рисунок на подложке до 3 : 1); значок «done»: #23b26d → #009956 (рисунок на подложке до 3 : 1)
+- **как Brilliant:** buttons use Brilliant's dark surface #1c1f2c (coral with white text is 2.6 : 1); green #2ea86b and
+  pink #ff7eb6 were added (Brilliant publishes no green or pink).
+- **как Quizlet / Coursera:** green #23b26d and pink #e5508a added; continue card goes Midnight Indigo → Coursera blue →
+  Quizlet blue.
+
+**Agent's pick: «как Khan».** It has the most complete published system (a real token package), and the blue is close
+to ours. White text passes without changes (5.0 : 1). It has a calm off-white page, purple and teal for variety and gold
+for mocks, and only five small icon darkenings. «как Duolingo» needed the most changes: its green fails white text
+(2.1 : 1) and two icon colours collide for colour-blind students.
 
 ## 9. Results
 
