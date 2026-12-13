@@ -75,7 +75,8 @@ export function StaffCourseBar({ course, titleAsHeading = false, studentViewButt
             <Link href={`/${lang}/courses`} className={cn("inline-flex min-h-11 items-center rounded font-medium text-brand-700 hover:underline sm:min-h-0", focusRing)}>
               {t("courses.list.title")}
             </Link>
-            <ChevronRight aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-slate-400", titleAsHeading && "max-sm:hidden")} />
+            {/* only before a crumb: elsewhere the course title is the link right below (no dangling chevron) */}
+            {titleAsHeading && <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-400 max-sm:hidden" />}
           </li>
           {/* Phase 8c UX m4: on the Course page the course name is the current crumb (no dangling chevron); phones
               (MOBILE_REVIEW P3) show the title once, as the h1 right below */}

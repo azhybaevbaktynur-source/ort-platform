@@ -158,6 +158,17 @@ test.describe("teacher outline: one row per lesson", () => {
       await shots(browser, teacher, `${base}/modules/${b.id}/items/${p1}`, "lesson-editor", async (p) => {
         await expect(p.getByRole("heading", { level: 2, name: t("modules.lessonRow.check"), exact: true })).toBeVisible();
       });
+      // a real viewport scrolled to «Текст»: the title field is visible, nothing sits on it
+      for (const vp of [{ width: 375, height: 812 }, { width: 1440, height: 900 }]) {
+        const p = await open(browser, teacher, vp);
+        await p.goto(`${base}/modules/${b.id}/items/${p1}`);
+        const text = p.getByRole("heading", { level: 2, name: t("modules.lessonRow.text"), exact: true });
+        await expect(p.getByRole("textbox", { name: t("pages.editor.fieldTitle") })).toHaveValue(P1);
+        await settle(p);
+        await text.evaluate((el) => el.scrollIntoView({ block: "start" }));
+        await p.screenshot({ path: path.join(SHOTS, `lesson-editor-text-viewport-${vp.width}-ru.png`) });
+        await p.context().close();
+      }
     }
     // an attached part's URL opens its lesson
     await tp.goto(`${base}/modules/${b.id}/items/${chk}`);

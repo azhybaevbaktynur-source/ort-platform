@@ -155,7 +155,7 @@ export function LessonEditor({ moduleId, itemId }: { moduleId: string; itemId: s
 
       <Section id="lesson-text" icon={<FileText />} title={t("modules.lessonRow.text")}
         state={owner.duration_s ? <span className="text-sm text-slate-600">{durationText(owner.duration_s)}</span> : undefined}>
-        <PageEditor pageId={pageId} embedded />
+        <PageEditor pageId={pageId} embedded stickySave={false} />
       </Section>
 
       <Section id="lesson-check" icon={<ListChecks />} title={t("modules.lessonRow.check")}
