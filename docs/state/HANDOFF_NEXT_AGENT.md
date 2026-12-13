@@ -5,21 +5,25 @@
 
 ## 0. RESUME HERE (session 7, 2026-12-13/14)
 
-- **Production = `main` a7a287b** (pushed 2026-12-14; verify /health + SW_VERSION): $0 speed fixes (8637168: no
-  course-page waterfall, CORS max-age 7200, fresh-cache exam reads, slimmer `/path`; diagnosis
-  `docs/research/PERF_FINDINGS_2026-12-13.md`, owner declined paid plans) + **teacher outline** (one row per lesson
-  with chips, lesson editor Видео/Текст/Проверка, a lesson moves with its attached items, no Экзамены/Структура/Задания
-  tab layer, ORT «Тесты» list with server filters + display titles; no migration).
-- **Student redesign (Khan-style): mockups round 3 done, waiting for the owner's approval.** Design
-  `docs/designs/student-khan-layout.md` (proposed; feature map «Карта функций» §8.5: 48 functions, none lost),
-  mockup https://claude.ai/artifact/EryMihQpPV6sN1DsKpoLaU v6 (copy `docs/screens/student-redesign-2026-12/`
-  `mockups.html`; round 6 = B1 «Китеп-Тоо» without the sun (pick «Крупный», `logo-b1.svg`), one palette Ледник +
-  Duolingo accents without green, Khan-style monochrome content-type icons; font stays Inter). Owner decisions: `PRODUCT_DECISIONS.md` «Owner 2026-12-13» (top
-  bar everywhere, /home stays, phone course tabs at the bottom, 4 square states, logo B1, palette Ледник brighter,
-  calm icon colours). Agent proposals in v3: fonts Onest (headings) + Golos Text (UI, lessons; Manrope lacks Ң),
-  denser phone sizes, lesson reading 40rem / 18 px / 16 px phone. Open owner questions: in-app name/password change
-  (does not exist today), Q2/Q5/Q7 of the doc. Build order after approval: Session B tabs → logo + icons → top bar →
-  course grid → home; each slice keeps every function of the feature map.
+- **Production = `main` e55e7b1** (deployed 2026-12-14; Render `/health` + Worker `SW_VERSION` e55e7b1; no migration,
+  Neon head still `0045`). Contains, in order: $0 speed fixes (8637168; `docs/research/PERF_FINDINGS_2026-12-13.md`,
+  owner declined paid plans), the teacher outline (a7a287b: one row per lesson, lesson editor, no sub-tab layer, ORT
+  «Тесты» list) and the **whole student redesign** (`docs/designs/student-khan-layout.md`, approved; §9 has each
+  slice's results; mockup https://claude.ai/artifact/EryMihQpPV6sN1DsKpoLaU v7, copy
+  `docs/screens/student-redesign-2026-12/`):
+  1. tabs Сегодня · Уроки (`/lessons`, `/path` redirects) · Тесты · Повторение (`/review`) · Прогресс;
+  2. brand: logo B1 «Чистый» (`frontend/public/icons/icon.svg`, `components/ui/Logo.tsx`), «Ледник» palette,
+     `SubjectBadge` (Macaw / Humpback / Beetle / Bee / Fox) + Khan-style `ContentTypeIcon`;
+  3. `StudentTopBar` (Обзор, search, language, Pro, account menu) replaces the sidebar; phone course tabs at the bottom;
+  4. course grid on Уроки (`components/lms/exam/grid/`; backend `started`, `review`, `best_percent`, `path.next`) and
+     the course menu on lessons;
+  5. new home (one «Мои курсы», continue strip, footer without a teacher link).
+  Production count 2026-12-14 (ru ORT): 28 modules all with a subject, 193 lessons, 193 attached checks, 27 module
+  reviews all last in their module.
+- **Not done:** production journey with a test student (UI_CONTRACT §7.3) — no QA account; owner asked to click
+  through. Open owner questions: in-app name/password change (does not exist), lessons Noto Sans → Inter, Q2/Q5/Q7 of
+  the design doc. Known CI flake: `teacher-to-student.spec` «Сохранить» disabled (passed on rerun).
+- CI on Linux Chromium has a 15 px scrollbar: phone rows must fit 360 px of content at 375 px.
 
 ## 1. Where we are (before session 7)
 
