@@ -11,8 +11,11 @@ const e = encodeURIComponent;
 const a = (courseId: string) => `/courses/${e(courseId)}/assessments`;
 const one = (courseId: string, id: string) => `${a(courseId)}/${e(id)}`;
 
-export const listAssessments = (courseId: string, opts: { deleted?: boolean; cursor?: string | null; limit?: number; q?: string } = {}) =>
-  lmsFetch<PageOut<AssessmentSummaryOut>>(a(courseId), { params: { deleted: opts.deleted, cursor: opts.cursor, limit: opts.limit, q: opts.q || undefined } });
+/** Teacher outline 2026-12-13: the staff list's filter chips (absent: every row, as the pickers need). */
+export type StaffTestView = "published" | "drafts" | "lesson" | "diagnostic" | "all";
+export const STAFF_TEST_VIEWS: StaffTestView[] = ["published", "drafts", "lesson", "diagnostic", "all"];
+export const listAssessments = (courseId: string, opts: { deleted?: boolean; cursor?: string | null; limit?: number; q?: string; view?: StaffTestView } = {}) =>
+  lmsFetch<PageOut<AssessmentSummaryOut>>(a(courseId), { params: { deleted: opts.deleted, cursor: opts.cursor, limit: opts.limit, q: opts.q || undefined, view: opts.view } });
 export const createAssessment = (courseId: string, body: AssessmentCreateIn) =>
   lmsFetch<AssessmentStaffOut>(a(courseId), { method: "POST", body });
 export const getAssessment = (courseId: string, id: string) => lmsFetch<AssessmentDetailOut>(one(courseId, id));

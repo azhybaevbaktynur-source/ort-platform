@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "@/lib/i18n/context";
-import { deleteAssessment, listAssessments, restoreAssessment } from "@/lib/lms/assessments";
+import { STAFF_TEST_VIEWS, deleteAssessment, listAssessments, restoreAssessment, type StaffTestView } from "@/lib/lms/assessments";
 import type { AssessmentStaffSummaryOut } from "@/lib/lms/assessmentTypes";
 import { pickLocalized } from "@/lib/lms/localized";
 import { withFrom } from "@/lib/lms/nav"; // Phase 8c S2
@@ -13,7 +13,7 @@ import { Pager } from "@/components/lms/Pager";
 import { useCanEditContent } from "@/components/lms/content/StaffGate";
 import { AssessmentStatusBadge, useListCount } from "@/components/lms/course/StaffCourseUi";
 import {
-  Badge, Button, ConfirmDialog, EmptyState, LoadingState, OverflowMenu, PageHeader, SearchInput, Table, type MenuGroup, type TableColumn,
+  Badge, Button, ConfirmDialog, EmptyState, LoadingState, OverflowMenu, PageHeader, SearchInput, Table, cn, focusRing, type MenuGroup, type TableColumn,
 } from "@/components/ui";
 import { AssessmentError } from "./AssessmentError";
 import { CreateAssessmentDialog } from "./CreateAssessmentDialog";
@@ -33,6 +33,9 @@ import { KeyRound } from "lucide-react"; // Phase 7a S5
 // FB8-5 S1 (STAFF_UX_AUDIT §2, D-FB8-5-7): a compact `Table` (Title with a second line of counts / version / badges,
 // Status, Attempts, Available, "⋯" per row: Edit, Publish or Unpublish, Delete last and red; Restore in the trash).
 // The header keeps one primary ("New assessment"); Show / Hide trash moved into its "⋯".
+// Teacher outline 2026-12-13 (owner): the ORT «Тесты» page (`/assignments`, its own sidebar link). Filter chips in the
+// URL (`?view=`, server-side `view`): published tests by default; drafts, lesson checks, the diagnostic and everything
+// behind chips. Rows show the display title (`display_title`, UI_CONTRACT §3); the code stays a small second line.
 export function StaffAssessmentList({ embedded = false }: { embedded?: boolean } = {}) {
   const { lang, t } = useTranslation();
   const { course } = useCourse();
@@ -41,8 +44,23 @@ export function StaffAssessmentList({ embedded = false }: { embedded?: boolean }
   const search = useSearchParams();
   const pathname = usePathname() || "";
   const base = `/${lang}/courses/${course.id}/assessments`;
-  // Phase 8c S2: from the Course page the builder's Back leads to it (`from`, §5.3)
-  const editHref = (id: string) => (embedded ? withFrom(`${base}/${id}/edit`, `/${lang}/courses/${course.id}`) : `${base}/${id}/edit`);
+  const viewParam = search.get("view") ?? "";
+  const view: StaffTestView = (STAFF_TEST_VIEWS as string[]).includes(viewParam) ? (viewParam as StaffTestView) : "published";
+  const listQuery = (() => {
+    const p = new URLSearchParams(search.toString());
+    p.delete("new");
+    return p.toString();
+  })();
+  const here = `${pathname}${listQuery ? `?${listQuery}` : ""}`;
+  // Phase 8c S2: the builder's Back leads to this list with its filter (`from`, §5.3)
+  const editHref = (id: string) => withFrom(`${base}/${id}/edit`, embedded ? `/${lang}/courses/${course.id}` : here);
+  const setView = (v: StaffTestView) => {
+    const p = new URLSearchParams(listQuery);
+    if (v === "published") p.delete("view");
+    else p.set("view", v);
+    const qs = p.toString();
+    router.replace(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
+  };
   const [trash, setTrash] = useState(false);
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
@@ -63,15 +81,15 @@ export function StaffAssessmentList({ embedded = false }: { embedded?: boolean }
   useEffect(() => {
     if (search.get("new") === "1" && canEdit) {
       setCreating(true);
-      router.replace(embedded ? pathname : base);
+      router.replace(here, { scroll: false });
     }
-  }, [search, canEdit, router, base, embedded, pathname]);
+  }, [search, canEdit, router, here]);
 
   const load = useCallback(async (next?: string | null) => {
     setLoading(true);
     setError(null);
     try {
-      const page = await listAssessments(course.id, { deleted: trash, cursor: next, limit: 50, q: query });
+      const page = await listAssessments(course.id, { deleted: trash, cursor: next, limit: 50, q: query, view: trash ? undefined : view });
       const rows = page.items as AssessmentStaffSummaryOut[];
       setItems((p) => (next ? [...p, ...rows] : rows));
       setCursor(page.next_cursor);
@@ -80,7 +98,7 @@ export function StaffAssessmentList({ embedded = false }: { embedded?: boolean }
     } finally {
       setLoading(false);
     }
-  }, [course.id, trash, query]);
+  }, [course.id, trash, query, view]);
   useEffect(() => { void load(); }, [load]);
 
   const flow = usePublishFlow(course.id, () => load());
@@ -109,8 +127,11 @@ export function StaffAssessmentList({ embedded = false }: { embedded?: boolean }
     }
   };
 
-  const titleOf = (a: AssessmentStaffSummaryOut) => pickLocalized(a.title, lang, course.default_language) || t("assessments.untitled");
-  const create = canEdit && !trash ? <Button onClick={() => setCreating(true)}>{t("assessments.list.create")}</Button> : undefined;
+  const titleOf = (a: AssessmentStaffSummaryOut) => pickLocalized(a.display_title ?? a.title, lang, course.default_language)
+    || pickLocalized(a.title, lang, course.default_language) || t("assessments.untitled");
+  const listTitle = embedded ? t("assessments.list.title") : t("courseNav.tests");
+  const createKey = embedded ? "assessments.list.create" : "assessments.list.createTest";
+  const create = canEdit && !trash ? <Button onClick={() => setCreating(true)}>{t(createKey)}</Button> : undefined;
   const trashLabel = trash ? t("assessments.list.hideTrash") : t("assessments.list.showTrash");
   const headerMenu: MenuGroup[] = [{ id: "view", items: [{ id: "trash", label: trashLabel }] }];
   const onHeaderMenu = (id: string) => { if (id === "trash") setTrash((s) => !s); };
@@ -187,19 +208,30 @@ export function StaffAssessmentList({ embedded = false }: { embedded?: boolean }
             <h2 className="text-xl font-semibold leading-7 text-slate-900">{t("assessments.list.title")}</h2>
           </div>
           <div className="flex items-center gap-2">
-            {canEdit && !trash && <Button onClick={() => setCreating(true)}>{t("assessments.list.create")}</Button>}
+            {canEdit && !trash && <Button onClick={() => setCreating(true)}>{t(createKey)}</Button>}
             <OverflowMenu groups={headerMenu} onSelect={onHeaderMenu} />
           </div>
         </div>
       ) : (
-        <PageHeader title={t("assessments.list.title")} className="mb-2"
-          primaryAction={canEdit && !trash ? <Button onClick={() => setCreating(true)}>{t("assessments.list.create")}</Button> : undefined}
+        <PageHeader title={listTitle} className="mb-2"
+          primaryAction={canEdit && !trash ? <Button onClick={() => setCreating(true)}>{t(createKey)}</Button> : undefined}
           overflow={headerMenu} onOverflow={onHeaderMenu} />
       )}
       <AssessmentError error={error} onRetry={error ? () => load() : undefined} />
       {!toDelete && <AssessmentError error={actionError} />}
       <AssessmentError error={flow.error} />
       <IssueList issues={flow.issues} kind="error" />
+      {!trash && (
+        <div role="group" aria-label={t("assessments.list.views.label")} data-testid="test-views" className="flex flex-wrap gap-2">
+          {STAFF_TEST_VIEWS.map((v) => (
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}
+              className={cn("min-h-10 rounded-full border px-3.5 text-sm font-semibold leading-5 transition-colors", focusRing,
+                view === v ? "border-navy-800 bg-navy-800 text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100")}>
+              {t(`assessments.list.views.${v}`)}
+            </button>
+          ))}
+        </div>
+      )}
       {(items.length > 0 || query) && (
         <SearchInput label={t("assessments.list.search")} value={q} onChange={setQ} containerClassName="w-full sm:max-w-sm" />
       )}
@@ -207,12 +239,15 @@ export function StaffAssessmentList({ embedded = false }: { embedded?: boolean }
       {!loading && !error && items.length === 0 && query && (
         <EmptyState variant="plain" title={t("assessments.list.noMatches")} />
       )}
-      {!loading && !error && items.length === 0 && !query && (
+      {!loading && !error && items.length === 0 && !query && (trash || view === "all") && (
         <EmptyState mascot="working" title={trash ? t("assessments.list.emptyTrash") : t("assessments.list.empty")}
           description={trash ? undefined : t("teaching.assessmentsEmptyHint")} action={create} />
       )}
+      {!loading && !error && items.length === 0 && !query && !trash && view !== "all" && (
+        <EmptyState variant="plain" title={t("assessments.list.viewEmpty")} action={view === "published" || view === "drafts" ? create : undefined} />
+      )}
       {items.length > 0 && (
-        <Table caption={t("assessments.list.title")} density="compact"
+        <Table caption={listTitle} density="compact"
           columns={columns} rows={items} rowKey={(a) => a.id} countText={countText(items.length, !!cursor)} />
       )}
       <Pager nextCursor={cursor} loading={loading} onMore={() => load(cursor)} />

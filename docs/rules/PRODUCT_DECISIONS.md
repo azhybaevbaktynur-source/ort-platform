@@ -1337,3 +1337,30 @@ Implements the owner's «Internal names» rule (audit §5.3).
   denser (owner: too huge). Lesson reading typography checked in the mockup. **Every current student function keeps a
   place in the new frontend** (feature map in `docs/designs/student-khan-layout.md` «Карта функций»; a gap blocks the
   slice).
+- **Teacher outline built (branch `teacher-outline`, 2026-12-13; agent decisions):**
+  - *One row per lesson:* a page item that is not attached itself is a lesson row; the videos and checks whose
+    `lesson_item_id` points at it are chips on that row («Видео · 3 мин», «Проверка», dashed with «Черновик» when the
+    part or its quiz is a draft), plus the text minutes chip. Unattached non-page items keep their own row. Grouping is
+    frontend only (`components/lms/modules/lessonRows.ts`), as the student payload groups them.
+  - *Publish:* the lesson row's switch sets the page item **and every attached part** to the page's new state (one
+    write each, existing `PATCH …/items/{id}`). Students therefore see a whole lesson or none of it (a published part
+    of an unpublished page used to read as a row of its own). No server change; `lesson_where` and the module header
+    («N уроков · M мин», server counts) are unchanged.
+  - *Move:* ↑ ↓, drag and «Переместить в модуль» move whole rows. Server: `move_item` now moves a page with its
+    attached items (right after it, within the module and to another module; links stay valid). An attached item
+    alone still cannot leave its lesson's module (409 `lesson_linked`). Tested in `test_modules_lesson_plan.py`.
+  - *Lesson editor:* the row title opens `/modules/{m}/items/{page item}` for staff (students keep the lesson page):
+    Видео (preview + the item dialog, or «Добавить видео» = the upload dialog attached to the lesson; file uploads
+    only, a YouTube link cannot be a lesson's video), Текст (the page editor, embedded) and Проверка (link to the quiz
+    editor, or «Добавить проверку» = a new `placement: lesson` quiz attached to the lesson, then its editor). An
+    attached part's URL opens its lesson; any other item's URL goes to the outline as before.
+  - *Course page:* no Экзамены / Структура / Задания tab row. «Содержание» is the outline for every course, ORT
+    included. Tests and assignments are a sidebar link right after it: «Тесты» in the locked ORT course (the test list
+    with filter chips: Опубликованные by default, then Черновики, Проверки уроков, Диагностика, Все; server
+    `GET …/assessments?view=`), «Задания» elsewhere (hand-ins live there; the assignment table is unchanged). Old URLs:
+    `?tab=structure` drops the parameter, `?tab=exams` and `?new=1` go to `/assignments` (the create dialog opens).
+  - *Display titles:* staff list rows carry `display_title` (the student rule: no leading «NN.»; a diagnostic block
+    still titled with the importer's old default «Диагностика · math_1» reads as «Диагностика: <part name>»). The
+    stored title and the small code line stay.
+  - UI contract: §3.1 applied to the teacher list (display titles); §5.2 kept (the only new text is filter feedback);
+    no student screen changed.

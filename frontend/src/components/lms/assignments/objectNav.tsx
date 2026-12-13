@@ -9,6 +9,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { courseNavItems, courseNavRole, safeFrom, withFrom } from "@/lib/lms/nav";
+import { isLockedOrt } from "@/lib/lms/templates";
 import { useCourse } from "@/components/lms/CourseContext";
 import { LinkButton, LoadingState } from "@/components/ui";
 
@@ -37,7 +38,7 @@ export function useObjectNav(fallback?: string): ObjectNav {
   const backHref = safeFrom(raw, fb);
   const from = raw && backHref === raw ? raw : null;
   const backPath = backHref.split(/[?#]/)[0];
-  const active = courseNavItems(course, courseNavRole(course), backPath, t).find((i) => i.active);
+  const active = courseNavItems(course, courseNavRole(course), backPath, t, { examCourse: isLockedOrt(course) }).find((i) => i.active);
   const qs = search?.toString() ?? "";
   return {
     backHref,

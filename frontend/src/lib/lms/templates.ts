@@ -98,6 +98,12 @@ export function templateUi(course: Pick<CourseOut, "template"> | null | undefine
   return templateUiFrom(course.template);
 }
 
+/** The locked ORT template (teacher outline 2026-12-13: its staff «Тесты» link and list are the exam list). */
+export function isLockedOrt(course: Pick<CourseOut, "template"> | null | undefined): boolean {
+  const ui = templateUi(course);
+  return ui.locked && ui.key === "ort";
+}
+
 /** SF-1: a student (test students included) of an exam-prep course: lobby and result live in the student shell. */
 export function isExamPrepStudent(course: Pick<CourseOut, "template" | "my_enrollment"> | null | undefined): boolean {
   return !!course && course.my_enrollment.role === "student" && templateUi(course).studentLayout === "exam_prep";

@@ -384,6 +384,8 @@ class SectionOut(BaseModel):
 class AssessmentStaffSummaryOut(BaseModel):
     id: uuid.UUID
     title: dict
+    # Teacher outline 2026-12-13 (UI_CONTRACT §3): the list title (`builder.staff_display_title`); list rows only
+    display_title: Optional[dict] = None
     code: Optional[str] = None  # session A4: staff only
     preset: str
     status: str

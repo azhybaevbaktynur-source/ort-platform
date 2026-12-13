@@ -138,6 +138,16 @@ def _place(rows: list, row, position: Optional[int]) -> list:
     return rows
 
 
+def _place_group(rows: list, group: list, position: Optional[int]) -> list:
+    """`_place` for a lesson: `group[0]` at 1-based `position` among the other rows, the rest of `group` right after."""
+    ids_ = {r.id for r in group}
+    rows = [r for r in rows if r.id not in ids_]
+    idx = len(rows) if position is None else max(0, min(position - 1, len(rows)))
+    rows[idx:idx] = group
+    _redense(rows)
+    return rows
+
+
 def _redense(rows: list) -> None:
     for i, r in enumerate(rows, start=1):
         if r.position != i:
@@ -504,14 +514,6 @@ def _check_lesson_link(db: Session, module: CourseModule, owner_id: uuid.UUID, *
         raise lesson_link_invalid(ids.LINK_OWNER_HAS_VIDEO if slot == "video" else ids.LINK_OWNER_HAS_CHECK)
 
 
-def _has_lesson_link(db: Session, it: ModuleItem) -> bool:
-    """The item is attached, or owns a live attached item."""
-    if it.lesson_item_id is not None:
-        return True
-    return db.execute(select(ModuleItem.id).where(ModuleItem.lesson_item_id == it.id,
-                                                  ModuleItem.deleted_at.is_(None)).limit(1)).first() is not None
-
-
 def assert_no_lesson_link(db: Session, assessment_id: uuid.UUID) -> None:
     """3: `placement: tests` is refused (409 `lesson_linked`) while a live attached item references the quiz."""
     from app.lms.assignments.models import Assignment
@@ -771,18 +773,24 @@ def move_item(db: Session, ctx: AuthzContext, course: Course, module_id: uuid.UU
     src = load_module(db, course, module_id)
     it = load_item(db, src, item_id)
     dst = src if data.module_id == src.id else load_module(db, course, data.module_id)
-    if dst.id != src.id and _has_lesson_link(db, it):
-        raise lesson_linked()  # STUDENT_STEP1: a lesson stays in one module (detach first)
+    if dst.id != src.id and it.lesson_item_id is not None:
+        raise lesson_linked()  # STUDENT_STEP1: an attached video or check stays with its lesson (detach first)
+    # Teacher outline 2026-12-13: a lesson page moves with its attached video and check (right after it, in their
+    # order), within the module and to another one; the links stay valid (same module)
+    parts = [r for r in _live_items(db, src.id) if r.lesson_item_id == it.id]
+    group = [it, *parts]
+    moved = {r.id for r in group}
     if dst.id == src.id:
-        _place(_live_items(db, src.id), it, data.position)
+        _place_group(_live_items(db, src.id), group, data.position)
     else:
         target = _live_items(db, dst.id)
-        if len(target) >= ids.ITEMS_PER_MODULE_MAX:
+        if len(target) + len(group) > ids.ITEMS_PER_MODULE_MAX:
             raise _limit("items", ids.ITEMS_PER_MODULE_MAX)
-        it.module_id = dst.id
+        for r in group:
+            r.module_id = dst.id
         db.flush()  # the loaders below use populate_existing
-        _redense([r for r in _live_items(db, src.id) if r.id != it.id])
-        _place(target, it, data.position)
+        _redense([r for r in _live_items(db, src.id) if r.id not in moved])
+        _place_group(target, group, data.position)
     db.flush()
     _bump(db, [src.id, dst.id])
     db.commit()

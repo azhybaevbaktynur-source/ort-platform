@@ -1828,7 +1828,17 @@
       "actionsFor": "Actions: {title}",
       "always": "Always",
       "search": "Title or code",
-      "noMatches": "No tests match this search."
+      "noMatches": "No tests match this search.",
+      "views": {
+        "label": "Show",
+        "published": "Published",
+        "drafts": "Drafts",
+        "lesson": "Lesson checks",
+        "diagnostic": "Diagnostic",
+        "all": "All"
+      },
+      "viewEmpty": "Nothing in this filter.",
+      "createTest": "New test"
     },
     "student": {
       "title": "Quizzes",
@@ -6074,6 +6084,18 @@
       "videos_few": "{count} videos are not attached to lessons",
       "videos_many": "{count} videos are not attached to lessons",
       "videos_other": "{count} videos are not attached to lessons"
+    },
+    "lessonRow": {
+      "kind": "Lesson",
+      "video": "Video",
+      "text": "Text",
+      "check": "Check",
+      "open": "Open lesson",
+      "addVideo": "Add video",
+      "addCheck": "Add check",
+      "editVideo": "Edit",
+      "checkTitle": "Check yourself: {title}",
+      "deleteKeepsParts": "The lesson's video and check stay in the module as rows of their own."
     }
   },
   "courseNav": {
@@ -6087,12 +6109,7 @@
     "content": "Content",
     "students": "Students",
     "more": "More",
-    "tabs": {
-      "label": "Course content",
-      "structure": "Structure",
-      "assignments": "Assignments",
-      "exams": "Exams"
-    }
+    "tests": "Tests"
   },
   "studentView": {
     "resetShort": "Reset",

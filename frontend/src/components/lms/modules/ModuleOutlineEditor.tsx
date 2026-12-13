@@ -18,10 +18,15 @@
 // FB8 S2 (STAFF_UX_AUDIT §3): one "+ Добавить" menu per module instead of the add row (groups: lesson content, checks,
 // more); publish is a small `Switch` (`role="switch"`), Pro a `LockToggle` (platform courses only); the drag handle is
 // always visible at `lg` and sits at the row's end (↑ ↓ and the "⋯" Move entries stay the keyboard / phone path).
+// Teacher outline 2026-12-13 (owner): one row per lesson (`lessonRows`): a page with its attached video and check is
+// one row with chips (video minutes, check), the text minutes chip, one publish switch (it sets the page and its parts
+// to the same state, so a student never sees a half-hidden lesson) and one "⋯"; the title opens the lesson editor
+// (`/modules/{m}/items/{page}`: Video / Text / Check). Moves and drags move whole rows (the server moves the parts
+// with their page).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ChevronRight, Flag, GripVertical, Info, Plus, PlayCircle } from "lucide-react";
+import { AlertTriangle, ChevronRight, Flag, GripVertical, Info, ListChecks, Plus, PlayCircle } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { createAssignment } from "@/lib/lms/assignments";
 import type { AssignmentKind } from "@/lib/lms/assignmentTypes";
@@ -56,6 +61,7 @@ import { InlineForm, type InlineValues } from "./InlineForm";
 import { OutlineMenu, type MenuGroup } from "./OutlineMenu";
 import { ProgressDrawer } from "./ProgressDrawer";
 import { LessonVideo } from "./LessonVideo";
+import { flatIndex, flatItems, isLessonPage, lessonCheck, lessonRows, lessonVideo, type OutlineRow } from "./lessonRows";
 
 type DialogState =
   | null
@@ -121,6 +127,21 @@ function PublishSwitch({ published, name, busy, onToggle }: {
     <span title={published ? t("modules.editor.publishedIcon") : t("modules.editor.draftIcon")} className="inline-flex shrink-0 max-sm:order-2">
       <Switch size="sm" hideLabel label={t("modules.editor.publishToggle", { title: name })} checked={published} busy={busy}
         onChange={() => onToggle()} />
+    </span>
+  );
+}
+
+/** Teacher outline 2026-12-13: what a lesson row carries ("Видео · 3 мин", "Проверка"); a draft part says so. */
+function LessonPartChip({ kind, label, draft }: { kind: "video" | "check"; label: string; draft: boolean }) {
+  const { t } = useTranslation();
+  const Icon = kind === "video" ? PlayCircle : ListChecks;
+  const text = draft ? `${label} · ${t("modules.editor.draft")}` : label;
+  return (
+    <span data-lesson-part={kind} title={text}
+      className={cn("inline-flex items-center gap-1 rounded-full border px-2 text-xs leading-5",
+        draft ? "border-dashed border-slate-300 text-slate-500" : "border-slate-200 text-slate-700")}>
+      <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+      {text}
     </span>
   );
 }
@@ -391,22 +412,30 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
     const next = move(live, from, to);
     void optimistic(next, `mm-${live[from].id}`, () => reorderModules(course.id, next.map((m) => m.id)));
   };
-  const moveItemTo = (module: ModuleStaffOut, from: number, to: number) => {
-    const items = sortedItems(module);
-    if (from === to || to < 0 || to >= items.length) return;
-    const nextItems = move(items, from, to).map((it, i) => ({ ...it, position: i + 1 }));
-    const next = live.map((m) => (m.id === module.id ? { ...m, items: nextItems } : m));
-    void optimistic(next, `mi-${items[from].id}`, () => reorderItems(course.id, module.id, nextItems.map((i) => i.id)));
+  /** Teacher outline 2026-12-13: rows (a lesson = its page and parts) move as one; the full order goes to the server. */
+  const rowsOf = (m: ModuleStaffOut) => lessonRows(sortedItems(m));
+  const partsOf = (it: ItemStaffOut) => {
+    const mod = live.find((m) => m.id === it.module_id);
+    return (mod ? rowsOf(mod).find((r) => r.item.id === it.id)?.parts : undefined) ?? [];
   };
-  /** Drop an item into another module before `beforeIndex` (or at the end). */
-  const moveItemAcross = (item: ItemStaffOut, target: ModuleStaffOut, beforeIndex: number | null) => {
-    const targetItems = sortedItems(target);
-    const position = beforeIndex === null ? targetItems.length + 1 : beforeIndex + 1;
-    const moved = { ...item, module_id: target.id };
-    const nextTarget = [...targetItems];
-    nextTarget.splice(position - 1, 0, moved);
+  const moveItemTo = (module: ModuleStaffOut, from: number, to: number) => {
+    const rows = rowsOf(module);
+    if (from === to || to < 0 || to >= rows.length) return;
+    const nextItems = flatItems(move(rows, from, to)).map((it, i) => ({ ...it, position: i + 1 }));
+    const next = live.map((m) => (m.id === module.id ? { ...m, items: nextItems } : m));
+    void optimistic(next, `mi-${rows[from].item.id}`, () => reorderItems(course.id, module.id, nextItems.map((i) => i.id)));
+  };
+  /** Drop a row into another module before row `beforeIndex` (or at the end); a lesson's parts go with it. */
+  const moveItemAcross = (row: OutlineRow, target: ModuleStaffOut, beforeIndex: number | null) => {
+    const item = row.item;
+    const targetRows = rowsOf(target);
+    const position = beforeIndex === null ? target.items.length + 1 : flatIndex(targetRows, beforeIndex) + 1;
+    const group = [item, ...row.parts].map((x) => ({ ...x, module_id: target.id }));
+    const ids = new Set(group.map((x) => x.id));
+    const nextTarget = sortedItems(target);
+    nextTarget.splice(position - 1, 0, ...group);
     const next = live.map((m) => {
-      if (m.id === item.module_id) return { ...m, items: m.items.filter((i) => i.id !== item.id) };
+      if (m.id === item.module_id) return { ...m, items: m.items.filter((i) => !ids.has(i.id)) };
       if (m.id === target.id) return { ...m, items: nextTarget.map((it, i) => ({ ...it, position: i + 1 })) };
       return m;
     });
@@ -437,12 +466,12 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
       if (from >= 0) moveModuleTo(from, mi);
       return;
     }
-    // an item dropped on a module card (not on a row): to the end of that module
+    // a row dropped on a module card (not on a row): to the end of that module
     const src = live.find((x) => x.id === d.moduleId);
-    const item = src?.items.find((i) => i.id === d.id);
-    if (!src || !item) return;
-    if (src.id === m.id) moveItemTo(m, sortedItems(m).findIndex((i) => i.id === item.id), m.items.length - 1);
-    else moveItemAcross(item, m, null);
+    const row = src ? rowsOf(src).find((r) => r.item.id === d.id) : undefined;
+    if (!src || !row) return;
+    if (src.id === m.id) moveItemTo(m, rowsOf(m).findIndex((r) => r.item.id === row.item.id), rowsOf(m).length - 1);
+    else moveItemAcross(row, m, null);
   };
   const onItemDragOver = (it: ItemStaffOut) => (e: React.DragEvent) => {
     if (drag?.type !== "item" || drag.id === it.id) return;
@@ -457,14 +486,16 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
     const d = drag;
     endDrag();
     const src = live.find((x) => x.id === d.moduleId);
-    const item = src?.items.find((i) => i.id === d.id);
-    if (!src || !item) return;
-    if (src.id === m.id) moveItemTo(m, sortedItems(m).findIndex((i) => i.id === item.id), ii);
-    else moveItemAcross(item, m, ii);
+    const row = src ? rowsOf(src).find((r) => r.item.id === d.id) : undefined;
+    if (!src || !row) return;
+    if (src.id === m.id) moveItemTo(m, rowsOf(m).findIndex((r) => r.item.id === row.item.id), ii);
+    else moveItemAcross(row, m, ii);
   };
 
   const itemHref = (item: ItemStaffOut): string | null => {
     const from = moduleAnchor(base, item.module_id);
+    // teacher outline 2026-12-13: a lesson page opens the lesson editor (Video / Text / Check)
+    if (isLessonPage(item) && item.page_id) return withFrom(`${base}/modules/${item.module_id}/items/${item.id}`, from);
     if (item.kind === "page" && item.page_id) return withFrom(`${base}/pages/${item.page_id}`, from);
     if (item.kind === "file") return `${base}/files`;
     if (item.kind === "assignment" && item.target?.assignment_kind === "quiz" && item.target.assessment_id) {
@@ -482,8 +513,14 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
     if (!m.published && ignoredReqItems(m).length > 0) { setDialogError(null); setDialog({ kind: "publishWarn", module: m, names: ignoredNames(m) }); return; }
     void run(`pub-${m.id}`, () => updateModule(course.id, m.id, { published: !m.published }), { success: publishToast(!m.published, moduleName(m)) });
   };
-  const toggleItemPublished = (m: ModuleStaffOut, it: ItemStaffOut) => {
-    void run(`ip-${it.id}`, () => updateItem(course.id, m.id, it.id, { published: !it.published }), { success: publishToast(!it.published, itemName(it)) });
+  /** Teacher outline 2026-12-13: a lesson row sets its page and every attached part to the page's new state (the
+   * student sees a whole lesson or none of it; a published part of a hidden page would read as a row of its own). */
+  const toggleItemPublished = (m: ModuleStaffOut, it: ItemStaffOut, parts: ItemStaffOut[] = []) => {
+    const published = !it.published;
+    void run(`ip-${it.id}`, async () => {
+      await updateItem(course.id, m.id, it.id, { published });
+      for (const p of parts) if (p.published !== published) await updateItem(course.id, m.id, p.id, { published });
+    }, { success: publishToast(published, itemName(it)) });
   };
 
   /** F5c: Pro on asks first (students without access see only the titles); Pro off is immediate. */
@@ -496,7 +533,7 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
   /** ↑ ↓ buttons: the same optimistic reorder as a drop; focus stays on the pressed button of the moved row. */
   const moveItemBy = (m: ModuleStaffOut, ii: number, dir: -1 | 1) => {
     if (busy) return;
-    const it = sortedItems(m)[ii];
+    const it = rowsOf(m)[ii]?.item;
     if (!it) return;
     moveItemTo(m, ii, ii + dir);
     window.requestAnimationFrame(() => document.querySelector<HTMLElement>(`#mi-${it.id} [data-move="${dir < 0 ? "up" : "down"}"]`)?.focus());
@@ -515,9 +552,9 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
     else if (id === "progress") setDialog({ kind: "progress" });
     else if (id === "delete") setDialog({ kind: "deleteModule", module: m });
   };
-  const onItemMenu = (m: ModuleStaffOut, item: ItemStaffOut, ii: number, id: string) => {
+  const onItemMenu = (m: ModuleStaffOut, item: ItemStaffOut, ii: number, id: string, parts: ItemStaffOut[] = []) => {
     setDialogError(null);
-    if (id === "publish") toggleItemPublished(m, item);
+    if (id === "publish") toggleItemPublished(m, item, parts);
     else if (id === "rename") openInline({ type: "renameItem", id: item.id, moduleId: m.id });
     else if (id === "edit") setDialog({ kind: "editItem", item });
     else if (id === "requirement") setDialog({ kind: "requirement", item });
@@ -629,6 +666,7 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
       <div className="space-y-3">
         {live.map((m, mi) => {
           const items = sortedItems(m);
+          const rows = lessonRows(items);
           const prereqNames = m.prerequisites.map((id) => live.find((x) => x.id === id)).filter(Boolean).map((x) => moduleName(x!));
           const headingId = `om-${m.id}`;
           const itemsId = `omi-${m.id}`;
@@ -685,7 +723,7 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
                           {!m.published && <span>{t("modules.editor.draft")}</span>}
                           {m.published && !canEdit && <span>{t("modules.editor.published")}</span>}
                           {lessonsLine && <span>{lessonsLine}</span>}
-                          {isCollapsed && <span>{t("coursePage.itemCount", { n: m.items.length })}</span>}
+                          {isCollapsed && <span>{t("coursePage.itemCount", { n: rows.length })}</span>}
                           {details && (
                             <span title={details} className="inline-flex self-center">
                               <Info aria-hidden="true" className="h-4 w-4 text-slate-500" />
@@ -750,10 +788,16 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
               <div id={itemsId} hidden={isCollapsed} className="border-t border-slate-200">
                 {items.length > 0 && (
                   <ul className="divide-y divide-slate-100">
-                    {items.map((it, ii) => {
+                    {rows.map(({ item: it, parts }, ii) => {
                       const pad = ["", "sm:pl-8", "sm:pl-12", "sm:pl-16"][Math.min(it.indent, 3)];
                       const iname = itemName(it);
                       const href = it.kind !== "header" ? itemHref(it) : null;
+                      // teacher outline 2026-12-13: a lesson page's attached video and check, as chips on its row
+                      const lesson = isLessonPage(it);
+                      const video = lesson ? lessonVideo({ item: it, parts }) : null;
+                      const check = lesson ? lessonCheck({ item: it, parts }) : null;
+                      // a draft part says so on its chip; its other warnings show on the row
+                      const partWarnings = parts.flatMap((p) => p.warnings).filter((w) => w.code !== "target_unpublished");
                       const titleCls = cn("block break-words text-base leading-6 max-sm:py-2 sm:truncate sm:text-sm",
                         it.kind === "header" ? "font-semibold uppercase tracking-wide text-slate-700" : "font-medium text-slate-900");
                       const reqLine = it.requirement ? t("modules.editor.requirement", { text: reqText(it.requirement.type, it.requirement.threshold) }) : null;
@@ -793,8 +837,12 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
                                   )}
                                 </div>
                                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-5 text-slate-600 max-sm:order-2 max-sm:min-w-0 max-sm:flex-1 max-sm:pl-8 sm:shrink-0 sm:flex-nowrap sm:whitespace-nowrap">
-                                  {it.kind !== "header" && <span>{isVideo ? t("modules.editor.addVideo") : kindText(it.kind, it.target?.assignment_kind)}</span>}
+                                  {it.kind !== "header" && <span>{lesson ? t("modules.lessonRow.kind") : isVideo ? t("modules.editor.addVideo") : kindText(it.kind, it.target?.assignment_kind)}</span>}
                                   {!it.published && <span>{t("modules.editor.draft")}</span>}
+                                  {video && <LessonPartChip kind="video" label={video.duration_s ? `${t("modules.lessonRow.video")} · ${durationText(video.duration_s)}` : t("modules.lessonRow.video")}
+                                    draft={!video.published} />}
+                                  {check && <LessonPartChip kind="check" label={t("modules.lessonRow.check")}
+                                    draft={!check.published || check.target?.published === false} />}
                                   {it.requirement && reqLine && (
                                     <span title={reqLine} className="inline-flex items-center gap-1 sm:rounded-full sm:border sm:border-slate-200 sm:px-2 sm:text-xs sm:leading-5">
                                       <Flag aria-hidden="true" className="h-4 w-4 text-slate-500 sm:h-3.5 sm:w-3.5" />
@@ -802,7 +850,7 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
                                       <span aria-hidden="true" className="hidden sm:inline">{reqText(it.requirement.type, it.requirement.threshold)}</span>
                                     </span>
                                   )}
-                                  <Warnings warnings={it.warnings} />
+                                  <Warnings warnings={[...it.warnings, ...partWarnings]} />
                                 </div>
                               </div>
                               <span aria-hidden="true" className="hidden max-sm:order-1 max-sm:block max-sm:basis-full" />
@@ -819,19 +867,19 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
                               ) : null}
                               {canEdit && (
                                 <div className="flex shrink-0 items-center max-sm:contents">
-                                  <MoveButtons name={iname} first={ii === 0} last={ii === items.length - 1} onMove={(dir) => moveItemBy(m, ii, dir)} />
+                                  <MoveButtons name={iname} first={ii === 0} last={ii === rows.length - 1} onMove={(dir) => moveItemBy(m, ii, dir)} />
                                   <PublishSwitch published={it.published} name={iname} busy={busy === `ip-${it.id}`}
-                                    onToggle={() => toggleItemPublished(m, it)} />
-                                  <OutlineMenu label={t("modules.editor.actionsFor", { title: iname })} onSelect={(id) => onItemMenu(m, it, ii, id)} groups={[{
+                                    onToggle={() => toggleItemPublished(m, it, parts)} />
+                                  <OutlineMenu label={t("modules.editor.actionsFor", { title: iname })} onSelect={(id) => onItemMenu(m, it, ii, id, parts)} groups={[{
                                     id: "item", items: [
                                       // Phase 8c UX M4, M6: Publish first, then Open, settings, requirement, moves; Remove last
                                       { id: "publish", label: it.published ? t("modules.editor.unpublish") : t("modules.editor.publish"), disabled: !!busy },
-                                      ...(it.kind !== "header" ? [{ id: "open", label: it.target?.assignment_kind === "quiz" ? t("modules.editor.editQuiz") : it.kind === "video" ? t("modules.editor.videoPreview") : t("modules.editor.openTarget") }] : []),
+                                      ...(it.kind !== "header" ? [{ id: "open", label: lesson ? t("modules.lessonRow.open") : it.target?.assignment_kind === "quiz" ? t("modules.editor.editQuiz") : it.kind === "video" ? t("modules.editor.videoPreview") : t("modules.editor.openTarget") }] : []),
                                       { id: "rename", label: t("coursePage.rename") },
                                       { id: "edit", label: t("modules.editor.editItem"), description: language ?? undefined },
                                       ...(it.kind !== "header" ? [{ id: "requirement", label: t("modules.editor.setRequirement"), description: reqLine ?? undefined }] : []),
                                       { id: "up", label: t("modules.editor.moveUp"), disabled: ii === 0 || !!busy },
-                                      { id: "down", label: t("modules.editor.moveDown"), disabled: ii === items.length - 1 || !!busy },
+                                      { id: "down", label: t("modules.editor.moveDown"), disabled: ii === rows.length - 1 || !!busy },
                                       ...(live.length > 1 ? [{ id: "move", label: t("modules.editor.moveTo") }] : []),
                                       { id: "delete", label: t("modules.editor.removeItem"), danger: true },
                                     ],
@@ -980,7 +1028,8 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
       )}
       {d?.kind === "deleteItem" && (
         <ConfirmDialog open tone="danger" busy={busy === "delItem"} title={t("modules.editor.deleteItemTitle")} object={itemName(d.item)}
-          effect={t("modules.editor.deleteItemBody")} confirmLabel={t("modules.editor.removeItem")} error={dialogError ?? undefined}
+          effect={partsOf(d.item).length > 0 ? `${t("modules.editor.deleteItemBody")} ${t("modules.lessonRow.deleteKeepsParts")}` : t("modules.editor.deleteItemBody")}
+          confirmLabel={t("modules.editor.removeItem")} error={dialogError ?? undefined}
           onConfirm={() => void run("delItem", () => deleteItem(course.id, d.item.module_id, d.item.id), { inDialog: true })} onCancel={closeDialog} />
       )}
       {d?.kind === "progress" && <ProgressDrawer open onClose={closeDialog} />}

@@ -12,6 +12,8 @@
  *   then a "More" group (Announcements, Files, Practice, Question banks). Assignments is a tab of Content (its URL
  *   stays `/assignments`), so Content is active on it and on `/assessments/**`, `/attempts/**`. Students and observers
  *   keep their items and order.
+ *   Teacher outline 2026-12-13 (owner): Content is the module outline only; tests and assignments are their own main
+ *   link right after it (`/assignments`, also active on `/assessments/**` and `/attempts/**`).
  * - `safeFrom(param, fallback)`: a `?from=` value usable as a same-site link (same rule as the player's `?return=`,
  *   P8B-10): `/<lang>/...` with the fallback's language, no scheme, no `//`, no backslash, no control characters;
  *   anything else gives `fallback`.
@@ -60,10 +62,10 @@ const LANG_RE = /^\/(en|ky|ru)(?=\/|$)/;
 /**
  * `staffShape`: the server answered with the staff serializer (`isStaffCourse`): org admins reading a course of their
  * organization (Phase 9 UX). Fix round 1b: it no longer adds Question banks (see the observer list below). Settings
- * stay for course teachers only (A13).
+ * stay for course teachers only (A13). `examCourse` (staff): the locked ORT template; the tests link reads «Тесты».
  */
 export function courseNavItems(course: CourseNavCourse, role: CourseNavRole, pathname: string, t: T,
-  _opts: { staffShape?: boolean } = {}): CourseNavItem[] {
+  opts: { staffShape?: boolean; examCourse?: boolean } = {}): CourseNavItem[] {
   const lang = (pathname.match(LANG_RE) || [])[1] || "ru";
   const base = `/${lang}/courses/${course.id}`;
   const staff = role === "teacher" || role === "assistant";
@@ -76,13 +78,15 @@ export function courseNavItems(course: CourseNavCourse, role: CourseNavRole, pat
   const assignmentsActive = under(pathname, `${base}/assignments`) || under(pathname, `${base}/assessments`)
     || under(pathname, `${base}/attempts`);
   if (staff) {
-    // FB8-5 S1 (D-FB8-5-1): Content (Structure + Assignments tabs), Students, Grades, Analytics, Settings; then More
+    // FB8-5 S1 (D-FB8-5-1): Content, Students, Grades, Analytics, Settings; then More. Teacher outline 2026-12-13
+    // (owner): no tab row under Content; Tests («Тесты» in an exam course, else «Задания») right after Content
     const main = (key: CourseNavKey, href: string, label: string, active: boolean, shown = true): CourseNavItem[] =>
       item(key, href, label, active, shown).map((i) => ({ ...i, group: "main" as const }));
     const more = (key: CourseNavKey, href: string, label: string, flag = true): CourseNavItem[] =>
       item(key, href, label, under(pathname, href), true, flag).map((i) => ({ ...i, group: "more" as const }));
     return [
-      ...main("course", base, t("courseNav.content"), courseActive || assignmentsActive),
+      ...main("course", base, t("courseNav.content"), courseActive),
+      ...main("assignments", `${base}/assignments`, opts.examCourse ? t("courseNav.tests") : t("assignments.tab"), assignmentsActive),
       ...main("people", `${base}/people`, t("courseNav.students"), under(pathname, `${base}/people`)),
       ...main("grades", `${base}/grades`, t("gradebook.tab"), under(pathname, `${base}/grades`)),
       ...main("analytics", `${base}/analytics`, t("analytics.nav"), under(pathname, `${base}/analytics`)),
