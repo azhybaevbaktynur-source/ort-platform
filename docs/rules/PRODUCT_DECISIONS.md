@@ -1325,3 +1325,9 @@ Implements the owner's «Internal names» rule (audit §5.3).
   (~$15–20/mo, no autosuspend). Only $0 fixes (branch `perf-free`: no course-page waterfall, CORS max-age 7200,
   fresh-cache reads, lighter `/path`). Known limits that stay: ~1.1 s on the first request after Neon's 5-minute
   autosuspend, 0.1 CPU queueing; Neon free egress 5 GB/month (1.48 GB used by 2026-12-13).
+- **Mockup answers (owner 2026-12-13, `docs/designs/student-khan-layout.md`):** top bar everywhere as in the mockup
+  (no student sidebar, no global phone bottom bar; `/home` stays the landing page; inside a course the five tabs are a
+  bottom icon row on phones). Logo: the «Китеп-Тоо» family (open book + Ala-Too peaks), made symmetric; round 2 tries
+  the snow-leopard mascot silhouette in it. Lesson squares (owner left it to the agent; agent chose 4 states): Не начат ·
+  Начат (viewed or video watched) · Пройден · Проверка на 85%+, plus locked and a star for the module review; needs
+  a small per-lesson `started` field.
