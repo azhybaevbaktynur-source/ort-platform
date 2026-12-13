@@ -456,3 +456,8 @@ Each is shown on the «Ледник» tile, a white tile (blue book) and a dark 
 ## 9. Results
 
 (filled after the owner's answers and each slice)
+
+- **Slice 1 (tabs), 2026-12-14, branch `redesign-s1-tabs`:** five exam tabs, `/lessons` (old `/path` redirects with
+  the query), `/review` (old `/saved` and `/progress#review` redirect), phone icon row with 12 px labels; details in
+  `PRODUCT_DECISIONS.md` («Result, slice 1 of 5»). Feature map §8.5: «Путь» → «Уроки» and «Повторение» → its own tab
+  done; everything else in place.

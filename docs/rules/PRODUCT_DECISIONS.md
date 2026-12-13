@@ -1383,3 +1383,16 @@ Implements the owner's «Internal names» rule (audit §5.3).
   harmonise with Ледник. Font Inter. Khan-style monochrome content-type icons. After this: start building.
   Result: Аналогии = Beetle #CE82FF, Грамматика = Fox #FF9600 (dark glyphs); future Язык indigo #5b5bd6, Наука
   #0b6aa8. Design `docs/designs/student-khan-layout.md` **approved**; build starts.
+- **Result, slice 1 of 5 (course tabs; branch `redesign-s1-tabs`, 2026-12-14, agent):** exam-course tabs are
+  «Сегодня · Уроки · Тесты · Повторение · Прогресс» (ky Бүгүн · Сабактар · Тесттер · Кайталоо · Прогресс; en Today ·
+  Lessons · Tests · Review · Progress), UI_CONTRACT §4 as written. Уроки = `/lessons` (the plan that was «Путь»);
+  `/path` redirects there with its query (`?subject=`). Повторение = `/review` (Отмеченные · Ошибки over the exam,
+  moved out of Прогресс, which no longer draws the block); `/saved`, `/progress#review` and `/progress?tab=…` land on
+  `/review` with the query kept; Сегодня's «Далее» (mistakes, open lessons), the plan result and the part rows'
+  «Повторить ошибки» link to the new tabs. Below 640 px the five tabs are an icon row (lucide until slice 2) with 12 px
+  labels in five equal cells over the full screen width; an e2e check fails if a label is clipped or the strip or the
+  page scrolls sideways at 360 px (ru, ky). «Путь» is gone from all three dictionaries (tab, «Далее», plan result,
+  plan reasons, admin check). Agent choice: Прогресс keeps the per-part «Повторить ошибки» buttons (the only way to the
+  section filter of Повторение) and no other link to the tab. Visiting an exam's Уроки or Повторение is now remembered
+  as the last place («Уроки» / «Повторение» on the hub), as the other tabs already were. No backend change (the
+  `GET /courses/{exam}/path` API keeps its name).
