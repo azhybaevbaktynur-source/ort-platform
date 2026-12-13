@@ -5,7 +5,7 @@ import { seed, settle, signIn, tr, type SeedUser } from "./helpers";
 
 /**
  * Student UI U8 (docs/archive/2026-11-13_STUDENT_UI_DESIGN.md §3.4, §3.6, §5.1): Повторение (flagged questions and the mistakes
- * notebook; since one course per exam slice 3 the review block of the exam's «Прогресс», `/saved` leads there), the
+ * notebook; since redesign S1 the exam's own Повторение tab `/review`, `/saved` leads there), the
  * "Начало работы" checklist
  * (sidebar pill, phone "More", home card), the practice list and /pro in the student shell, at 375, 1440 and 1920 px
  * in ru; fails on sideways page scroll. One student without flags, one who takes the seeded ORT exam through the API and
@@ -70,9 +70,9 @@ async function sizes(browser: Browser, user: SeedUser, check: (page: Page, w: nu
   }
 }
 
-// exam space E3: Повторение is the review block of the exam's «Прогресс» (the exam frame for every student)
-const savedUrl = () => `/ru/courses/${seed().course_id}/progress`;
-const review = (page: Page) => page.getByRole("region", { name: t("student.saved.title") });
+// redesign S1 (UI_CONTRACT §4): Повторение is the exam's own tab (the exam frame for every student)
+const savedUrl = () => `/ru/courses/${seed().course_id}/review`;
+const review = (page: Page) => page.getByRole("main");
 
 test.describe("student saved, checklist, practice, unlock (ru)", () => {
   test.describe.configure({ mode: "serial" });
@@ -84,7 +84,8 @@ test.describe("student saved, checklist, practice, unlock (ru)", () => {
       await page.goto(savedUrl());
       await expect(review(page)).toBeVisible();
       await expect(review(page).getByText(t("student.saved.empty"))).toBeVisible();
-      await expect(page.getByRole("navigation", { name: t("exam.tabs.label") }).getByRole("link", { name: t("exam.tabs.progress"), exact: true }))
+      await expect(page.getByRole("heading", { level: 1, name: t("exam.tabs.review") })).toBeAttached();
+      await expect(page.getByRole("navigation", { name: t("exam.tabs.label") }).getByRole("link", { name: t("exam.tabs.review"), exact: true }))
         .toHaveAttribute("aria-current", "page");
       const nav = w >= 1024 ? page.getByRole("navigation", { name: t("student.nav.label") }) : null;
       if (nav) {
@@ -137,9 +138,12 @@ test.describe("student saved, checklist, practice, unlock (ru)", () => {
       await noSideScroll(page, `mistakes at ${w}px`);
       await shot(page, `mistakes-data-${w}`);
 
-      // the old addresses lead to «Прогресс» (exam space E3)
+      // the old addresses: `/saved` and the old block of «Прогресс» lead to Повторение (redesign S1), `/analytics`
+      // to «Прогресс» (exam space E3)
       await page.goto(`/ru/courses/${seed().course_id}/saved`);
-      await page.waitForURL(new RegExp(`/courses/${seed().course_id}/progress`));
+      await page.waitForURL(new RegExp(`/courses/${seed().course_id}/review$`));
+      await page.goto(`/ru/courses/${seed().course_id}/progress#review`);
+      await page.waitForURL(new RegExp(`/courses/${seed().course_id}/review$`));
       await page.goto(`/ru/courses/${seed().course_id}/analytics`);
       await page.waitForURL(new RegExp(`/courses/${seed().course_id}/progress$`));
 

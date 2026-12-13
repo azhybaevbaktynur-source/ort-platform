@@ -106,9 +106,9 @@ async function walk(browser: Browser, user: SeedUser, name: string, check: (page
     if (name === "analytics-data") {
       await page.goto(legacy);
       await page.waitForURL(new RegExp(`/courses/${seed().course_id}/progress$`));
-      // the notebook: the old Повторение link lands on «Прогресс»'s review block
+      // the notebook: the old Повторение link lands on the Повторение tab (redesign S1)
       await page.goto(`/ru/courses/${seed().course_id}/saved?tab=mistakes`);
-      await page.waitForURL(new RegExp(`/courses/${seed().course_id}/progress\\?tab=mistakes#review$`));
+      await page.waitForURL(new RegExp(`/courses/${seed().course_id}/review\\?tab=mistakes$`));
       await expect(page.getByRole("tab", { name: tr("ru", "student.saved.tabs.mistakes") })).toHaveAttribute("aria-selected", "true");
       await settle(page);
       await noSideScroll(page, `mistakes at ${w}px`);

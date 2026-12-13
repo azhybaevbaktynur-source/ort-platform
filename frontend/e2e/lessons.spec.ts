@@ -6,7 +6,7 @@ import { seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpers";
 /**
  * Student UI U7 (docs/archive/2026-11-13_STUDENT_UI_DESIGN.md §3.5, §4.4) + F5b (docs/archive/2026-11-12_COURSE_LESSONS_DESIGN.md L1-L7, 7):
  * course lessons. The platform admin adds three modules to a platform lesson course made here (since one course per
- * exam the seeded ORT course opens Путь, not Уроки; the ORT modules student joins the lesson course):
+ * exam the seeded ORT course opens the exam's Уроки (the plan), not the syllabus; the ORT modules student joins the lesson course):
  * "Видеоуроки E2E" (a YouTube lesson with "mark as done", a Vimeo lesson, a page lesson, a plain link, a lookalike
  * host; with durations), "Закрытый модуль E2E" behind it (prerequisite) and "Pro модуль E2E" (`access_tier = paid`;
  * the ORT modules student has no pass). The student opens "Уроки" from the sidebar: the Уроки tab (step 3a S2; student
@@ -345,7 +345,7 @@ test.describe("course lessons (ru)", () => {
         expect(await hero.locator("p:empty").count()).toBe(0);
       };
 
-      // (an exam course without a lesson, whose Уроки tab is hidden, is the exam's Путь since one course per exam; this
+      // (an exam course without a lesson, whose Уроки tab is hidden, is the exam's Уроки (the plan) since one course per exam; this
       // course is a lesson course)
 
       // one lesson the student has seen, one in a module that opens later: "the next lessons open later", no action

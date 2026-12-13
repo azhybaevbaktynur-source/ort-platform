@@ -6,7 +6,7 @@ import { api, linkLessonCourse, seed, settle, signIn, tr, VIEWPORTS, type SeedUs
 /**
  * Student step 1 S3 (docs/designs/student-lessons.md §6.2, §7; approved mock_lessons_{1440,375}): the «Уроки» tab
  * as a plan. The platform admin builds a platform lesson course with the ORT profile (linked to the seeded ORT course
- * in the scratch database; since one course per exam the ORT course itself opens Путь, not Уроки; the ORT modules
+ * in the scratch database; since one course per exam the ORT course itself opens the exam's Уроки (the plan), not the syllabus; the ORT modules
  * student joins it and has no pass): three stages, five modules with stored subjects (one ungrouped, one Pro in stage 3), page lessons and a lesson
  * check (`placement = lesson`) attached to the first math lesson. The student has seen the stage 1 lesson. The tab: one
  * (visually hidden) h1, no «О курсе»; the «Далее» card names the next lesson with «Продолжить» and two figures

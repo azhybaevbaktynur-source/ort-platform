@@ -452,7 +452,7 @@ test.describe("modules walk (ru)", () => {
       // Files / Announcements link
       await expect(studentNav.locator(`a[href^="${base}"]`)).toHaveAttribute("aria-current", "page");
       const examTabs = sp.getByRole("navigation", { name: t("exam.tabs.label") });
-      await expect(examTabs.getByRole("link")).toHaveText([t("exam.tabs.today"), t("exam.tabs.path"), t("exam.tabs.tests"), t("exam.tabs.progress")]);
+      await expect(examTabs.getByRole("link")).toHaveText([t("exam.tabs.today"), t("exam.tabs.lessons"), t("exam.tabs.tests"), t("exam.tabs.review"), t("exam.tabs.progress")]);
       await expect(tabs(sp)).toHaveCount(0);
       await sp.goto(`${base}/tests`);
       const course0 = await api(ortStudent, "GET", `/courses/${cid}`);
@@ -508,7 +508,7 @@ test.describe("modules walk (ru)", () => {
       await expect(examCard.getByRole("link", { name: t("examPrep.tests.start"), exact: true })).toHaveAttribute("href", `${base}/assessments/${s.exam.id}`);
       await expect(lib.getByRole("heading", { name: "ОРТ E2E staff", exact: true })).toHaveCount(0);
       await review(sp, "ort-student-course-home-with-structure");
-      // (the module plan of an exam is its «Путь» since one course per exam; its badges are covered by exam-space.spec)
+      // (the module plan of an exam is its «Уроки» since one course per exam; its badges are covered by exam-space.spec)
       const exam = new OrtExam(sp, "ru");
       await exam.openLobby();
       await exam.assertLobby();

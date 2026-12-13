@@ -27,7 +27,7 @@ import { api, E2E_DIR, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from
  * kept → «Продолжить» → the reading block (passage) stays open. «Прогресс» «Темы», the teacher's person page with the
  * plan summary, and a last block that ends on the plan. Screens into $DIAG_SHOTS when set (ru, 375, 1440 and 1920).
  *
- * D5b: «Сегодня» shows the diagnostic nudge while blocks remain and «×» hides it; «Путь» carries the plan's mark chips,
+ * D5b: «Сегодня» shows the diagnostic nudge while blocks remain and «×» hides it; «Уроки» carries the plan's mark chips,
  * folds a known module into «Уже знаете: N модулей · Показать», and the chip sheet gives the reason and «Вернуть в план»;
  * a lesson check (4 answers on the reading topic, all wrong) moves that topic's band from «не измерено».
  */
@@ -420,7 +420,7 @@ for (const vp of [VIEWPORTS.desktop, VIEWPORTS.phone]) {
 }
 
 for (const [i, vp] of [VIEWPORTS.desktop, VIEWPORTS.phone].entries()) {
-  test(`D5b: Сегодня nudge, Путь marks and folds, a lesson check moves a band at ${vp.width}`, async ({ browser }) => {
+  test(`D5b: Сегодня nudge, Уроки marks and folds, a lesson check moves a band at ${vp.width}`, async ({ browser }) => {
     test.setTimeout(180_000);
     const student = students[i];
     const page = await fresh(browser, vp);
@@ -451,8 +451,8 @@ for (const [i, vp] of [VIEWPORTS.desktop, VIEWPORTS.phone].entries()) {
     await expect(page.locator("#exam-next-title")).toBeVisible();
     await expect(page.getByTestId("diag-nudge")).toHaveCount(0);
 
-    // «Путь»: the math module (both math_1 answers wrong) carries «Начните здесь»
-    await page.goto(`/ru/courses/${examId}/path`);
+    // «Уроки»: the math module (both math_1 answers wrong) carries «Начните здесь»
+    await page.goto(`/ru/courses/${examId}/lessons`);
     const startChip = page.locator('[data-mark="start_here"]');
     await expect(startChip).toHaveCount(1);
     await expect(startChip).toHaveText(t("plan.mark.start_here"));

@@ -6,18 +6,21 @@ import { acceptPolicies, api, E2E_DIR, seed, settle, tr, VIEWPORTS, type Lang, t
 /**
  * Exam space E2 (docs/designs/exam-space.md B.1-B.3, C.4; owner answers Q3, Q5, Q7, Q10): the journey of a new
  * student, at 1440 and 375 px (one course per exam: the lessons live in the exam course itself, no flag):
- * sign-up → catalog → the exam's landing → «Записаться» → «Сегодня» (the exam frame with four tabs, «Далее» naming the
- * first lesson, the empty mock card, the parts strip in the server's order, the forecast hint) → «Путь» (the exam's
- * own plan, its block `#c-{exam}`) → the first lesson inside the exam frame with «Путь» current → back to «Путь».
- * The sidebar shows «Мои экзамены» above «Мои курсы». Old address: the exam's `/lessons` → `/path` (query kept).
+ * sign-up → catalog → the exam's landing → «Записаться» → «Сегодня» (the exam frame with five tabs, «Далее» naming the
+ * first lesson, the empty mock card, the parts strip in the server's order, the forecast hint) → «Уроки» (the exam's
+ * own plan, its block `#c-{exam}`) → the first lesson inside the exam frame with «Уроки» current → back to «Уроки».
+ * The sidebar shows «Мои экзамены» above «Мои курсы». Old address (redesign S1): the exam's `/path` → `/lessons`
+ * (query kept).
  *
  * E3 «Прогресс» (B.4, B.5, Q4, Q5, Q9): after the student answers a lesson check of the analogies module (12 questions,
  * 8 right, two topics) through the API: the tab with five part rows in the server's order (Аналогии 67 %, its topics
- * weakest first), the forecast hint, «Повторить ошибки» of a part → the Повторение block with the mistakes of that
- * section; `/analytics` → `/progress`, `/saved?tab=mistakes` → `/progress?tab=mistakes#review`.
+ * weakest first), the forecast hint, «Повторить ошибки» of a part → the Повторение tab (redesign S1, `/review`) with
+ * the mistakes of that section; `/analytics` → `/progress`, `/saved?tab=mistakes` → `/review?tab=mistakes`, the old
+ * block link `/progress?tab=mistakes#review` → `/review?tab=mistakes`. At 360 px the five tabs fit in ru and ky.
  *
- * The exam (a platform ORT-template course with its lessons) is made here and deleted afterwards. Screens (ru: Сегодня, Путь and Прогресс at 375,
- * 1440, 1920; ky: Сегодня and Прогресс at 375) into $EXAM_SPACE_SHOTS when set.
+ * The exam (a platform ORT-template course with its lessons) is made here and deleted afterwards. Screens (ru: Сегодня,
+ * Уроки, Повторение and Прогресс at 375, 1440, 1920; ky: Сегодня, Уроки, Повторение at 360, Сегодня and Прогресс at
+ * 375) into $EXAM_SPACE_SHOTS when set.
  */
 
 const L: Lang = "ru";
@@ -102,6 +105,18 @@ async function noSideScroll(page: Page) {
 }
 
 const examNav = (page: Page) => page.getByRole("navigation", { name: t("exam.tabs.label") });
+
+/** UI_CONTRACT §4: every tab label is shown whole (no clipping, no ellipsis) and the strip does not scroll. */
+async function tabsFit(page: Page, lang: Lang = L) {
+  const nav = page.getByRole("navigation", { name: tr(lang, "exam.tabs.label") });
+  const clipped = await nav.evaluate((el) => {
+    const bad: string[] = [];
+    if (el.scrollWidth > el.clientWidth + 1) bad.push("strip scrolls");
+    el.querySelectorAll("a span").forEach((s) => { if (s.scrollWidth > s.clientWidth + 1) bad.push(`${s.textContent} ${s.scrollWidth}/${s.clientWidth}`); });
+    return bad;
+  });
+  expect(clipped, "tab labels fit").toEqual([]);
+}
 const tab = (page: Page, key: string) => examNav(page).getByRole("link", { name: t(`exam.tabs.${key}`), exact: true });
 
 async function shot(page: Page, name: string, widths: number[], lang: Lang = L) {
@@ -168,7 +183,7 @@ test.afterAll(async () => {
 });
 
 for (const vp of [VIEWPORTS.desktop, VIEWPORTS.phone]) {
-  test(`journey at ${vp.width}: sign-up → catalog → exam → Сегодня → Путь → lesson → back`, async ({ browser }) => {
+  test(`journey at ${vp.width}: sign-up → catalog → exam → Сегодня → Уроки → lesson → back`, async ({ browser }) => {
     test.setTimeout(240_000);
     const page = await fresh(browser, vp);
     await signUp(page, `e2e-exam-space-${vp.width}-${rand()}@example.com`);
@@ -179,9 +194,10 @@ for (const vp of [VIEWPORTS.desktop, VIEWPORTS.phone]) {
     await page.getByRole("button", { name: t("catalog.join"), exact: true }).click();
     await page.waitForURL(new RegExp(`/${L}/courses/${examId}$`));
 
-    // «Сегодня»: the exam frame, four tabs, Сегодня current, the «Далее» card names the first lesson
+    // «Сегодня»: the exam frame, five tabs, Сегодня current, the «Далее» card names the first lesson
     await expect(examNav(page)).toBeVisible();
-    await expect(examNav(page).getByRole("link")).toHaveText([t("exam.tabs.today"), t("exam.tabs.path"), t("exam.tabs.tests"), t("exam.tabs.progress")]);
+    await expect(examNav(page).getByRole("link")).toHaveText([t("exam.tabs.today"), t("exam.tabs.lessons"), t("exam.tabs.tests"), t("exam.tabs.review"), t("exam.tabs.progress")]);
+    await tabsFit(page);
     await expect(tab(page, "today")).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("navigation", { name: t("course.tabs.label") })).toHaveCount(0); // no CourseFrame
     await expect(page.getByRole("heading", { level: 1, name: t("exam.tabs.today") })).toBeAttached();
@@ -203,30 +219,32 @@ for (const vp of [VIEWPORTS.desktop, VIEWPORTS.phone]) {
     await noSideScroll(page);
     await shot(page, "today", vp.width >= 1024 ? [1440, 1920] : [375]);
 
-    // «Путь»: the exam's own plan in its block
-    await tab(page, "path").click();
-    await page.waitForURL(new RegExp(`/${L}/courses/${examId}/path$`));
-    await expect(tab(page, "path")).toHaveAttribute("aria-current", "page");
+    // «Уроки»: the exam's own plan in its block
+    await tab(page, "lessons").click();
+    await page.waitForURL(new RegExp(`/${L}/courses/${examId}/lessons$`));
+    await expect(tab(page, "lessons")).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("heading", { level: 1, name: t("exam.tabs.lessons") })).toBeAttached();
     await expect(page.locator(`#c-${examId}`)).toBeVisible();
     await expect(page.getByText(STAGE)).toBeVisible();
     await noSideScroll(page);
-    await shot(page, "path", vp.width >= 1024 ? [1440, 1920] : [375]);
+    await shot(page, "lessons", vp.width >= 1024 ? [1440, 1920] : [375]);
     if (vp.width < 1024) await page.setViewportSize(vp);
 
-    // the first lesson opens inside the exam frame with Путь current, then back
+    // the first lesson opens inside the exam frame with Уроки current, then back
     await page.locator(`#c-${examId}`).getByRole("link", { name: new RegExp(LESSON_1) }).click();
     await page.waitForURL(new RegExp(`/${L}/courses/${examId}/modules/[^/]+/items/[^/]+`));
     await expect(examNav(page)).toBeVisible();
-    await expect(tab(page, "path")).toHaveAttribute("aria-current", "page");
+    await expect(tab(page, "lessons")).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("heading", { level: 1, name: LESSON_1 })).toBeVisible();
     await noSideScroll(page);
     await page.goBack();
-    await page.waitForURL(new RegExp(`/${L}/courses/${examId}/path`));
+    await page.waitForURL(new RegExp(`/${L}/courses/${examId}/lessons`));
     await expect(page.locator(`#c-${examId}`)).toBeVisible();
 
-    // old address (query kept)
-    await page.goto(`/${L}/courses/${examId}/lessons?x=1`);
-    await page.waitForURL(new RegExp(`/${L}/courses/${examId}/path\\?x=1$`));
+    // old address (query kept: the `?subject=` filter)
+    await page.goto(`/${L}/courses/${examId}/path?subject=x`);
+    await page.waitForURL(new RegExp(`/${L}/courses/${examId}/lessons\\?subject=x$`));
+    await expect(tab(page, "lessons")).toHaveAttribute("aria-current", "page");
 
     // «Прогресс» (E3): the student answers the lesson check, then opens the tab
     await answerCheck(me);
@@ -243,19 +261,28 @@ for (const vp of [VIEWPORTS.desktop, VIEWPORTS.phone]) {
     await expect(analogies.getByRole("list", { name: t("exam.progress.topicsOf", { part: t("exam.parts.analogies") }) })
       .getByRole("listitem")).toHaveText([new RegExp(TOPIC_ANT), new RegExp(TOPIC_SYN)]); // weakest first
     await expect(page.getByText(t("exam.forecast.none"))).toBeVisible();
-    const review = page.getByRole("region", { name: t("student.saved.title") });
-    await expect(review.getByRole("tab", { name: t("student.saved.tabs.saved") })).toHaveAttribute("aria-selected", "true");
+    // redesign S1: Повторение left Прогресс (UI_CONTRACT §6)
+    await expect(page.getByRole("tab", { name: t("student.saved.tabs.saved") })).toHaveCount(0);
     await noSideScroll(page);
     await shot(page, "progress", vp.width >= 1024 ? [1440, 1920] : [375]);
     if (vp.width < 1024) await page.setViewportSize(vp);
     // «Повторить ошибки» only where the part has open mistakes
     await expect(page.getByRole("link", { name: new RegExp(t("exam.progress.repeatMistakes")) })).toHaveCount(1);
     await analogies.getByRole("link", { name: new RegExp(t("exam.progress.repeatMistakes")) }).click();
-    await page.waitForURL(new RegExp(`/${L}/courses/${examId}/progress\\?tab=mistakes&section=analogies#review$`));
+    await page.waitForURL(new RegExp(`/${L}/courses/${examId}/review\\?tab=mistakes&section=analogies$`));
+    await expect(tab(page, "review")).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("heading", { level: 1, name: t("exam.tabs.review") })).toBeAttached();
+    const review = page.getByRole("main");
     await expect(review.getByRole("tab", { name: t("student.saved.tabs.mistakes") })).toHaveAttribute("aria-selected", "true");
     await expect(review.getByText(t("sections.analogies")).first()).toBeVisible(); // the filter chip
     await expect(review.getByRole("link", { name: t("progress.mistakes.viewAttempt") })).toHaveCount(CHECK_ITEMS - CHECK_RIGHT);
     await noSideScroll(page);
+    await shot(page, "review", vp.width >= 1024 ? [1440, 1920] : [375]);
+    if (vp.width < 1024) await page.setViewportSize(vp);
+    // the tab itself: Отмеченные first, no filter
+    await tab(page, "review").click();
+    await page.waitForURL(new RegExp(`/${L}/courses/${examId}/review$`));
+    await expect(review.getByRole("tab", { name: t("student.saved.tabs.saved") })).toHaveAttribute("aria-selected", "true");
     // the forecast state (Q4 label and its basis): the read answered with a band and two released mocks (screens only
     // need a full mock, which this spec does not take)
     const progressRead = new RegExp(`/api/v1/courses/${examId}/progress(\\?|$)`); // `?lang=` (G2 topic titles)
@@ -280,14 +307,38 @@ for (const vp of [VIEWPORTS.desktop, VIEWPORTS.phone]) {
     await page.goto(`/${L}/courses/${examId}/analytics`);
     await page.waitForURL(new RegExp(`/${L}/courses/${examId}/progress$`));
     await page.goto(`/${L}/courses/${examId}/saved?tab=mistakes`);
-    await page.waitForURL(new RegExp(`/${L}/courses/${examId}/progress\\?tab=mistakes#review$`));
+    await page.waitForURL(new RegExp(`/${L}/courses/${examId}/review\\?tab=mistakes$`));
     await expect(review.getByRole("tab", { name: t("student.saved.tabs.mistakes") })).toHaveAttribute("aria-selected", "true");
+    // an old link to the Повторение block of Прогресс lands on the tab
+    await page.goto(`/${L}/courses/${examId}/progress?tab=mistakes#review`);
+    await page.waitForURL(new RegExp(`/${L}/courses/${examId}/review\\?tab=mistakes$`));
+    await expect(tab(page, "review")).toHaveAttribute("aria-current", "page");
+    await page.goto(`/${L}/courses/${examId}/progress#review`);
+    await page.waitForURL(new RegExp(`/${L}/courses/${examId}/review$`));
 
+    if (vp.width < 1024) {
+      // UI_CONTRACT §4: the five tabs fit at 360 px in ru and ky, nothing scrolls sideways
+      await page.setViewportSize({ width: 360, height: 760 });
+      for (const lang of ["ru", "ky"] as const) {
+        await page.goto(`/${lang}/courses/${examId}/review`);
+        await expect(page.getByRole("navigation", { name: tr(lang, "exam.tabs.label") })
+          .getByRole("link", { name: tr(lang, "exam.tabs.review"), exact: true })).toHaveAttribute("aria-current", "page");
+        await tabsFit(page, lang);
+        await noSideScroll(page);
+      }
+      await page.setViewportSize(vp);
+    }
     if (vp.width < 1024 && SHOTS) {
       await page.goto(`/ky/courses/${examId}`);
       await expect(page.getByRole("navigation", { name: tr("ky", "exam.tabs.label") })
         .getByRole("link", { name: tr("ky", "exam.tabs.today"), exact: true })).toHaveAttribute("aria-current", "page");
-      await shot(page, "today", [375], "ky");
+      await shot(page, "today", [360, 375], "ky");
+      await page.goto(`/ky/courses/${examId}/lessons`);
+      await expect(page.locator(`#c-${examId}`)).toBeVisible();
+      await shot(page, "lessons", [360], "ky");
+      await page.goto(`/ky/courses/${examId}/review?tab=mistakes`);
+      await expect(page.getByRole("main").getByRole("link", { name: tr("ky", "progress.mistakes.viewAttempt") }).first()).toBeVisible();
+      await shot(page, "review", [360], "ky");
       await page.goto(`/ky/courses/${examId}/progress`);
       await expect(page.getByRole("region", { name: tr("ky", "exam.progress.partsTitle") })).toBeVisible();
       await shot(page, "progress", [375], "ky");
