@@ -88,7 +88,7 @@ export function ExamTabBar({ tabs }: { tabs: ExamTabsResult }) {
             return (
               <li key={tab.key} className="min-w-0">
                 <Link href={tab.href} aria-current={tab.active ? "page" : undefined}
-                  className={cn("relative flex h-14 flex-col items-center justify-center gap-0.5 px-0 text-[12px] font-medium leading-4 tracking-[-0.03em]",
+                  className={cn("relative flex h-14 flex-col items-center justify-center gap-0.5 px-0 text-[12px] font-medium leading-4 tracking-[-0.05em]",
                     focusRing, "focus-visible:ring-offset-0",
                     tab.active
                       ? "text-brand-800 before:absolute before:inset-x-3 before:top-0 before:h-[3px] before:rounded-b-full before:bg-brand-600"

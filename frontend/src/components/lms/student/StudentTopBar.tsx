@@ -570,7 +570,7 @@ export function StudentTopBar(props: StudentShellProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
+      <header data-student-topbar className="sticky top-0 z-40 border-b border-slate-200 bg-white">
         <nav aria-label={t("student.nav.label")}
           className="relative mx-auto flex h-12 w-full max-w-[1600px] items-center gap-1 pl-3 pr-2 sm:h-14 sm:gap-2 sm:px-5 lg:h-16 lg:gap-4 lg:px-7">
           <Link href={`/${lang}/home`} aria-label={`${t("common.appName")}, ${t("student.nav.home")}`}
