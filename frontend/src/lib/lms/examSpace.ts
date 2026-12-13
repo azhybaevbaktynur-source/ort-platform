@@ -12,7 +12,8 @@ import { useEffect } from "react";
 import { lmsFetch } from "./client";
 import type { ExamGoalOut, ScorePoint } from "./examPrep";
 import type { ItemLinkOut, ModuleStudentOut, ModulesStudentOut } from "./modulesTypes";
-import { put, revalidate, useCached, type SwrOptions } from "./swr";
+import { peekBootstrap } from "./bootstrap";
+import { cached, peek, put, revalidate, useCached, type SwrOptions } from "./swr";
 import type { LocalizedText } from "./types";
 
 export type SpaceStepKind = "resume" | "lesson" | "pro" | "mock" | "open_path" | "practice" | "mistakes";
@@ -198,6 +199,25 @@ export function useExamPath(examId: string | null) {
 
 export function useExamProgress(examId: string | null, lang: string) {
   return usePageRead<ExamProgressOut>(examId ? progressKey(examId, lang) : null, () => getExamProgress(examId ?? "", lang));
+}
+
+/**
+ * perf 2026-12-13 (no waterfall): «Сегодня» (`/courses/{id}`) and «Путь» (`/courses/{id}/path`) of an exam course start
+ * their read together with the course read, from the course id in the URL, instead of after the course arrives. Only
+ * on a cold page (the course not cached: a cached course draws the page, which asks at once) and only when the course
+ * may be an exam of the caller: the cached bootstrap lists it among the caller's exams, or no bootstrap is known yet
+ * (a new tab). A course that is not an exam answers 404 (403 when not a member): nothing is stored, nothing is shown,
+ * and no page reads that key; the server still decides every read.
+ */
+export function prefetchExamPage(courseId: string, pathname: string, lang: string): void {
+  const base = `/${lang}/courses/${courseId}`;
+  const path = pathname.replace(/\/+$/, "");
+  const key = path === base ? spaceKey(courseId) : path === `${base}/path` ? pathKey(courseId) : null;
+  if (!key || peek(`course:${courseId}`) || peek(key)) return;
+  const boot = peekBootstrap();
+  if (boot && !(boot.student?.exams ?? []).some((e) => e.id === courseId)) return;
+  const fetcher = key === spaceKey(courseId) ? () => getExamSpace(courseId) : () => getExamPath(courseId);
+  cached<unknown>(key, fetcher, SPACE_CACHE).catch(() => { /* not an exam course (or refused): silent */ });
 }
 
 /** A local change of «Путь» (a lesson fact recorded from the list): every reader sees it, no request. */
