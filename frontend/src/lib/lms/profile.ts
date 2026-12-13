@@ -7,7 +7,7 @@
  * subjects (no chips, no subject select; module rows show their number).
  *
  * Labels are dictionary keys (`label_key`, `short_key`); a key a dictionary does not have shows the raw part or
- * subject key. Icons are names (`ProfileIcon` maps a name to its component).
+ * subject key. Icons are names (`toneOfIcon` in components/lms/SubjectBadge.tsx maps a name to its subject circle).
  */
 import { useContext } from "react";
 import { CourseContext } from "@/components/lms/CourseContext";

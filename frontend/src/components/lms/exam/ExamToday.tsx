@@ -27,7 +27,7 @@ import { useCourse } from "@/components/lms/CourseContext";
 import { fmtDuration } from "@/components/lms/home/format";
 import { useErrorText } from "@/components/lms/home/useErrorText";
 import { LeaveCourseLink } from "@/components/lms/home/LeaveCourseLink";
-import { SubjectIcon } from "@/components/lms/modules/plan/SubjectChips";
+import { PartBadge, SubjectBadge } from "@/components/lms/modules/plan/SubjectChips";
 import { ForecastSummary } from "./ExamForecast";
 import { ProChip } from "@/components/lms/modules/ProLockCard";
 import { ErrorState, GoldPill, IconButton, LinkButton, LoadingState, accuracyBand, cn, focusRing } from "@/components/ui";
@@ -50,11 +50,7 @@ function StepMeta({ step, t, profile }: { step: SpaceStepOut; t: T; profile: Exa
     // the neutral subject (ORT «Общее») is not named, only marked
     const name = step.subject !== profile?.neutral_subject ? subjectLabel(t, profile, step.subject) : "";
     if (name && name !== step.subject) parts.push(name);
-    icon = (
-      <span aria-hidden="true" className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-        <SubjectIcon subject={step.subject} className="h-3.5 w-3.5" />
-      </span>
-    );
+    icon = <SubjectBadge subject={step.subject} size="sm" />;
   }
   if (step.kind === "practice" && step.subject) parts.push(partLabel(t, profile, step.subject));
   parts.push(t(`exam.next.kindLabel.${step.kind}`));
@@ -204,7 +200,11 @@ export function PartAccuracy({ part, t, profile, as: Label = "span" }: {
   return (
     <>
       <div className="flex items-baseline justify-between gap-3">
-        <Label className="min-w-0 break-words text-ui font-medium text-slate-900">{label}</Label>
+        {/* slice 2: the part's circle before its name (М1 Сравнение, М2 Задачи, …) */}
+        <span className="flex min-w-0 items-center gap-2">
+          <PartBadge part={part.key} size="xs" />
+          <Label className="min-w-0 break-words text-ui font-medium text-slate-900">{label}</Label>
+        </span>
         {pct !== null && band
           ? <span className={cn("shrink-0 text-ui font-semibold tabular-nums", TEXT[band])}>{pct} %</span>
           : answers === 0 ? <span className="shrink-0 text-meta text-slate-500">{t("exam.strip.noAnswers")}</span> : null}

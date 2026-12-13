@@ -56,7 +56,7 @@ export function viewOnOpen(courseId: string, ref: LessonRef, enabled: boolean): 
 export function StatusIcon({ locked, done, current = false }: { locked: boolean; done: boolean; current?: boolean }) {
   const { t } = useTranslation();
   const icon = done
-    ? <CheckCircle2 aria-hidden="true" className="h-5 w-5 shrink-0 text-success-700" />
+    ? <CheckCircle2 aria-hidden="true" className="h-5 w-5 shrink-0 text-state-done" />
     : locked
       ? <Lock aria-hidden="true" className="h-5 w-5 shrink-0 text-slate-400" />
       : current
