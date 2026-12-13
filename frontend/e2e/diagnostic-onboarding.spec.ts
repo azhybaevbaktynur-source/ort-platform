@@ -465,15 +465,12 @@ for (const [i, vp] of [VIEWPORTS.desktop, VIEWPORTS.phone].entries()) {
     await page.keyboard.press("Escape");
     await expect(why).toBeHidden();
 
-    // the student marks the reading module «знаю» (PUT /plan): it folds into «Уже знаете: 1 модуль · Показать»
+    // the student marks the reading module «знаю» (PUT /plan); redesign S4: it stays in place, muted (UI_CONTRACT
+    // §2.1), with the «Знаете» chip
     const path = await api(student, "GET", `/courses/${examId}/path`);
     const readMod = (path.courses[0].modules as { id: string; title: { ru: string } }[]).find((m) => m.title.ru === MOD_READ)!;
     await api(student, "PUT", `/courses/${examId}/plan`, { overrides: [{ module_id: readMod.id, mark: "known" }] });
     await page.reload();
-    const fold = page.getByTestId("known-fold");
-    await expect(fold).toContainText(t("plan.path.knownFold_one", { count: 1 }));
-    await expect(page.locator(`#module-${readMod.id}`)).toBeHidden();
-    await fold.click();
     await expect(page.locator(`#module-${readMod.id}`)).toBeVisible();
     const knownChip = page.locator(`#module-${readMod.id} [data-mark="known"]`);
     await expect(knownChip).toHaveText(t("plan.mark.known"));
@@ -484,7 +481,7 @@ for (const [i, vp] of [VIEWPORTS.desktop, VIEWPORTS.phone].entries()) {
     await shot(page, "path-chip-sheet");
     await sheet.getByRole("button", { name: t("plan.result.restore") }).click();
     await expect(sheet).toBeHidden();
-    await expect(page.getByTestId("known-fold")).toHaveCount(0);
+    await expect(page.locator(`#module-${readMod.id} [data-mark="known"]`)).toHaveCount(0);
     await expect(page.locator(`#module-${readMod.id}`)).toBeVisible();
 
     // D5 row: a lesson check moves a topic band (reading: no final reading answer yet, so «не измерено» before)

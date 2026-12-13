@@ -222,7 +222,9 @@ for (const vp of [VIEWPORTS.desktop, VIEWPORTS.phone]) {
     await expect(tab(page, "lessons")).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("heading", { level: 1, name: t("exam.tabs.lessons") })).toBeAttached();
     await expect(page.locator(`#c-${examId}`)).toBeVisible();
-    await expect(page.getByText(STAGE)).toBeVisible();
+    // redesign S4: the grid groups modules by part (stages are not shown); «Далее» is the first lesson's module
+    await expect(page.locator("#part-analogies")).toBeVisible();
+    await expect(page.locator('[data-testid="module-row"][data-next]')).toContainText(MOD_A);
     await noSideScroll(page);
     await shot(page, "lessons", vp.width >= 1024 ? [1440, 1920] : [375]);
     if (vp.width < 1024) await page.setViewportSize(vp);
