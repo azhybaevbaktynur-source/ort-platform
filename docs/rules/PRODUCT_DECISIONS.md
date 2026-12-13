@@ -1304,3 +1304,20 @@ Implements the owner's «Internal names» rule (audit §5.3).
   lesson-course cards and the «К экзамену» picker; `exam_course_id` leaves the course output (no frontend read it).
   The column stays (old links can only be cleared) with its reads in taxonomy, passage display, content links and
   topics; `study_plan_modules.lesson_course_id` stays until a cleanup migration.
+
+## Owner 2026-12-13: speed, teacher lesson rows, Khan-style student area, icons and logo
+
+- **Order:** speed first, then the teacher outline, then the student redesign with icons.
+- **Teacher outline, one row per lesson** (owner left the choice to the agent; agent chose): a page with an attached
+  video and check (`lesson_item_id`) is one row with chips (video minutes, text minutes, check) and one lesson editor
+  with Video / Text / Check sections, like the student row. Unattached items keep their own row. Frontend grouping
+  only, no migration. The teacher course page loses its sub-tab layer (Экзамены / Структура / Задания); diagnostics
+  and hidden items go behind a filter; display titles, not codes.
+- **Student area like Khan Academy, mockups first:** top bar (logo, «Обзор / Explore» = catalog by exam, search,
+  profile) replaces the fixed student sidebar of 2026-11-07; course page with a scrolling part/module menu and a
+  progress grid per module. Clickable mockups at 375 / 1440 px in ru go to the owner before any code. Owner questions
+  in the design: dropping the sidebar shell; the course tab names (UI_CONTRACT §4 says «Сегодня · Уроки · Тесты ·
+  Повторение · Прогресс», production shows «Сегодня · Путь · Тесты · Прогресс»).
+- **Icons and logo (owner: all of them):** 3–4 logo / app-icon options for the owner to pick (then favicon and PWA
+  icons); coloured subject badges (math, comparison, analogies, reading, grammar); content-type icons (video,
+  reading, check, mock test) in the Sky / teal + gold palette. Lucide stays for buttons and menus.
