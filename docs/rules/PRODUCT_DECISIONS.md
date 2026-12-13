@@ -1368,3 +1368,7 @@ Implements the owner's «Internal names» rule (audit §5.3).
   unique logo of our own (round 4: 4 new concepts with a «похож на…?» check against other education brands). Icon
   colours from round 3 still not right (3 colour systems shown side by side). **Font: keep Inter** (owner saw no
   difference with Onest / Golos Text); Onest/Golos proposal dropped.
+- **Round 5 (owner 2026-12-14):** the logo is a **letter-B monogram** (B = BilimSpace), not a pictogram; B1's
+  spirit was liked, only its Khan-like figure was not. Logo colours must be tried in several treatments. Colours:
+  research the published palettes of proven platforms (Khan Academy, Duolingo, Brilliant, Quizlet/Coursera) and
+  adopt one (colours only; never their logos, mascots or names); Ледник brighter stays as a comparison.
