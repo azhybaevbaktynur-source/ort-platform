@@ -6,7 +6,7 @@ import { api, seed, settle, signIn, tr, VIEWPORTS, type SeedUser } from "./helpe
 /**
  * SUBSCRIPTION_DESIGN section 12 (P2b): Pro includes lesson courses. The platform admin adds a free module and a Pro
  * module to the seeded ORT course (a platform course). The student without a pass sees the Pro badge on the locked
- * module and the unlock bar ("Откройте уроки Pro") at the top of the syllabus and on a locked lesson; after the admin
+ * module and (redesign S4) one gold Pro line on Уроки, and the lock card on a locked lesson; after the admin
  * grants Pro the bar and the badge are gone; the admin (staff) never sees the bar; /pro lists "курсы с уроками".
  * With P2B_SHOTS=<dir>: syllabus (bar), locked lesson, /pro at 375 / 1440 in ru.
  */
@@ -43,6 +43,8 @@ test.describe("Pro includes lesson courses (ru)", () => {
     const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, locale: "ru-RU", timezoneId: "UTC", colorScheme: "light" });
     const adminCtx = await browser.newContext({ viewport: VIEWPORTS.desktop, locale: "ru-RU", timezoneId: "UTC", colorScheme: "light" });
     const bar = (p: Page) => p.getByRole("region", { name: t("access.courseBar.title") });
+    const proLine = (p: Page) => p.getByTestId("pro-line");
+    const row = (p: Page, title: string) => p.getByTestId("module-row").filter({ hasText: title });
     try {
       const m1 = await api(admin, "POST", `/courses/${cid}/modules`, { title: { ru: FREE_M }, published: true });
       created.push(m1.id);
@@ -56,11 +58,12 @@ test.describe("Pro includes lesson courses (ru)", () => {
       // ---- free student: the Pro badge on the module, the bar on top of the syllabus and on the locked lesson
       const page = await ctx.newPage();
       await signIn(page, student);
+      // redesign S4: the exam course's /modules lands on Уроки (the grid); one gold Pro line replaces the unlock bar
       await page.goto(`${base}/modules`);
-      await expect(bar(page)).toBeVisible();
-      await expect(bar(page).getByRole("link", { name: t("access.unlockPro") })).toHaveAttribute("href", `/${L}/pro`);
-      await expect(page.locator(`section[id^="module-"]`).filter({ hasText: PRO_M }).getByText(t("modules.overview.pro"), { exact: true })).toBeVisible();
-      await expect(page.locator(`section[id^="module-"]`).filter({ hasText: FREE_M }).getByText(t("modules.overview.pro"), { exact: true })).toHaveCount(0);
+      await expect(proLine(page)).toBeVisible();
+      await expect(proLine(page).getByRole("link")).toHaveAttribute("href", `/${L}/pro`);
+      await expect(row(page, PRO_M).locator('[data-square="locked"]').first()).toBeVisible();
+      await expect(row(page, FREE_M).locator('[data-square="locked"]')).toHaveCount(0);
       await shoot(page, "syllabus-bar");
       await page.goto(`${base}/modules/${m2.id}/items/${lesson.id}`);
       await expect(page.getByText(t("modules.overview.proLockTitle"))).toBeVisible();
@@ -83,14 +86,15 @@ test.describe("Pro includes lesson courses (ru)", () => {
       await expect(ap.getByRole("heading", { level: 1 }).first()).toBeVisible();
       await settle(ap, true);
       await expect(bar(ap)).toHaveCount(0);
+      await expect(proLine(ap)).toHaveCount(0);
 
       // ---- Pro student: neither badge nor bar
       const grant = await api(admin, "POST", `/platform/users/${student.profile.id}/access/grant`, { plan: "month_1", reason: "E2E P2B" });
       passId = grant.passes[0].id;
       await page.goto(`${base}/modules`);
-      await expect(page.locator(`section[id^="module-"]`).filter({ hasText: PRO_M })).toBeVisible();
-      await expect(bar(page)).toHaveCount(0);
-      await expect(page.getByText(t("modules.overview.pro"), { exact: true })).toHaveCount(0);
+      await expect(row(page, PRO_M)).toBeVisible();
+      await expect(proLine(page)).toHaveCount(0);
+      await expect(row(page, PRO_M).locator('[data-square="locked"]')).toHaveCount(0);
     } finally {
       if (passId) await api(admin, "POST", `/platform/access/passes/${passId}/revoke`, { reason: "E2E P2B cleanup" }).catch(() => undefined);
       for (const id of created.reverse()) await api(admin, "DELETE", `/courses/${cid}/modules/${id}`).catch(() => undefined);
