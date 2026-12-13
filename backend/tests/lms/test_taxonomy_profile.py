@@ -88,7 +88,7 @@ def test_profile_out_is_compact():
     out = profile_out(ORT_PROFILE).model_dump()
     assert set(out) == {"key", "parts", "subjects", "neutral_subject"}
     assert out["parts"][0] == {"key": "math_1", "label_key": "sections.math_1", "short_key": "exam.parts.math_1",
-                               "icon": "calculator"}
+                               "icon": "compare"}
     assert out["subjects"][0] == {"key": "math", "label_key": "modules.plan.subject.math", "icon": "calculator",
                                   "parts": ["math_1", "math_2"]}
     assert out["subjects"][-1]["parts"] == [] and out["neutral_subject"] == "general"

@@ -74,7 +74,9 @@ test.describe("student hub (ru)", () => {
     const startTest = card.getByRole("link", { name: t("exam.next.action.mock") });
     await expect(startTest).toHaveAttribute("href", new RegExp(`^/${L}/courses/${s.course_id}/assessments/[^/]+$`));
     await expect(card).not.toContainText(t("home.hub.overview"));
-    await expect(card.getByRole("link").first()).toHaveClass(/bg-brand-600/); // the page's one primary button
+    // the page's one primary button (slice 2: white on the card's brand gradient)
+    await expect(card.getByRole("link").first()).toHaveClass(/bg-white/);
+    await expect(card).toHaveClass(/from-continue-from/);
     // «Мои экзамены» with the one exam card; no «Мои курсы» section without another course
     await expect(page.locator("section#exams li")).toHaveCount(1);
     await expect(page.getByRole("region", { name: t("home.hub.coursesTitle") })).toHaveCount(0);

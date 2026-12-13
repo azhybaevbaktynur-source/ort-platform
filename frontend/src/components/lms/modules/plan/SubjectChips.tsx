@@ -7,28 +7,24 @@
 import React from "react";
 import { ListChecks } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
-import { subjectIcon, subjectLabel, useProfile } from "@/lib/lms/profile";
-import { ProfileIcon } from "@/components/lms/ProfileIcon";
+import { profilePart, subjectIcon, subjectLabel, useProfile } from "@/lib/lms/profile";
+import { SubjectBadge as Badge, toneOfIcon, type BadgeSize } from "@/components/lms/SubjectBadge";
 import { cn, focusRing } from "@/components/ui";
 
-/** The subject's mark from the profile (ORT: calculator, link, book, pencil; a light bulb for general lessons and
- * for a subject the profile does not know). */
-export function SubjectIcon({ subject, className = "h-4 w-4" }: { subject: string | null; className?: string }) {
+/** Slice 2: the subject's solid circle (`components/lms/SubjectBadge.tsx`), its colour and glyph from the profile's
+ * icon name (ORT: Задачи for math, Аналогии, Чтение, Грамматика; a neutral light bulb for general lessons and for a
+ * subject the profile does not know). `muted`: a locked module or lesson (grey outline). */
+export function SubjectBadge({ subject, muted = false, size = "md", className }: {
+  subject: string | null; muted?: boolean; size?: BadgeSize; className?: string;
+}) {
   const profile = useProfile();
-  return <ProfileIcon name={subjectIcon(profile, subject)} className={className} />;
+  return <Badge tone={toneOfIcon(subjectIcon(profile, subject))} locked={muted} size={size} className={className} />;
 }
 
-/** The tinted square that carries the subject mark in module and lesson rows. */
-export function SubjectBadge({ subject, muted = false, size = "md" }: { subject: string | null; muted?: boolean; size?: "sm" | "md" }) {
-  return (
-    <span aria-hidden="true" className={cn(
-      "inline-flex shrink-0 items-center justify-center rounded-lg",
-      size === "sm" ? "h-6 w-6" : "h-7 w-7",
-      muted ? "bg-slate-100 text-slate-400" : "bg-brand-50 text-brand-700",
-    )}>
-      <SubjectIcon subject={subject} className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} />
-    </span>
-  );
+/** An exam part's circle (М1 Сравнение, М2 Задачи, …) from the profile's part icon. */
+export function PartBadge({ part, size = "sm", className }: { part: string; size?: BadgeSize; className?: string }) {
+  const profile = useProfile();
+  return <Badge tone={toneOfIcon(profilePart(profile, part)?.icon)} size={size} className={className} />;
 }
 
 /** G0/G1: a module row of a course without an exam profile shows the module's number (1-based course order) in the
@@ -67,7 +63,7 @@ export function SubjectChips({ subjects, value, onChange }: {
     <div role="group" aria-label={t("modules.plan.chipsLabel")}
       className="-mx-4 flex gap-2 overflow-x-auto overscroll-x-contain px-4 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
       {chip("plan", t("modules.plan.myPlan"), <ListChecks aria-hidden="true" className="h-4 w-4 shrink-0" />, value === null, null)}
-      {subjects.map((s) => chip(s, subjectLabel(t, profile, s), <SubjectIcon subject={s} />, value === s, s))}
+      {subjects.map((s) => chip(s, subjectLabel(t, profile, s), <SubjectBadge subject={s} size="xs" />, value === s, s))}
     </div>
   );
 }

@@ -2,9 +2,9 @@
 
 import React from "react";
 import Link from "next/link";
-import { GraduationCap } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { cn } from "@/components/ui";
+import { LogoMark } from "@/components/ui/Logo";
 import { LANDING_INNER } from "./roles";
 
 const FOCUS_DARK = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900";
@@ -27,9 +27,7 @@ export function PublicFooter() {
       <div className={cn(LANDING_INNER, "grid gap-8 py-10 sm:grid-cols-2 sm:py-14 lg:grid-cols-[2fr_1fr_1fr]")}>
         <div className="max-w-xs">
           <div className="flex items-center gap-2.5">
-            <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white">
-              <GraduationCap className="h-5 w-5" />
-            </span>
+            <LogoMark className="h-9 w-9 shrink-0" />
             <span className="text-base font-bold text-white">{t("common.appName")}</span>
           </div>
           <p className="mt-3 text-sm leading-6 text-slate-400">{t("landing.badge")}</p>

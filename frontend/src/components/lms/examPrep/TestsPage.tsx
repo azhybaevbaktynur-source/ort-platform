@@ -26,6 +26,7 @@ import {
   Badge, EmptyState, ErrorState, GoldPill, LinkButton, LockOverlay, Pagination, Skeleton, cn, focusRing, type BadgeTone,
 } from "@/components/ui";
 import { StudentPageHeader } from "@/components/lms/student/StudentPageHeader";
+import { ContentTypeIcon } from "@/components/lms/SubjectBadge"; // slice 2
 import { fmtDuration } from "@/components/lms/home/format";
 import { useErrorText } from "@/components/lms/home/useErrorText";
 import { ProCallout } from "@/components/lms/access/ProCallout"; // step 3a S2
@@ -111,6 +112,8 @@ function TestCard({ card, lobby, primary }: { card: LibraryCardOut; lobby: strin
   return (
     <li className="flex min-w-0 flex-col gap-3 rounded-card border border-slate-200 bg-white p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-2">
+        {/* slice 2: the content type (a timed test = stopwatch, else the pencil of an exercise) */}
+        <ContentTypeIcon type={card.time_limit_s ? "mock" : "check"} size="lg" className="text-slate-700" />
         {!(card.locked && card.status === "not_started") && <Badge tone={STATUS_TONE[card.status]}>{t(`examPrep.library.status.${card.status}`)}</Badge>}
         {card.locked && (
           <Badge className="border-gold-300 bg-gold-100 text-gold-900" icon={<Lock aria-hidden="true" />}>{t("access.paid")}</Badge>

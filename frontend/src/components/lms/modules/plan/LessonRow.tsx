@@ -8,7 +8,7 @@
 // выполненное».
 import React, { useState } from "react";
 import Link from "next/link";
-import { Check, ChevronRight, Lock, PlayCircle } from "lucide-react";
+import { Check, ChevronRight, Lock } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { pickLocalized } from "@/lib/lms/localized";
 import { recordView, setDone } from "@/lib/lms/modules";
@@ -19,7 +19,7 @@ import { Checkbox, cn, focusRing } from "@/components/ui";
 import { ExternalIcon, ItemKindIcon, useItemKindText, useRequirementText } from "../moduleUi";
 import { formatDuration, isAccessLocked, isDone, isExempt, isLocked, lessonHref, lessonRoute } from "../lessons";
 import { checkLabel, type PlanRef } from "./plan";
-import { SubjectBadge } from "./SubjectChips";
+import { ContentTypeIcon } from "@/components/lms/SubjectBadge";
 import type { ModuleMarkInfo } from "./PlanMarkChip";
 
 export interface PlanCtx {
@@ -41,7 +41,7 @@ export type PlanStatusKind = "done" | "current" | "open" | "locked";
 /** ✓ done (filled), ● current, ○ open, 🔒 locked; `word` is read by screen readers only. */
 export function PlanStatus({ kind, word }: { kind: PlanStatusKind; word?: string }) {
   const icon = kind === "done"
-    ? <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-success-600 text-white"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
+    ? <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-state-done text-white"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
     : kind === "current"
       ? <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border-2 border-brand-600"><span className="h-2 w-2 rounded-full bg-brand-600" /></span>
       : kind === "locked"
@@ -79,7 +79,7 @@ function CheckChip({ row, current }: { row: PlanRef; current: boolean }) {
   );
 }
 
-export function LessonRow({ row, subject, ctx }: { row: PlanRef; subject: Subject | null; ctx: PlanCtx }) {
+export function LessonRow({ row, ctx }: { row: PlanRef; subject: Subject | null; ctx: PlanCtx }) {
   const { lang, t } = useTranslation();
   const { course } = useCourse();
   const kindText = useItemKindText();
@@ -100,13 +100,16 @@ export function LessonRow({ row, subject, ctx }: { row: PlanRef; subject: Subjec
   const req = item.requirement;
   const met = !!req?.met;
 
-  const mark = item.kind === "assignment" || video || (!unknownKind && item.kind !== "page")
-    ? (
-      <span aria-hidden="true" className={cn("inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg", locked ? "bg-slate-100 text-slate-400" : "bg-brand-50 text-brand-700")}>
-        {video ? <PlayCircle className="h-4 w-4" /> : <ItemKindIcon kind={item.kind} assignmentKind={item.link?.assignment_kind ?? null} />}
-      </span>
-    )
-    : <SubjectBadge subject={subject} muted={locked} />;
+  // slice 2 (Khan-style content types): one outlined square in the text colour per kind; a lesson (or a Pro / unknown
+  // row) is a page, a video the play triangle, a quiz the pencil; other kinds keep their lucide glyph in the same frame
+  const typeTone = locked ? "text-slate-400" : "text-slate-700";
+  const mark = video
+    ? <ContentTypeIcon type="video" size="lg" className={typeTone} />
+    : item.kind === "assignment" && item.link?.assignment_kind === "quiz"
+      ? <ContentTypeIcon type="check" size="lg" className={typeTone} />
+      : item.kind === "assignment" || (!unknownKind && item.kind !== "page")
+        ? <ContentTypeIcon size="lg" className={typeTone}><ItemKindIcon kind={item.kind} assignmentKind={item.link?.assignment_kind ?? null} /></ContentTypeIcon>
+        : <ContentTypeIcon type="page" size="lg" className={typeTone} />;
 
   const meta: React.ReactNode[] = [];
   if (duration) meta.push(<span key="dur" className="tabular-nums">{duration}</span>);

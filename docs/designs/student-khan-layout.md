@@ -461,3 +461,21 @@ Each is shown on the «Ледник» tile, a white tile (blue book) and a dark 
   the query), `/review` (old `/saved` and `/progress#review` redirect), phone icon row with 12 px labels; details in
   `PRODUCT_DECISIONS.md` («Result, slice 1 of 5»). Feature map §8.5: «Путь» → «Уроки» and «Повторение» → its own tab
   done; everything else in place.
+- **Slice 2, brand, logo and icons (branch `redesign-s2-brand`, 2026-12-14), no layout change.**
+  - Logo: `frontend/public/icons/icon.svg` = `logo-b1.svg`; favicon 32, apple-touch, PWA 192/512 and maskable 512
+    re-rendered from it by `scripts/pwa_icons.mjs` (it now reads `icon.svg`; maskable/apple full bleed with the book
+    at 82 % / 92 %). `LogoMark` (`frontend/src/components/ui/Logo.tsx`, inline, ids from `useId`) replaces the
+    graduation cap in the staff / auth / landing `Brand`, the landing footer and the student shell. Manifest
+    `theme_color` #0078c9, `background_color` #f3fcff; the SVG is also linked as a favicon.
+  - Palette: `--brand-*` in `globals.css` is the «Ледник» scale for every frame (500 #0081d3, 600 #0078c9 buttons,
+    700 #0067ad links); staff pages follow the brand blue and nothing else. Student frame: navy #005b8b → #0073af,
+    page `bg-page` #f3fcff; the hub's «Продолжить» card is `continue` #13559b → #0079bd with white text and a white
+    button. New Tailwind tokens `subject.*`, `state.done` #008388 / `state.lock`.
+  - Icons: `frontend/src/components/lms/SubjectBadge.tsx` (`SubjectBadge`, `ContentTypeIcon`, glyphs ported from the
+    mockup). Subject circles in module rows, subject chips, the Сегодня step line and parts strip, Прогресс parts, the
+    lesson header and subject course covers (the course's own mark in the subject colour); content-type squares in
+    lesson rows and Тесты cards; done ticks teal. The lucide `ProfileIcon` map is gone. The ORT profile names part
+    `math_1` `compare` (М1 = Сравнение circle, М2 = Задачи).
+  - No dark mode exists in the app, so none was added. Lessons keep Noto Sans (open question).
+  - ORT baselines re-approved: `lobby-phone-ru.png`, `teacher-attempts-desktop-ru.png` (logo plus earlier tab and
+    sidebar changes); every other ORT screen stays within the 0.5 % tolerance with the new colours.
