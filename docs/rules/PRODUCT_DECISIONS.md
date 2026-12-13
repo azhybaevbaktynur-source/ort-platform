@@ -1331,3 +1331,9 @@ Implements the owner's «Internal names» rule (audit §5.3).
   the snow-leopard mascot silhouette in it. Lesson squares (owner left it to the agent; agent chose 4 states): Не начат ·
   Начат (viewed or video watched) · Пройден · Проверка на 85%+, plus locked and a star for the module review; needs
   a small per-lesson `started` field.
+- **Round 3 (owner 2026-12-13):** logo **B1 «Китеп-Тоо»** (symmetric book + two peaks + gold sun; no mascot in the
+  mark). Palette **Ледник**, but brighter. Icon colours must not be oversaturated (no carrot orange / pale green):
+  one even-lightness set, distinguishable, calm on the page. Fonts reviewed (Russian + Kyrgyz Ң Ө Ү). Phone sizes
+  denser (owner: too huge). Lesson reading typography checked in the mockup. **Every current student function keeps a
+  place in the new frontend** (feature map in `docs/designs/student-khan-layout.md` «Карта функций»; a gap blocks the
+  slice).
