@@ -15,6 +15,7 @@ import {
 import { useTranslation } from "@/lib/i18n/context";
 import { courseNavItems, courseNavRole, type CourseNavKey } from "@/lib/lms/nav";
 import { isStaffCourse, type CourseOut } from "@/lib/lms/types";
+import { isLockedOrt } from "@/lib/lms/templates";
 import { AreaShell } from "@/components/ui/AreaShell";
 
 const ICONS: Record<CourseNavKey, React.ReactNode> = {
@@ -37,7 +38,7 @@ export function CourseSidebar({ course, children }: { course: CourseOut; childre
   const pathname = usePathname() || "";
   const role = courseNavRole(course);
   // Phase 9 UX: same predicate as the course layout's Teaching area (org admins get the staff serializer)
-  const links = courseNavItems(course, role, pathname, t, { staffShape: isStaffCourse(course) });
+  const links = courseNavItems(course, role, pathname, t, { staffShape: isStaffCourse(course), examCourse: isLockedOrt(course) });
   return (
     <AreaShell
       label={t("courses.home.tabsLabel")}

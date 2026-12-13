@@ -171,6 +171,8 @@ export interface QuizCreateIn {
   preset?: AssessmentPreset;
   languages: Lang[];
   subject_key?: string;
+  /** Lesson course requests C1: `lesson` = a lesson check (plain quizzes only; teacher outline «Добавить проверку») */
+  placement?: "tests" | "lesson";
 }
 
 export interface AssignmentCreateIn {

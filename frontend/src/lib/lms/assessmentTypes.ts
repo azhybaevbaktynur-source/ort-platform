@@ -85,6 +85,8 @@ export interface AttemptCounts {
 export interface AssessmentStaffSummaryOut {
   id: string;
   title: LocalizedText;
+  /** Teacher outline 2026-12-13 (UI_CONTRACT §3): the list title on list rows (no «NN. », a diagnostic named by part) */
+  display_title?: LocalizedText | null;
   /** Session A4: the internal code (staff and admin only; never sent to students). */
   code?: string | null;
   preset: AssessmentPreset;

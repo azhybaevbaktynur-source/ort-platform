@@ -64,9 +64,13 @@ export interface ItemIn {
   requirement?: RequirementIn | null;
   /** F5a: page / file / url only, 60..36000 seconds */
   duration_s?: number | null;
+  /** STUDENT_STEP1: attach a video or lesson check to a page item of the module (teacher lesson editor) */
+  lesson_item_id?: string | null;
 }
 
 export interface ItemUpdateIn {
+  /** STUDENT_STEP1: attach to a page item of the module, `null` detaches */
+  lesson_item_id?: string | null;
   title_override?: LocalizedText | null;
   indent?: number;
   published?: boolean;

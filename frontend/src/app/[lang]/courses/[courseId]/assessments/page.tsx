@@ -2,7 +2,7 @@
 
 // Phase 8c S1 (PHASE_8C_DESIGN §4.2 rows 1-2, P8C-3, P8C-7): the Tests list is gone. This route stays one phase as a
 // redirect stub (removed at the Phase 9 kickoff): quizzes live in Assignments (`?kind=quiz`); "New" (`?new=1`) opens
-// the quiz form in Assignments (general courses) or the exam list on the ORT Course page. Other query parameters are
+// the quiz form in Assignments (general courses) or the create dialog of the ORT test list (also `/assignments`). Other query parameters are
 // carried over. `/assessments/{id}*` (lobby, builder, results) are unchanged.
 import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -26,8 +26,7 @@ export default function AssessmentsRedirect() {
     if (staff && params.get("new") === "1") {
       params.delete("new");
       if (ui.locked && ui.key === "ort") {
-        params.set("new", "1"); // the ORT exam list on the Course page opens its create dialog
-        target = base;
+        params.set("new", "1"); // the ORT test list (teacher outline 2026-12-13: «Тесты») opens its create dialog
       } else {
         params.set("new", "quiz");
       }

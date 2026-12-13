@@ -397,10 +397,13 @@ const isMp4 = (f: File) => f.type === "video/mp4" || /\.mp4$/i.test(f.name);
 /** LESSON_VIDEOS V4: "Файл MP4" (default) uploads the file with a progress bar (`POST /courses/{c}/videos`), then adds a
  * `video` item; the server reads the duration. "YouTube или Vimeo" is the U7 `url` item: address, optional title (in
  * the language the teacher works in) and minutes; the hint under the address is a client-side guess (`parseVideo`), the
- * server decides whether students get the player. */
-export function VideoDialog({ open, module, courseId, editLang, defaultLang, onAdded, onClose }: {
+ * server decides whether students get the player.
+ * Teacher outline 2026-12-13: `lessonItemId` (the lesson editor's «Добавить видео») attaches the new video to that
+ * lesson page; only an uploaded file can be a lesson's video (the server's rule), so the link source is not offered. */
+export function VideoDialog({ open, module, courseId, editLang, defaultLang, lessonItemId, onAdded, onClose }: {
   open: boolean;
   module: ModuleStaffOut;
+  lessonItemId?: string;
   courseId: string;
   editLang: Lang;
   defaultLang: Lang;
@@ -464,7 +467,7 @@ export function VideoDialog({ open, module, courseId, editLang, defaultLang, onA
       const out = await uploadCourseVideo(courseId, { file, title: name }, setProgress);
       // a file already in the course keeps its stored name: the name typed here still titles this item
       await addItem(courseId, module.id, {
-        kind: "video", video_id: out.id, published: true,
+        kind: "video", video_id: out.id, published: true, ...(lessonItemId ? { lesson_item_id: lessonItemId } : {}),
         ...(out.title !== name ? { title_override: { [editLang || defaultLang || lang]: name } } : {}),
       });
       onAdded();
@@ -489,7 +492,7 @@ export function VideoDialog({ open, module, courseId, editLang, defaultLang, onA
         </>
       )}>
       <form id={formId} onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
-        <fieldset>
+        <fieldset hidden={!!lessonItemId}>
           <legend className="mb-1 text-sm font-medium leading-6 text-slate-800">{t("modules.editor.video.source")}</legend>
           <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
             {(["file", "link"] as const).map((k) => (
