@@ -3,7 +3,7 @@ import { seed, signIn, type SeedUser } from "./helpers";
 
 /**
  * PERFORMANCE_AUDIT §5.1 (S1): the frame is decided once. A MutationObserver installed before any script records every
- * frame on screen from the first byte (`neutral` loading frame, `student` sidebar shell, `header` app header, `none`);
+ * frame on screen from the first byte (`neutral` loading frame, `student` top bar, `header` app header, `none`);
  * for a teacher, a student and a platform admin, on a cold load (new context: no sessionStorage) and a warm one (same
  * context, cached /me/lms), at 1440 and 390 px, the sequence holds at most one of `student` / `header`: teachers and
  * admins never see the student sidebar, students never see the app header. Read-only: no data changes.
@@ -16,8 +16,8 @@ function frameObserver() {
   const w = window as unknown as { __frames: string[] };
   w.__frames = [];
   const check = () => {
-    // the student shell's sidebar is in the DOM at every width (hidden below lg)
-    const student = !!document.querySelector("aside.fixed.inset-y-0.left-0");
+    // the student frame's top bar (redesign S3: it replaced the sidebar shell)
+    const student = !!document.querySelector("header[data-student-topbar]");
     const neutral = !student && !!document.querySelector('[data-testid="shell-neutral"]');
     // the app header; the student frame's phone top bar carries `lg:hidden`
     const header = !student && !neutral
