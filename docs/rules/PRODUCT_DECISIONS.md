@@ -1377,3 +1377,7 @@ Implements the owner's «Internal names» rule (audit §5.3).
   icons **like Khan Academy**: neutral outlined squares with a monochrome glyph (page, play, pencil); colour only for
   subject circles and states. Icons must read clearly in dark mode too (owner screenshot: dark-mode badges looked
   alike).
+- **Final mockup choices (owner 2026-12-14):** logo **B1 «Чистый»** (book + two peaks, page lines, light snow line,
+  no sun; `docs/screens/student-redesign-2026-12/logo-b1.svg`). Palette **«Ледник + акценты»** (agent proposal)
+  accepted, except the pink (Аналогии) and red (Грамматика) subject colours, which are replaced by two hues that
+  harmonise with Ледник. Font Inter. Khan-style monochrome content-type icons. After this: start building.
