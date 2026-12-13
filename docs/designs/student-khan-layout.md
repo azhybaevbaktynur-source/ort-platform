@@ -2,7 +2,7 @@
 
 Status: proposed (owner 2026-12-13: mockups first)
 
-Mockups: https://claude.ai/artifact/EryMihQpPV6sN1DsKpoLaU (private to the owner; copy `docs/screens/student-redesign-2026-12/mockups-round3.html`; one page, views `#logo`, `#icons`, `#explore`, `#course`, each screen at 1440 and
+Mockups: https://claude.ai/artifact/EryMihQpPV6sN1DsKpoLaU (private to the owner; copy `docs/screens/student-redesign-2026-12/mockups.html`; one page, views `#logo`, `#icons`, `#explore`, `#course`, each screen at 1440 and
 375 px, ru). Owner decision: `docs/rules/PRODUCT_DECISIONS.md`, section «Owner 2026-12-13: speed, teacher lesson
 rows, Khan-style student area, icons and logo». Order: speed, then the teacher outline, then this.
 
@@ -176,38 +176,48 @@ unchanged), UX check at 375 / 1440 / 1920 ru (AGENTS.md rule 10), production jou
 
 ### Answers (owner, round 3, 2026-12-13/14)
 
-- **Logo: B1 «Китеп-Тоо»** (symmetric book-mountains, snow line, gold sun on the axis). Final asset: `logo-b1.svg`
+- **Logo: B1 «Китеп-Тоо»** (replaced in round 4: too close to Khan Academy; symmetric book-mountains, snow line, gold sun on the axis). Final asset: `logo-b1.svg`
   (one file, tile gradient, sheen and shade inside, 512 viewBox). Favicon 16/32 and PWA PNGs are rendered from it by
   `frontend/scripts/pwa_icons.mjs` when built. B2–B4 stay in the mockup under «Другие варианты».
 - **Palette: «Ледник», brighter** (owner: more light). Logo tile #5cd0ea → #1a7acb (no navy end); page tint
   oklch(0.985 0.010 220); primary #0081d3, buttons #0078c9 (white text 4.6:1); continue card #13559b → #0079bd (white
   text ≥ 4.7:1). The round-2 «Ледник» stays in the mockup as «было»; Сумерки and Луг under «Другие направления».
 
-## 8. Round 3 details
+### Answers (owner, round 4, 2026-12-14)
 
-### 8.1 Icon colours
+- **B1 looks like a copy of Khan Academy's mark** (light figure, round head over a curved body, on a coloured tile).
+  Replaced by four new one-colour concepts (§8.6); B1 kept under «Было» in the mockup. Agent's pick: **1 «Тоо-B»**,
+  runner-up 3 «Ойму».
+- **Icon colours:** round-3 set withdrawn; three systems A / B / C (§8.1), default A.
+- **Fonts:** keep Inter (§8.2).
 
-- One set for subjects and content types, OKLCH lightness 0.44–0.58 and chroma 0.045–0.11 (was up to 0.19), hues
-  spread: сравнение 248 (blue), задачи 292 (iris, a bit darker so it stays apart from blue for colour-blind
-  students), аналогии 198 (teal), чтение 42 (terracotta), грамматика 342 (berry); future язык 150, наука 268.
-  Types: видео 245, текст slate 250 (low chroma), проверка 292, повторение 18, **пробный тест / обзор модуля amber
-  oklch(0.55 0.12 78)** with gold #f0c551 for fills (no orange), **пройдено calm teal-green oklch(0.58 0.10 168)**.
-- **Recommended style: soft** (tint of the same hue + darker glyph), solid discs shown for comparison only.
-- Distinguishability (ΔE OKLab × 100, closest pair): subjects 9.0 normal / 5.7 deuteranopia; types 8.8 / 6.9
-  (Machado 2009 full deuteranopia; shown in the mockup via an SVG filter). Colour is never the only cue: each subject
-  and type has its own glyph.
+## 8. Round 3 and 4 details
+
+### 8.1 Icon colours (round 4: three systems, default A)
+
+Round 3's muted set (brown reading, plum grammar) read as muddy next to the bright «Ледник»; it is withdrawn. Three
+systems are shown side by side on the same 7 subject and 9 type icons, each in a module row and the course menu, each
+with a deuteranopia row (Machado 2009 via an SVG filter). A page switch «Значки A · B · C» recolours the whole mockup.
+
+| System | Idea | Closest pair, normal / deuteranopia (ΔE OKLab × 100) | Glyph on its tint |
+|---|---|---|---|
+| **A Холодная семья** (agent's pick, default) | only «Ледник» hues: sky, cyan, teal, indigo, blue-violet at different lightness; one warm gold for mocks and module reviews; «пройдено» calm green-teal | subjects 8.8 / 7.9 | ≥ 3.0 : 1 |
+| B Свежая пастель | sky, mint, lilac, peach, rose; light tint (24 % in OKLCH) + mid-tone glyph; no browns | subjects 14.1 / 5.4 | ≥ 2.8 : 1 |
+| C Дуотон | white tile, thin brand ring, glyph in two tones of brand blue; gold and green kept for mock / done | colour does not separate subjects; the drawings do | brand blue on white |
+
+Colour is never the only cue: every subject and type has its own drawing. Values: A and B are generated in OKLCH
+(see the mockup's `[data-ic]` token blocks); C reuses the palette's `--p-sky600 / --p-sky100 / --p-sky300`.
 
 ### 8.2 Fonts
 
-- Today: student shell **Inter** (`frontend/src/lib/fonts.ts:13-18`, `--font-inter` → `font-sans`,
-  `frontend/tailwind.config.ts` fontFamily), lesson text **Noto Sans** (`fonts.ts` `noto`, `.page-body` in
+- **Decision (owner 2026-12-14): the font stays Inter.** Round 3 compared Onest, Golos Text, Inter, IBM Plex Sans and
+  Nunito Sans; the owner saw no real difference. The mockup is set in Inter everywhere (formulas in a serif math face).
+- Today: student shell Inter (`frontend/src/lib/fonts.ts:13-18`, `--font-inter` → `font-sans` in
+  `frontend/tailwind.config.ts`), lesson text Noto Sans (`fonts.ts` `noto`, `.page-body` in
   `frontend/src/styles/globals.css:155-176`), staff frames the system stack (`frontend/src/app/layout.tsx:46`).
-- Kyrgyz letters Ң ң Ө ө Ү ү checked in each font's cmap (Google Fonts files): present in Inter, Onest, Golos Text,
-  Nunito Sans, IBM Plex Sans; **missing Ң ң in Manrope** (dropped); Unbounded has none of them (only used for the
-  mockup's own page titles).
-- **Recommendation: Onest for headings, Golos Text for UI and lesson text** (replaces Inter and Noto Sans in the
-  student area; self-hosted with `next/font/google`, subsets latin + cyrillic + cyrillic-ext, `preload: false` as
-  today). The mockup is set this way. Staff frames unchanged.
+  Inter carries Ң ң Ө ө Ү ү (checked in its cmap; `cyrillic-ext` subset).
+- **Open question:** move lesson text from Noto Sans to Inter for one consistent font? (One font file less; Noto Sans
+  was chosen in R6/C6 for long reading.)
 
 ### 8.3 Phone sizes (owner: «слишком огромно»)
 
@@ -229,7 +239,7 @@ unchanged), UX check at 375 / 1440 / 1920 ru (AGENTS.md rule 10), production jou
 - Today (`LessonView.tsx`, `.page-body`): Noto Sans 16 px phone / 18 px from 640 px, line-height 1.6, text column
   `--pb-col` 40 rem (≈ 65–70 Cyrillic characters at 18 px), figures and tables up to 45 rem, h2 24/20 px, h3 19.2/17 px,
   KaTeX 1.05 em, display math margin 0.75 em; desktop puts a 320 px module column on the right (`LessonView.tsx:412`).
-- Proposed: same 40 rem column and 1.6 line-height; Golos Text 18 px desktop / 16 px phone; h2 Onest 24 px desktop,
+- Proposed: same 40 rem column and 1.6 line-height; 18 px desktop / 16 px phone (font: Inter or today's Noto Sans, §8.2 open question); h2 24 px desktop,
   19 px phone; display math 1.35 em with 1.1 em above and 1.3 em below; figures 1.6 em apart with a 14 px caption;
   tables tabular figures; callouts (key / tip / trap) as tinted blocks with an icon label. The course menu moves to the
   left (current module expanded with its lessons) and replaces the right column; «Назад / Дальше» cards at the end.
@@ -300,6 +310,32 @@ menu); help, about, contacts and «Стать преподавателем» wer
 and a small student footer). Still missing in the product and out of this design's scope: changing the name or the
 password in the app (owner question). The getting-started checklist is coded but switched off
 (`gettingStarted.tsx`, `enabled: false`); its place would be the profile menu.
+
+### 8.6 Logo concepts (round 4)
+
+Rules: no circle over a shape, no hexagon, no white silhouette centred on a saturated rounded square; each mark works in
+one colour, at 16 px, on light and dark. In the mockup each is shown at 512 (app icon: the mark in brand blue on a
+near-white tile, and a dark tile), 64 / 32 / 16, in one colour, as a «BilimSpace» lockup, and next to simple outlines
+of Khan Academy, Duolingo and Coursera drawn in the mockup («похож на…?»).
+
+| # | Concept | Idea | Risk |
+|---|---|---|---|
+| **1** | **Тоо-B** (agent's pick) | solid «B» whose two counters are Ala-Too peaks | a single letter mark (like Quizlet's «Q») if put on a saturated tile; keep it coloured on light |
+| 2 | bilim | wordmark-led: «m» drawn as a mountain range, the dot of the first «i» a four-point star; the favicon is the m-mountain with the star | weaker as an app icon than as a wordmark |
+| 3 | Ойму | koshkar-muiuz (ram's-horn) curls growing from a book spine into the pages; the most Kyrgyz | thin curls merge at 16 px; needs a heavier favicon cut |
+| 4 | Түндүк-B | line «B» with a bent tunduk slat woven through each bowl | line marks are weak at 16 px; the slat reads as a crack in one colour |
+
+What other education brands use (avoid; from memory: the sites of Khan, Duolingo, Udemy, Quizlet, Учи.ру and
+Фоксфорд refused automated fetches, Coursera confirmed only as a wordmark):
+- Khan Academy: hexagon tile with a figure (round head over a leaf-like body), white on colour.
+- Coursera: blue wordmark «coursera» with linked «co»; app icon a blue «C».
+- Duolingo: green owl mascot, chunky rounded wordmark.
+- Udemy: purple «U» with a small cap/triangle above.
+- Quizlet: one bold «Q» on a blue rounded tile.
+- Brilliant: faceted geometric shape (unverified).
+- Учи.ру: wordmark «учи.ру» with a dot, mascot characters.
+- Skysmart: wordmark «skysmart» in blue-violet.
+- Фоксфорд: orange fox head.
 
 ## 9. Results
 
