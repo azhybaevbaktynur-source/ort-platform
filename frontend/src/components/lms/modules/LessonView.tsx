@@ -448,7 +448,7 @@ export function LessonView({ moduleId, itemId }: { moduleId: string; itemId: str
         {doneRow && <div className="flex flex-col sm:items-start">{doneRow}</div>}
         <LessonPager lessons={lessons} current={current} track={!readOnly} />
       </div>
-      <aside className="hidden min-w-0 lg:sticky lg:top-8 lg:block lg:max-h-[calc(100vh-4rem)] lg:overflow-y-auto">
+      <aside className="hidden min-w-0 lg:sticky lg:top-[calc(var(--bar-h,0px)+2rem)] lg:block lg:max-h-[calc(100vh-4rem-var(--bar-h,0px))] lg:overflow-y-auto">
         <div className="rounded-card border border-slate-200 bg-white p-3">
           <p className="border-b border-slate-100 px-2 pb-3 pt-1">{outlineHead}</p>
           <div className="pt-2"><LessonOutline rows={inModule} current={current} track={!readOnly} /></div>

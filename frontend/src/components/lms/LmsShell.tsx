@@ -23,7 +23,7 @@ import { PrivacyBanner } from "@/components/privacy/PrivacyBanner"; // Phase 11 
 import { ReconsentGate } from "@/components/privacy/ConsentControls"; // legal-l1
 // --- Student UI U2 ---
 import type { CourseOut } from "@/lib/lms/types";
-import { STUDENT_FRAME, STUDENT_MAIN, StudentChrome, StudentTabBar } from "./student/StudentShell";
+import { STUDENT_FRAME, STUDENT_MAIN, StudentTopBar } from "./student/StudentShell"; // redesign slice 3: the top bar
 import { useStudentShellData } from "./student/useStudentShellData";
 import { StudentShellDataContext } from "./student/StudentShellDataContext"; // Student UI U3
 
@@ -317,7 +317,7 @@ export function LmsShell({ children }: { children: React.ReactNode }) {
     </>
   );
   const examColumn = !studentFrame && ATTEMPT_PAGE.test(rest);
-  // Student UI U2: the same children in both frames (chrome slot, banner, main, tab bar slot), so React keeps <main>
+  // Student UI U2: the same children in both frames (chrome slot, banner, main), so React keeps <main>
   const studentProps = {
     data: studentData, rest, user: { name, email }, accountLinks, onLanguageChange: switchLang,
     onLogout: () => void logout(), testStudent, otherAreas: areas.filter((a) => a.key !== "learning"),
@@ -333,7 +333,7 @@ export function LmsShell({ children }: { children: React.ReactNode }) {
             className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-3 focus:text-sm focus:font-semibold focus:text-brand-800 focus:shadow-lg">
             {t("shell.skipToContent")}
           </a>
-          {studentFrame ? <StudentChrome {...studentProps} /> : kind === "neutral" ? <NeutralTopBar lang={lang} /> : (
+          {studentFrame ? <StudentTopBar {...studentProps} /> : kind === "neutral" ? <NeutralTopBar lang={lang} /> : (
             <AppHeader
               brandHref={`/${lang}/courses`}
               areas={areas}
@@ -346,7 +346,7 @@ export function LmsShell({ children }: { children: React.ReactNode }) {
               routeKey={pathname}
             />
           )}
-          <StudentViewBanner />
+          <StudentViewBanner belowStudentBar={studentFrame} />
           <main id="main" tabIndex={-1} className={studentFrame ? cn(STUDENT_MAIN, "focus:outline-none") : cn("pb-6 pt-4 focus:outline-none sm:py-8", SHELL_WIDTH)}>
             {/* S1: cold, the page renders hidden under the neutral skeleton (its requests start at once) */}
             {hideChildren ? <NeutralBody label={t("lms.common.loading")} /> : null}
@@ -357,7 +357,6 @@ export function LmsShell({ children }: { children: React.ReactNode }) {
               <div className={examColumn ? EXAM_COLUMN_INNER : "contents"}>{content}</div>
             </div>
           </main>
-          {studentFrame ? <StudentTabBar {...studentProps} /> : null}
         </div>
         </StudentShellDataContext.Provider>
       </LmsMeProvider>

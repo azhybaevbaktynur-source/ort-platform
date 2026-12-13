@@ -537,7 +537,7 @@ export function StudentSyllabus() {
               })} />
           ))}
         </div>
-        <aside className="min-w-0 lg:sticky lg:top-8">
+        <aside className="min-w-0 lg:sticky lg:top-[calc(var(--bar-h,0px)+2rem)]">
           <AboutCard modules={data.modules.length} lessons={lessons} durationS={duration_s} />
         </aside>
       </div>

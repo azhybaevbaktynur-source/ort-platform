@@ -162,9 +162,9 @@ function CompactHeader({ course, tabs }: { course: CourseOut; tabs: CourseTab[] 
   const title = pickLocalized(course.title, lang, course.default_language) || t("courses.list.untitled");
   return (
     <header className="mb-4 border-b border-slate-200 sm:mb-6">
-      {/* MOBILE_REVIEW P3: below 1024 px the shell's top bar already names the course, so the tabs follow directly (this
-          line is a link, not the page's heading; Обзор stays one tab away) */}
-      <p className="hidden min-w-0 lg:block">
+      {/* redesign slice 3: the student top bar no longer names the course, so this line shows at every width (a link,
+          not the page's heading; Обзор stays one tab away) */}
+      <p className="min-w-0">
         <Link href={`/${lang}/courses/${course.id}`}
           className={cn("inline-block max-w-full truncate rounded text-base font-semibold leading-6 text-slate-900 hover:text-brand-700 sm:text-lg sm:leading-7", focusRing)}>
           {title}

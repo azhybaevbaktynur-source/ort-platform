@@ -16,7 +16,8 @@ function useErrorToast() {
   return (e: unknown) => { toast.error(t(lmsErrorKey((e as { code?: string })?.code))); };
 }
 
-export function StudentViewBanner() {
+/** `belowStudentBar`: the student frame's sticky top bar is above, so the banner sticks under it (redesign slice 3). */
+export function StudentViewBanner({ belowStudentBar = false }: { belowStudentBar?: boolean } = {}) {
   const { t } = useTranslation();
   const showError = useErrorToast();
   const pathname = usePathname() || "";
@@ -37,7 +38,7 @@ export function StudentViewBanner() {
     }
   };
   // Player, result and review pages have sticky parts of their own at the top, so the banner scrolls away there
-  const sticky = pathname.includes("/attempts/") ? "" : "sticky top-0";
+  const sticky = pathname.includes("/attempts/") ? "" : belowStudentBar ? "sticky top-12 sm:top-14 lg:top-16" : "sticky top-0";
 
   return (
     <div role="status" data-testid="student-view-banner"

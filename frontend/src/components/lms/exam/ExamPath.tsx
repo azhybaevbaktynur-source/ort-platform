@@ -222,7 +222,7 @@ function ToCurrent({ moduleId }: { moduleId: string }) {
     <button type="button" data-testid="to-current"
       onClick={() => document.getElementById(`module-${moduleId}`)?.scrollIntoView({ block: "center", behavior: "smooth" })}
       className={cn("fixed right-4 z-20 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-brand-200 bg-white px-4 text-ui font-semibold text-brand-700 shadow-md hover:bg-brand-50",
-        "bottom-[calc(4.5rem+env(safe-area-inset-bottom))] lg:bottom-6", focusRing)}>
+        "bottom-[calc(4.5rem+env(safe-area-inset-bottom))] sm:bottom-6", focusRing)}>
       <Icon aria-hidden="true" className="h-4 w-4" />{t("plan.path.toCurrent")}
     </button>
   );

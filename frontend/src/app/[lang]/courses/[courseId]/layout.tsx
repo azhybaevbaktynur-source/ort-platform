@@ -29,7 +29,7 @@ import { AreaUnavailable } from "@/components/lms/course/AreaUnavailable";
 import { CourseLoadingSkeleton, StudentCourseHeader } from "@/components/lms/home/StudentCourseFrame";
 // --- Phase 6 S6b end ---
 // --- Exam space E2 begin --- (EXAM_SPACE_DESIGN B.1, C.3: the exam frame and the exam's old addresses)
-import { ExamFrame } from "@/components/lms/exam/ExamFrame";
+import { ExamFrame, ExamTabBar } from "@/components/lms/exam/ExamFrame";
 import { ExamSpaceContext, examSpaceFor, type ExamSpaceValue } from "@/components/lms/exam/ExamSpaceContext";
 import { examTabs } from "@/lib/lms/examTabs";
 import { prefetchExamPage } from "@/lib/lms/examSpace"; // perf 2026-12-13: no waterfall on a cold exam page
@@ -220,6 +220,8 @@ function ExamSpace({ pathname, space, children }: {
       <ParentTabContext.Provider value={setDeclared}>
         {!focus && <ExamFrame exam={space.exam} tabs={tabs} />}
         {reading ? <div className="mx-auto w-full max-w-[880px]">{children}</div> : children}
+        {/* redesign slice 3: below 640 px the five tabs are the fixed bottom icon row */}
+        {!focus && <ExamTabBar tabs={tabs} />}
       </ParentTabContext.Provider>
     </ExamSpaceContext.Provider>
   );

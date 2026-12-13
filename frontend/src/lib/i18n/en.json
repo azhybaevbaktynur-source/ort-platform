@@ -7821,6 +7821,30 @@
         "practice": "Do a practice set",
         "install": "Install the app"
       }
+    },
+    "top": {
+      "explore": "Explore",
+      "exploreTitle": "Explore courses",
+      "search": "Search courses",
+      "searchAndExplore": "Search and explore",
+      "enrolled": "Enrolled",
+      "allCatalog": "Full catalog",
+      "more": "{count} more",
+      "noResults": "No courses found",
+      "found": "Courses found: {count}",
+      "loadError": "Could not load the catalog.",
+      "family": {
+        "ort": "National Scholarship Test",
+        "nct": "National Testing Center"
+      },
+      "language": "Language",
+      "languageButton": "Language: {name}",
+      "account": {
+        "privacy": "Account and privacy",
+        "help": "Help",
+        "about": "About us",
+        "contacts": "Contacts"
+      }
     }
   },
   "infra": {
