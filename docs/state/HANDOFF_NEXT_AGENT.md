@@ -44,7 +44,6 @@
   and marked its runbook E obsolete. 2 junk modules of `f2a2186b` deleted (backup notes in session scratchpad).
   Left: `study_plan_modules.lesson_course_id` and `courses.exam_course_id` columns (cleanup migration later); review
   detection is a rule (`plans/review.py`: own row + >10 questions).
-  Worktrees `agent-af5f40539c275c7e4`, `agent-ad3501cbf78813073` are merged but locked by the session; remove later.
 
 - Before: **`main` 53dfe3a** (deployed 2026-12-08: **session A** = A1 quick fixes, A2 one question card + passage
   numbers, A3 player settings + diagnostic in the player, A4 `assessments.code`; Render `/health` and Worker `SW_VERSION`
@@ -64,8 +63,7 @@
 - **Neon branches** (owner OK: delete the oldest as needed, keep the 4 newest): deleted `before-org-rename` and
   `before-announcements-0038` and (2026-12-09) `before-cleanup-and-step1`; now production + 9 backups. Next to delete:
   `backup-2026-12-07-before-step1-0039`.
-- **Do NOT merge `landing-3c`** (owner): rebuilt in session C. Worktrees kept (uncommitted work, owner to decide):
-  `agent-a659d828a9fe2f6f9` (phase-10-s6, differing Histogram.tsx), `agent-aa2cdb431a67a3e62` (old diag-d5b, 21 files).
+- **Do NOT merge `landing-3c`** (owner): rebuilt in session C (branch kept locally and on GitHub).
 - **Feature flags:** exam space «Для всех» since 2026-12-09; diagnostic allow-list only (Admin → Services «Включение
   функций», `docs/designs/e5-rollout.md`).
 
@@ -140,12 +138,8 @@
 - **Known flakes:** `student-home.spec.ts` P2 (CI), the PG test
   `test_platform_overview::test_database_line_remeasures_when_older_than_an_hour` (local PG only),
   `test_ip_failure_limit_counts_failures_only`.
-- **Worktrees to clean** (with care; check merged + clean first):
-  - `agent-a644f9246c3597d16` (mobile-a, locked: `git worktree remove -f -f`);
-  - `agent-a6ee7eb0006616d8f` and `agent-aa2cdb431a67a3e62` (diag-d5b, merged; the second has leftovers to discard);
-  - `agent-a659d828a9fe2f6f9` (phase-10-s6).
-  
-  `.claude/worktrees/` also holds about 749 stale doc copies.
+- **Worktrees:** none left (all removed 2026-12-14 with the owner's OK, incl. the uncommitted phase-10-s6 and diag-d5b
+  leftovers). Delete `/tmp/agy_fe_*`, `/tmp/agy_pg_*`, `/tmp/agy_t_*` after each slice: the disk is nearly full.
 
 ## 5. Where things are
 
