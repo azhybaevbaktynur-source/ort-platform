@@ -35,6 +35,39 @@ frame, the same player and result), but its profile is its own. Everything the h
 they do for `ort_subject` by reading the profile; the main-test code is not edited. (c) is cheapest but gives students
 two different frames for «ОРТ» and «ОРТ: Химия» and no countdown; (a) spreads `if subject` through the live space.
 
+## 2b. Option (d): one subject-test course per language (owner question 2026-12-14)
+
+Two courses, «ОРТ: предметные тесты» (ru) and «ЖРТ: предметтик тесттер» (ky), each holding every subject; template as
+(b) but **one profile with 7 parts** (one per subject key), `mock_preset = scale_preset = ort_subject`. What the code
+does then, read from today's sources:
+
+| Criterion | (b) 13 courses, one subject each | (d) 2 combined courses, 7-part profile | Cost / risk of (d) |
+|---|---|---|---|
+| Hub card (`hub.py:133-145,205-227`) | 1 icon; last result = newest subject test (one subject); next = the untaken test of this subject | 7 icons (`HomeCourseCard.tsx:97-103` wraps, 7 × 24 px at 375 px); last result = newest attempt of **any** subject (`_last_mocks` by preset only); next step = `_pick_mock`: the first untaken test by `Assessment.position` regardless of subject → a chemistry student is sent to «Математика №1» | needs «my subjects» (row 7) to be right; new code in `_mock_steps`, `_last_mocks` |
+| «Сегодня» mock card (`space.py:470-497`) | the next test of this subject | same `_pick_mock`: any subject | as above |
+| Parts strip (`space.py:688-697`, `answers_by_part` by `bank_questions.section`) | 1 bar | 7 bars, 4–6 of them empty for a student with 1–3 subjects (hidden only when `graded = 0`) | filter by «my subjects» |
+| «Оценка» / forecast (`space.py:722-752` `usable_mock_rows`) | one 60–150 band for the subject | **never shown**: a usable mock needs `closed >= len(keys)` sections (7) and every part answered ≥ `SECTION_MIN_GRADED`; a one-section subject test has 1 of 7 → `usable = []`, `forecast = None`, `forecast_stale = False`. A per-subject band means a per-part forecast model (`forecast.py` takes one scale and one score list), per-part `_usable`, 7 `ForecastOut`, new UI | medium: new per-part forecast path in space, exam_progress, hub |
+| Прогресс (`exam_progress.py:100-127`) | history + goal of the subject on 60–150 | history mixes subjects (`_released_results` by preset); **one goal per course** (`ExamGoal` PK `user_id, course_id`, `exam_prep/models.py:15-24`) → one target for chemistry and history | per-subject goals = new table or key column (migration) + UI |
+| Тесты tab (`exam_prep/service.py:59-86`, `library` 380-420; `TestsPage.tsx:162-190`) | one subject's tests, ordered by position | all subjects mixed, ordered by `position`; the only server filter is `source` (module id / other), status is client-side; no section/subject chips | small-medium: a `section` filter param + chips; teacher keeps 7 groups in order by hand |
+| Diagnostic / plan | `diagnostic = None` → none | none | — |
+| Student picks «my subjects» | implicit: enrol in the courses you need (`/catalog/exams`, `choose`) | nothing exists today: no per-student setting in a course (`Enrollment` has no settings column; `ExamGoal` holds one score; B chips are a page anchor `ExamPath.tsx:172`) | new table `exam_subject_choices` (migration), route, UI, and every surface above reads it |
+| Access / payment (`access/service.py:81-109`, `/platform/access/exams/{id}`) | tier per **assessment**; Pro pass is per user (`has_active_pass(db, uid)`), not per course | same | none either way; «first test per subject free» = one PATCH per assessment in both |
+| Catalog (`catalog_router.py:150-185`, search `q` line 120) | 7 cards under ОРТ after the main course, in `SUBJECTS` order; search «Химия» finds the course | 1 card; its `subject` is NULL so it sorts among the **main** courses (`_subject_group`), search finds nothing by subject | small: a card label; search by subject lost |
+| Lessons later (B) | one subject per course: chips trivial | works: modules with `subject = chemistry …` need the 7 keys in `MODULE_SUBJECTS` → the `course_modules.subject_valid` CHECK (`modules/models.py:93`) changes → **migration** | migration + B chip order |
+| «One course per exam» (`one-course-per-exam.md`) | a subject test is its own official exam (own cover, timer, 60–150 certificate): one course per exam holds | one course per exam *family* | reading of the rule: Owner Q11 |
+| Teacher / studio | import per bundle into the subject course; `code` live-unique globally (`assessments/models.py:150`); numbering per course = per subject | same routes; «№N» must carry the subject in the title (NAMING already does); gradebook / course grade mixes 7 subjects; `Statistics` per assessment unchanged | small; gradebook of a combined course is noise |
+| Enrolments / hub | 1–3 enrolments per student, `HUB_EXAMS_MAX = 20` | 1 | none |
+
+**Hybrid worth noting:** (b) plus a hub/catalog group «Предметные тесты» (cards of `exam_family = ort, subject IS NOT
+NULL` folded into one collapsible row): a frontend-only grouping, no model change, keeps every per-subject surface.
+
+**Recommendation: (b), 13 courses.** With (d) every subject-aware surface is missing or wrong today: no forecast at
+all (7-part rule), one goal, mixed history, «Далее» and the mock card pick another subject's test, 7 bars for a
+student with 2 subjects, no subject filter in Тесты, no search by subject, and «my subjects» does not exist (new table
++ migration + UI). Each fix is new code in the files that build the live ORT space. In (b) the course *is* the
+subject choice and all of this comes from the existing profile mechanism with no edits to the live space; the catalog
+row count (7 under ОРТ) is handled by the hybrid grouping if the owner wants a shorter list.
+
 ## 3. Design
 
 ### 3.1 Template `ort_subject` (`backend/app/lms/templates/ort_subject.py`, registered in `registry.TEMPLATES`)
@@ -173,3 +206,5 @@ journey on production. §8 unchanged.
    «Mathematics (subject test)». OK?
 10. The studio may create tests in the seeded courses with the owner's token (as for mocks); course creation and
     publishing of a course stay with the platform admin. OK?
+11. Course granularity: 13 courses (one per subject per language, §2 (b)) or two combined courses (§2b (d))? Recommendation
+    (b); optionally the §2b hybrid (hub/catalog group «Предметные тесты»).
