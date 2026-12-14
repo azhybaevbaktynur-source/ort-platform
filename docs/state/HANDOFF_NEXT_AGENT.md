@@ -78,7 +78,8 @@
 2. **Session A: DONE and deployed** (above). Not done: production journey with the test account (needs the owner or
    re-enabled QA accounts: owner decision); comparison labels in the test language (ky wording); code on
    QuizStatsOut/import summary.
-3. **Session B:** course page (tabs, no reorder, one «Начните здесь», Сегодня/Уроки mockups, helper texts).
+3. **Session B: DONE** inside the student redesign (2026-12-14: five tabs, no reorder on Уроки, one «Начните здесь»
+   mark, Уроки grid). Left from B: the helper-text audit (CONSISTENCY_AUDIT Appendix B) on the other screens.
 4. **Session C:** Finik behind a flag with a fake provider, then the landing (mascot at most once; renumber landing's
    migration after 0045).
 5. **Mocks:** ru «Пробный ОРТ №1» **live** 2026-12-09 (assessment eecf5ab3, code ort_coomo_15_ru_mf_y, free, 5×30,
