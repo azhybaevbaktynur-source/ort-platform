@@ -14,7 +14,7 @@ from typing import Optional
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.lms.assessments.rules import ORT_MAIN_SECTIONS, ORT_SECTION_RULES, ORT_SUBJECT_KEYS, ORT_SUBJECT_MINUTES
+from app.lms.assessments.rules import ORT_MAIN_SECTIONS, ORT_SECTION_RULES, ORT_SUBJECT_DEFAULT_MINUTES, ORT_SUBJECT_KEYS
 from app.lms.core.models import utcnow
 from app.lms.exam_templates import ids
 from app.lms.exam_templates.models import ExamTemplate, ExamTemplateVersion
@@ -79,7 +79,7 @@ def ort_subject_spec() -> dict:
     from app.lms.grading.seeds import ORT_SUBJECT_V1_ID
 
     spec = ort_like_spec(ORT_SUBJECT_V1_ID)
-    spec["sections"] = [_ort_section(None, ORT_SUBJECT_MINUTES, ORT_SUBJECT_KEYS[0])]
+    spec["sections"] = [_ort_section(None, ORT_SUBJECT_DEFAULT_MINUTES, ORT_SUBJECT_KEYS[0])]
     spec["parameters"] = [{"key": "subject", "kind": "choice", "options": list(ORT_SUBJECT_KEYS),
                            "binds": "sections[0].key"}]
     return spec

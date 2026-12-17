@@ -12,7 +12,8 @@ ORT_MAIN_SECTIONS: list[tuple[str, int]] = [
     ("math_1", 45), ("math_2", 45), ("analogies", 30), ("reading", 60), ("grammar", 35),
 ]
 ORT_SUBJECT_KEYS = ("chemistry", "biology", "physics", "history", "english", "advanced_math", "native_language")
-ORT_SUBJECT_MINUTES = 60
+ORT_SUBJECT_MINUTES = {"advanced_math": 80, "physics": 80, "chemistry": 80}
+ORT_SUBJECT_DEFAULT_MINUTES = 60
 
 # P3-7: rules of keyed ORT sections. Passages only in reading.
 ORT_SECTION_RULES: dict[str, dict] = {
@@ -21,7 +22,8 @@ ORT_SECTION_RULES: dict[str, dict] = {
     "analogies": {"allowed_types": ["single_choice"], "allow_passages": False},
     "reading": {"allowed_types": ["single_choice"], "allow_passages": True},
     "grammar": {"allowed_types": ["single_choice"], "allow_passages": False},
-    **{k: {"allowed_types": ["single_choice"], "allow_passages": False} for k in ORT_SUBJECT_KEYS},
+    **{k: {"allowed_types": ["single_choice"], "allow_passages": k in ("english", "native_language")}
+       for k in ORT_SUBJECT_KEYS},
 }
 RULE_KEYS = frozenset({"allowed_types", "max_items", "allow_passages"})
 RULE_KEYS = RULE_KEYS | {"min_items"}  # --- Phase 7b S1 --- (PHASE_7B_DESIGN 2.4; ORT rules never set counts)
@@ -52,7 +54,7 @@ def preset_section_specs(preset: Optional[str], subject_key: Optional[str] = Non
     if preset == "ort_main":
         return [(k, m * 60) for k, m in ORT_MAIN_SECTIONS]
     if preset == "ort_subject":
-        return [(subject_key, ORT_SUBJECT_MINUTES * 60)]
+        return [(subject_key, ORT_SUBJECT_MINUTES.get(subject_key, ORT_SUBJECT_DEFAULT_MINUTES) * 60)]
     return []
 
 
