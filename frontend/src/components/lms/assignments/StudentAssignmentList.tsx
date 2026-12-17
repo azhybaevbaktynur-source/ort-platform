@@ -8,7 +8,7 @@ import { useTranslation } from "@/lib/i18n/context";
 import { listAssignments } from "@/lib/lms/assignments";
 import type { AssignmentStudentOut } from "@/lib/lms/assignmentTypes";
 import { pickLocalized } from "@/lib/lms/localized";
-import { useTemplateUi } from "@/lib/lms/templates";
+import { isOrtFamily, useTemplateUi } from "@/lib/lms/templates";
 import { useCourse } from "@/components/lms/CourseContext";
 import { EmptyState, ErrorState, LoadingState, Pagination } from "@/components/ui";
 import { useAssignmentErrorText } from "./assignmentUi";
@@ -61,7 +61,7 @@ export function StudentAssignmentList() {
       {rows.length > 0 && (
         <ul className="space-y-3">
           {rows.map(({ a, v }) => (
-            <StudentAssignmentCard key={a.id} a={a} v={v} base={base} primary={a.id === primaryId} ort={ui.key === "ort"}
+            <StudentAssignmentCard key={a.id} a={a} v={v} base={base} primary={a.id === primaryId} ort={isOrtFamily(ui)}
               title={pickLocalized(a.title, lang, course.default_language) || t("assignments.untitled")} />
           ))}
         </ul>

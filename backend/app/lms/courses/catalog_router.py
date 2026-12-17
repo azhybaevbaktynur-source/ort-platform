@@ -41,6 +41,7 @@ class CatalogCardOut(CatalogCourseOut):
     my_application: Optional[CatalogMyApplication] = None
     exam_family: Optional[str] = None  # STUDENT_IA_DESIGN 6.1: the catalog's family chips and subject sections
     subject: Optional[str] = None
+    template_key: Optional[str] = None  # ORT subject tests S3b: the «Предметные тесты» group (`ort_subject`)
 
 
 CATALOG_CARD_KEYS = frozenset(CatalogCardOut.model_fields)
@@ -66,7 +67,7 @@ def _card(row, extras) -> CatalogCardOut:
         owner_display_name=owner_name or "—", is_platform_course=root_kind == "platform",
         has_active_form=bool(has_form),
         my_application=CatalogMyApplication(id=app_id, status=app_status) if app_id is not None else None,
-        exam_family=c.exam_family, subject=c.subject,
+        exam_family=c.exam_family, subject=c.subject, template_key=c.template_key,
     )
 # --- Phase 9 S4 end ---
 

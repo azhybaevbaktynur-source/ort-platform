@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "@/lib/i18n/context";
 import { listBanks } from "@/lib/lms/content";
 import type { BankOut } from "@/lib/lms/contentTypes";
-import { useTemplateUi } from "@/lib/lms/templates";
+import { isOrtFamily, useTemplateUi } from "@/lib/lms/templates";
 import { useCourse } from "@/components/lms/CourseContext";
 import { LoadingState } from "@/components/ui";
 
@@ -29,7 +29,7 @@ export function StaffGate({ children }: { children: React.ReactNode }) {
  */
 export function BankGate({ children }: { children: React.ReactNode }) {
   const { course } = useCourse();
-  const isOrt = useTemplateUi().key === "ort";
+  const isOrt = isOrtFamily(useTemplateUi());
   const role = course.my_enrollment.role;
   const staff = role === "teacher" || role === "assistant";
   const observer = !staff && !!course.my_enrollment.read_only && !isOrt;

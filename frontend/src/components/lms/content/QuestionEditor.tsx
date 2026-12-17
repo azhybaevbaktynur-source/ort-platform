@@ -2,6 +2,7 @@
 
 import React, { useContext, useEffect, useState } from "react";
 import { CourseContext } from "@/components/lms/CourseContext";
+import { isOrtFamily, templateUi } from "@/lib/lms/templates";
 import { useTranslation } from "@/lib/i18n/context";
 import { createQuestion, listPassages, updateQuestion } from "@/lib/lms/content";
 import {
@@ -30,7 +31,7 @@ export function QuestionEditor({
   onConflict: () => void;
 }) {
   const { t } = useTranslation();
-  const ort = useContext(CourseContext)?.course.template?.key === "ort"; // Phase 10 S1: ORT keeps the seven types
+  const ort = isOrtFamily(templateUi(useContext(CourseContext)?.course)); // Phase 10 S1: ORT keeps the seven types (the family, §3.7)
   const [form, setForm] = useState<QuestionForm>(() =>
     question ? formFromStaff(question) : emptyForm(createType || "single_choice", defaultLanguage));
   const [passages, setPassages] = useState<PassageSummaryOut[]>([]);

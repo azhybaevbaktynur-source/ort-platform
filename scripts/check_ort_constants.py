@@ -7,6 +7,10 @@ ORT behaviour. Read the keys from the course template (`templateUi`) or, from G1
 
 `PENDING` are today's known leaks with the slice that removes them: a file may leave `PENDING` (the script then asks to
 drop it), never join it. Exit 1 on a leak or a stale `PENDING` entry. Run: python scripts/check_ort_constants.py
+
+ORT subject tests §3.7 (docs/designs/ort-subject-tests.md): a template key compared with "ort" (`ui.key === "ort"`,
+`template?.key === "ort"`, `template_key === "ort"`) silently misses the `ort_subject` template; read the family
+(`isOrtFamily(templateUi(course))`, `lib/lms/templates.ts`, the one file that may compare the key).
 """
 from __future__ import annotations
 
@@ -17,6 +21,8 @@ from pathlib import Path
 SRC = Path(__file__).resolve().parents[1] / "frontend" / "src"
 KEYS = ("math_1", "math_2", "analogies", "grammar", "ort_main")
 LITERAL = re.compile(r"""(["'`])(%s)\1""" % "|".join(KEYS))
+TEMPLATE_KEY = re.compile(r"""(?:\bkey|template_key|templateKey)\s*[!=]==?\s*["'`]ort["'`]|["'`]ort["'`]\s*[!=]==?\s*[\w.?]*(?:\bkey|template_key|templateKey)\b""")
+TEMPLATE_KEY_ALLOWED = ("lib/lms/templates.ts",)
 
 ALLOWED = (
     "lib/lms/contentTypes.ts",      # ORT_SECTIONS: the LEGACY_UI fallback and preset rules
@@ -40,6 +46,7 @@ def main() -> int:
     leaks: list[str] = []
     used: set[str] = set()
     pending_hits: dict[str, int] = {}
+    key_checks: list[str] = []
     for path in sorted(SRC.rglob("*.ts*")):
         if path.suffix not in (".ts", ".tsx"):
             continue
@@ -50,12 +57,18 @@ def main() -> int:
             stripped = line.lstrip()
             if stripped.startswith("//") or stripped.startswith("*"):
                 continue
+            if rel not in TEMPLATE_KEY_ALLOWED and TEMPLATE_KEY.search(line):
+                key_checks.append(f"frontend/src/{rel}:{n} {line.strip()}")
             for m in LITERAL.finditer(line):
                 if rel in PENDING:
                     used.add(rel)
                     pending_hits[rel] = pending_hits.get(rel, 0) + 1
                 else:
                     leaks.append(f"frontend/src/{rel}:{n} {m.group(0)}")
+    if key_checks:
+        print('Template key compared with "ort" (use isOrtFamily(templateUi(course)), ORT subject tests 3.7):')
+        print("\n".join(key_checks))
+        return 1
     if leaks:
         print("ORT keys outside the ORT rules (read them from templateUi / the exam profile, "
               "COURSE_GENERALITY_AUDIT 7):")

@@ -114,7 +114,7 @@ export default function OrgCourseSummaryPage() {
         <Card title={t("organizations.course.facts")}>
           <DescriptionList twoColumns items={[
             { key: "owner", term: t("organizations.courses.owner"), description: ownerName },
-            { key: "template", term: t("templates.field"), description: tpl ? templateTitle(t, tpl.key, tpl.title_key) : t("templates.general") },
+            { key: "template", term: t("templates.field"), description: tpl ? templateTitle(t, tpl.key, tpl.title_key) + (tpl.subject_key ? ` · ${t(`sections.${tpl.subject_key}`)}` : "") : t("templates.general") }, // ORT subject tests §3.6: the subject, read-only
             ...(staffOut ? [
               { key: "students", term: t("organizations.counts.students"), description: staffOut.active_student_count },
               { key: "created", term: t("organizations.course.created"), description: fmtApiDate(staffOut.created_at, lang) },

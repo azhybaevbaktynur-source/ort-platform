@@ -7,7 +7,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Accessibility } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { accommodationParts, listAccommodations, type AccommodationOut, type AccommodationRowOut } from "@/lib/lms/accommodations";
-import { useTemplateUi } from "@/lib/lms/templates";
+import { isOrtFamily, useTemplateUi } from "@/lib/lms/templates";
 import { Badge, Button, SearchInput, Table, type TableColumn } from "@/components/ui";
 import { AssignmentError } from "@/components/lms/assignments/assignmentUi";
 import { AccommodationDialog } from "./AccommodationDialog";
@@ -88,7 +88,7 @@ export function AccommodationsSection({ courseId }: { courseId: string }) {
         empty={<p className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-sm text-slate-600">{t("accommodations.section.empty")}</p>}
         pagination={{ nextCursor: cursor, loading, onLoadMore: () => void load(cursor) }}
       />
-      <AccommodationDialog open={!!editing} courseId={courseId} row={editing} ortCourse={ui.key === "ort"}
+      <AccommodationDialog open={!!editing} courseId={courseId} row={editing} ortCourse={isOrtFamily(ui)}
         onClose={() => setEditing(null)}
         onSaved={(id, acc) => { setRows((rs) => rs.map((r) => (r.enrollment_id === id ? { ...r, accommodation: acc } : r))); setEditing(null); }} />
     </Disclosure>

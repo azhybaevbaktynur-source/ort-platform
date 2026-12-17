@@ -478,6 +478,11 @@ export interface CourseTemplateOut {
   title_key: string;
   /** Exam prep S2: `exam_prep` opens the students' course page on the exam-prep page (optional: older backend). */
   student_layout?: "standard" | "exam_prep";
+  /** ORT subject tests S2 (docs/designs/ort-subject-tests.md §3.7): the template's exam family (`ort` for both ORT
+   * templates); the frontend checks the family, never the key (optional: older backend). */
+  family?: string | null;
+  /** ORT subject tests S2: an `ort_subject` course's one subject section key (read-only); null elsewhere. */
+  subject_key?: string | null;
 }
 
 export interface CourseStudentOut {

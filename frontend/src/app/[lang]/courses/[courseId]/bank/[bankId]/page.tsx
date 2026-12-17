@@ -17,7 +17,7 @@ import { ShareBankHint, ShareBankToggle, shareHintVisible, shareToggleVisible } 
 import { getBankSharing, type BankSharingOut } from "@/lib/lms/organizations"; // Phase 9 S2
 import { Button, ConfirmDialog, EmptyState, LoadingState, MenuButton } from "@/components/ui";
 import { MoveToBankDialog } from "@/components/lms/content/MoveToBankDialog";
-import { useTemplateUi } from "@/lib/lms/templates";
+import { isOrtFamily, useTemplateUi } from "@/lib/lms/templates";
 import { MathRenderer } from "@/components/math/MathRenderer";
 import { useQuestionTypes } from "@/components/lms/content/useQuestionTypes"; // Phase 10
 
@@ -27,7 +27,7 @@ export default function BankQuestionsPage() {
   const { bankId } = useParams<{ bankId: string }>();
   const { course } = useCourse();
   const questionTypes = useQuestionTypes();
-  const isOrt = useTemplateUi().key === "ort";
+  const isOrt = isOrtFamily(useTemplateUi());
   const [toMove, setToMove] = useState<QuestionSummaryOut | null>(null);
   const [bank, setBank] = useState<BankOut | null>(null);
   const canEdit = useCanEditBank(bank); // Phase 9 S2: `bank.can_edit` (org admins on shared banks)

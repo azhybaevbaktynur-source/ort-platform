@@ -7,7 +7,7 @@
 import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "@/lib/i18n/context";
-import { templateUi } from "@/lib/lms/templates";
+import { isOrtFamily, templateUi } from "@/lib/lms/templates";
 import { useCourse } from "@/components/lms/CourseContext";
 import { LoadingState } from "@/components/ui";
 
@@ -25,7 +25,7 @@ export default function AssessmentsRedirect() {
     let target = `${base}/assignments`;
     if (staff && params.get("new") === "1") {
       params.delete("new");
-      if (ui.locked && ui.key === "ort") {
+      if (ui.locked && isOrtFamily(ui)) {
         params.set("new", "1"); // the ORT test list (teacher outline 2026-12-13: «Тесты») opens its create dialog
       } else {
         params.set("new", "quiz");

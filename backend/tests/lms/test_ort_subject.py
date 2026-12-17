@@ -347,3 +347,9 @@ async def test_catalog_lists_subject_courses_under_ort(db, api):
         (None, "ort"), (None, "ort"), ("math", "ort_subject"), ("chemistry", "ort_subject"),
         ("kyrgyz", "ort_subject")]
     assert ort[2]["id"] == str(subject_course_id_for("ru", "math"))
+    # S3b: the family view's cards carry the template key too (the «Предметные тесты» group)
+    r = await api.call(s, "GET", "/catalog/courses", params={"exam": "ort", "limit": 50})
+    assert r.status_code == 200, r.text
+    cards = [(x["subject"], x["template_key"]) for x in r.json()["items"]]
+    assert cards[:2] == [(None, "ort"), (None, "ort")]
+    assert sorted(cards[2:]) == [("chemistry", "ort_subject"), ("kyrgyz", "ort_subject"), ("math", "ort_subject")]

@@ -29,7 +29,7 @@
     "physics": "Physics",
     "history": "History",
     "english": "English",
-    "advanced_math": "Advanced mathematics",
+    "advanced_math": "Mathematics (subject test)",
     "native_language": "Native language"
   },
   "auth": {
@@ -4149,7 +4149,9 @@
         "lastMockOf": "Last mock test: {value} of {max}",
         "add": "Choose an exam",
         "lessons": "Lessons: {done} of {total}",
-        "open": "Open"
+        "open": "Open",
+        "lastSubject": "Last subject test: {value}",
+        "lastSubjectOf": "Last subject test: {value} of {max}"
       },
       "moduleLessons": "{done} of {count} lessons in this module",
       "moduleLessons_one": "{done} of {count} lesson in this module",
@@ -4167,6 +4169,17 @@
       "footer": {
         "label": "Help and information",
         "documents": "Documents"
+      },
+      "subjectTests": {
+        "title": "Subject tests",
+        "courses": "{count} courses",
+        "courses_one": "{count} course",
+        "courses_few": "{count} courses",
+        "courses_many": "{count} courses",
+        "courses_other": "{count} courses",
+        "show": "Show the courses",
+        "hide": "Collapse",
+        "listLabel": "Subject test courses"
       }
     }
   },
@@ -8191,7 +8204,8 @@
     },
     "frame": {
       "subtitle": {
-        "ort": "National Scholarship Test · main test"
+        "ort": "National Scholarship Test · main test",
+        "ortSubject": "National Scholarship Test · subject test"
       }
     },
     "next": {
@@ -8247,7 +8261,10 @@
       "items_many": "{count} questions",
       "items_other": "{count} questions",
       "items": "{count} questions",
-      "subjectTitle": "Subject test"
+      "subjectTitle": "Subject test",
+      "subjectBody": "A one-subject test as on exam day, with a timer.",
+      "subjectEmpty": "Subject tests will appear here",
+      "subjectStart": "Start the subject test"
     },
     "parts": {
       "math_1": "Math 1",
@@ -8282,7 +8299,12 @@
       "disclaimer": "This is not a prediction of the official {exam} result.",
       "basedOn": "Mock tests in the estimate: {n}, latest on {date}.",
       "howTitle": "How the estimate works",
-      "help": "We take up to {mocks} of your latest full mock tests from the last {days} days; newer ones weigh more. One test gives a range of ±{one} points, several give at least ±{min}, wider when the results differ. BilimSpace tests and score conversion are not the official ones, so your real result may fall outside this range."
+      "help": "We take up to {mocks} of your latest full mock tests from the last {days} days; newer ones weigh more. One test gives a range of ±{one} points, several give at least ±{min}, wider when the results differ. BilimSpace tests and score conversion are not the official ones, so your real result may fall outside this range.",
+      "subjectLabel": "Estimate from BilimSpace subject tests: about {low}–{high} points.",
+      "subjectNone": "Take a full subject test to see your estimate.",
+      "subjectStale": "The estimate is out of date: take a new subject test.",
+      "subjectBasedOn": "Subject tests in the estimate: {n}, latest on {date}.",
+      "subjectHelp": "The estimate is on the subject test scale (60–150) and comes only from this course's subject tests; it does not change the main ORT test. We take up to {mocks} of your latest subject tests from the last {days} days; newer ones weigh more. One test gives a range of ±{one} points, several give at least ±{min}, wider when the results differ. BilimSpace tests and score conversion are not the official ones, so your real result may fall outside this range."
     },
     "path": {
       "listingNote": "Student view: lessons open in each lesson course's own Student view.",
@@ -8297,7 +8319,8 @@
       "topicsOf": "Topics: {part}",
       "topicFew": "few answers: {n}",
       "repeatMistakes": "Review mistakes",
-      "train": "Practice"
+      "train": "Practice",
+      "subjectMocksLabel": "In subject tests:"
     },
     "review": {
       "filteredBy": "Showing questions of part:",

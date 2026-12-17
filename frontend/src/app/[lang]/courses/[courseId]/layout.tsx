@@ -209,7 +209,7 @@ function ExamSpace({ pathname, space, children }: {
   // space; the declaration holds only for the path it was made on
   const [declared, setDeclared] = useState<ParentTabDecl | null>(null);
   const parent = declared && declared.path === pathname && declared.tab === "lessons" ? "lessons" : null;
-  const tabs = examTabs(space.exam.id, pathname, t, parent);
+  const tabs = examTabs(space.exam.id, pathname, t, parent, space.hiddenTabs);
   // D5a: the diagnostic runner is one task on the screen (no exam frame, not remembered as the last place)
   const focus = pathname === `${base}/start/run`;
   useRememberPlace(pathname, !redirect && !focus);

@@ -41,7 +41,7 @@ import { withFrom } from "@/lib/lms/nav";
 import { createPage } from "@/lib/lms/pages";
 import { parseVideo } from "@/lib/lms/video";
 import { quizAssignmentId } from "@/lib/lms/quizAssignmentId";
-import { templateUi } from "@/lib/lms/templates";
+import { isOrtFamily, templateUi } from "@/lib/lms/templates";
 import { duplicateModule } from "@/lib/lms/unsorted";
 import { useCourse } from "@/components/lms/CourseContext";
 import {
@@ -198,7 +198,7 @@ export function ModuleOutlineEditor({ refreshKey = 0, onChanged, onModules, afte
   const langs = { languages: course.languages, defaultLanguage: course.default_language };
   const canEdit = course.status !== "concluded";
   const ui = templateUi(course);
-  const ortCourse = ui.locked && ui.key === "ort";
+  const ortCourse = ui.locked && isOrtFamily(ui);
   const hasSubjects = courseHasSubjects(course); // G0: no subject select or chip in a general course
   const profile = course.profile ?? null; // G1: the subjects and their names come from the exam profile
   const [data, setData] = useState<ModulesStaffOut | null>(null);

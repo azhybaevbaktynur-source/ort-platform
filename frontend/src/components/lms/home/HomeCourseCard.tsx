@@ -21,6 +21,7 @@ import { LinkButton, Skeleton, cn } from "@/components/ui";
 import { SubjectBadge, toneOfCourseSubject, toneOfIcon, type SubjectTone } from "@/components/lms/SubjectBadge";
 import { CourseRowMark } from "@/components/lms/student/CourseRowMark";
 import { CourseMark } from "@/lib/lms/courseIcon";
+import { isSubjectTestCard } from "@/lib/lms/templates";
 import { ProChip } from "@/components/lms/modules/ProLockCard";
 import { useGradeListText } from "@/components/lms/results/GradeBadge";
 import { fmtDayMonthTime, isDueSoon } from "./format";
@@ -120,15 +121,19 @@ function TopRow({ badges, date }: { badges: React.ReactNode; date?: string | nul
   );
 }
 
+const MOCK_KEY = "exam.mock.title";
+/** ORT subject tests §3.6: a subject test course's mock is «Предметный тест» (the hub has no profile: its template). */
+const SUBJECT_MOCK_KEY = "exam.mock.subjectTitle";
+
 /** «Далее: …» of an exam card from the space's step; null when there is nothing to name (`open_path`). */
-function NextLine({ exam }: { exam: HomeExamOut }) {
+function NextLine({ exam, mockKey }: { exam: HomeExamOut; mockKey: string }) {
   const { lang, t } = useTranslation();
   const step = exam.next;
   const title = step.title ? pickLocalized(step.title, lang) : "";
   let text = "";
-  if (step.kind === "resume") text = t("home.hub.exams.resume", { title: title || t("exam.next.kindLabel.mock") });
+  if (step.kind === "resume") text = t("home.hub.exams.resume", { title: title || t(mockKey === MOCK_KEY ? "exam.next.kindLabel.mock" : mockKey) });
   else if (step.kind === "lesson" || step.kind === "pro") text = t("home.hub.exams.next", { title: title || t("exam.next.kindLabel.lesson") });
-  else if (step.kind === "mock") text = t("home.hub.exams.next", { title: title || t("exam.mock.title") });
+  else if (step.kind === "mock") text = t("home.hub.exams.next", { title: title || t(mockKey) });
   if (!text) return null;
   const locked = step.kind === "pro" || step.locked;
   return (
@@ -149,13 +154,15 @@ function TrophyLine({ text }: { text: string }) {
 }
 
 /** An exam course: its parts, countdown, «Пройдено N% · X из M уроков», module strip, «Далее», newest mock. */
-export function ExamHomeCard({ course, exam, loading, heroHref }: {
+export function ExamHomeCard({ course, exam, loading, heroHref, headingLevel = 3 }: {
   course: HomeCourseOut;
   /** `/me/home`'s card; null while it loads (or when it failed: the card still opens «Сегодня») */
   exam: HomeExamOut | null;
   loading: boolean;
   /** the «Продолжить» card's href: a «Далее» line naming the same step is left out */
   heroHref?: string | null;
+  /** S3b: 4 inside the «Предметные тесты» list (under its h3) */
+  headingLevel?: 3 | 4;
 }) {
   const { lang, t } = useTranslation();
   const href = `/${lang}/courses/${course.id}`;
@@ -164,21 +171,23 @@ export function ExamHomeCard({ course, exam, loading, heroHref }: {
   const sameAsHero = !!exam && !!heroHref && examStepHref(exam.next, lang, exam.exam_course_id) === heroHref;
   const icons = exam?.part_icons ?? [];
   const last = exam?.last_mock && exam.last_mock.value !== null ? exam.last_mock : null;
+  // ORT subject tests §3.6: a subject test course's last result is «Последний предметный тест»
+  const lastKey = isSubjectTestCard(course) ? "home.hub.exams.lastSubject" : "home.hub.exams.lastMock";
   const lastText = last
-    ? (num(last.max_value) ? t("home.hub.exams.lastMockOf", { value: num(last.value), max: num(last.max_value) }) : t("home.hub.exams.lastMock", { value: num(last.value) }))
+    ? (num(last.max_value) ? t(`${lastKey}Of`, { value: num(last.value), max: num(last.max_value) }) : t(lastKey, { value: num(last.value) }))
     : "";
   return (
     <li className={CARD} data-testid="home-exam-card">
       <TopRow date={course.exam_date}
         badges={icons.length > 0 ? <Tones tones={icons.map(toneOfIcon)} /> : <MarkTile course={course} />} />
-      <Title title={title} href={href} />
+      <Title title={title} href={href} level={headingLevel} />
       {prog && (
         <Bar done={prog.done} total={prog.total}
           label={t("home.hub.card.passed", { percent: Math.floor((prog.done / prog.total) * 100), done: prog.done, count: prog.total })} />
       )}
       {exam?.modules && exam.modules.length > 1 && <ModuleStrip modules={exam.modules} />}
       <div className="mt-auto space-y-2 pt-0.5 max-sm:space-y-1.5">
-        {exam ? (sameAsHero ? null : <NextLine exam={exam} />) : loading ? <Skeleton aria-hidden="true" className="h-5 w-3/4" /> : null}
+        {exam ? (sameAsHero ? null : <NextLine exam={exam} mockKey={isSubjectTestCard(course) ? SUBJECT_MOCK_KEY : MOCK_KEY} />) : loading ? <Skeleton aria-hidden="true" className="h-5 w-3/4" /> : null}
         {lastText && <TrophyLine text={lastText} />}
         <div className="relative z-10 pt-1">
           <LinkButton href={href} variant="secondary" size="sm" className={BTN} rightIcon={<ArrowRight aria-hidden="true" className="h-4 w-4" />}>

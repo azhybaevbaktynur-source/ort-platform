@@ -11,7 +11,7 @@ import type { AttemptStatus } from "@/lib/lms/attemptTypes";
 import { ErrorMessage } from "@/components/lms/ErrorMessage";
 import { fmtDateTime, fmtPoints } from "@/components/lms/assessments/format";
 import { useListCount, useTabCrumbs } from "@/components/lms/course/StaffCourseUi";
-import { useTemplateUi } from "@/lib/lms/templates";
+import { isOrtFamily, useTemplateUi } from "@/lib/lms/templates";
 import { Badge, type BadgeTone, Checkbox, EmptyState, PageHeader, SearchInput, Select, Table, type TableColumn, buttonClasses } from "@/components/ui";
 import { useGradeText } from "./GradeBadge";
 
@@ -30,7 +30,7 @@ export function StaffAttemptList({ courseId, assessmentId, embedded = false }: {
   const gradeText = useGradeText();
   const countText = useListCount();
   const tui = useTemplateUi();
-  const ortCourse = tui.locked && tui.key === "ort";
+  const ortCourse = tui.locked && isOrtFamily(tui);
   const [status, setStatus] = useState<AttemptStatus | "">("");
   const [previews, setPreviews] = useState(false);
   const [q, setQ] = useState("");

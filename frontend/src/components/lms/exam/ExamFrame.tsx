@@ -28,7 +28,12 @@ export interface ExamFrameExam {
   title: LocalizedText;
   default_language: "en" | "ky" | "ru";
   exam_family?: string | null;
+  /** ORT subject tests §3.6: a subject test course (the family line says «предметный тест») */
+  subject_course?: boolean;
 }
+
+/** Below 640 px: one equal cell per tab (five; three in a subject test course without lessons). */
+const BAR_COLS: Record<number, string> = { 3: "grid-cols-3", 4: "grid-cols-4", 5: "grid-cols-5" };
 
 const TAB_ICON: Record<ExamTabKey, LucideIcon> = {
   today: House, lessons: BookOpen, tests: ClipboardList, review: RotateCcw, progress: ChartLine,
@@ -82,7 +87,7 @@ export function ExamTabBar({ tabs }: { tabs: ExamTabsResult }) {
       <div aria-hidden="true" className="h-[calc(56px+env(safe-area-inset-bottom))] sm:hidden" />
       <nav aria-label={t("exam.tabs.label")} data-course-tabbar
         className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] sm:hidden">
-        <ul className="mx-auto grid h-14 max-w-xl grid-cols-5">
+        <ul className={cn("mx-auto grid h-14 max-w-xl", BAR_COLS[tabs.tabs.length] ?? "grid-cols-5")}>
           {tabs.tabs.map((tab) => {
             const Icon = TAB_ICON[tab.key];
             return (
@@ -106,10 +111,10 @@ export function ExamTabBar({ tabs }: { tabs: ExamTabsResult }) {
 }
 
 /** The family line of the exam («Общереспубликанское тестирование · основной тест»), or "" without one. */
-function useFamilyLine(family: string | null | undefined): string {
+function useFamilyLine(family: string | null | undefined, subject = false): string {
   const { t } = useTranslation();
   if (!family) return "";
-  const key = `exam.frame.subtitle.${family}`;
+  const key = `exam.frame.subtitle.${family}${subject ? "Subject" : ""}`;
   const s = t(key);
   return s && s !== key ? s : "";
 }
@@ -117,7 +122,7 @@ function useFamilyLine(family: string | null | undefined): string {
 export function ExamFrame({ exam, tabs }: { exam: ExamFrameExam; tabs: ExamTabsResult }) {
   const { lang, t } = useTranslation();
   const title = pickLocalized(exam.title, lang, exam.default_language) || t("courses.list.untitled");
-  const line = useFamilyLine(exam.exam_family);
+  const line = useFamilyLine(exam.exam_family, !!exam.subject_course);
   if (tabs.variant === "compact") {
     return (
       <header className="mb-4 border-b border-slate-200 pb-2 sm:mb-6 sm:pb-0">
