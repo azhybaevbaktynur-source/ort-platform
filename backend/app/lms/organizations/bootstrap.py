@@ -17,6 +17,7 @@ from app.lms.core.models import utcnow
 from app.lms.organizations import defaults
 from app.lms.organizations.ids import platform_org_id
 from app.lms.organizations.models import Organization, OrganizationTemplateGrant
+from app.lms.templates.registry import ort_template_keys
 
 log = logging.getLogger(__name__)
 
@@ -81,9 +82,10 @@ def _run(db: Session, report: BootstrapReport) -> None:
                 course.template_key, course.template_version = "ort", 1
                 course.template_settings, course.template_locked = {"language": lang}, True
             report.ort_courses_moved += 1
-    if defaults.insert_ignore(conn, OrganizationTemplateGrant.__table__, dict(
-            id=uuid.uuid4(), organization_id=platform, template_key="ort", granted_at=utcnow())):
-        report.grant_created = True
+    for template_key in ort_template_keys():  # ORT subject tests S2: `ort` and `ort_subject`
+        if defaults.insert_ignore(conn, OrganizationTemplateGrant.__table__, dict(
+                id=uuid.uuid4(), organization_id=platform, template_key=template_key, granted_at=utcnow())):
+            report.grant_created = True
 
     # step 5: ORT ownership -> the earliest-created active platform admin (nothing without one)
     admin = next((u for u in sorted(users, key=lambda u: (u.created_at is None, u.created_at, u.id))

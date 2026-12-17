@@ -12,7 +12,7 @@ import itertools
 import pytest
 from fastapi.testclient import TestClient
 
-from app.lms.assessments.rules import ORT_MAIN_SECTIONS
+from app.lms.assessments.rules import ORT_MAIN_SECTIONS, ORT_SUBJECT_KEYS
 from app.lms.courses.models import Course
 from app.lms.modules import ids
 from app.lms.taxonomy import profile_for
@@ -49,7 +49,8 @@ def client():
 # ------------------------------------------------------------------ the ORT profile = today's constants
 
 def test_ort_profile_is_the_old_constants():
-    assert ORT_PROFILE.key == "ort" and PROFILES == {"ort": ORT_PROFILE} and get("ort") is ORT_PROFILE
+    assert ORT_PROFILE.key == "ort" and PROFILES["ort"] is ORT_PROFILE and get("ort") is ORT_PROFILE
+    assert set(PROFILES) == {"ort"} | {f"ort_subject:{k}" for k in ORT_SUBJECT_KEYS}  # ORT subject tests S2
     assert get(None) is None and get("nct") is None
     assert ORT_PROFILE.part_keys == OLD_PART_KEYS == tuple(k for k, _ in ORT_MAIN_SECTIONS)
     assert ORT_PROFILE.subject_keys == OLD_SUBJECTS == ids.MODULE_SUBJECTS
@@ -86,7 +87,8 @@ def test_parts_of_subject():
 
 def test_profile_out_is_compact():
     out = profile_out(ORT_PROFILE).model_dump()
-    assert set(out) == {"key", "parts", "subjects", "neutral_subject"}
+    assert set(out) == {"key", "parts", "subjects", "neutral_subject", "mock_label_key"}
+    assert out["mock_label_key"] is None  # the main ORT mock keeps `exam.mock.title` (ORT subject tests S2)
     assert out["parts"][0] == {"key": "math_1", "label_key": "sections.math_1", "short_key": "exam.parts.math_1",
                                "icon": "compare"}
     assert out["subjects"][0] == {"key": "math", "label_key": "modules.plan.subject.math", "icon": "calculator",

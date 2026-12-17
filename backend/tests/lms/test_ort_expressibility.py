@@ -105,6 +105,9 @@ def test_ort_subjects_from_one_template_equal_presets(db):
     ctx = _ctx(db, teacher)
     t, v = _platform_template(db, ort_subject_spec())
     for key in ORT_SUBJECT_KEYS:
+        # owner Q2 2026-12-17 (ORT subject tests S2): a subject test lives in an `ort_subject` course of its subject
+        ort_course.template_key, ort_course.template_settings = "ort_subject", {"language": "ru", "subject_key": key}
+        db.commit()
         preset = builder.create_assessment(db, ctx, ort_course, asch.AssessmentCreateIn(
             title={"ru": key}, preset="ort_subject", subject_key=key, languages=["ru"]))
         tpl = builder.create_assessment(db, ctx, general, asch.AssessmentCreateIn(

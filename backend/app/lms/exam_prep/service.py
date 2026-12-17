@@ -365,7 +365,10 @@ def page(db: Session, course: Course, user_id: str, *, now: datetime) -> sch.Exa
     history = [sch.ScorePoint(attempt_id=r.id, assessment_id=r.assessment_id, title=r.title, at=r.submitted_at,
                               value=r.display_value) for r in reversed(results)]
     latest = history[-1] if history else None
-    bars = _sections(results[0].result, template.exam_prep_sections) if results else []
+    # ORT subject tests S2: the bars of the course's own profile (an `ort_subject` course: its one subject)
+    profile = template.profile_of(course)
+    keys = profile.part_keys if profile is not None else template.exam_prep_sections
+    bars = _sections(results[0].result, keys) if results else []
     sources, total = _sources(db, course)
     gate = access.course_gate(db, course, user_id, now=now)  # S3 access: one statement
     return sch.ExamPrepOut(

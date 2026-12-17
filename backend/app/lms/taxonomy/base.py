@@ -68,6 +68,9 @@ class ExamProfile:
     # Session A2 (docs/rules/UI_CONTRACT.md 1.6): how the exam prints its reading passages ("plain" / "numbered"); the
     # attempt display resolver falls back to it for a course without a template linked to the exam (a lesson course)
     passage_display: Optional[str] = None
+    # ORT subject tests S2: the i18n key of the mock's name («Предметный тест»); None = the frontend's default
+    # (`exam.mock.title`, the main ORT profile)
+    mock_label_key: Optional[str] = None
 
     @property
     def part_keys(self) -> tuple[str, ...]:

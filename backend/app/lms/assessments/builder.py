@@ -176,6 +176,7 @@ def create_assessment(db: Session, ctx: AuthzContext, course: Course, data: sch.
     # --- Phase 7b S2 end ---
     # --- Phase 6 S2b begin --- (course template guard, PHASE_6_DESIGN 5.2)
     tpl.assert_preset_allowed(course, data.preset)
+    tpl.assert_subject_allowed(course, data.preset, data.subject_key)  # ORT subject tests S2
     # --- Phase 6 S2b end ---
     if set(data.languages) - set(course.languages or []):
         raise ValidationFailed("Languages must be a subset of the course languages", code="languages_not_in_course")

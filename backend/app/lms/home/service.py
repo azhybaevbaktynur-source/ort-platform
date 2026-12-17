@@ -293,7 +293,7 @@ def _course_cards(db: Session, uid: str, rows: list, now: datetime) -> tuple[lis
             student_layout="exam_prep" if exam else "general",
             features=features_out(r, exam),
             cover_url=x.cover_url, tests_count=x.tests_count, lessons_count=x.lessons_count,
-            exam_family=c.exam_family, subject=c.subject, exam_date=exam_date_of(c),
+            exam_family=c.exam_family, subject=c.subject, template_key=c.template_key, exam_date=exam_date_of(c),
             next_step=_next_step(r, pick_of.get(c.id), start), last_result=last.get(c.id)))
     return out, picks
 

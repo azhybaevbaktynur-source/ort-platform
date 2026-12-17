@@ -94,7 +94,7 @@ async def test_families_subjects_and_enrolled(db, api):
     assert [x["enrolled"] for x in ort] == [False, False, True, False]
     assert all(set(x) == EXAM_COURSE_KEYS for f in body for x in f["courses"])
     assert EXAM_COURSE_KEYS == {"id", "title", "description", "default_language", "subject", "lessons_count",
-                                "tests_count", "has_paid_tests", "enrolled"}
+                                "tests_count", "has_paid_tests", "enrolled", "template_key"}  # + ORT subject S2
     assert ort[0]["default_language"] == "ky" and body[1]["courses"][0]["id"] == str(c["nct"].id)
     for secret in (c["ru"].join_code,):
         assert secret not in r.text

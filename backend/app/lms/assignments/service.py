@@ -39,6 +39,7 @@ from app.lms.grading.schemes import load_usable_version
 from app.lms.grading.seeds import PRESET_SCHEME_VERSIONS
 from app.lms.templates import base as tpl_fields
 from app.lms.templates import service as tpl
+from app.lms.templates.registry import is_ort_course
 
 utc = handins.utc
 STAFF_ROLES = ("teacher", "assistant")
@@ -96,7 +97,7 @@ def create_assignment(db: Session, ctx: AuthzContext, course: Course, data: sch.
     # Phase 8b UX: a template's sandbox course holds only its sample quiz (hand-ins would be orphaned there)
     course_svc.assert_not_sandbox(course)
     # Phase 7a UX fix (owner Q5 default): a locked ORT course has only its quiz (exam) assignments
-    if course.template_key == "ort" and course.template_locked:
+    if is_ort_course(course) and course.template_locked:
         raise Conflict("Only quizzes can be added to an ORT course", code="template_locked", details={"field": "kind"})
     if data.quiz is not None:
         raise _bad("quiz", "quiz is only for kind quiz", "quiz_body_forbidden")
@@ -175,6 +176,7 @@ def _create_quiz(db: Session, ctx: AuthzContext, course: Course, data: sch.Assig
     later = {f: getattr(data, f) for f in QUIZ_FIELDS if f in fields and f not in ("title", "description")}
     # validate everything the second (settings) step could refuse BEFORE the assessment exists
     tpl.assert_preset_allowed(course, preset)
+    tpl.assert_subject_allowed(course, preset, q.subject_key)  # ORT subject tests S2
     _check_refs(db, ctx, course, category_id=later.get("category_id"),
                 scheme_version_id=later.get("grading_scheme_version_id"))
     vid = later.get("grading_scheme_version_id", PRESET_SCHEME_VERSIONS.get(preset))

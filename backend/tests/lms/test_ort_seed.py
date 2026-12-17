@@ -21,7 +21,8 @@ from app.lms.courses.models import Course
 from app.lms.enrollments.models import Enrollment
 from app.lms.ort import seed as ort_seed
 from app.lms.ort.models import LegacyOrtExport
-from app.lms.ort.seed import DEMO_TEACHER_EMAIL, DEMO_TEACHER_ID, course_id_for, ensure_ort_courses
+from app.lms.ort.seed import (DEMO_TEACHER_EMAIL, DEMO_TEACHER_ID, course_id_for, ensure_ort_courses,
+                               subject_course_id_for)
 from app.models.user import User
 from tests.lms.factories import make_user
 from tests.lms.s3_support import api, clean_rate_limits, db  # noqa: F401
@@ -216,7 +217,10 @@ def test_subject_export_uses_subject_preset_and_old_minutes(db):
                   source_id="chem_src", title="Химия")
     rep = ensure_ort_courses(db, samples=False)
     assert rep.ok and rep.assessments_published == 1, rep
-    a = ort_assessment(db, "ru")
+    # owner Q2 2026-12-17: a subject export goes to the subject course of its language (ORT subject tests S2)
+    assert not db.scalars(select(Assessment).where(Assessment.course_id == course_id_for("ru"))).all()
+    a = db.scalars(select(Assessment).where(
+        Assessment.course_id == subject_course_id_for("ru", "chemistry"))).one()
     assert a.preset == "ort_subject" and a.allowed_attempts == 99
     secs = list(db.scalars(select(AssessmentSection).where(AssessmentSection.assessment_id == a.id)))
     assert [(s.key, s.time_limit_s) for s in secs] == [("chemistry", 4800)]

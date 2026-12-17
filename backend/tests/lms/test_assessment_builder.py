@@ -30,7 +30,9 @@ async def test_preset_ort_main(db, api):
 
 async def test_preset_ort_subject_and_none(db, api):
     w = world(db)
-    w.course.template_key, w.course.template_version = "ort", 1; db.commit()  # Phase 6 S2b: ORT presets/import formats need the ORT course template
+    # owner Q2 2026-12-17 (ORT subject tests S2): subject tests live in an `ort_subject` course of their subject
+    w.course.template_key, w.course.template_version = "ort_subject", 1
+    w.course.template_settings = {"language": "en", "subject_key": "chemistry"}; db.commit()
     a = await mk(api, w.O, w.cid, preset="ort_subject", subject_key="chemistry")
     assert [(s["key"], s["time_limit_s"]) for s in a["sections"]] == [("chemistry", 3600)]
     bad = await api.call(w.O, "POST", f"/courses/{w.cid}/assessments",

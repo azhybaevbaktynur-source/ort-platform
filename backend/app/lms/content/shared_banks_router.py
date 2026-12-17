@@ -142,7 +142,9 @@ def bank_sharing(course_id: uuid.UUID, ctx: AuthzContext = Depends(get_authz)):
     course = course_svc.load_course(ctx.db, course_id)
     course_svc.require_course(ctx, A.COURSE_READ, course)
     ok, reason, root = svc.sharing_state(ctx.db, course)
-    can_copy = (can(ctx, A.CONTENT_MANAGE, course) and course.template_key != "ort"
+    from app.lms.templates.registry import is_ort_course
+
+    can_copy = (can(ctx, A.CONTENT_MANAGE, course) and not is_ort_course(course)
                 and course.sandbox_for_template_id is None)
     # fix round 2026-11-12 1b (per-role link check): the picker lists `/org/{root}/shared-banks`, which answers 404 for a
     # personal organization and for anyone outside the tree (the platform admin included); no picker there

@@ -71,6 +71,17 @@ class CourseTemplate:
     # --- Exam prep S2 end ---
     # G1 (COURSE_GENERALITY_AUDIT 4.2): the exam profile (parts, lesson subjects, mock preset); None = no profile
     profile: Optional["ExamProfile"] = None
+    # ORT subject tests S2 (docs/designs/ort-subject-tests.md 3.1): the exam family the template belongs to (ORT and
+    # ort_subject: "ort"); `courses.exam_family` of a new course and `registry.is_ort_course` read it
+    exam_family: Optional[str] = None
+    # a template whose profile depends on the course (ort_subject: one profile per subject); `(course) -> profile`
+    profile_resolver: Optional[Callable[..., Optional["ExamProfile"]]] = None
+
+    def profile_of(self, course) -> Optional["ExamProfile"]:
+        """The course's exam profile: the template's own unless it resolves one per course."""
+        if self.profile_resolver is not None:
+            return self.profile_resolver(course)
+        return self.profile
 
     def locks(self, field_name: str) -> bool:
         return field_name in self.lock_scope

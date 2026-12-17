@@ -1362,7 +1362,9 @@ def _unsorted_assignments_where(course: Course):
 
     conds = [Assignment.course_id == course.id, Assignment.deleted_at.is_(None),
              ~_referenced_by_live_item(ModuleItem.assignment_id, Assignment.id)]
-    if getattr(course, "template_key", None) == "ort":
+    from app.lms.templates.registry import is_ort_course
+
+    if is_ort_course(course):
         # ORT courses list their preset exams on the Course page (exam list), not as unsorted items
         preset = select(Assessment.preset).where(Assessment.id == Assignment.assessment_id).scalar_subquery()
         conds.append(or_(Assignment.assessment_id.is_(None), func.coalesce(preset, "none") == "none"))

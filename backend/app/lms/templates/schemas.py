@@ -19,11 +19,16 @@ class CourseTemplateOut(BaseModel):
     importer_profiles: list[str]
     title_key: str
     student_layout: str = "standard"  # Exam prep S2: `exam_prep` opens the students' course page on the exam-prep page
+    # ORT subject tests S2 (design 3.7): the template's exam family (ORT and ort_subject: "ort"); the frontend checks
+    # the family instead of the template key. `subject_key`: an `ort_subject` course's subject (read-only)
+    family: Optional[str] = None
+    subject_key: Optional[str] = None
 
 
 class TemplateBriefOut(BaseModel):
     key: str
     title_key: str
+    family: Optional[str] = None  # ORT subject tests S2: the template's exam family
 
 
 class PlatformCoursePatchIn(BaseModel):

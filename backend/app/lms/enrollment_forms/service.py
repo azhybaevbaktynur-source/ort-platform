@@ -50,7 +50,9 @@ def require_write(ctx: AuthzContext, course: Course) -> None:
     assert_not_sandbox(course)
     if ctx.role_for(course.id) != "teacher":
         raise Forbidden("Only a teacher of the course can edit the enrollment form")
-    if course.template_key == "ort":
+    from app.lms.templates.registry import is_ort_course
+
+    if is_ort_course(course):
         raise ValidationFailed("Fixed by the course template", code=ids.E_TEMPLATE_LOCKED)
 
 

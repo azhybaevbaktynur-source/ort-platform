@@ -1,7 +1,8 @@
 """Which exam profile a course uses (docs/designs/course-generality.md 4.2, slice G1; replaces G0's
 `modules.plan.subject_profile`). Read time only, never stored:
 
-1. a course with a template: that template's profile (ORT: the ORT profile; a template without one: None);
+1. a course with a template: that template's profile for the course (`profile_of`; ORT: the ORT profile; ort_subject:
+   the profile of its subject; a template without one: None);
 2. a course without a template linked to an exam (`exam_course_id`, a lesson course): the exam course's profile;
 3. else None (a teacher course: no parts, no lesson subjects).
 
@@ -18,7 +19,7 @@ def template_profile(course) -> Optional[ExamProfile]:
     from app.lms.templates import registry
 
     template = registry.for_course(course)
-    return template.profile if template is not None else None
+    return template.profile_of(course) if template is not None else None
 
 
 def profile_for(db, course) -> Optional[ExamProfile]:

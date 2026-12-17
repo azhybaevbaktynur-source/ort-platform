@@ -5,8 +5,10 @@ from typing import Optional
 
 from app.lms.taxonomy.base import ExamProfile
 from app.lms.taxonomy.profiles.ort import ORT_PROFILE
+from app.lms.taxonomy.profiles.ort_subject import ORT_SUBJECT_PROFILES
 
-PROFILES: dict[str, ExamProfile] = {ORT_PROFILE.key: ORT_PROFILE}
+PROFILES: dict[str, ExamProfile] = {ORT_PROFILE.key: ORT_PROFILE,
+                                    **{p.key: p for p in ORT_SUBJECT_PROFILES.values()}}  # ORT subject tests S2
 
 
 def get(key: Optional[str]) -> Optional[ExamProfile]:
