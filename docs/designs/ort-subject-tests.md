@@ -1,6 +1,6 @@
 # ORT subject tests: subject courses, timers, passages
 
-Status: approved (owner 2026-12-17; answers in §7 and `PRODUCT_DECISIONS.md` «Owner 2026-12-14/17»)
+Status: built (deployed 2026-12-17, main 12931b9; approved by the owner 2026-12-17; answers in §7 and `PRODUCT_DECISIONS.md` «Owner 2026-12-14/17»)
 
 Audit: `docs/state/SUBJECT_TESTS_AUDIT.md` (verdict: keep and fix). Request: `~/ort-content-studio/state/handoff/
 PLATFORM_SUBJECTS_BRIEF.md`. Meaning A (subject *tests*) only; meaning B (`courses.subject`, module subjects, chips)
@@ -215,4 +215,19 @@ journey on production. §8 unchanged.
 All recommendations accepted: (b) 13 courses (Q1, Q11) **with the §2b hybrid grouping «Предметные тесты» on the hub
 and in the catalog** (new slice S3b, frontend-only), Q2–Q7, Q9, Q10 as recommended. Q8: the first test of each subject
 course is free, the next ones paid (the studio sets the tier per test after publish; no code change).
+
+## 8. Results (2026-12-17)
+
+- S1 `subject-s1` f3717461, S2 `subject-s2` da897836, S3 + S3b `subject-s3` 25d3e71a + 615f9801, S4 docs 12931b9e;
+  merged into `lms`, deployed together as `main` 12931b9 (backup `backup-2026-12-17-before-subject-courses`). Backend
+  suite 5529 passed / 67 skipped; CI all 7 checks green (e2e after reruns of unrelated flaky specs).
+- Production check: 13 `ort_subject` courses, all draft, `exam_family=ort`, B `subject` math/physics/chemistry/biology/
+  history/english/russian (ru) and math/physics/chemistry/biology/history/kyrgyz (ky), `template_settings.subject_key`
+  as §3.4; grants `ort, ort_subject`; main ORT courses unchanged (ru 10, ky 4 published mocks).
+- Agent decisions: §3.7 sites decided one by one (all mean «locked ORT course»; also `content/permissions.py`,
+  `modules/service.py`); legacy `subject` exports convert into the subject course; a subject course's template block
+  lists only its own section key; seeded titles identical in en/ky/ru; mock label «Предметный тест» across Сегодня, hub,
+  Прогресс; the «Откройте Уроки» card hidden while Уроки is hidden; `examTabs.check.ts` created.
+- UI_CONTRACT touched: §4 (tabs, owner Q4), §5.2 (empty card hidden), §5.3 (estimate help), §6 (one heading per group).
+- Not built: subject picker for `ort_subject` in the create-course UI. Production journey (§7.3) after the first upload.
 

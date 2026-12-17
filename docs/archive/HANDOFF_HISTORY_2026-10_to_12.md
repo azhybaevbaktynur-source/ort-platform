@@ -452,3 +452,71 @@ No subagents for single-file lookups. A *new* session only has files, so keep `t
 ## 9. If something is unclear
 
 Prefer the latest owner statement over any document; prefer code over documents; prefer `LMS_ARCHITECTURE.md` over older design notes. Record any new owner decision in `docs/rules/PRODUCT_DECISIONS.md` the moment it is made.
+
+## Archived 2026-12-17 from HANDOFF_NEXT_AGENT.md (session 7 and before)
+
+### RESUME HERE (session 7, 2026-12-13/14)
+
+- **Production = `main` e55e7b1** (deployed 2026-12-14; Render `/health` + Worker `SW_VERSION` e55e7b1; no migration,
+  Neon head still `0045`). Contains, in order: $0 speed fixes (8637168; `docs/research/PERF_FINDINGS_2026-12-13.md`,
+  owner declined paid plans), the teacher outline (a7a287b: one row per lesson, lesson editor, no sub-tab layer, ORT
+  «Тесты» list) and the **whole student redesign** (`docs/designs/student-khan-layout.md`, approved; §9 has each
+  slice's results; mockup https://claude.ai/artifact/EryMihQpPV6sN1DsKpoLaU v7, copy
+  `docs/screens/student-redesign-2026-12/`):
+  1. tabs Сегодня · Уроки (`/lessons`, `/path` redirects) · Тесты · Повторение (`/review`) · Прогресс;
+  2. brand: logo B1 «Чистый» (`frontend/public/icons/icon.svg`, `components/ui/Logo.tsx`), «Ледник» palette,
+     `SubjectBadge` (Macaw / Humpback / Beetle / Bee / Fox) + Khan-style `ContentTypeIcon`;
+  3. `StudentTopBar` (Обзор, search, language, Pro, account menu) replaces the sidebar; phone course tabs at the bottom;
+  4. course grid on Уроки (`components/lms/exam/grid/`; backend `started`, `review`, `best_percent`, `path.next`) and
+     the course menu on lessons;
+  5. new home (one «Мои курсы», continue strip, footer without a teacher link).
+  Production count 2026-12-14 (ru ORT): 28 modules all with a subject, 193 lessons, 193 attached checks, 27 module
+  reviews all last in their module.
+- **Not done:** production journey with a test student (UI_CONTRACT §7.3) — no QA account; owner asked to click
+  through. Open owner questions: in-app name/password change (does not exist), lessons Noto Sans → Inter, Q2/Q5/Q7 of
+  the design doc. Known CI flake: `teacher-to-student.spec` «Сохранить» disabled (passed on rerun).
+- CI on Linux Chromium has a 15 px scrollbar: phone rows must fit 360 px of content at 375 px.
+
+### Where we were (before session 7)
+
+- **Production = `main` 8d2ee01** (deployed 2026-12-10 after 9374cd9 and 144d862; Render `/health` and Worker
+  `SW_VERSION` 8d2ee0109f91; no migration, Neon head still `0045`). 144d862: constant-memory video uploads, `rss_mb` /
+  `rss_delta_mb` in request logs, `malloc_trim` after big requests (`LMS_MALLOC_TRIM_MB`); Render env
+  `MALLOC_ARENA_MAX=2` (OOM on 2026-12-09 was a slow climb, `PRODUCT_DECISIONS.md` «Render out-of-memory»; watch the
+  memory chart: start ≈207 MB). 8d2ee01: slice 3 cleanup (lesson-course split and exam space flag code removed).
+  Open: lesson counts double-count attached videos («381 урок» vs 193; branch `lesson-count` in progress). Render MCP
+  works again (logs, events, metrics). **One course per exam language** (owner 2026-12-09/10,
+  `docs/designs/one-course-per-exam.md`, `PRODUCT_DECISIONS.md` «Owner 2026-12-09/10»): the lesson courses were moved
+  into «ОРТ (на русском)» `f2a2186b` (28 modules, 193 pages, 228 quizzes, 60 videos) and «ОРТ (на кыргызском)»
+  `faf4c969` (31 modules, all unpublished until the native check) with `backend/scripts/merge_lesson_course.py` (ids
+  kept, enrolments merged, 57 module reviews → `placement='lesson'`); `4d064ee8` / `06b0955e` are soft-deleted and empty.
+  Тесты = full mocks only (`ort_main`); `PATCH exam_course_id` → 422 `exam_link_retired`. Backup
+  `backup-2026-12-10-before-one-course-merge` (br-little-resonance-b2kv4c5o). Exam space is **on for everyone**
+  (`features.exam_space.mode`, set by SQL 2026-12-09); diagnostic still allow-list. The studio switched its course ids
+  and marked its runbook E obsolete. 2 junk modules of `f2a2186b` deleted (backup notes in session scratchpad).
+  Left: `study_plan_modules.lesson_course_id` and `courses.exam_course_id` columns (cleanup migration later); review
+  detection is a rule (`plans/review.py`: own row + >10 questions).
+
+- Before: **`main` 53dfe3a** (deployed 2026-12-08: **session A** = A1 quick fixes, A2 one question card + passage
+  numbers, A3 player settings + diagnostic in the player, A4 `assessments.code`; Render `/health` and Worker `SW_VERSION`
+  53dfe3a). Neon head **`0045_assessment_code`** (368 codes, 0 duplicates); backup `backup-2026-12-08-before-code-0045`
+  (br-summer-unit-b2wam0kt). Results: `docs/rules/PRODUCT_DECISIONS.md` «Agent 2026-12-08: session A».
+  Product: BilimSpace, https://bilimspace.org (Worker `ort-web`) + https://api.bilimspace.org (Render) + Neon + R2.
+- **Owner answered the audit 2026-12-08 (D1–D6, `docs/rules/PRODUCT_DECISIONS.md`); build plan running.**
+  `docs/state/CONSISTENCY_AUDIT_2026-12.md`, mockups `docs/screens/consistency-audit-2026-12/`, rules
+  `docs/rules/UI_CONTRACT.md` (approved). Session A slice plan: scratchpad `sessionA/PLAN.md` of session 0098037f.
+- **Done this session:** docs reorganised (`docs/README.md`, map `docs/archive/2026-12-08_DOCS_MOVE_MAP.md`, link check
+  `scripts/check_doc_links.py` in CI); D2 test junk **permanently deleted on production** (3 old mocks with 10 attempts,
+  bank ort_coomo_101, course «цоомо», the teacher-deleted course «орт секом подготовка», 2 code-named files in
+  «основной орт тест цоомо», video l02_pace; backup `backup-2026-12-08-before-junk-delete` br-dark-star-b2aff68l;
+  verified 0 left; mock №1 bank 30e7f3ff kept). **8 orphaned R2 objects (~19.8 MB)** remain: keys in D2 plan §4
+  (scratchpad `d2/D2_PLAN.md`): 2 `img/` (public bucket) + 6 `priv/` (private); delete by exact key from the Cloudflare
+  dashboard or a one-off `R2StorageService.delete_object_unsafe` run (the agent cannot read `backend/.env`).
+- **Neon branches** (owner OK: delete the oldest as needed, keep the 4 newest): deleted `before-org-rename` and
+  `before-announcements-0038` and (2026-12-09) `before-cleanup-and-step1`; now production + 9 backups. Next to delete:
+  `backup-2026-12-07-before-step1-0039`.
+- **Do NOT merge `landing-3c`** (owner): rebuilt in session C (branch kept locally and on GitHub).
+- **Feature flags:** exam space «Для всех» since 2026-12-09; diagnostic allow-list only (Admin → Services «Включение
+  функций», `docs/designs/e5-rollout.md`).
+
+
