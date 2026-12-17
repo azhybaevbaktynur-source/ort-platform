@@ -250,6 +250,8 @@ for (const vp of [VIEWPORTS.desktop, VIEWPORTS.phone]) {
     await toggle.click();
     await expect(list).toBeVisible();
     await expect(list.getByTestId("home-exam-card")).toHaveCount(2);
+    // one place per fact: the opened list has no «Предметные тесты» heading of its own
+    await expect(page.getByRole("heading", { name: t("home.hub.subjectTests.title") })).toHaveCount(1);
     await expect(list.getByRole("heading", { name: MATH })).toBeVisible();
     await expect(list.getByRole("heading", { name: ENG })).toBeVisible();
     const mathCard = list.getByRole("listitem").filter({ has: page.getByRole("heading", { name: MATH }) });
@@ -266,6 +268,7 @@ for (const vp of [VIEWPORTS.desktop, VIEWPORTS.phone]) {
     await catGroup.getByRole("button", { name: t("home.hub.subjectTests.show") }).click();
     await expect(catGroup.getByRole("heading", { level: 3, name: MATH })).toBeVisible();
     await expect(catGroup.getByRole("heading", { level: 3, name: ENG })).toBeVisible();
+    await expect(page.getByRole("heading", { name: t("home.hub.subjectTests.title") })).toHaveCount(1);
     // the subject courses are nowhere else on the page (no «Математика» subject section of their own)
     await expect(page.getByRole("heading", { name: MATH })).toHaveCount(1);
     await noSideScroll(page);

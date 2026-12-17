@@ -370,16 +370,13 @@ export function StudentHub() {
             </ul>
           )}
           {subjectCourses.length > 0 && (
-            <section id="subject-tests" aria-labelledby="subject-tests-title" hidden={!subjectOpen} className="min-w-0 pt-3 max-sm:pt-2">
-              <h3 id="subject-tests-title" className="mb-2 text-base font-semibold leading-6 text-slate-800 max-sm:text-[14px] max-sm:leading-5">
-                {t("home.hub.subjectTests.title")}{" "}<span className="font-medium text-slate-500">({subjectCourses.length})</span>
-              </h3>
-              <ul className={HOME_GRID}>
-                {subjectCourses.map((c) => (
-                  <ExamHomeCard key={c.id} course={c} exam={byExam.get(c.id) ?? null} loading={!home && !error} heroHref={heroHref} headingLevel={4} />
-                ))}
-              </ul>
-            </section>
+            // one place per fact: no heading of its own, the card above says «Предметные тесты»; the list sits right under it
+            <ul id="subject-tests" aria-label={t("home.hub.subjectTests.listLabel")} hidden={!subjectOpen}
+              className={cn(HOME_GRID, !subjectOpen && "hidden")}>
+              {subjectCourses.map((c) => (
+                <ExamHomeCard key={c.id} course={c} exam={byExam.get(c.id) ?? null} loading={!home && !error} heroHref={heroHref} />
+              ))}
+            </ul>
           )}
           {others.length > 0 && (
             <CourseGroups courses={others} cap={HUB_GROUP_MAX} level={3} complete={complete} onNeedAll={needAll} loadingAll={loadingAll} />
