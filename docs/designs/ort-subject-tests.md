@@ -1,6 +1,6 @@
 # ORT subject tests: subject courses, timers, passages
 
-Status: proposed (2026-12-14)
+Status: approved (owner 2026-12-17; answers in §7 and `PRODUCT_DECISIONS.md` «Owner 2026-12-14/17»)
 
 Audit: `docs/state/SUBJECT_TESTS_AUDIT.md` (verdict: keep and fix). Request: `~/ort-content-studio/state/handoff/
 PLATFORM_SUBJECTS_BRIEF.md`. Meaning A (subject *tests*) only; meaning B (`courses.subject`, module subjects, chips)
@@ -164,6 +164,7 @@ for `== "ort"` / `=== "ort"` outside the registry and fails on new ones.
 | S1 backend rules (Sonnet) | per-subject minutes; `allow_passages` for english / native_language | `test_assessment_builder`: `ort_subject` sections 4800 s for advanced_math / physics / chemistry, 3600 others; bulk add of english questions with passages creates a passage header (`kind = passage`, children) and the snapshot carries it; a published version keeps its own `time_limit_s` (`test_attempt_engine` timer from snapshot, exists); parity, golden, exam-rule e2e unchanged |
 | S2 template, profiles, seed (Opus) | §3.1, §3.2, §3.4, §3.7 backend; `profile_of`; `exam_family` from the template; grant; `subject_mismatch` guard | `test_templates` (new template out, presets, profiles, locks; `ort_main` refused in a subject course); `test_taxonomy_profile` (7 profiles, `MODULE_SUBJECTS` unchanged); `test_ort_seed` (13 courses idempotent, titles not overwritten); `test_exam_hub` (subject course: 1 icon, last result from `ort_subject`, next = the untaken subject test); `test_exam_space` (mock = subject test, one part, no plan); `test_exam_prep` (Тесты lists `ort_subject` only); `test_exam_progress` (scale 60–150); `test_catalog_exams` (subject courses under ОРТ after the main course); `test_route_inventory` unchanged; PG: `alembic check` no-op, `test_pg_concurrency*` unchanged |
 | S3 frontend (Opus) | §3.6, §3.7 frontend; e2e `ort-subject.spec.ts` (teacher: create + preview a subject test with passages and the 80-min timer; student: hub card «ОРТ: Математика», Тесты list, result 60–150); UX check 375 / 1440 / 1920 ru | `tsc`, parity, `examTabs.check.ts`, ORT baselines zero diff |
+| S3b hub + catalog group (Opus) | owner 2026-12-17: the subject courses (`exam_family = ort`, `subject IS NOT NULL`) fold into one «Предметные тесты» card on the hub and one group in the catalog that opens the subject list; frontend-only (backend only if a field is missing) | `tsc`, parity, e2e hub/catalog, UX check 375 / 1440 / 1920 ru |
 | S4 cleanup + docs (Sonnet) | ORT template drops `ort_subject` / `subject` (Owner Q2); label fix; `PRODUCT_DECISIONS.md` (this design replaces OPEN Q4 / ~705), `HANDOFF`, `BUNDLE_FORMAT.md:76` note («`kyrgyz_lang_lit` also for Мамлекеттик тил»), `CONTENT_STUDIO_GUIDE`; reply in `~/ort-content-studio/state/platform_requests.md` | full SQLite suite; `check_doc_links.py` |
 
 Deploy order S1 → S2 → S3 → S4, each alone; Neon backup before S2 (seed writes 13 course rows and one grant).
@@ -208,3 +209,10 @@ journey on production. §8 unchanged.
     publishing of a course stay with the platform admin. OK?
 11. Course granularity: 13 courses (one per subject per language, §2 (b)) or two combined courses (§2b (d))? Recommendation
     (b); optionally the §2b hybrid (hub/catalog group «Предметные тесты»).
+
+## 7. Owner answers (2026-12-17)
+
+All recommendations accepted: (b) 13 courses (Q1, Q11) **with the §2b hybrid grouping «Предметные тесты» on the hub
+and in the catalog** (new slice S3b, frontend-only), Q2–Q7, Q9, Q10 as recommended. Q8: the first test of each subject
+course is free, the next ones paid (the studio sets the tier per test after publish; no code change).
+

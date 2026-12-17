@@ -1442,3 +1442,18 @@ Implements the owner's «Internal names» rule (audit §5.3).
 - **Agent 2026-12-14 (slice 5 fix):** the student home footer has no «Стать преподавателем». The standing rule «no
   teacher link anywhere for a student» (teacher-signup.spec) wins over the feature-map gap; teaching starts from the
   public site (`/for-teachers`).
+- **Owner 2026-12-14/17 (ORT subject tests; `docs/designs/ort-subject-tests.md`, audit `docs/state/SUBJECT_TESTS_AUDIT.md`):**
+  keep and fix the existing `ort_subject` code (no rebuild; production had no subject data). Answers to design §6:
+  (1) a new locked template `ort_subject`; 13 draft courses seeded by the platform, one per subject per language
+  (replaces student-IA OPEN Q4 / the 6a note «subject courses from the ORT template»); (11) 13 separate courses, not two
+  combined ones, **grouped under one «Предметные тесты» card on the hub and in the catalog**; (2) the main ORT template
+  no longer accepts `ort_subject` or the `subject` import; (3) timers 80 min for math (advanced_math), physics,
+  chemistry, 60 min for the rest, template-locked; (4) a subject course hides Уроки and Повторение while it has no
+  lessons; (5) a 60–150 «Оценка» from the course's subject tests is shown, labelled as from subject tests (the main ORT
+  forecast is untouched); (6) Мамлекеттик тил goes in «ЖРТ: Кыргыз тили…» with key `native_language`, numbered
+  separately; (7) English only as a ru course, visible to ky students in the catalog; (8) **the first test of each
+  subject course is free, the next ones paid** (set per test with `/platform/access/exams/{id}`, as for mocks);
+  (9) `sections.advanced_math` reads «Математика (предметный)» / «Математика (предметтик)» / «Mathematics (subject
+  test)»; (10) the studio creates and uploads tests in the seeded courses with the owner's token; creating and
+  publishing courses stays with the platform admin.
+
