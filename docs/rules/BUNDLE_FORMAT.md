@@ -73,7 +73,7 @@ into one zip. The importer must handle all of these.
 
 | Column | Content |
 |---|---|
-| `section` | `math_1`, `math_2`, `analogies`, `reading`, `grammar`, or a subject test: `biology`, `chemistry`, `physics`, `math_subject`, `history`, `english`, `kyrgyz_lang_lit`, `russian_lang_lit` |
+| `section` | `math_1`, `math_2`, `analogies`, `reading`, `grammar`, or a subject test: `biology`, `chemistry`, `physics`, `math_subject`, `history`, `english`, `kyrgyz_lang_lit`, `russian_lang_lit` (also Мамлекеттик тил; both map to `native_language`). A subject bundle is imported with `exam_type=subject` into the subject course of its language and subject (`docs/designs/ort-subject-tests.md`), never into the main ORT course |
 | `topic` | exact string from the official topic classifier (Russian or Kyrgyz list) |
 | `difficulty` | `easy` / `medium` / `hard` |
 | `stem` | question text; may be empty for `math_1` |

@@ -266,7 +266,38 @@ Per mock (`{c}` = the ORT course id: ru `f2a2186b-f8b4-5c06-af1f-7205b865c48f`, 
    "filter": {"section": "math_1"}, "group_passages": true}` (the section key matches the section). Check that each
    section reports 30 added.
 4. `POST .../assessments/{a}/validate` (must report no errors), then `POST .../assessments/{a}/publish`.
-5. The first mock of each language free: `PATCH /api/v1/access/exams/{a} {"access_tier": "free"}` (platform admin);
+5. The first mock of each language free: `PATCH /api/v1/platform/access/exams/{a} {"access_tier": "free"}` (platform admin);
    the others stay `paid`.
 6. Check as a student: the mock appears under «Тесты», the lobby shows 5 sections, 150 questions, 3 ч 35 мин.
 Titles: «Пробный ОРТ №N» / «Сынамык ЖРТ №N» (≤ 40 characters, no dates or file names).
+
+### 8.4 Upload ORT subject tests (owner 2026-12-17; `docs/designs/ort-subject-tests.md`)
+
+Subject tests live in **13 subject courses** created by the platform (draft; template `ort_subject`; one subject each;
+never in the two main ORT courses, which refuse them). The studio creates tests in them, it never creates courses.
+The platform admin publishes a course when its first test is published.
+
+| lang | course | `subject_key` | course id |
+|---|---|---|---|
+| ru | ОРТ: Математика | `advanced_math` | `ebbf64dd-ff06-58cd-8532-e290935abaf6` |
+| ru | ОРТ: Физика | `physics` | `43dd7db9-8415-5bb4-8633-39db1a3cab56` |
+| ru | ОРТ: Химия | `chemistry` | `8c72c978-8e08-5a5c-8ed4-e1ee83977859` |
+| ru | ОРТ: Биология | `biology` | `1d5d6a99-ad1e-5ad9-acf1-8a1e058a833e` |
+| ru | ОРТ: История | `history` | `879778c6-40e3-5cd3-bb35-8f6095d73c4b` |
+| ru | ОРТ: Английский язык | `english` | `072e4b50-b272-5f8b-916e-1a299475f72a` |
+| ru | ОРТ: Русский язык | `native_language` | `a13e2fee-925c-5ddc-80cf-7aa9212dcf17` |
+| ky | ЖРТ: Математика | `advanced_math` | `76427e3c-3b0c-51aa-9e1c-41def491c2f4` |
+| ky | ЖРТ: Физика | `physics` | `719e46a2-7537-5eae-835a-03f3bd3df03e` |
+| ky | ЖРТ: Химия | `chemistry` | `1dce15c1-897a-5225-9e33-89d2fd9ef0e4` |
+| ky | ЖРТ: Биология | `biology` | `7fa6b001-ace6-5bd5-9e44-bdacaa3fb944` |
+| ky | ЖРТ: Тарых | `history` | `019b337a-e20d-57c5-9bb8-98747716e614` |
+| ky | ЖРТ: Кыргыз тили (адабият жана мамлекеттик тил) | `native_language` | `7e4f528a-987f-589c-9855-7346ce23315a` |
+
+Per test, as §8.3 with these differences: import with `exam_type=subject`; create with `"preset": "ort_subject",
+"subject_key": "<the course's key>"` (any other key → 422 `subject_mismatch`), title «<Предмет>: предметный тест №N» /
+«<Предмет>: предметтик тест №N»; one section, timer set automatically (80 min math, physics, chemistry; 60 min others;
+locked); one `items/bulk` with `filter.section` = the bundle's section key and `group_passages: true` (English and
+native-language tests get passage headers). Мамлекеттик тил tests go in the ky Кыргыз тили course, numbered separately.
+English only in the ru course. **The first test of each subject course free**, the next ones paid
+(`PATCH /api/v1/platform/access/exams/{a}`). Check every test in teacher preview before publishing.
+
