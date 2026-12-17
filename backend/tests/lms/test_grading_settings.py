@@ -25,6 +25,9 @@ async def test_presets_attach_system_versions(db, api):
     w = world(db)
     w.course.template_key, w.course.template_version = "ort", 1; db.commit()  # Phase 6 S2b: ORT presets/import formats need the ORT course template
     main = await mk(api, w.O, w.cid, preset="ort_main")
+    # owner Q2 2026-12-17 (ORT subject tests S2): a subject test needs an `ort_subject` course of its subject
+    w.course.template_key, w.course.template_settings = "ort_subject", {"language": "en", "subject_key": "chemistry"}
+    db.commit()
     subj = await mk(api, w.O, w.cid, preset="ort_subject", subject_key="chemistry")
     none = await mk(api, w.O, w.cid)
     assert main["grading_scheme_version_id"] == str(seeds.ORT_MAIN_V1_ID)
@@ -97,7 +100,9 @@ async def test_student_views_expose_scheme_brief_and_due_at(db, api):
     from tests.lms.factories import make_bank
 
     w = world(db)
-    w.course.template_key, w.course.template_version = "ort", 1; db.commit()  # Phase 6 S2b: ORT presets/import formats need the ORT course template
+    # owner Q2 2026-12-17 (ORT subject tests S2): subject tests live in an `ort_subject` course of their subject
+    w.course.template_key, w.course.template_version = "ort_subject", 1
+    w.course.template_settings = {"language": "en", "subject_key": "chemistry"}; db.commit()
     a = await mk(api, w.O, w.cid, preset="ort_subject", subject_key="chemistry")
     bank = make_bank(db, w.course, w.O)
     await add_q(api, w.O, w.cid, a["id"], a["sections"][0]["id"], sc(db, bank, w.O).id)

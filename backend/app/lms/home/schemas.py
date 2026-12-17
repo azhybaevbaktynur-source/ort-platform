@@ -102,6 +102,7 @@ class HomeCourseOut(BaseModel):
     # --- STUDENT_IA_DESIGN 6.2.2 begin --- (the hub's grouped cards: group, countdown, next step, last result)
     exam_family: Optional[str] = None  # null = «Другие курсы»
     subject: Optional[str] = None  # null = the family's main course
+    template_key: Optional[str] = None  # ORT subject tests S2: `ort_subject` for a subject test course
     exam_date: Optional[date] = None  # exam-prep courses only (`settings.exam_date` of the loaded row)
     next_step: Optional["HomeNextStepOut"] = None  # never null in an answer: `open` when nothing else applies
     last_result: Optional["HomeLastResultOut"] = None  # the newest released result of the course

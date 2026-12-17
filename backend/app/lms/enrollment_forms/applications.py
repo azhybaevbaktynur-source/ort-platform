@@ -201,7 +201,9 @@ def _submit(db: Session, user: User, course_id: uuid.UUID, data: sch.Application
 
     if teaches(user):  # fix round 2026-11-12 1b: teachers and students are separate accounts (as `_join`)
         raise Forbidden("People who teach cannot join a course as a student", code=TEACHER_CANNOT_ENROLL)
-    if course.enrollment_mode not in ids.FORM_MODES or course.template_key == "ort":
+    from app.lms.templates.registry import is_ort_course
+
+    if course.enrollment_mode not in ids.FORM_MODES or is_ort_course(course):
         raise Conflict("This course does not take applications", code=ids.E_COURSE_NOT_OPEN)
     form = db.execute(select(EnrollmentForm).where(EnrollmentForm.course_id == course.id,
                                                    EnrollmentForm.status == "active")).scalar_one_or_none()

@@ -7,6 +7,7 @@ without a teacher enrollment (owner decision A13 is otherwise kept: org admins s
 from __future__ import annotations
 
 from app.core.authz import A, AuthzContext, can
+from app.lms.templates.registry import is_ort_course
 
 
 def can_edit_bank(ctx: AuthzContext, course, bank) -> bool:
@@ -30,7 +31,7 @@ def can_edit_bank(ctx: AuthzContext, course, bank) -> bool:
         return False
     if (course.deleted_at is not None or course.status == "concluded"
             or getattr(course, "sandbox_for_template_id", None) is not None
-            or getattr(course, "template_key", None) == "ort"):
+            or is_ort_course(course)):
         return False
     if ctx.org_suspended(course.organization_id, course.id):
         return False

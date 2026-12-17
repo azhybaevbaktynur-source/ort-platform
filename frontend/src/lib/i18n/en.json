@@ -3232,7 +3232,9 @@
       "course_move_invalid": "This course cannot be moved.",
       "language_not_in_course": "The bank has questions in a language this course does not use. Add the language to the course first.",
       "platform_org_protected": "The platform organization cannot be suspended and its short name is fixed.",
-      "owner_not_eligible": "The owner is no longer an active teacher. Grant teacher rights on the person's page instead."
+      "owner_not_eligible": "The owner is no longer an active teacher. Grant teacher rights on the person's page instead.",
+      "subject_mismatch": "This course holds tests of another subject.",
+      "subject_key_required": "Choose the subject of the subject test course."
     },
     "admin": {
       "title": "Organizations",
@@ -3698,7 +3700,8 @@
     "lockedNote": "Fixed by the ORT template",
     "names": {
       "ort": "ORT",
-      "general": "General course"
+      "general": "General course",
+      "ort_subject": "ORT subject test"
     }
   },
   "invitationAccepted": {
@@ -8243,7 +8246,8 @@
       "items_few": "{count} questions",
       "items_many": "{count} questions",
       "items_other": "{count} questions",
-      "items": "{count} questions"
+      "items": "{count} questions",
+      "subjectTitle": "Subject test"
     },
     "parts": {
       "math_1": "Math 1",

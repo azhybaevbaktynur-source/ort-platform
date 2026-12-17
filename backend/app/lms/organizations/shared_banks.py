@@ -32,6 +32,7 @@ from app.lms.organizations import ids
 from app.lms.organizations import service as org_svc
 from app.lms.organizations import tree
 from app.lms.organizations.models import Organization
+from app.lms.templates.registry import is_ort_course
 from app.models.user import User
 
 E_TEMPLATE_LOCKED = "template_locked"   # reused 6a code: ORT template and exam-template sandbox courses
@@ -56,7 +57,7 @@ def sharing_state(db: Session, course) -> tuple[bool, Optional[str], Organizatio
 
     org = db.get(Organization, course.organization_id)
     root = tree.load_root(db, org)
-    if course.template_key == "ort" or course.sandbox_for_template_id is not None:
+    if is_ort_course(course) or course.sandbox_for_template_id is not None:
         return False, "template_locked", root
     if root.kind == "personal" or org.kind == "personal":
         return False, "personal", root
@@ -167,7 +168,7 @@ def copy_bank(db: Session, ctx: AuthzContext, course, source_bank_id: uuid.UUID,
     """One transaction (design 4.2). The caller holds `course:content.manage` on the target course (router)."""
     from app.lms.courses import service as course_svc
 
-    if course.template_key == "ort" or course.sandbox_for_template_id is not None:
+    if is_ort_course(course) or course.sandbox_for_template_id is not None:
         raise ValidationFailed("Banks cannot be copied into this course", code=E_TEMPLATE_LOCKED,
                                details=[{"loc": ["course_id"], "msg": E_TEMPLATE_LOCKED}])
     actor = ctx.user

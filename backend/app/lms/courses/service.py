@@ -20,6 +20,9 @@ from app.lms.core.pagination import _coerce, clamp_limit, decode_cursor, encode_
 from app.lms.courses.models import Course
 from app.lms.courses.schemas import CourseCreateIn, CourseUpdateIn
 from app.lms.enrollments.models import Enrollment, EnrollmentEvent
+from app.lms.templates import registry as template_registry
+from app.lms.templates.ort_subject import E_SUBJECT_KEY_REQUIRED, ORT_SUBJECT_KEY, course_subject_for
+from app.lms.assessments.rules import ORT_SUBJECT_KEYS
 from app.models.user import User
 
 JOIN_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
@@ -183,12 +186,31 @@ def _resolve_creation(db: Session, actor: User, data: CourseCreateIn, organizati
             raise Forbidden("The template is not granted to this organization", code="template_not_granted")
         template = dict(
             template_key=data.template_key, template_version=orgs.KNOWN_TEMPLATE_KEYS[data.template_key],
-            template_locked=True,
-            template_settings={"language": data.default_language} if data.template_key == "ort" else {},
+            template_locked=True, template_settings=_template_settings(data),
         )
-        if data.template_key == "ort":
-            template["exam_family"] = "ort"  # STUDENT_IA_DESIGN 6.1: as the 0033 backfill and `ort_course_fields`
+        family = template_registry.get(data.template_key).exam_family
+        if family is not None:
+            # STUDENT_IA_DESIGN 6.1 (as the 0033 backfill and `ort_course_fields`); ORT subject tests S2: from the template
+            template["exam_family"] = family
+        if data.template_key == ORT_SUBJECT_KEY:  # the course subject follows the subject test (design 3.4)
+            template["subject"] = course_subject_for(template["template_settings"]["subject_key"],
+                                                     data.default_language)
     return org.id, owner, template
+
+
+def _template_settings(data: CourseCreateIn) -> dict:
+    """`courses.template_settings` of a new template course: the exam language for an ORT-family template; the
+    subject test key for `ort_subject` (422 `subject_key_required` when missing or not an ORT subject key)."""
+    if not template_registry.is_ort_template(data.template_key):
+        return {}
+    out = {"language": data.default_language}
+    if data.template_key == ORT_SUBJECT_KEY:
+        if data.subject_key not in ORT_SUBJECT_KEYS:
+            raise ValidationFailed("Choose the subject of the subject test course", code=E_SUBJECT_KEY_REQUIRED,
+                                   details=[{"loc": ["subject_key"], "msg": E_SUBJECT_KEY_REQUIRED,
+                                             "allowed": list(ORT_SUBJECT_KEYS)}])
+        out["subject_key"] = data.subject_key
+    return out
 # --- Phase 6 S1 end ---
 
 
@@ -399,7 +421,7 @@ def _check_enrollment_mode(db: Session, course: Optional[Course], mode: str, vis
     def refuse(msg: str, code: str, loc: str = "enrollment_mode") -> ValidationFailed:
         return ValidationFailed(msg, code=code, details=[{"loc": [loc], "msg": code}])
 
-    if template_key == "ort":
+    if template_registry.is_ort_template(template_key):
         raise refuse("Fixed by the course template", form_ids.E_TEMPLATE_LOCKED)
     if visibility != "catalog":
         raise refuse("Enrollment forms need a catalog-visible course", form_ids.E_FORM_NEEDS_CATALOG, "visibility")

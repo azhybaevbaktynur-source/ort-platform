@@ -137,6 +137,7 @@ class ExamCourseOut(BaseModel):
     description: Optional[dict] = None
     default_language: str
     subject: Optional[str] = None  # null = the family's main course
+    template_key: Optional[str] = None  # ORT subject tests S2: `ort_subject` for a subject test course
     lessons_count: int = 0
     tests_count: int = 0
     has_paid_tests: bool = False
@@ -177,7 +178,7 @@ def exam_families(db: Session, user_id: str) -> list[ExamFamilyOut]:
             x = extras.get(c.id, NO_EXTRAS)
             courses.append(ExamCourseOut(
                 id=c.id, title=c.title, description=c.description, default_language=c.default_language,
-                subject=c.subject, lessons_count=x.lessons_count, tests_count=x.tests_count,
+                subject=c.subject, template_key=c.template_key, lessons_count=x.lessons_count, tests_count=x.tests_count,
                 has_paid_tests=x.has_paid_tests, enrolled=state == "active"))
         out.append(ExamFamilyOut(family=family, courses=courses))
     return out
@@ -213,7 +214,9 @@ def landing(db: Session, user_id: str, course_id: uuid.UUID) -> CourseLandingOut
     extras = card_extras(db, [course.id], students=True)
     card = _card(row, extras.get(course.id))
     form = None
-    if course.enrollment_mode in ("form_auto", "form_review") and course.template_key != "ort":
+    from app.lms.templates.registry import is_ort_course
+
+    if course.enrollment_mode in ("form_auto", "form_review") and not is_ort_course(course):
         from app.lms.enrollment_forms.service import active_form, public_form_out
 
         active = active_form(db, course.id)

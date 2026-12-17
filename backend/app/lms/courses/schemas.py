@@ -59,6 +59,9 @@ class CourseCreateIn(BaseModel):
     owner_id: Optional[str] = Field(default=None, min_length=1, max_length=64)
     template_key: Optional[str] = Field(default=None, min_length=1, max_length=32)
     # --- Phase 6 S1 end ---
+    # ORT subject tests S2: the subject of an `ort_subject` course (one of `ORT_SUBJECT_KEYS`; required there, 422
+    # `subject_key_required`); ignored for other templates
+    subject_key: Optional[str] = Field(default=None, min_length=1, max_length=40)
 
     @model_validator(mode="after")
     def _p1_18(self):

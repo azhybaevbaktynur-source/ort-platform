@@ -13,6 +13,10 @@ next start until it is converted (`consumed_at`).
    limits, attempts) -> publish. Old image references are dropped and the questions tagged `missing_image` (P5-3).
 4. Dev/test only: courses without a bank get the sample CSVs (`ORT_SEED_SAMPLES`, never in production).
 
+`ensure_ort_subject_courses(db)` (ORT subject tests S2, docs/designs/ort-subject-tests.md 3.4) runs right after it:
+the 13 draft subject courses of the `ort_subject` template. A legacy `subject` export converts into the subject course
+of its language and section (owner Q2 2026-12-17: the main ORT courses take no subject tests).
+
 CLI: `cd backend && venv/bin/python -m app.lms.ort.seed [--report]`.
 """
 from __future__ import annotations
@@ -162,6 +166,12 @@ def _run(db: Session, report: SeedReport, samples: Optional[bool]) -> None:
         if course is None:
             _fail(db, exam_set_id, report, "language", f"unsupported language {row.language!r}")
             continue
+        if row.exam_type == "subject":  # owner Q2 2026-12-17: subject tests live in the subject courses
+            course = _subject_course_for_export(db, demo, row)
+            if course is None:
+                _fail(db, exam_set_id, report, "course", "no ORT subject course for this export's language and "
+                                                         "section")
+                continue
         try:
             _convert(db, ctx, course, row, report)
         except Exception as exc:  # noqa: BLE001
@@ -294,6 +304,134 @@ def _ensure_admin_teachers(db: Session, demo: User, courses: list[Course], repor
         for course in courses:
             if _ensure_enrollment(db, course, admin, "admin", create_only=True):
                 report.admins_enrolled += 1
+
+
+# ============================================================================== ORT subject test courses
+
+# docs/designs/ort-subject-tests.md 3.4 (slice S2): one draft course per subject per language, the titles of the
+# content studio's docs/NAMING.md. (language, course subject `courses.subject`, subject test key, title)
+SUBJECT_COURSES: tuple[tuple[str, str, str, str], ...] = (
+    ("ru", "math", "advanced_math", "ОРТ: Математика"),
+    ("ru", "physics", "physics", "ОРТ: Физика"),
+    ("ru", "chemistry", "chemistry", "ОРТ: Химия"),
+    ("ru", "biology", "biology", "ОРТ: Биология"),
+    ("ru", "history", "history", "ОРТ: История"),
+    ("ru", "english", "english", "ОРТ: Английский язык"),
+    ("ru", "russian", "native_language", "ОРТ: Русский язык"),
+    ("ky", "math", "advanced_math", "ЖРТ: Математика"),
+    ("ky", "physics", "physics", "ЖРТ: Физика"),
+    ("ky", "chemistry", "chemistry", "ЖРТ: Химия"),
+    ("ky", "biology", "biology", "ЖРТ: Биология"),
+    ("ky", "history", "history", "ЖРТ: Тарых"),
+    ("ky", "kyrgyz", "native_language", "ЖРТ: Кыргыз тили (адабият жана мамлекеттик тил)"),
+)
+SUBJECT_LOCK_KEY = LOCK_KEY + 1
+
+
+def subject_course_id_for(lang: str, subject: str) -> uuid.UUID:
+    return uuid.uuid5(NS, f"ort-subject-course:{lang}:{subject}")
+
+
+@dataclass
+class SubjectSeedReport:
+    skipped_locked: bool = False
+    courses_created: list[str] = field(default_factory=list)
+    admins_enrolled: int = 0
+    errors: list[str] = field(default_factory=list)
+
+
+def ensure_ort_subject_courses(db: Session) -> SubjectSeedReport:
+    """The 13 ORT subject test courses (fixed ids, `ort_subject` template, platform organization, status draft: the
+    platform admin publishes a course with its first test). Idempotent; never raises; an existing row is never
+    renamed or otherwise rewritten (owner edits win), only its owner enrollment and the admins' co-teacher rows are
+    ensured as for the ORT courses. Runs from the lifespan after `ensure_ort_courses`."""
+    report = SubjectSeedReport()
+    lock_conn = None
+    try:
+        bind = db.get_bind()
+        if bind.dialect.name == "postgresql":
+            lock_conn = bind.connect()
+            lock_conn.begin()
+            if not lock_conn.execute(text("SELECT pg_try_advisory_xact_lock(:k)"),
+                                     {"k": SUBJECT_LOCK_KEY}).scalar():
+                report.skipped_locked = True
+                log.info("ORT subject seed: another worker holds the seed lock; skipped")
+                return report
+        demo = _ensure_demo_teacher(db, SeedReport())
+        courses = [_ensure_subject_course(db, demo, lang, subject, key, title, report)
+                   for lang, subject, key, title in SUBJECT_COURSES]
+        admins = SeedReport()
+        _ensure_admin_teachers(db, demo, courses, admins)
+        report.admins_enrolled = admins.admins_enrolled
+        db.commit()
+        if report.courses_created:
+            log.info("ORT subject seed: created %s", ", ".join(report.courses_created))
+    except Exception as exc:  # noqa: BLE001  (the lifespan must keep starting)
+        db.rollback()
+        report.errors.append(f"{type(exc).__name__}: {exc}"[:500])
+        log.exception("ORT subject seed failed")
+    finally:
+        if lock_conn is not None:
+            try:
+                lock_conn.rollback()
+            finally:
+                lock_conn.close()
+    return report
+
+
+def _subject_course_for_export(db: Session, demo: User, row: LegacyOrtExport) -> Optional[Course]:
+    """The subject course of a legacy `subject` export (its language, the one subject section of its rows), ensured
+    on the spot (the subject seed runs after this one); None when the rows name no single seeded subject."""
+    keys = {normalize_section(str(p.get("section") or "")) for p in (row.payload or []) if isinstance(p, dict)}
+    if len(keys) != 1:
+        return None
+    key = keys.pop()
+    spec = next((s for s in SUBJECT_COURSES if s[0] == row.language and s[2] == key), None)
+    if spec is None:
+        return None
+    course = _ensure_subject_course(db, demo, *spec, SubjectSeedReport())
+    db.commit()
+    return course
+
+
+def _ensure_subject_course(db: Session, demo: User, lang: str, subject: str, subject_key: str, title: str,
+                           report: SubjectSeedReport) -> Course:
+    """One subject course, written directly like `_ensure_course` (create_course refuses a disabled owner)."""
+    cid = subject_course_id_for(lang, subject)
+    course = db.get(Course, cid)
+    if course is not None:
+        if course.owner_id == DEMO_TEACHER_ID:
+            _ensure_enrollment(db, course, demo, "owner")
+        return course
+    from app.lms.organizations.defaults import ensure_platform_org
+    from app.lms.templates.ort_subject import ORT_SUBJECT
+
+    now = utcnow()
+    for _ in range(5):
+        try:
+            with db.begin_nested():
+                course = Course(
+                    id=cid, owner_id=demo.id, title={k: title for k in ("en", "ky", "ru")}, description=None,
+                    languages=[lang], default_language=lang, status="draft", visibility="catalog",
+                    enrollment_mode="open", enrollment_limit=None, join_code=generate_join_code(),
+                    join_code_rotated_at=now, settings={}, listing="listed", listing_decided_at=now,
+                    organization_id=ensure_platform_org(db.connection()), template_key=ORT_SUBJECT.key,
+                    template_version=ORT_SUBJECT.version, template_locked=True,
+                    template_settings={"language": lang, "subject_key": subject_key},
+                    exam_family=ORT_SUBJECT.exam_family, subject=subject,
+                )
+                db.add(course)
+                db.flush()
+            break
+        except IntegrityError:
+            course = db.get(Course, cid)
+            if course is not None:  # created concurrently (SQLite has no seed lock)
+                return course
+    if course is None:
+        raise RuntimeError("could not allocate a join code for an ORT subject course")
+    _ensure_enrollment(db, course, demo, "owner")
+    report.courses_created.append(f"{lang}:{subject}")
+    return course
 
 
 # ============================================================================== export -> bundle
@@ -597,7 +735,9 @@ def main(argv: Optional[list[str]] = None) -> int:
             return 0
         report = ensure_ort_courses(db)
         print(json.dumps(asdict(report), ensure_ascii=False, default=str))
-        return 0 if report.ok else 1
+        subjects = ensure_ort_subject_courses(db)  # ORT subject tests S2
+        print(json.dumps(asdict(subjects), ensure_ascii=False, default=str))
+        return 0 if report.ok and not subjects.errors else 1
     finally:
         db.close()
 

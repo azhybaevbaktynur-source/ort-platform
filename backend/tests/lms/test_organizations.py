@@ -121,7 +121,8 @@ async def test_membership_add_remove_revive(db, api):
 async def test_template_grant_revoke(db, api):
     admin = make_user(db, platform_admin=True)
     org = make_org(db)
-    assert (await api.call(admin, "GET", "/platform/templates")).json() == [{"key": "ort", "version": 1}]
+    assert (await api.call(admin, "GET", "/platform/templates")).json() == [
+        {"key": "ort", "version": 1}, {"key": "ort_subject", "version": 1}]  # + ORT subject tests S2
     t = (await api.call(admin, "GET", f"/platform/organizations/{org.id}/templates")).json()
     assert t[0]["key"] == "ort" and t[0]["granted"] is False
     r = await api.call(admin, "PUT", f"/platform/organizations/{org.id}/templates/ort")

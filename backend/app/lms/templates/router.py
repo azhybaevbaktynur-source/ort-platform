@@ -21,5 +21,5 @@ def list_course_templates(organization_id: uuid.UUID = Query(...), user: User = 
                           db: Session = Depends(get_db)):
     """Templates granted to the organization (active grants only), for a caller who may create courses in it.
     A general course needs no template, so it is not listed."""
-    return [TemplateBriefOut(key=t.key, title_key=t.title_key)
+    return [TemplateBriefOut(key=t.key, title_key=t.title_key, family=t.exam_family)
             for t in service.templates_for_creator(db, user, organization_id)]

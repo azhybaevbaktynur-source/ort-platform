@@ -105,6 +105,22 @@ def _seed_ort_courses() -> None:
         db.close()
 
 
+def _seed_ort_subject_courses() -> None:
+    """ORT subject tests S2 (docs/designs/ort-subject-tests.md 3.4): the 13 subject test courses, after the ORT
+    courses (the same demo teacher and platform organization); never fatal."""
+    from app.db.session import SessionLocal, no_statement_timeout
+    from app.lms.ort.seed import ensure_ort_subject_courses
+
+    db = no_statement_timeout(SessionLocal())  # startup job: no statement cap
+    try:
+        ensure_ort_subject_courses(db)
+    except Exception:
+        db.rollback()
+        logger.exception("Seeding the ORT subject courses failed")
+    finally:
+        db.close()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """FastAPI modern lifespan handler (replaces deprecated on_event)."""
@@ -122,6 +138,7 @@ async def lifespan(app: FastAPI):
     _ensure_organizations()  # Phase 6 S1: after the schemes, before the ORT courses
     _ensure_assignments()  # Phase 7a S1: after the organizations, before the ORT courses
     _seed_ort_courses()
+    _seed_ort_subject_courses()  # ORT subject tests S2
     _ensure_policies()  # Phase 11 S1
     try:  # PERFORMANCE_AUDIT S2: the lazy imports of the service functions, before the first request
         from app.core.warmup import warm_up

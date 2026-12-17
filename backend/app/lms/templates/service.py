@@ -35,6 +35,17 @@ def assert_preset_allowed(course, preset: str) -> None:
                                details=[{"loc": ["preset"], "msg": "not available in this course"}])
 
 
+def assert_subject_allowed(course, preset: str, subject_key: Optional[str]) -> None:
+    """ORT subject tests S2 (design 3.1): in a course whose template fixes one subject (`template_settings.
+    subject_key`, the `ort_subject` template) a new `ort_subject` test must be of that subject (422 `subject_mismatch`)."""
+    fixed = subject_key_of(course)
+    if fixed is None or preset != "ort_subject" or registry.for_course(course) is None:
+        return
+    if subject_key != fixed:
+        raise ValidationFailed("This course holds tests of another subject", code="subject_mismatch",
+                               details=[{"loc": ["subject_key"], "msg": "must be " + fixed}])
+
+
 def assert_import_profile_allowed(course, exam_type: Optional[str]) -> None:
     """Plain import (`exam_type` None) everywhere; an importer profile only where the template declares it."""
     if exam_type is not None and exam_type not in _template(course).importer_profiles:
@@ -75,10 +86,23 @@ def course_template_out(course) -> Optional[CourseTemplateOut]:
     return CourseTemplateOut(
         key=template.key, version=course.template_version or template.version,
         locked=bool(course.template_locked), result_view=template.result_view,
-        passage_display=template.passage_display, section_keys=list(template.section_keys),
+        passage_display=template.passage_display, section_keys=_section_keys(course, template),
         assessment_presets=list(template.assessment_presets), importer_profiles=list(template.importer_profiles),
         title_key=template.title_key, student_layout=template.student_layout,  # Exam prep S2
+        family=template.exam_family, subject_key=subject_key_of(course),  # ORT subject tests S2
     )
+
+
+def _section_keys(course, template: CourseTemplate) -> list[str]:
+    """The template's section keys; a course fixed to one subject (`ort_subject`) offers only its own (design 3.6)."""
+    fixed = subject_key_of(course)
+    return [fixed] if fixed is not None and fixed in template.section_keys else list(template.section_keys)
+
+
+def subject_key_of(course) -> Optional[str]:
+    """The `ort_subject` course's subject section key (`template_settings.subject_key`); None elsewhere."""
+    key = (getattr(course, "template_settings", None) or {}).get("subject_key")
+    return key if isinstance(key, str) else None
 
 
 def granted_templates(db: Session, organization_id: uuid.UUID) -> list[CourseTemplate]:

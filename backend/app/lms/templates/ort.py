@@ -3,11 +3,7 @@
 Built only from the existing ORT constants; the ORT code itself stays where it is."""
 from __future__ import annotations
 
-from typing import get_args
-
-from app.lms.assessments.rules import ORT_MAIN_SECTIONS, ORT_SUBJECT_KEYS
-from app.lms.assessments.schemas import Preset
-from app.lms.content.importers.schemas import EXAM_TYPES
+from app.lms.assessments.rules import ORT_MAIN_SECTIONS
 from app.lms.content.types.structured import STRUCTURED_TYPES
 from app.lms.grading.seeds import PRESET_SCHEME_VERSIONS
 from app.lms.taxonomy.profiles.ort import ORT_PROFILE
@@ -25,10 +21,12 @@ ORT = CourseTemplate(
     key="ort",
     version=1,
     title_key="templates.ort.title",
-    assessment_presets=tuple(get_args(Preset)),  # today's presets: none, ort_main, ort_subject
-    importer_profiles=tuple(EXAM_TYPES),
-    section_keys=tuple(k for k, _ in ORT_MAIN_SECTIONS) + tuple(ORT_SUBJECT_KEYS),
-    scheme_version_by_preset=dict(PRESET_SCHEME_VERSIONS),
+    # Owner Q2 2026-12-17 (docs/designs/ort-subject-tests.md 6): subject tests live in the `ort_subject` template's
+    # courses; the main ORT course keeps the full mock and the practice bank only (existing rows untouched, A15)
+    assessment_presets=("none", ORT_PROFILE.mock_preset),
+    importer_profiles=("full_main", "practice_bank"),
+    section_keys=tuple(k for k, _ in ORT_MAIN_SECTIONS),
+    scheme_version_by_preset={ORT_PROFILE.mock_preset: PRESET_SCHEME_VERSIONS[ORT_PROFILE.mock_preset]},
     result_view="ort",
     passage_display="numbered",
     lock_scope=ALL_LOCK_FIELDS,
@@ -44,4 +42,5 @@ ORT = CourseTemplate(
     exam_prep_preset=ORT_PROFILE.mock_preset,
     exam_prep_sections=ORT_PROFILE.part_keys,  # == the ORT_MAIN_SECTIONS keys
     profile=ORT_PROFILE,  # G1
+    exam_family="ort",  # ORT subject tests S2
 )

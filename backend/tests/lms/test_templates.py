@@ -8,7 +8,7 @@ from typing import get_args
 import pytest
 from sqlalchemy import select
 
-from app.lms.assessments.rules import ORT_MAIN_SECTIONS, ORT_PRESETS, ORT_SUBJECT_KEYS
+from app.lms.assessments.rules import ORT_MAIN_SECTIONS, ORT_PRESETS
 from app.lms.assessments.schemas import Preset
 from app.lms.audit.models import AdminAuditLog
 from app.lms.content.importers.schemas import EXAM_TYPES
@@ -22,6 +22,7 @@ from app.lms.templates import base, registry
 from app.lms.templates import service as tpl
 from app.lms.templates.general import GENERAL
 from app.lms.templates.ort import ORT
+from app.lms.templates.ort_subject import ORT_SUBJECT
 from tests.lms.assessment_support import cmp_q, mk, sc, section
 from tests.lms.content_support import world
 from tests.lms.factories import enroll, make_bank, make_course, make_user
@@ -31,7 +32,7 @@ from tests.lms.test_import_api import imp, zbytes
 MAIN_KEYS = [k for k, _ in ORT_MAIN_SECTIONS]
 TEMPLATE_OUT_KEYS = {"key", "version", "locked", "result_view", "passage_display", "section_keys",
                      "assessment_presets", "importer_profiles", "title_key",
-                     "student_layout"}  # Exam prep S2
+                     "student_layout", "family", "subject_key"}  # Exam prep S2; ORT subject tests S2
 
 
 def err(res):
@@ -47,13 +48,17 @@ def ort_course(db, owner, *, locked=True, languages=("en",)):
 # =========================================================================== registry
 
 def test_ort_template_wraps_todays_constants():
-    assert registry.TEMPLATES == {"ort": ORT} and registry.get("ort") is ORT and registry.all() == [ORT]
+    assert registry.TEMPLATES == {"ort": ORT, "ort_subject": ORT_SUBJECT} and registry.get("ort") is ORT
+    assert registry.all() == [ORT, ORT_SUBJECT]
     assert (ORT.key, ORT.version, ORT.title_key) == ("ort", 1, "templates.ort.title")
-    assert ORT.assessment_presets == tuple(get_args(Preset)) == ("none", "ort_main", "ort_subject")
-    assert set(ORT_PRESETS) <= set(ORT.assessment_presets)
-    assert ORT.importer_profiles == EXAM_TYPES == ("full_main", "subject", "practice_bank")
-    assert list(ORT.section_keys) == MAIN_KEYS + list(ORT_SUBJECT_KEYS)
-    assert ORT.scheme_version_by_preset == seeds.PRESET_SCHEME_VERSIONS
+    # owner Q2 2026-12-17: subject tests moved to the `ort_subject` template (tests/lms/test_ort_subject.py)
+    assert tuple(get_args(Preset)) == ("none", "ort_main", "ort_subject")
+    assert ORT.assessment_presets == ("none", "ort_main") and not ORT.allows_preset("ort_subject")
+    assert EXAM_TYPES == ("full_main", "subject", "practice_bank")
+    assert ORT.importer_profiles == ("full_main", "practice_bank")
+    assert list(ORT.section_keys) == MAIN_KEYS
+    assert ORT.scheme_version_by_preset == {"ort_main": seeds.ORT_MAIN_V1_ID}
+    assert ORT.exam_family == "ort" and ORT.profile_of(object()) is ORT.profile
     assert (ORT.result_view, ORT.passage_display, ORT.exam_template_keys) == ("ort", "numbered", ())
     assert ORT.lock_scope == base.ALL_LOCK_FIELDS and ORT.locks("navigation") and ORT.seed is not None
     assert ORT.allows_preset("ort_main") and ORT.allows_preset("none") and not ORT.allows_preset("x")
@@ -85,15 +90,21 @@ def test_service_guards_unit():
         template_key, template_version, template_locked = "ort", 1, True
 
     gen = type("G", (), {"template_key": None, "template_version": None, "template_locked": False})()
-    for p in ("ort_main", "ort_subject", "none"):
+    for p in ("ort_main", "none"):
         tpl.assert_preset_allowed(C(), p)
+    with pytest.raises(ValidationFailed) as e:  # owner Q2: subject tests live in `ort_subject` courses
+        tpl.assert_preset_allowed(C(), "ort_subject")
+    assert e.value.code == "preset_not_available"
     tpl.assert_preset_allowed(gen, "none")
     for p in ORT_PRESETS:
         with pytest.raises(ValidationFailed) as e:
             tpl.assert_preset_allowed(gen, p)
         assert e.value.code == "preset_not_available"
-    for x in (None, *EXAM_TYPES):
+    for x in (None, "full_main", "practice_bank"):
         tpl.assert_import_profile_allowed(C(), x)
+    with pytest.raises(ValidationFailed) as e:
+        tpl.assert_import_profile_allowed(C(), "subject")
+    assert e.value.code == "import_profile_not_available"
     tpl.assert_import_profile_allowed(gen, None)
     for x in EXAM_TYPES:
         with pytest.raises(ValidationFailed) as e:
@@ -131,18 +142,20 @@ async def test_seeded_ort_course_has_todays_options(db, api):
         assert set(out) == TEMPLATE_OUT_KEYS
         assert out == {
             "key": "ort", "version": 1, "locked": True, "result_view": "ort", "passage_display": "numbered",
-            "section_keys": MAIN_KEYS + list(ORT_SUBJECT_KEYS), "assessment_presets": ["none", "ort_main",
-                                                                                     "ort_subject"],
-            "importer_profiles": ["full_main", "subject", "practice_bank"], "title_key": "templates.ort.title",
+            "section_keys": MAIN_KEYS, "assessment_presets": ["none", "ort_main"],  # owner Q2 2026-12-17
+            "importer_profiles": ["full_main", "practice_bank"], "title_key": "templates.ort.title",
             "student_layout": "exam_prep",  # Exam prep S2 (owner 2026-11-06): students open ORT on the exam-prep page
+            "family": "ort", "subject_key": None,  # ORT subject tests S2
         }
     # every preset of today is still available in the ORT course
     cid = str(course.id)
     main = await mk(api, t, cid, preset="ort_main", languages=["ky"])
     assert [x["key"] for x in main["sections"]] == MAIN_KEYS
     assert main["grading_scheme_version_id"] == str(seeds.ORT_MAIN_V1_ID)
-    subj = await mk(api, t, cid, preset="ort_subject", subject_key="chemistry", languages=["ky"])
-    assert [x["key"] for x in subj["sections"]] == ["chemistry"]
+    # owner Q2 2026-12-17: no subject test in the main ORT course any more (they live in `ort_subject` courses)
+    res = await api.call(t, "POST", f"/courses/{cid}/assessments", json={
+        "title": {"ky": "x"}, "preset": "ort_subject", "subject_key": "chemistry", "languages": ["ky"]})
+    assert res.status_code == 422 and err(res) == "preset_not_available", res.text
     assert (await mk(api, t, cid, languages=["ky"]))["preset"] == "none"
     # locked: structure edits of the ORT exam are refused
     res = await api.call(t, "POST", f"/courses/{cid}/assessments/{main['id']}/sections", json={"key": "extra"})
@@ -153,9 +166,11 @@ async def test_ort_course_import_profiles_accepted(db, api):
     w = world(db, languages=("ru", "ky", "en"))
     w.course.template_key, w.course.template_version, w.course.template_locked = "ort", 1, True
     db.commit()
-    for exam_type in EXAM_TYPES:
+    for exam_type in ("full_main", "practice_bank"):
         res = await imp(w.O, w.cid, zbytes(), commit=False, exam_type=exam_type)
         assert res.status_code == 200, (exam_type, res.text)
+    res = await imp(w.O, w.cid, zbytes(), commit=False, exam_type="subject")  # owner Q2: the subject courses only
+    assert res.status_code == 422 and err(res) == "import_profile_not_available", res.text
     assert (await imp(w.O, w.cid, zbytes(), commit=False)).status_code == 200  # plain import stays
 
 
@@ -399,7 +414,8 @@ async def test_course_templates_grant_rules(db, api):
     db.commit()
     for user in (oa, t, admin):
         res = await listing(user)
-        assert res.status_code == 200 and res.json() == [{"key": "ort", "title_key": "templates.ort.title"}]
+        assert res.status_code == 200 and res.json() == [{"key": "ort", "title_key": "templates.ort.title",
+                                                          "family": "ort"}]
     assert [g.key for g in tpl.granted_templates(db, org.id)] == ["ort"]
     # outsiders, anonymous and a missing organization
     res = await listing(x)

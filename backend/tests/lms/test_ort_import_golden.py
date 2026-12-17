@@ -311,7 +311,11 @@ def test_a10_math_subject_export_becomes_an_ort_subject_assessment(db):
     qs = list(db.scalars(select(BankQuestion)))
     assert {q.section for q in qs} == {"advanced_math"} and len(qs) == 5
     assert all(q.source_ref.startswith("tsoomo19:math_subject:") for q in qs)  # external ids are untouched
-    a = db.scalars(select(Assessment).where(Assessment.course_id == course_id_for("ru"))).one()
+    from app.lms.ort.seed import subject_course_id_for
+
+    # owner Q2 2026-12-17: in the subject course of its language, not the main ORT course (ORT subject tests S2)
+    assert not db.scalars(select(Assessment).where(Assessment.course_id == course_id_for("ru"))).all()
+    a = db.scalars(select(Assessment).where(Assessment.course_id == subject_course_id_for("ru", "math"))).one()
     assert (a.preset, a.status) == ("ort_subject", "published")
     secs = list(db.scalars(select(AssessmentSection).where(AssessmentSection.assessment_id == a.id)))
     assert [(s.key, s.time_limit_s) for s in secs] == [("advanced_math", 4800)]

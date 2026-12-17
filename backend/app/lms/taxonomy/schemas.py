@@ -28,6 +28,7 @@ class ProfileOut(BaseModel):
     parts: list[ProfilePartOut]
     subjects: list[ProfileSubjectOut]
     neutral_subject: Optional[str] = None
+    mock_label_key: Optional[str] = None  # ORT subject tests S2: «Предметный тест»; null = `exam.mock.title`
 
 
 def profile_out(profile: Optional[ExamProfile]) -> Optional[ProfileOut]:
@@ -39,7 +40,7 @@ def profile_out(profile: Optional[ExamProfile]) -> Optional[ProfileOut]:
                for p in profile.parts],
         subjects=[ProfileSubjectOut(key=s.key, label_key=s.label_key, icon=s.icon, parts=list(s.parts))
                   for s in profile.subjects],
-        neutral_subject=profile.neutral_subject)
+        neutral_subject=profile.neutral_subject, mock_label_key=profile.mock_label_key)
 
 
 __all__ = ["ProfileOut", "ProfilePartOut", "ProfileSubjectOut", "profile_out"]
