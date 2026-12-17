@@ -309,7 +309,7 @@ def _ensure_admin_teachers(db: Session, demo: User, courses: list[Course], repor
 # ============================================================================== ORT subject test courses
 
 # docs/designs/ort-subject-tests.md 3.4 (slice S2): one draft course per subject per language, the titles of the
-# content studio's docs/NAMING.md. (language, course subject `courses.subject`, subject test key, title)
+# content studio's NAMING.md (ort-content-studio repo). (language, course subject `courses.subject`, subject test key, title)
 SUBJECT_COURSES: tuple[tuple[str, str, str, str], ...] = (
     ("ru", "math", "advanced_math", "ОРТ: Математика"),
     ("ru", "physics", "physics", "ОРТ: Физика"),
