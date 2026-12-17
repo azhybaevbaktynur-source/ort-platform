@@ -8,7 +8,7 @@ import { useTranslation } from "@/lib/i18n/context";
 import { createAssignment } from "@/lib/lms/assignments";
 import type { AssignmentKind, AssignmentStaffOut } from "@/lib/lms/assignmentTypes";
 import type { AssessmentPreset } from "@/lib/lms/assessmentTypes";
-import { LEGACY_UI, useTemplateUi } from "@/lib/lms/templates";
+import { LEGACY_UI, isOrtFamily, useTemplateUi } from "@/lib/lms/templates";
 import { cleanLocalized } from "@/lib/lms/localized";
 import type { Lang, LocalizedText } from "@/lib/lms/types";
 import { useCourse } from "@/components/lms/CourseContext";
@@ -39,15 +39,18 @@ export function AssignmentEditorDialog({ open, onCreated, onCancel, initialKind 
   const courseLanguages = course.languages;
   const defaultLanguage = course.default_language;
   const presets = ui.assessmentPresets;
-  const ortCourse = ui.key === "ort" || ui === LEGACY_UI;
+  const ortCourse = isOrtFamily(ui) || ui === LEGACY_UI;
   const subjects = ui.subjectKeys;
-  const firstSubject = subjects[0] ?? "";
+  // ORT subject tests §3.6: a subject test course fixes the subject (no picker) and starts on its subject test preset
+  const fixedSubject = ui.subjectKey;
+  const firstSubject = fixedSubject ?? subjects[0] ?? "";
+  const firstPreset: AssessmentPreset = fixedSubject && presets.includes("ort_subject") ? "ort_subject" : "none";
 
   const [kind, setKind] = useState<AssignmentKind>("text");
   const [title, setTitle] = useState<LocalizedText>({});
   const [points, setPoints] = useState("10");
   const [due, setDue] = useState("");
-  const [preset, setPreset] = useState<AssessmentPreset>("none");
+  const [preset, setPreset] = useState<AssessmentPreset>(firstPreset);
   const [languages, setLanguages] = useState<Lang[]>([defaultLanguage]);
   const [subject, setSubject] = useState(firstSubject);
   const [busy, setBusy] = useState(false);
@@ -57,10 +60,10 @@ export function AssignmentEditorDialog({ open, onCreated, onCancel, initialKind 
 
   useEffect(() => {
     if (open) {
-      setKind(initialKind); setTitle({}); setPoints("10"); setDue(""); setPreset("none"); setLanguages([defaultLanguage]);
+      setKind(initialKind); setTitle({}); setPoints("10"); setDue(""); setPreset(firstPreset); setLanguages([defaultLanguage]);
       setSubject(firstSubject); setError(null); setTouched(false);
     }
-  }, [open, defaultLanguage, firstSubject, initialKind]);
+  }, [open, defaultLanguage, firstSubject, firstPreset, initialKind]);
 
   const cleaned = cleanLocalized(title, courseLanguages);
   const titleOk = Object.keys(cleaned).length > 0;
@@ -151,7 +154,13 @@ export function AssignmentEditorDialog({ open, onCreated, onCancel, initialKind 
                 </div>
               </fieldset>
             )}
-            {preset === "ort_subject" && !picker.active && (
+            {preset === "ort_subject" && !picker.active && fixedSubject && (
+              <p className="text-sm leading-6 text-slate-700" data-testid="fixed-subject">
+                <span className="block font-medium text-slate-800">{t("assessments.create.subject")}</span>
+                {t(`sections.${fixedSubject}`)}
+              </p>
+            )}
+            {preset === "ort_subject" && !picker.active && !fixedSubject && (
               <Select label={t("assessments.create.subject")} value={subject} onChange={(e) => setSubject(e.target.value)}
                 options={subjects.map((k) => ({ value: k, label: t(`sections.${k}`) }))} />
             )}

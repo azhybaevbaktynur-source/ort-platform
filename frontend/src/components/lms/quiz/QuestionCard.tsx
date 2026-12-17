@@ -2,6 +2,7 @@
 
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { CourseContext } from "@/components/lms/CourseContext";
+import { isOrtFamily, templateUi } from "@/lib/lms/templates";
 import { AlertTriangle, ArrowDown, ArrowUp, Check, Copy, GripVertical, PencilLine } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { isLmsApiError } from "@/lib/lms/client";
@@ -205,7 +206,7 @@ function CollapsedCard({ ctx, item, draft, label, onOpen, dragProps }: React.Com
 
 function OpenCard({ ctx, section, item, draft, label, onClosed, actions, childOf }: React.ComponentProps<typeof QuestionCard>) {
   const { t } = useTranslation();
-  const ort = useContext(CourseContext)?.course.template?.key === "ort"; // Phase 10 S1
+  const ort = isOrtFamily(templateUi(useContext(CourseContext)?.course)); // Phase 10 S1; ORT subject tests §3.7: the family
   const { courseId, a } = ctx;
   const isNew = !item;
   const [form, setForm] = useState<QuestionForm | null>(null);

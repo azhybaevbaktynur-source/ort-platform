@@ -16,7 +16,7 @@ import { ContentError } from "@/components/lms/content/ContentError";
 import { useCanEditContent } from "@/components/lms/content/StaffGate";
 import { btnSmall } from "@/components/lms/course/staffUi"; // Phase 6b S5c
 import { getBankSharing, type BankSharingOut } from "@/lib/lms/organizations"; // Phase 9 S2
-import { useTemplateUi } from "@/lib/lms/templates";
+import { isOrtFamily, useTemplateUi } from "@/lib/lms/templates";
 import { SharedBankPicker } from "@/components/lms/content/SharedBankPicker";
 
 export default function BankListPage() {
@@ -29,7 +29,7 @@ export default function BankListPage() {
   const role = course.my_enrollment.role;
   const staff = !course.my_enrollment.read_only && (role === "teacher" || role === "assistant");
   const open = course.status !== "concluded";
-  const isOrt = useTemplateUi().key === "ort";
+  const isOrt = isOrtFamily(useTemplateUi());
   const [sharing, setSharing] = useState<BankSharingOut | null>(null);
   useEffect(() => {
     if (isOrt || !staff) return; // ORT stays as it is; only course staff copy shared banks in

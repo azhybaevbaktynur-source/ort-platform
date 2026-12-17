@@ -133,7 +133,7 @@ function PartRow({ part, examId, t, profile, lang, showTopics }: {
       {details && <div className="mt-3 min-w-0 space-y-3 lg:mt-0">
         {mocks.length > 0 && (
           <p className="text-sm leading-5 text-slate-700">
-            <span className="text-slate-600">{t("exam.progress.mocksLabel")}</span>{" "}
+            <span className="text-slate-600">{t(profile?.mock_label_key ? "exam.progress.subjectMocksLabel" : "exam.progress.mocksLabel")}</span>{" "}
             <span className="font-medium tabular-nums text-slate-900">{mocks.join(" → ")}</span>
           </p>
         )}

@@ -39,6 +39,13 @@ export interface ExamProfileOut {
   subjects: ProfileSubjectOut[];
   /** intro / strategy lessons: no chip, counts for no part */
   neutral_subject: string | null;
+  /** ORT subject tests S2: the mock's name key («Предметный тест»); null / absent = `exam.mock.title` */
+  mock_label_key?: string | null;
+}
+
+/** ORT subject tests §3.6: the dictionary key of the mock's name (the profile's own, else «Пробный тест»). */
+export function mockTitleKey(profile: ExamProfileOut | null | undefined): string {
+  return profile?.mock_label_key || "exam.mock.title";
 }
 
 /** The profile of the course in context (null outside a course page or for a teacher course). */

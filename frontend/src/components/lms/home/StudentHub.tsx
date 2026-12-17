@@ -41,6 +41,8 @@ import { PendingApplicationsLine } from "@/components/lms/catalog/ApplicationSta
 import { CourseGroups } from "./CourseGroups";
 import { ExamHomeCard, HOME_GRID } from "./HomeCourseCard";
 import { ExamTiles } from "./ExamTiles";
+import { SubjectTestsCard } from "./SubjectTestsGroup";
+import { isSubjectTestCard } from "@/lib/lms/templates";
 import { StudentFooter } from "./StudentFooter";
 import { TeacherApplicationNotice } from "./TeacherApplicationNotice";
 import { PlatformAnnouncementBanner } from "./PlatformAnnouncementBanner";
@@ -108,14 +110,17 @@ function useContinueText(target: ContinueTarget, courses: HomeCourseOut[], home:
 
 /** E4: «Продолжить» on an exam's «Сегодня» (remembered, or the fallback) is the exam's «Далее» when it names a lesson,
  * an open test or the mock (`/me/home`'s card); a Pro lesson or an empty path keeps «Сегодня» (it explains them). */
-function examContinue(target: ContinueTarget, home: HomeOut | null, lang: string): ContinueTarget {
+function examContinue(target: ContinueTarget, home: HomeOut | null, lang: string, courses: readonly HomeCourseOut[]): ContinueTarget {
   const onToday = target.kind === "overview" || (target.kind === "place" && target.placeKind === "overview");
   const card = onToday && target.courseId ? home?.exams?.find((e) => e.exam_course_id === target.courseId) : undefined;
   const step = card?.next;
   if (!card || !step || step.locked || !(step.kind === "lesson" || step.kind === "resume" || step.kind === "mock")) return target;
   const href = examStepHref(step, lang, card.exam_course_id);
   if (!href) return target;
-  const stepLabel = step.kind === "lesson" ? "home.hub.step.continue_lesson" : step.kind === "resume" ? "home.hub.step.resume_test" : "exam.next.action.mock";
+  // ORT subject tests §3.6: a subject test course's mock is «Начать предметный тест»
+  const subject = courses.some((c) => c.id === card.exam_course_id && isSubjectTestCard(c));
+  const stepLabel = step.kind === "lesson" ? "home.hub.step.continue_lesson" : step.kind === "resume" ? "home.hub.step.resume_test"
+    : subject ? "exam.mock.subjectStart" : "exam.next.action.mock";
   return { kind: "step", href, courseId: card.exam_course_id, stepLabel, stepTitle: step.title ?? null };
 }
 
@@ -262,6 +267,7 @@ export function StudentHub() {
   // V7: every course, read once on the first expand of a group when the list in hand is not complete
   const [allCourses, setAllCourses] = useState<HomeCourseOut[] | null>(null);
   const [loadingAll, setLoadingAll] = useState(false);
+  const [subjectOpen, setSubjectOpen] = useState(false); // S3b: the «Предметные тесты» list, opened in place
   const askedAll = useRef(false);
   const needAll = useCallback(() => {
     if (askedAll.current) return;
@@ -323,9 +329,12 @@ export function StudentHub() {
     const rank = new Map(order.map((id, i) => [id, i]));
     const examCourses = courses!.filter((c) => c.student_layout === "exam_prep")
       .sort((a, b) => (rank.get(a.id) ?? order.length) - (rank.get(b.id) ?? order.length));
+    // ORT subject tests S3b: the subject test courses fold into one «Предметные тесты» card after the exams' cards
+    const subjectCourses = examCourses.filter(isSubjectTestCard);
+    const mainExams = examCourses.filter((c) => !isSubjectTestCard(c));
     const others = courses!.filter((c) => c.student_layout !== "exam_prep");
     const found = continueTarget(lang, place, courses!, home ? { in_progress: home.in_progress, modules_next: home.modules_next } : null);
-    const target = examContinue(found, home, lang);
+    const target = examContinue(found, home, lang, courses!);
     const addCourse = !testStudent && (
       <Link href={`/${lang}/courses/catalog`}
         className={cn("inline-flex min-h-11 items-center gap-1 rounded text-sm font-semibold text-brand-700 hover:underline max-sm:text-[13px] sm:min-h-0", focusRing)}>
@@ -351,7 +360,20 @@ export function StudentHub() {
           </div>
           {examCourses.length > 0 && (
             <ul id="exams" className={HOME_GRID}>
-              {examCourses.map((c) => (
+              {mainExams.map((c) => (
+                <ExamHomeCard key={c.id} course={c} exam={byExam.get(c.id) ?? null} loading={!home && !error} heroHref={heroHref} />
+              ))}
+              {subjectCourses.length > 0 && (
+                <SubjectTestsCard courses={subjectCourses} expanded={subjectOpen} onToggle={() => setSubjectOpen((v) => !v)}
+                  controls="subject-tests" />
+              )}
+            </ul>
+          )}
+          {subjectCourses.length > 0 && (
+            // one place per fact: no heading of its own, the card above says «Предметные тесты»; the list sits right under it
+            <ul id="subject-tests" aria-label={t("home.hub.subjectTests.listLabel")} hidden={!subjectOpen}
+              className={cn(HOME_GRID, !subjectOpen && "hidden")}>
+              {subjectCourses.map((c) => (
                 <ExamHomeCard key={c.id} course={c} exam={byExam.get(c.id) ?? null} loading={!home && !error} heroHref={heroHref} />
               ))}
             </ul>

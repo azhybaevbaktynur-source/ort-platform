@@ -21,7 +21,8 @@ import { formatDateIntl, parseApiDate } from "@/lib/format";
 import { PART_RATED_MIN, examStepHref as stepHref, useExamSpace, type ExamSpaceOut, type MockCardOut, type SpacePartOut, type SpacePlanOut, type SpaceStepOut } from "@/lib/lms/examSpace";
 import { pickLocalized } from "@/lib/lms/localized";
 import { hideNudge, nudgeHidden, onboardingDismissed } from "@/lib/lms/plan"; // D5a, D5b
-import { partLabel, subjectLabel, useProfile, type ExamProfileOut } from "@/lib/lms/profile";
+import { mockTitleKey, partLabel, subjectLabel, useProfile, type ExamProfileOut } from "@/lib/lms/profile";
+import { templateUi } from "@/lib/lms/templates";
 import type { Lang } from "@/lib/lms/types";
 import { useCourse } from "@/components/lms/CourseContext";
 import { fmtDuration } from "@/components/lms/home/format";
@@ -29,6 +30,7 @@ import { useErrorText } from "@/components/lms/home/useErrorText";
 import { LeaveCourseLink } from "@/components/lms/home/LeaveCourseLink";
 import { PartBadge, SubjectBadge } from "@/components/lms/modules/plan/SubjectChips";
 import { ForecastSummary } from "./ExamForecast";
+import { useExamSpaceContext } from "./ExamSpaceContext";
 import { ProChip } from "@/components/lms/modules/ProLockCard";
 import { ErrorState, GoldPill, IconButton, LinkButton, LoadingState, accuracyBand, cn, focusRing } from "@/components/ui";
 
@@ -53,7 +55,8 @@ function StepMeta({ step, t, profile }: { step: SpaceStepOut; t: T; profile: Exa
     icon = <SubjectBadge subject={step.subject} size="sm" />;
   }
   if (step.kind === "practice" && step.subject) parts.push(partLabel(t, profile, step.subject));
-  parts.push(t(`exam.next.kindLabel.${step.kind}`));
+  // ORT subject tests §3.6: a subject course names its mock by the profile («Предметный тест»)
+  parts.push(step.kind === "mock" && profile?.mock_label_key ? t(profile.mock_label_key) : t(`exam.next.kindLabel.${step.kind}`));
   if (step.minutes) parts.push(fmtDuration(step.minutes * 60, t));
   return (
     <p className="mt-1.5 flex min-w-0 items-center gap-2 text-meta text-slate-600">
@@ -94,7 +97,9 @@ function NextCard({ data, examId }: { data: ExamSpaceOut; examId: string }) {
   const locked = step.kind === "pro" || step.locked;
   const free = locked || step.kind === "open_path" ? data.free_next : null;
   const freeHref = free ? stepHref(free, lang, examId) : null;
-  const primaryLabel = t(`exam.next.action.${step.kind}`);
+  // ORT subject tests §3.6: a subject test course's mock is «Начать предметный тест»
+  const actionKey = (kind: string) => (kind === "mock" && templateUi(course).subjectKey !== null ? "exam.mock.subjectStart" : `exam.next.action.${kind}`);
+  const primaryLabel = t(actionKey(step.kind));
   const reason = planReason(step, lang, course.default_language, t);
   let action: React.ReactNode = null;
   if (locked) {
@@ -126,7 +131,7 @@ function NextCard({ data, examId }: { data: ExamSpaceOut; examId: string }) {
             <span className="font-medium text-slate-900">{t("exam.next.freeLabel")}</span>{" "}
             <span className="break-words">{stepTitle(free, lang, course.default_language, t)}</span>
           </p>
-          <LinkButton href={freeHref} variant="secondary" className="w-full shrink-0 sm:w-auto">{t(`exam.next.action.${free.kind}`)}</LinkButton>
+          <LinkButton href={freeHref} variant="secondary" className="w-full shrink-0 sm:w-auto">{t(actionKey(free.kind))}</LinkButton>
         </div>
       )}
     </section>
@@ -137,12 +142,15 @@ function NextCard({ data, examId }: { data: ExamSpaceOut; examId: string }) {
 function MockCard({ mock, examId, className }: { mock: MockCardOut; examId: string; className?: string }) {
   const { lang, t } = useTranslation();
   const { course } = useCourse();
+  const profile = useProfile();
+  // ORT subject tests §3.6: a subject course's mock is one subject test (its own name, body, empty and start lines)
+  const subject = templateUi(course).subjectKey !== null;
   const lobby = mock.assessment_id ? `/${lang}/courses/${examId}/assessments/${mock.assessment_id}` : null;
   const name = mock.title ? pickLocalized(mock.title, lang, course.default_language) : "";
   let action: React.ReactNode = null;
   let note: string | null = null;
   if (mock.status === "none") {
-    note = t("exam.mock.empty");
+    note = t(subject ? "exam.mock.subjectEmpty" : "exam.mock.empty");
   } else if (mock.status === "in_progress" && mock.attempt_id) {
     // D5b review (research §9): «Далее» already resumes this attempt with the one filled button; here a secondary one
     action = <LinkButton href={`/${lang}/courses/${examId}/attempts/${mock.attempt_id}`} variant="secondary" leftIcon={<PlayCircle aria-hidden="true" className="h-4 w-4" />} className="w-full sm:w-auto">{t("exam.mock.continue")}</LinkButton>;
@@ -151,7 +159,7 @@ function MockCard({ mock, examId, className }: { mock: MockCardOut; examId: stri
   } else if (lobby && mock.available) {
     action = mock.status === "done"
       ? <LinkButton href={lobby} variant="secondary" leftIcon={<RotateCcw aria-hidden="true" className="h-4 w-4" />} className="w-full sm:w-auto">{t("exam.mock.retake")}</LinkButton>
-      : <LinkButton href={lobby} variant="secondary" className="w-full sm:w-auto">{t("exam.mock.start")}</LinkButton>;
+      : <LinkButton href={lobby} variant="secondary" className="w-full sm:w-auto">{t(subject ? "exam.mock.subjectStart" : "exam.mock.start")}</LinkButton>;
   } else if (lobby) {
     note = t("exam.mock.unavailable");
   }
@@ -160,9 +168,9 @@ function MockCard({ mock, examId, className }: { mock: MockCardOut; examId: stri
     : null;
   return (
     <section aria-labelledby="exam-mock-title" className={cn(CARD, "flex flex-col", className)}>
-      <h2 id="exam-mock-title" className="break-words text-heading font-semibold text-slate-900">{t("exam.mock.title")}</h2>
+      <h2 id="exam-mock-title" className="break-words text-heading font-semibold text-slate-900">{t(mockTitleKey(profile))}</h2>
       {name && <p className="mt-1 break-words text-sm font-medium leading-5 text-slate-800">{name}</p>}
-      {mock.status !== "none" && <p className="mt-1 text-sm leading-6 text-slate-600">{t("exam.mock.body")}</p>}
+      {mock.status !== "none" && <p className="mt-1 text-sm leading-6 text-slate-600">{t(subject ? "exam.mock.subjectBody" : "exam.mock.body")}</p>}
       {(mock.minutes || mock.items) && (
         <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-5 text-slate-700">
           {mock.minutes ? <span className="inline-flex items-center gap-1.5"><Clock3 aria-hidden="true" className="h-4 w-4 text-brand-600" />{fmtDuration(mock.minutes * 60, t)}</span> : null}
@@ -294,6 +302,9 @@ export function ExamToday() {
   const errorText = useErrorText();
   const { data, error, refresh } = useExamSpace(course.id);
   const onboarding = useOnboardingRedirect(course.id, data);
+  // ORT subject tests Owner Q4: with Уроки hidden (a subject test course without lessons), «Откройте Уроки» would point
+  // at a tab that is not there: «Далее» is left out then (UI_CONTRACT §5.2), the mock card says what comes next
+  const lessonsHidden = !!useExamSpaceContext()?.hiddenTabs?.includes("lessons");
   if (onboarding) return <LoadingState rows={4} />;
   return (
     <div className="flex w-full flex-col gap-section">
@@ -304,7 +315,7 @@ export function ExamToday() {
         <LoadingState rows={4} />
       ) : (
         <>
-          <NextCard data={data} examId={course.id} />
+          {!(lessonsHidden && data.next.kind === "open_path") && <NextCard data={data} examId={course.id} />}
           {data.plan && <DiagnosticNudge plan={data.plan} examId={course.id} />}
           <div className="grid gap-section lg:grid-cols-2 lg:items-start">
             <MockCard mock={data.mock} examId={course.id} />

@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "@/lib/i18n/context";
 import { createAssessment } from "@/lib/lms/assessments";
 import type { AssessmentPreset, AssessmentStaffOut } from "@/lib/lms/assessmentTypes";
-import { LEGACY_UI, useTemplateUi } from "@/lib/lms/templates";
+import { LEGACY_UI, isOrtFamily, useTemplateUi } from "@/lib/lms/templates";
 import { cleanLocalized } from "@/lib/lms/localized";
 import type { Lang, LocalizedText } from "@/lib/lms/types";
 import { LocalizedTextInput } from "@/components/lms/LocalizedTextInput";
@@ -31,11 +31,14 @@ export function CreateAssessmentDialog({
   const ui = useTemplateUi();
   const presets = ui.assessmentPresets;
   // UX F5: the ORT hint only in ORT courses (and the pre-template fallback, today's behaviour).
-  const ortCourse = ui.key === "ort" || ui === LEGACY_UI;
+  const ortCourse = isOrtFamily(ui) || ui === LEGACY_UI;
   const subjects = ui.subjectKeys;
-  const firstSubject = subjects[0] ?? "";
+  // ORT subject tests §3.6: a subject test course fixes the subject (no picker) and starts on its subject test preset
+  const fixedSubject = ui.subjectKey;
+  const firstSubject = fixedSubject ?? subjects[0] ?? "";
+  const firstPreset: AssessmentPreset = fixedSubject && presets.includes("ort_subject") ? "ort_subject" : "none";
   const [title, setTitle] = useState<LocalizedText>({});
-  const [preset, setPreset] = useState<AssessmentPreset>("none");
+  const [preset, setPreset] = useState<AssessmentPreset>(firstPreset);
   const [languages, setLanguages] = useState<Lang[]>([defaultLanguage]);
   const [subject, setSubject] = useState<string>(firstSubject);
   const [busy, setBusy] = useState(false);
@@ -43,8 +46,8 @@ export function CreateAssessmentDialog({
   const picker = useTemplatePicker(courseId, open); // Phase 7b S4
 
   useEffect(() => {
-    if (open) { setTitle({}); setPreset("none"); setLanguages([defaultLanguage]); setSubject(firstSubject); setError(null); }
-  }, [open, defaultLanguage, firstSubject]);
+    if (open) { setTitle({}); setPreset(firstPreset); setLanguages([defaultLanguage]); setSubject(firstSubject); setError(null); }
+  }, [open, defaultLanguage, firstSubject, firstPreset]);
 
   const toggle = (l: Lang) => {
     setLanguages((cur) => (cur.includes(l) ? (cur.length > 1 ? cur.filter((x) => x !== l) : cur) : courseLanguages.filter((x) => cur.includes(x) || x === l)));
@@ -89,7 +92,13 @@ export function CreateAssessmentDialog({
             ))}
           </div>
         </fieldset>}
-        {preset === "ort_subject" && !picker.active && (
+        {preset === "ort_subject" && !picker.active && fixedSubject && (
+          <p className="text-sm text-slate-700" data-testid="fixed-subject">
+            <span className={labelCls}>{t("assessments.create.subject")}</span>
+            <span className="font-medium text-slate-900">{t(`sections.${fixedSubject}`)}</span>
+          </p>
+        )}
+        {preset === "ort_subject" && !picker.active && !fixedSubject && (
           <div>
             <label className={labelCls} htmlFor="subject-key">{t("assessments.create.subject")}</label>
             <select id="subject-key" className={inputCls} value={subject} onChange={(e) => setSubject(e.target.value)}>

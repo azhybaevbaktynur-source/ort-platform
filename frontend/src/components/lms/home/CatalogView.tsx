@@ -26,6 +26,8 @@ import { COURSE_GRID, CourseCard } from "@/components/lms/course/CourseCard";
 import { CatalogFilters } from "@/components/lms/catalog/CatalogFilters";
 import { ApplicationStatusBadge } from "@/components/lms/catalog/ApplicationStatus";
 import { useErrorText } from "./useErrorText";
+import { SubjectTestsCard } from "./SubjectTestsGroup"; // ORT subject tests S3b
+import { isSubjectTestCard } from "@/lib/lms/templates";
 import { useLmsMe } from "@/lib/lms/useLmsMe"; // fix round 1b
 import { hidesLearning } from "@/lib/lms/shellKind"; // fix round 1b
 import { useStudentShellDataContext } from "@/components/lms/student/StudentShellDataContext"; // step 3a S3
@@ -120,6 +122,7 @@ export function CatalogView() {
   const [error, setError] = useState<unknown>(null);
   const [joining, setJoining] = useState<string | null>(null);
   const [joinError, setJoinError] = useState<{ id: string; error: unknown } | null>(null);
+  const [subjectOpen, setSubjectOpen] = useState(false); // S3b: the «Предметные тесты» group, opened in place
   // --- Phase 9 S4 ---
   const [filters, setFilters] = useState<Filters>({});
   const [orgs, setOrgs] = useState<Map<string, string>>(new Map());
@@ -230,6 +233,22 @@ export function CatalogView() {
       )} />
   );
   const chipLabel = (k: ExamView) => (k === "other" ? t("catalog.groups.teachers") : t(`exam.family.${k}`));
+  // ORT subject tests S3b: a family's subject test courses are one «Предметные тесты» group after the main course
+  const subjectTests = familyView ? items.filter(isSubjectTestCard) : [];
+  const familyItems = familyView ? items.filter((c) => !isSubjectTestCard(c)) : items;
+  const subjectGroup = subjectTests.length > 0 && (
+    // no eyebrow over the card: its own title already says «Предметные тесты» (one place per fact)
+    <section key="subject-tests" aria-label={t("home.hub.subjectTests.title")} className="col-span-full min-w-0">
+      <ul className={COURSE_GRID}>
+        <SubjectTestsCard courses={subjectTests} expanded={subjectOpen} onToggle={() => setSubjectOpen((v) => !v)}
+          controls="catalog-subject-tests" headingLevel={2} />
+      </ul>
+      <ul id="catalog-subject-tests" aria-label={t("home.hub.subjectTests.listLabel")} hidden={!subjectOpen} className={cn(COURSE_GRID, "mt-4", !subjectOpen && "hidden")}>
+        {subjectTests.map((c) => card(c, 3))}
+      </ul>
+    </section>
+  );
+  const familySections = subjectSections(familyItems, EXAM_SUBJECTS);
 
   return (
     <div className="w-full">
@@ -281,14 +300,18 @@ export function CatalogView() {
         // step 3a S4: the family by subject section, the main course first (both languages, each with its tag)
         // the main course section spans the grid; each subject is one column of the same grid (§7.6: side by side)
         <div className={cn(COURSE_GRID, "gap-y-6")} aria-busy={loading || undefined}>
-          {subjectSections(items, EXAM_SUBJECTS).map((s) => (
+          {familySections.flatMap((s, i) => [
+            // S3b: the subject test group right after the main course (first when the family has none)
+            ...(i === 0 && s.key !== "main" ? [subjectGroup] : []),
             <section key={s.key} aria-labelledby={`catalog-sec-${s.key}`} className={cn("min-w-0", s.key === "main" && "col-span-full")}>
               <h2 id={`catalog-sec-${s.key}`} className="mb-3 text-xs font-bold uppercase tracking-wide text-slate-600">
                 {s.key === "main" ? t("catalog.groups.mainCourse") : t(`exam.subject.${s.key}`)}
               </h2>
               <ul className={s.key === "main" ? COURSE_GRID : "grid grid-cols-1 gap-4"}>{s.courses.map((c) => card(c, 3, s.key === "main"))}</ul>
-            </section>
-          ))}
+            </section>,
+            ...(s.key === "main" ? [subjectGroup] : []),
+          ])}
+          {familySections.length === 0 && subjectGroup}
         </div>
       )}
       {items.length > 0 && !familyView && (

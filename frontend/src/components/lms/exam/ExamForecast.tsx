@@ -14,8 +14,17 @@ import { useTranslation } from "@/lib/i18n/context";
 import { formatDateIntl, parseApiDate } from "@/lib/format";
 import type { ForecastOut, ForecastRulesOut } from "@/lib/lms/examSpace";
 import { pickLocalized } from "@/lib/lms/localized";
+import { templateUi } from "@/lib/lms/templates";
 import { useCourse } from "@/components/lms/CourseContext";
 import { cn, focusRing } from "@/components/ui";
+
+/** ORT subject tests Owner Q5: a subject test course's estimate is from its subject tests (60-150), said so in the
+ * label, the empty and stale lines and the help (`exam.forecast.subject*`); every other course keeps its words. */
+function useForecastKey(): (key: "label" | "none" | "stale" | "basedOn" | "help") => string {
+  const { course } = useCourse();
+  const subject = templateUi(course).subjectKey !== null;
+  return (key) => (subject ? `exam.forecast.subject${key[0].toUpperCase()}${key.slice(1)}` : `exam.forecast.${key}`);
+}
 
 /** The exam's name for the disclaimer: its family («ОРТ») when the dictionary has one, else the course title. */
 function useExamName(): string {
@@ -35,10 +44,11 @@ export function ForecastSummary({ forecast, stale, className, detail = false }: 
 }) {
   const { lang, t } = useTranslation();
   const exam = useExamName();
+  const k = useForecastKey();
   if (!forecast) {
-    return <p className={cn("text-sm leading-5 text-slate-600", className)}>{stale ? t("exam.forecast.stale") : t("exam.forecast.none")}</p>;
+    return <p className={cn("text-sm leading-5 text-slate-600", className)}>{stale ? t(k("stale")) : t(k("none"))}</p>;
   }
-  const label = t("exam.forecast.label", { low: forecast.low, high: forecast.high });
+  const label = t(k("label"), { low: forecast.low, high: forecast.high });
   const disclaimer = t("exam.forecast.disclaimer", { exam });
   const newest = parseApiDate(forecast.newest_at);
   const date = newest ? formatDateIntl(newest, lang, { day: "numeric", month: "long" }) : "";
@@ -49,7 +59,7 @@ export function ForecastSummary({ forecast, stale, className, detail = false }: 
         <Star aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /><span className="min-w-0 break-words">{label}</span>
       </p>
       <p className="mt-1 pl-6 text-meta">{disclaimer}</p>
-      {detail && date && <p className="mt-1 pl-6 text-meta">{t("exam.forecast.basedOn", { n: forecast.based_on, date })}</p>}
+      {detail && date && <p className="mt-1 pl-6 text-meta">{t(k("basedOn"), { n: forecast.based_on, date })}</p>}
     </div>
   );
 }
@@ -57,6 +67,7 @@ export function ForecastSummary({ forecast, stale, className, detail = false }: 
 /** «Как считается оценка»: a disclosure with the calculation in one paragraph (Q4 limits included). */
 export function ForecastHelp({ rules, className }: { rules: ForecastRulesOut; className?: string }) {
   const { t } = useTranslation();
+  const k = useForecastKey();
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
@@ -67,7 +78,7 @@ export function ForecastHelp({ rules, className }: { rules: ForecastRulesOut; cl
         <ChevronDown aria-hidden="true" className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
       </button>
       <p id={id} hidden={!open} className="mt-1 text-sm leading-6 text-slate-700">
-        {t("exam.forecast.help", {
+        {t(k("help"), {
           mocks: rules.max_mocks, days: rules.window_days, one: rules.single_half_width, min: rules.min_half_width,
         })}
       </p>

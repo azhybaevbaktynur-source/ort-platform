@@ -19,7 +19,7 @@ import {
 import type { AssignmentKind, AssignmentStaffSummaryOut } from "@/lib/lms/assignmentTypes";
 import { pickLocalized } from "@/lib/lms/localized";
 import { withFrom } from "@/lib/lms/nav";
-import { useTemplateUi } from "@/lib/lms/templates";
+import { isOrtFamily, useTemplateUi } from "@/lib/lms/templates";
 import { useCourse } from "@/components/lms/CourseContext";
 import { useCanEditContent } from "@/components/lms/content/StaffGate";
 import { useListCount } from "@/components/lms/course/StaffCourseUi";
@@ -88,7 +88,7 @@ export function StaffAssignmentList() {
   const [actionError, setActionError] = useState<unknown>(null);
 
   // Phase 7a UX (owner Q5 default): a locked ORT course has only its exam (quiz) assignments; the server refuses others
-  const ortOnly = ui.key === "ort" && ui.locked;
+  const ortOnly = isOrtFamily(ui) && ui.locked;
   const newParam = search.get("new");
   useEffect(() => {
     if (!newParam || !canEdit) return;
@@ -228,7 +228,7 @@ export function StaffAssignmentList() {
         <Link href={withFrom(`${base}/assignments/${a.id}`, here)} className="break-words font-semibold text-slate-900 hover:text-brand-700 hover:underline">{titleOf(a)}</Link>
       ),
     },
-    { key: "kind", header: t("assignments.list.colKind"), mobilePriority: 0, cell: (a) => <KindBadge kind={a.kind} ort={a.kind === "quiz" && ui.key === "ort"} /> },
+    { key: "kind", header: t("assignments.list.colKind"), mobilePriority: 0, cell: (a) => <KindBadge kind={a.kind} ort={a.kind === "quiz" && isOrtFamily(ui)} /> },
     { key: "due", header: t("assignments.list.colDue"), nowrap: true, mobilePriority: 1, cell: (a) => (a.due_at ? fmtShortDateTime(a.due_at, lang) : "—") },
     { key: "points", header: t("assignments.list.colPoints"), align: "right", mobilePriority: 3, hideOnMobile: false, cell: (a) => fmtPts(a.points_possible) || "—" },
     {
@@ -274,7 +274,7 @@ export function StaffAssignmentList() {
   return (
     <div className="space-y-4">
       <PageHeader title={t("assignments.list.title")} className="mb-2"
-        description={ui.key === "ort" ? t("assignments.list.ortHint") : undefined}
+        description={isOrtFamily(ui) ? t("assignments.list.ortHint") : undefined}
         secondaryActions={canEdit ? <Button variant="secondary" onClick={() => { setTrash((s) => !s); setCursor(null); }}>
           {trash ? t("assignments.list.hideTrash") : t("assignments.list.showTrash")}</Button> : undefined}
         primaryAction={create} />

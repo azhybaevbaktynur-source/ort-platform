@@ -8,7 +8,7 @@ import { useTranslation } from "@/lib/i18n/context";
 // --- Phase 7a S5: the course home reads assignments ---
 import { listAssignments } from "@/lib/lms/assignments";
 import type { AssignmentStudentOut } from "@/lib/lms/assignmentTypes";
-import { templateUi } from "@/lib/lms/templates";
+import { isOrtFamily, templateUi } from "@/lib/lms/templates";
 import { StudentAssignmentCard } from "@/components/lms/assignments/StudentAssignmentCard";
 import { primaryAssignmentId, sortForStudent, studentAssignmentView } from "@/components/lms/assignments/studentAssignment";
 // --- Phase 7a S5 end ---
@@ -88,7 +88,7 @@ export function StudentCourseHome() {
         ) : !items ? (
           <LoadingState rows={1} />
         ) : next ? (
-          <StudentAssignmentCard as="div" a={next.a} v={next.v} base={base} primary ort={templateUi(course).key === "ort"}
+          <StudentAssignmentCard as="div" a={next.a} v={next.v} base={base} primary ort={isOrtFamily(templateUi(course))}
             title={pickLocalized(next.a.title, lang, course.default_language) || t("assignments.untitled")} />
         ) : (
           <Card>

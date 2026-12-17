@@ -82,6 +82,8 @@ export interface HomeCourseOut {
   exam_family?: ExamFamily | null;
   /** null = the family's main course */
   subject?: ExamSubject | null;
+  /** ORT subject tests S2: the course template (`ort_subject`: folded into the hub's «Предметные тесты», S3b) */
+  template_key?: string | null;
   /** exam-prep courses only (ISO date): the card's countdown */
   exam_date?: string | null;
   /** the card's one button */

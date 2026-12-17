@@ -42,6 +42,8 @@ export interface CatalogCourseOut {
   /** Step 3a S1: the family chips and subject sections (absent: older backend) */
   exam_family?: ExamFamily | null;
   subject?: ExamSubject | null;
+  /** ORT subject tests S3b: the course template (`ort_subject`: the catalog's «Предметные тесты» group) */
+  template_key?: string | null;
 }
 
 /** `GET /catalog/courses/{id}`: the same allow-list plus teachers' public names, dates and the active form. */
@@ -80,6 +82,8 @@ export interface ExamCourseOut {
   default_language: Lang;
   /** null = the family's main course */
   subject: ExamSubject | null;
+  /** ORT subject tests S2: the course template (absent: older backend) */
+  template_key?: string | null;
   lessons_count: number;
   tests_count: number;
   has_paid_tests: boolean;
