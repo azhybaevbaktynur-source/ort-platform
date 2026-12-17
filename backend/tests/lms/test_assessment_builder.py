@@ -32,7 +32,7 @@ async def test_preset_ort_subject_and_none(db, api):
     w = world(db)
     w.course.template_key, w.course.template_version = "ort", 1; db.commit()  # Phase 6 S2b: ORT presets/import formats need the ORT course template
     a = await mk(api, w.O, w.cid, preset="ort_subject", subject_key="chemistry")
-    assert [(s["key"], s["time_limit_s"]) for s in a["sections"]] == [("chemistry", 3600)]
+    assert [(s["key"], s["time_limit_s"]) for s in a["sections"]] == [("chemistry", 4800)]
     bad = await api.call(w.O, "POST", f"/courses/{w.cid}/assessments",
                          json={"title": {"en": "x"}, "preset": "ort_subject", "languages": ["en"]})
     assert bad.status_code == 422 and err(bad) == "validation_failed"
@@ -355,3 +355,48 @@ async def test_assistant_can_build_student_cannot(db, api):
     assert (await api.call(None, "POST", f"/courses/{w.cid}/assessments",
                            json={"title": {"en": "x"}, "languages": ["en"]})).status_code == 401
     assert a["id"]
+
+
+async def test_ort_subject_minutes_per_subject(db, api):
+    w = world(db)
+    w.course.template_key, w.course.template_version = "ort", 1; db.commit()
+    got = {}
+    for key in ("advanced_math", "physics", "chemistry", "biology", "history", "english", "native_language"):
+        a = await mk(api, w.O, w.cid, preset="ort_subject", subject_key=key)
+        got[key] = a["sections"][0]["time_limit_s"]
+        assert a["sections"][0]["rules"]["allow_passages"] is (key in ("english", "native_language"))
+    assert got == {"advanced_math": 4800, "physics": 4800, "chemistry": 4800,
+                   "biology": 3600, "history": 3600, "english": 3600, "native_language": 3600}
+
+
+async def test_ort_subject_english_passage_grouping_and_snapshot(db, api):
+    import uuid
+    from app.lms.assessments.models import AssessmentVersion
+    from tests.lms.assessment_support import publish
+    w = world(db)
+    w.course.template_key, w.course.template_version = "ort", 1; db.commit()
+    bank = make_bank(db, w.course, w.O)
+    p = make_passage(db, bank, w.O)
+    qs = [sc(db, bank, w.O, passage_id=p.id) for _ in range(2)]
+    a = await mk(api, w.O, w.cid, preset="ort_subject", subject_key="english")
+    sid = a["sections"][0]["id"]
+    res = await api.call(w.O, "POST", f"/courses/{w.cid}/assessments/{a['id']}/sections/{sid}/items/bulk",
+                         json={"question_ids": [str(q.id) for q in qs], "group_passages": True})
+    assert res.json()["added"] == 2
+    d = await get(api, w.O, w.cid, a["id"])
+    top = d["sections"][0]["items"]
+    assert [i["kind"] for i in top] == ["passage"] and len(top[0]["children"]) == 2
+    pub = await publish(api, w.O, w.cid, a["id"])
+    assert pub.status_code == 200, pub.text
+    snap = db.query(AssessmentVersion).filter_by(assessment_id=uuid.UUID(a["id"]), kind="published").one().snapshot
+    sec = snap["sections"][0]
+    assert sec["time_limit_s"] == 3600  # the snapshot keeps the section's own limit
+    slots = snap["slots"]["en"]
+    assert len(slots) == 2 and all(x["pv"] for x in slots) and len({x["block"] for x in slots}) == 1
+    c = await mk(api, w.O, w.cid, preset="ort_subject", subject_key="chemistry")
+    csid = c["sections"][0]["id"]
+    res = await api.call(w.O, "POST", f"/courses/{w.cid}/assessments/{c['id']}/sections/{csid}/items/bulk",
+                         json={"question_ids": [str(q.id) for q in qs], "group_passages": True})
+    assert res.json()["added"] == 2
+    d = await get(api, w.O, w.cid, c["id"])
+    assert [i["kind"] for i in d["sections"][0]["items"]] == ["question", "question"]
