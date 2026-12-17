@@ -361,9 +361,10 @@ async def test_assistant_can_build_student_cannot(db, api):
 
 async def test_ort_subject_minutes_per_subject(db, api):
     w = world(db)
-    w.course.template_key, w.course.template_version = "ort", 1; db.commit()
+    w.course.template_key, w.course.template_version = "ort_subject", 1; db.commit()
     got = {}
     for key in ("advanced_math", "physics", "chemistry", "biology", "history", "english", "native_language"):
+        w.course.template_settings = {"language": "ru", "subject_key": key}; db.commit()  # one subject per course
         a = await mk(api, w.O, w.cid, preset="ort_subject", subject_key=key)
         got[key] = a["sections"][0]["time_limit_s"]
         assert a["sections"][0]["rules"]["allow_passages"] is (key in ("english", "native_language"))
@@ -376,7 +377,8 @@ async def test_ort_subject_english_passage_grouping_and_snapshot(db, api):
     from app.lms.assessments.models import AssessmentVersion
     from tests.lms.assessment_support import publish
     w = world(db)
-    w.course.template_key, w.course.template_version = "ort", 1; db.commit()
+    w.course.template_key, w.course.template_version = "ort_subject", 1
+    w.course.template_settings = {"language": "ru", "subject_key": "english"}; db.commit()
     bank = make_bank(db, w.course, w.O)
     p = make_passage(db, bank, w.O)
     qs = [sc(db, bank, w.O, passage_id=p.id) for _ in range(2)]
@@ -395,6 +397,7 @@ async def test_ort_subject_english_passage_grouping_and_snapshot(db, api):
     assert sec["time_limit_s"] == 3600  # the snapshot keeps the section's own limit
     slots = snap["slots"]["en"]
     assert len(slots) == 2 and all(x["pv"] for x in slots) and len({x["block"] for x in slots}) == 1
+    w.course.template_settings = {"language": "ru", "subject_key": "chemistry"}; db.commit()
     c = await mk(api, w.O, w.cid, preset="ort_subject", subject_key="chemistry")
     csid = c["sections"][0]["id"]
     res = await api.call(w.O, "POST", f"/courses/{w.cid}/assessments/{c['id']}/sections/{csid}/items/bulk",
