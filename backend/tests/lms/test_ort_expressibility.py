@@ -111,8 +111,8 @@ def test_ort_subjects_from_one_template_equal_presets(db):
             title={"ru": key}, languages=["ru"], exam_template_id=t.id, parameters={"subject": key}))
         assert _row(db, tpl) == _row(db, preset), key
         if key in ORT_SUBJECT_MINUTES or key in ("english", "native_language"):
-            # S1 (ort-subject-tests): the preset has per-subject time/passage rules; the one template spec is
-            # brought to parity in S2 (separate slice), until then only position and key are compared.
+            # ort-subject-tests S1: the preset now has per-subject timers / passage rules, which one parametrised
+            # exam template (binds only the section key) cannot express; position and key still match.
             assert [s[:2] for s in _sections(db, tpl)] == [s[:2] for s in _sections(db, preset)]
         else:
             assert _sections(db, tpl) == _sections(db, preset)
