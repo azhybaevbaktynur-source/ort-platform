@@ -3,7 +3,20 @@
 **Current state only** (AGENTS.md rule 12: replace this file at the end of each session; do not append). History up to
 2026-12-08 is in `docs/archive/HANDOFF_HISTORY_2026-10_to_12.md`. Updated 2026-12-17 (session 8: ORT subject tests).
 
-## 0. RESUME HERE (session 8, 2026-12-17: ORT subject tests)
+## 0. RESUME HERE (2026-12-18: brand rework deployed)
+
+- **Production frontend = `main` 63d89683** (2026-12-18; Worker `SW_VERSION` 63d896830906). The API stays on
+  31f3d12 (optional-description fix): Render's `rootDir` is `backend`, so frontend-only pushes do not redeploy it.
+- **Brand rework Phase 1 + 2 built and live** (`docs/designs/brand-rework.md`; owner decisions in
+  `PRODUCT_DECISIONS.md` «Owner 2026-12-17/18» and the two «Owner 2026-12-18» rounds): Onest everywhere, Лазурит
+  #0369da, `slate` classes carry zinc, white student page, crest logo and app icons, `@phosphor-icons/react`
+  (option B; icon rule), mascot cut-outs (only on white), lesson reading CSS, «Уроки» and «Обзор» per preview v4.
+  Same deploy: lesson video bar auto-hide (162f3ce9) and module names inside their subject (fc8b16b3).
+- **Next:** Phase 2b (the remaining lucide icons in student pages → Phosphor; no arrows after link text), Phase 3
+  landing (parked by the owner; new headline needed; the current landing hero puts the mascot on #edf4fe), student
+  video tours (`docs/designs/student-tour-videos.md`: 9:16, the studio's male TTS voice), the real Free/Pro split.
+
+### Before (session 8, 2026-12-17: ORT subject tests)
 
 - **Production = `main` 12931b9** (deployed 2026-12-17; Render `/health` + Worker `SW_VERSION` 12931b9; no migration,
   Neon head still `0045`; backup `backup-2026-12-17-before-subject-courses` br-snowy-sound-b2861mw4, oldest backup
