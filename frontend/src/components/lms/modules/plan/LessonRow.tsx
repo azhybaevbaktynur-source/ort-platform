@@ -102,14 +102,13 @@ export function LessonRow({ row, ctx }: { row: PlanRef; subject: Subject | null;
 
   // slice 2 (Khan-style content types): one outlined square in the text colour per kind; a lesson (or a Pro / unknown
   // row) is a page, a video the play triangle, a quiz the pencil; other kinds keep their lucide glyph in the same frame
-  const typeTone = locked ? "text-slate-400" : "text-slate-700";
   const mark = video
-    ? <ContentTypeIcon type="video" size="lg" className={typeTone} />
+    ? <ContentTypeIcon type="video" size="lg" muted={locked} />
     : item.kind === "assignment" && item.link?.assignment_kind === "quiz"
-      ? <ContentTypeIcon type="check" size="lg" className={typeTone} />
+      ? <ContentTypeIcon type="check" size="lg" muted={locked} />
       : item.kind === "assignment" || (!unknownKind && item.kind !== "page")
-        ? <ContentTypeIcon size="lg" className={typeTone}><ItemKindIcon kind={item.kind} assignmentKind={item.link?.assignment_kind ?? null} /></ContentTypeIcon>
-        : <ContentTypeIcon type="page" size="lg" className={typeTone} />;
+        ? <ContentTypeIcon size="lg" className={locked ? "text-slate-400" : "text-slate-700"}><ItemKindIcon kind={item.kind} assignmentKind={item.link?.assignment_kind ?? null} /></ContentTypeIcon>
+        : <ContentTypeIcon type="page" size="lg" muted={locked} />;
 
   const meta: React.ReactNode[] = [];
   if (duration) meta.push(<span key="dur" className="tabular-nums">{duration}</span>);

@@ -2,6 +2,7 @@ import React from "react";
 import type { Metadata, Viewport } from "next";
 import ruDict from "@/lib/i18n/ru.json";
 import "@/styles/globals.css";
+import { onest } from "@/lib/fonts";
 
 export const metadata: Metadata = {
   title: ruDict.common.appName, // the platform name; [lang]/layout.tsx sets it per language
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
   // S5 installable app: icons (public/icons, scripts/pwa_icons.mjs) and the iOS home screen tags; the manifest is app/manifest.ts
   icons: {
     icon: [
-      { url: "/icons/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/favicon.svg", type: "image/svg+xml" },
       { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
     ],
@@ -39,7 +40,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html suppressHydrationWarning>
+    <html suppressHydrationWarning className={onest.variable}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SET_LANG }} />
         <script dangerouslySetInnerHTML={{ __html: CAPTURE_INSTALL_PROMPT }} />

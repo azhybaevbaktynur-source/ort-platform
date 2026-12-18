@@ -18,6 +18,7 @@
     "cf:deploy": "npm run cf:build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
+    "@phosphor-icons/react": "2.1.10",
     "clsx": "^2.1.1",
     "katex": "^0.16.10",
     "lucide-react": "^1.16.0",

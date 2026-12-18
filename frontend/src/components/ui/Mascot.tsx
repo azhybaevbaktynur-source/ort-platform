@@ -2,20 +2,22 @@ import React from "react";
 import { cn } from "./utils";
 
 /*
- * The snow leopard cub (docs/mascot/mascot_sheet.png, cut by scripts/mascot_crop.py). Always decorative: empty alt text,
- * so screen readers skip it. These are concept images: an illustrator's `public/mascot/<pose>.svg` replaces a pose at the
- * next build, no code change (next.config.ts lists the SVG files). Never use it inside the exam player.
+ * The snow leopard (the owner's six approved poses, brand rework 2026-12-18): transparent cut-outs of the approved
+ * images, 400 px tall, WebP + PNG. Always decorative: empty alt text, so screen readers skip it. Owner rule: the mascot
+ * sits only on white (#fff / #fafafa), never on blue, grey or dark surfaces; at most one per screen. An illustrator's
+ * `public/mascot/<pose>.svg` replaces a pose at the next build, no code change (next.config.ts lists the SVG files).
+ * Never use it inside the exam player.
  */
 export type MascotPose = "hello" | "reading" | "thinking" | "celebrating" | "working" | "encouraging";
 
 /** width / height of the current images, so the browser reserves the space before they load. */
 const RATIO: Record<MascotPose, number> = {
-  hello: 415 / 400,
-  reading: 378 / 400,
-  thinking: 334 / 400,
-  celebrating: 405 / 400,
-  working: 415 / 400,
-  encouraging: 396 / 400,
+  hello: 294 / 400,
+  reading: 306 / 400,
+  thinking: 271 / 400,
+  celebrating: 294 / 400,
+  working: 294 / 400,
+  encouraging: 294 / 400,
 };
 
 const SVG_POSES = (process.env.NEXT_PUBLIC_MASCOT_SVG ?? "").split(",");

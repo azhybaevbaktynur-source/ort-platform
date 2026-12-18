@@ -3,9 +3,10 @@ import colors from "tailwindcss/colors";
 
 /*
  * Design tokens (Phase 6b S5a, docs/rules/UX_GUIDELINES.md §5, 2026-10-25_PHASE_6_DESIGN.md §8.3).
- * - brand-*: primary actions and links: «Ледник, ярче» since student redesign slice 2 (CSS variables in
- *   styles/globals.css; docs/designs/student-khan-layout.md §8.10). Tailwind blue before.
- * - slate: text and borders (Tailwind slate + the two extra dark shades used before).
+ * - brand-*: primary actions, active tabs, links and progress: «Лазурит, яркий» #0369da since the brand rework
+ *   (owner 2026-12-18; CSS variables in styles/globals.css). «Ледник» before, Tailwind blue before that.
+ * - slate: text and borders. Since the brand rework the `slate` names carry Tailwind's **zinc** (true neutral greys,
+ *   no blue: owner 2026-12-18), so every existing `slate-*` class turned neutral at once.
  * - success / warning / danger: full scales for states. Text on white uses the 700 shade
  *   (contrast >= 4.5:1); filled buttons use the 600 shade with white text.
  * - gold: achievements only (for example the ORT golden certificate).
@@ -46,8 +47,9 @@ const config: Config = {
           [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map((k) => [k, `rgb(var(--brand-${k}) / <alpha-value>)`]),
         ),
         slate: {
-          850: "#152033",
-          950: "#0b1120",
+          ...colors.zinc,
+          850: "#1f1f23",
+          950: "#09090b",
         },
         success: { ...colors.emerald },
         warning: { ...colors.amber },
@@ -74,36 +76,36 @@ const config: Config = {
           mid: { DEFAULT: "#f59e0b", text: "#b45309" },
           high: { DEFAULT: "#10b981", text: "#047857" },
         },
-        // --- Student redesign slice 2 (docs/designs/student-khan-layout.md §8.10, mockup `[data-pal="glacier"]`) ---
-        // the student page tint and the «Продолжить» card's gradient (white text >= 4.7:1)
-        page: "#f3fcff",
+        // --- Student redesign slice 2, brand rework Phase 1 (owner 2026-12-18): the student page is pure white ---
+        // the «Продолжить» card's gradient (white text >= 4.7:1) stays until Phase 2 replaces that card
+        page: "#ffffff",
         continue: { from: "#13559b", to: "#0079bd" },
-        // subject circles (`SubjectBadge`): the fill; the glyph is white on cmp/ops/lang/sci/neutral and `subject-ink`
-        // on ana/read/gram (white would be under 3:1 there)
+        // subject inks (`SubjectBadge`, icon option B «Редакционный», owner 2026-12-18): the glyph colour on a white
+        // tile with a hairline (OKLCH L .52–.62, >= 3.7:1 on white); `bulb` is the lightbulb's yellow glass
         subject: {
-          cmp: "#009de2", // Математика: сравнение (Macaw, darkened for a white glyph 3:1)
-          ops: "#2b70c9", // Математика: задачи (Humpback)
-          ana: "#ce82ff", // Аналогии (Beetle)
-          read: "#ffc800", // Чтение (Bee)
-          gram: "#ff9600", // Грамматика (Fox)
-          lang: "#5b5bd6", // future: язык
-          sci: "#0b6aa8", // future: наука
-          neutral: "#5a6c79", // lessons without a subject (ORT «Общее»), unknown icon names
-          ink: "#1b2a3a",
+          cmp: "#077fa8", // Математика 1: сравнение
+          ops: "#315fcf", // Математика 2
+          ana: "#7c44c3", // Аналогии
+          read: "#067d51", // Чтение
+          gram: "#c85d02", // Грамматика
+          lang: "#5b4fd0", // языки
+          sci: "#05837e", // естественные науки
+          neutral: "#a86b00", // lessons without a subject (ORT «Общее»): the lightbulb, amber ink + yellow glass
+          bulb: "#fcc419",
+          ink: "#18181b",
         },
-        // states: done = «Ледник» teal (white 4.6:1), locked = grey outline
-        state: { done: "#008388", lock: "#7b8794" },
-        // redesign S4 (§2.3, mockup `.sq`): the lesson squares of the course grid; done = brand-500, check 85%+ = the
-        // deep teal (with a tick), closed = light grey (with a lock), the module review star = gold (3.6:1 on white)
-        square: { line: "#9dbfcf", started: "#85cff3", high: "#005b8b", lock: "#e6edf3", gold: "#b07a00" },
-        // activity heatmap levels (0, 1-4, 5-14, 15-29, 30+ answers a day)
-        heat: { 0: "#eef2f7", 1: "#c7d7fb", 2: "#8fb0f6", 3: "#4f82ee", 4: "#1d4ed8" },
+        // states: done = success green (white 5.3:1), locked = grey outline
+        state: { done: "#0a7d3e", lock: "#71717a" },
+        // the lesson squares of the course grid: done = brand-600, started = brand-200, check 85%+ = brand-800 (with a
+        // tick), closed = zinc-100 (with a lock), the module review star = bright gold (always with a label)
+        square: { line: "#d4d4d8", started: "#c9defe", high: "#0a4aa0", lock: "#f4f4f5", gold: "#f2a900" },
+        // activity heatmap levels (0, 1-4, 5-14, 15-29, 30+ answers a day), on the Лазурит ramp
+        heat: { 0: "#f4f4f5", 1: "#c9defe", 2: "#9fc7fe", 3: "#5a9fff", 4: "#0369da" },
       },
-      // Student UI U1: the student shell defines `--font-inter` (next/font, lib/fonts.ts) and sets `font-sans` again;
-      // everywhere else the variable is unset and `font-sans` resolves to exactly the system stack used before.
+      // Brand rework Phase 1: Onest everywhere; <html> defines `--font-onest` (next/font, lib/fonts.ts).
       // `font-system` is the system stack alone.
       fontFamily: {
-        sans: ["var(--font-inter, system-ui)", ...SYSTEM_STACK.slice(1)],
+        sans: ["var(--font-onest, system-ui)", ...SYSTEM_STACK.slice(1)],
         system: SYSTEM_STACK,
       },
       // Mobile type scale and spacing (docs/rules/MOBILE_REVIEW_2026-12.md §3): semantic names that read CSS variables

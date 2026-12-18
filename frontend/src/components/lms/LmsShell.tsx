@@ -14,7 +14,6 @@ import { AppHeader, Brand, type AppHeaderArea, type AppHeaderLink, type AreaKey 
 import { prefetchTeachingCourses } from "@/lib/lms/pageData"; // integration fix: header section prefetch
 import { ErrorState, LoadingState, SHELL_WIDTH, Skeleton, cn } from "@/components/ui";
 import { EXAM_COLUMN_INNER, EXAM_COLUMN_OUTER } from "@/components/ui/shellWidth";
-import { inter } from "@/lib/fonts"; // SF-1: the player route's font
 import { lmsErrorKey } from "./ErrorMessage";
 import { PendingInvitationsBanner } from "./PendingInvitationsBanner"; // Phase 6 S4b
 import { InvitationAcceptedNotice } from "./InvitationAcceptedNotice"; // Phase 6 S8
@@ -72,11 +71,11 @@ export function useDeclareStudentCourse(course: CourseOut | null) {
 
 // --- SF-1 begin --- (STUDENT_UI_FIX_PLAN §2.1, replaces STUDENT_UI_DESIGN §2.4): the lobby, the result and the review
 // follow the area rule (students: the student shell); the player route (exact path) has no chrome at all, only the
-// student tokens and Inter. PlayerShell is a fixed overlay and is not changed; it inherits the CSS variables and font.
+// student tokens. PlayerShell is a fixed overlay and is not changed; it inherits the CSS variables and font.
 // PERFORMANCE_AUDIT S1: the rule lives in lib/lms/shellKind.ts (with the rest of the frame decision)
 export { isPlayerRoute };
-/** The player route's only frame: full viewport, Inter, `.student-theme`; no sidebar, tab bar, header or banners. */
-const PLAYER_FRAME = cn(inter.variable, "student-theme min-h-screen font-sans");
+/** The player route's only frame: full viewport, `.student-theme`; no sidebar, tab bar, header or banners. */
+const PLAYER_FRAME = cn("student-theme min-h-screen font-sans");
 /** Result and review pages outside the student shell (staff previews, sandbox) keep their wide column. */
 const ATTEMPT_PAGE = /^\/courses\/[^/]+\/attempts\//;
 // --- SF-1 end ---

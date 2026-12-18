@@ -3,7 +3,6 @@
 import React, { useMemo, useState } from "react";
 import { BarChart3, Bookmark, ClipboardList, Dumbbell, Ellipsis, House, NotebookPen, PlayCircle } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
-import { inter } from "@/lib/fonts";
 import {
   Button, Card, Countdown, GoldPill, Heatmap, LockOverlay, Meter, SectionTag, Sheet, SidebarNav, TabBar, cn, examDayStart,
   type HeatmapDay,
@@ -52,7 +51,7 @@ export function StudentUiDemo() {
   );
   const base = `/${lang}/dev/ui`;
   return (
-    <div className={cn(inter.variable, "font-sans space-y-4")}>
+    <div className="font-sans space-y-4">
       <Card>
         <h3 className="mb-3 text-base font-semibold text-slate-900">{d("tags")}</h3>
         <div className="flex flex-wrap gap-2">

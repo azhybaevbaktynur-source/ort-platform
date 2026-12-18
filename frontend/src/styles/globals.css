@@ -3,27 +3,27 @@
 @tailwind utilities;
 
 :root {
-  --foreground-rgb: 15, 23, 42;
+  --foreground-rgb: 24, 24, 27;
   --background-start-rgb: 248, 250, 252;
   --background-end-rgb: 255, 255, 255;
 
   /* Student UI U1 (docs/archive/2026-11-13_STUDENT_UI_DESIGN.md §1): the design tokens as variables, the same values as
      tailwind.config.ts, for CSS outside Tailwind (the offline page, sanitizer-rendered pages). */
-  --c-bg: #f8fafc;
+  --c-bg: #fafafa;
   --c-surface: #ffffff;
-  --c-border: #e2e8f0;
-  --c-border-subtle: #f1f5f9;
-  --c-ink-900: #0f172a;
-  --c-ink-700: #334155;
-  --c-ink-500: #64748b;
-  --c-brand-50: #ebf8fe;
-  --c-brand-100: #d2effc;
-  --c-brand-200: #aadff8;
-  --c-brand-600: #0078c9;
-  --c-brand-700: #0067ad;
-  --c-brand-800: #00568f;
-  --c-navy-800: #1b2a4a;
-  --c-navy-900: #13203a;
+  --c-border: #e4e4e7;
+  --c-border-subtle: #f4f4f5;
+  --c-ink-900: #18181b;
+  --c-ink-700: #3f3f46;
+  --c-ink-500: #71717a;
+  --c-brand-50: #edf4fe;
+  --c-brand-100: #e4effe;
+  --c-brand-200: #c9defe;
+  --c-brand-600: #0369da;
+  --c-brand-700: #0559c0;
+  --c-brand-800: #0a4aa0;
+  --c-navy-800: #18181b;
+  --c-navy-900: #09090b;
   --c-navy-hover: rgba(255, 255, 255, 0.08);
   --c-navy-label: rgba(255, 255, 255, 0.62);
   --c-navy-icon: rgba(255, 255, 255, 0.72);
@@ -33,11 +33,11 @@
   --c-acc-low-text: #be123c;
   --c-acc-mid-text: #b45309;
   --c-acc-high-text: #047857;
-  --c-heat-0: #eef2f7;
-  --c-heat-1: #c7d7fb;
-  --c-heat-2: #8fb0f6;
-  --c-heat-3: #4f82ee;
-  --c-heat-4: #1d4ed8;
+  --c-heat-0: #f4f4f5;
+  --c-heat-1: #c9defe;
+  --c-heat-2: #9fc7fe;
+  --c-heat-3: #5a9fff;
+  --c-heat-4: #0369da;
   --c-gold-from: #fef3c7;
   --c-gold-to: #fde68a;
   --c-gold-border: #fcd34d;
@@ -62,24 +62,24 @@
   --sp-section: 1rem;
   --sp-card: 1rem;
 
-  /* Brand colour, «Ледник, ярче» (student redesign slice 2, docs/designs/student-khan-layout.md §8.10; owner 2026-12-14).
-     Tailwind's `brand-*` and `navy-*` read these RGB channels, so every frame (student, teacher, admin, auth, landing)
-     uses one brand blue. 500 #0081d3 is the primary, 600 #0078c9 the button (white text 4.6:1), 700 #0067ad links
-     and text on white (5.9:1; 5.5:1 on brand-50), 50/100/300 the mockup's sky tints. `.student-theme` below adds the
-     student frame's teal. Before: Tailwind blue here, the owner's sky blue (#1a70d8) inside `.student-theme`. */
-  --brand-50: 235 248 254; /* #ebf8fe */
-  --brand-100: 210 239 252; /* #d2effc */
-  --brand-200: 170 223 248; /* #aadff8 */
-  --brand-300: 133 207 243; /* #85cff3 */
-  --brand-400: 63 179 234; /* #3fb3ea */
-  --brand-500: 0 129 211; /* #0081d3 */
-  --brand-600: 0 120 201; /* #0078c9 */
-  --brand-700: 0 103 173; /* #0067ad */
-  --brand-800: 0 86 143; /* #00568f */
-  --brand-900: 6 72 115; /* #064873 */
-  --brand-950: 12 54 84; /* #0c3654 */
-  --navy-800: 27 42 74;
-  --navy-900: 19 32 58;
+  /* Brand colour «Лазурит, яркий» (brand rework, owner 2026-12-18; OKLCH hue 257). Tailwind's `brand-*` and `navy-*`
+     read these RGB channels, so every frame uses one brand blue. 600 #0369da is the button (white text 5.2:1), 700
+     #0559c0 links and text on white (6.6:1), 800 #0a4aa0 pressed and deep text, 50/100/200 light tints for the current
+     item (never a page wash). `navy` is now the neutral near-black (#18181b) for video frames and selected toggles.
+     Before: «Ледник» #0078c9. */
+  --brand-50: 237 244 254; /* #edf4fe */
+  --brand-100: 228 239 254; /* #e4effe */
+  --brand-200: 201 222 254; /* #c9defe */
+  --brand-300: 159 199 254; /* #9fc7fe */
+  --brand-400: 90 159 255; /* #5a9fff */
+  --brand-500: 24 124 244; /* #187cf4 */
+  --brand-600: 3 105 218; /* #0369da */
+  --brand-700: 5 89 192; /* #0559c0 */
+  --brand-800: 10 74 160; /* #0a4aa0 */
+  --brand-900: 1 60 130; /* #013c82 */
+  --brand-950: 4 42 89; /* #042a59 */
+  --navy-800: 24 24 27;
+  --navy-900: 9 9 11;
 }
 
 @media (min-width: 640px) {
@@ -96,19 +96,24 @@
   }
 }
 
-/* Student frame (set on the StudentShell root and the full-screen player): the «Ледник» teal for the sidebar and the
-   phone sheet headers, navy-800 #005b8b to #0073af (STUDENT_SIDEBAR_BG; white text 7.3:1 / 5.2:1). The page tint
-   #f3fcff is `bg-page` (STUDENT_FRAME). Before slice 2: the owner's sky blue and teal #0e4a6b -> #13698f. */
+/* Student frame (set on the StudentShell root and the full-screen player). Since the brand rework it uses the same
+   neutral `navy` as every frame and a white page (`bg-page`); the class stays as the frame's hook. */
 .student-theme {
-  --navy-800: 0 91 139;
-  --navy-900: 0 74 114;
 }
 
 body {
   color: rgb(var(--foreground-rgb));
-  background: #f8fafc;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+  background: #fafafa;
+  font-family: var(--font-onest, system-ui), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Brand rework Phase 1: Phosphor duotone glyphs keep their natural colour where it means something: the lightbulb of
+   «Общее» (no subject) and the olympiad trophy get yellow glass instead of a 20 % tint of the ink. */
+[data-subject="neutral"] svg path[opacity],
+[data-icon="trophy"] path[opacity] {
+  fill: #fcc419;
+  opacity: 1;
 }
 
 /* Custom scrollbars for question palettes and test interfaces */
@@ -118,49 +123,52 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #f4f4f5;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #d4d4d8;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #a1a1aa;
 }
 
 /*
  * Phase 8a: typography for rendered course pages (SafeHtml). The Tailwind typography plugin is not
  * installed, so the sanitized Markdown HTML (h2-h4 only, see backend app/lms/pages/render.py) gets
  * its own rule set built from the design tokens.
- * Lesson course requests R6 / C6 (docs/designs/lesson-course-requests.md, values from the content studio's F2):
- * Noto Sans (`--font-noto-sans`, set by SafeHtml), 17 px / 18 px from 640 px, a 40 rem text column (tables and
- * figures up to 45 rem), and the server's lesson components: `section.lesson-card`, `aside.callout--key|tip|trap|
- * recall|check` with `p.callout__label`, «Проверь себя» `<details>`, `details.why`, `div.worked`, `figure`.
- * Every text/background pair is ≥ 4.5:1 (the lowest: trap label 4.84, check label 4.79, check summary 5.02).
- * Icons are inline SVG data URIs used as masks (no external URLs; CSP img-src allows data:).
+ * Lesson course requests R6 / C6 (docs/designs/lesson-course-requests.md), reading rework of the brand rework (owner
+ * 2026-12-18, preview «Lesson reading audit»): Onest 17 px / 1.65 on phones, 18 px from 640 px, a 40 rem text
+ * column, and the server's lesson components: `section.lesson-card` (one rhythm on white: hairline between cards, no
+ * boxes), `aside.callout--key|tip|trap|recall|check` with `p.callout__label` (each kind its own light colour, no grey
+ * boxes: key blue, tip yellow, trap orange, recall violet, check green; sentence-case label), «Проверь себя»
+ * `<details>`, `details.why`, `div.worked`, `figure`. Every text/background pair is ≥ 4.5:1.
+ * Icons are Phosphor (MIT) SVG data URIs used as masks (no external URLs; CSP img-src allows data:).
  */
 @layer components {
   .page-body {
-    --pb-icon-key: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4'/%3E%3Cpath d='m21 2-9.6 9.6'/%3E%3Ccircle cx='7.5' cy='15.5' r='5.5'/%3E%3C/svg%3E");
-    --pb-icon-tip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5'/%3E%3Cpath d='M9 18h6'/%3E%3Cpath d='M10 22h4'/%3E%3C/svg%3E");
-    --pb-icon-trap: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
-    --pb-icon-recall: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 7v14'/%3E%3Cpath d='M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z'/%3E%3C/svg%3E");
-    --pb-icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E");
+    --pb-icon-key: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 256 256%27 fill=%27black%27%3E%3Cpath d=%27M216.57,39.43A80,80,0,0,0,83.91,120.78L28.69,176A15.86,15.86,0,0,0,24,187.31V216a16,16,0,0,0,16,16H72a8,8,0,0,0,8-8V208H96a8,8,0,0,0,8-8V184h16a8,8,0,0,0,5.66-2.34l9.56-9.57A79.73,79.73,0,0,0,160,176h.1A80,80,0,0,0,216.57,39.43ZM224,98.1c-1.09,34.09-29.75,61.86-63.89,61.9H160a63.7,63.7,0,0,1-23.65-4.51,8,8,0,0,0-8.84,1.68L116.69,168H96a8,8,0,0,0-8,8v16H72a8,8,0,0,0-8,8v16H40V187.31l58.83-58.82a8,8,0,0,0,1.68-8.84A63.72,63.72,0,0,1,96,95.92c0-34.14,27.81-62.8,61.9-63.89A64,64,0,0,1,224,98.1ZM192,76a12,12,0,1,1-12-12A12,12,0,0,1,192,76Z%27/%3E%3C/svg%3E");
+    --pb-icon-tip: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 256 256%27 fill=%27black%27%3E%3Cpath d=%27M176,232a8,8,0,0,1-8,8H88a8,8,0,0,1,0-16h80A8,8,0,0,1,176,232Zm40-128a87.55,87.55,0,0,1-33.64,69.21A16.24,16.24,0,0,0,176,186v6a16,16,0,0,1-16,16H96a16,16,0,0,1-16-16v-6a16,16,0,0,0-6.23-12.66A87.59,87.59,0,0,1,40,104.49C39.74,56.83,78.26,17.14,125.88,16A88,88,0,0,1,216,104Zm-16,0a72,72,0,0,0-73.74-72c-39,.92-70.47,33.39-70.26,72.39a71.65,71.65,0,0,0,27.64,56.3A32,32,0,0,1,96,186v6h64v-6a32.15,32.15,0,0,1,12.47-25.35A71.65,71.65,0,0,0,200,104Zm-16.11-9.34a57.6,57.6,0,0,0-46.56-46.55,8,8,0,0,0-2.66,15.78c16.57,2.79,30.63,16.85,33.44,33.45A8,8,0,0,0,176,104a9,9,0,0,0,1.35-.11A8,8,0,0,0,183.89,94.66Z%27/%3E%3C/svg%3E");
+    --pb-icon-trap: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 256 256%27 fill=%27black%27%3E%3Cpath d=%27M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z%27/%3E%3C/svg%3E");
+    --pb-icon-recall: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 256 256%27 fill=%27black%27%3E%3Cpath d=%27M248,124a56.11,56.11,0,0,0-32-50.61V72a48,48,0,0,0-88-26.49A48,48,0,0,0,40,72v1.39a56,56,0,0,0,0,101.2V176a48,48,0,0,0,88,26.49A48,48,0,0,0,216,176v-1.41A56.09,56.09,0,0,0,248,124ZM88,208a32,32,0,0,1-31.81-28.56A55.87,55.87,0,0,0,64,180h8a8,8,0,0,0,0-16H64A40,40,0,0,1,50.67,86.27,8,8,0,0,0,56,78.73V72a32,32,0,0,1,64,0v68.26A47.8,47.8,0,0,0,88,128a8,8,0,0,0,0,16,32,32,0,0,1,0,64Zm104-44h-8a8,8,0,0,0,0,16h8a55.87,55.87,0,0,0,7.81-.56A32,32,0,1,1,168,144a8,8,0,0,0,0-16,47.8,47.8,0,0,0-32,12.26V72a32,32,0,0,1,64,0v6.73a8,8,0,0,0,5.33,7.54A40,40,0,0,1,192,164Zm16-52a8,8,0,0,1-8,8h-4a36,36,0,0,1-36-36V80a8,8,0,0,1,16,0v4a20,20,0,0,0,20,20h4A8,8,0,0,1,208,112ZM60,120H56a8,8,0,0,1,0-16h4A20,20,0,0,0,80,84V80a8,8,0,0,1,16,0v4A36,36,0,0,1,60,120Z%27/%3E%3C/svg%3E");
+    --pb-icon-check: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 256 256%27 fill=%27black%27%3E%3Cpath d=%27M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z%27/%3E%3C/svg%3E");
     --pb-icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     --pb-icon-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
-    --pb-text: #1e293b;
-    --pb-muted: #475569;
-    --pb-rule: #e2e8f0;
+    --pb-text: #18181b;
+    --pb-muted: #52525b;
+    --pb-rule: #e4e4e7;
     --pb-col: 40rem;
     --pb-wide: 45rem;
     max-width: var(--pb-wide);
     color: var(--pb-text);
-    font-family: var(--font-noto-sans, "Noto Sans"), "PT Sans", system-ui, sans-serif;
-    font-size: 1rem;
-    line-height: 1.6;
+    font-family: var(--font-onest, system-ui), system-ui, sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.65;
     overflow-wrap: break-word;
+    /* display math sizes itself to the column (cqi) */
+    container-type: inline-size;
   }
   @media (min-width: 640px) {
     .page-body { font-size: 1.125rem; }
@@ -185,7 +193,9 @@ body {
     .page-body h3 { font-size: 1.0625rem; }
   }
   .page-body h4 { font-size: 1.05rem; font-weight: 600; margin: 1.25rem 0 0.4rem; }
-  .page-body p { margin: 0 0 0.8em; }
+  .page-body p { margin: 0 0 0.8em; text-wrap: pretty; }
+  /* answer options «А) … Б) …» are one paragraph split by <br>: give each line air so they read as separate lines */
+  .page-body p:has(> br) { line-height: 2; }
   .page-body ul,
   .page-body ol { margin: 0 0 0.8em; padding-left: 1.5em; }
   .page-body ul { list-style-type: disc; }
@@ -203,7 +213,7 @@ body {
     text-underline-offset: 2px;
   }
   .page-body a:hover { color: theme("colors.brand.800"); }
-  .page-body strong { font-weight: 600; color: theme("colors.slate.900"); }
+  .page-body strong { font-weight: 650; color: theme("colors.slate.900"); }
   .page-body blockquote {
     margin: 0 0 0.8em;
     padding: 0.25rem 0 0.25rem 1rem;
@@ -227,27 +237,41 @@ body {
     line-height: 1.5;
   }
   .page-body pre code { background: transparent; padding: 0; font-size: 0.875rem; }
-  /* tables: horizontal rules only; a wide table scrolls inside its block (no page scroll at 360 px) */
+  /* tables: up to 3 columns (the «Колонка А / Б» comparisons) take the full column with equal, centred cells; wider
+     tables keep their own width and scroll inside their block (no page scroll at 360 px) */
   .page-body table {
-    display: block;
-    width: max-content;
-    max-width: 100%;
-    overflow-x: auto;
-    border-collapse: collapse;
+    width: 100%;
+    max-width: var(--pb-col);
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid var(--pb-rule);
+    border-radius: 12px;
+    overflow: hidden;
     margin: 0 0 1em;
     font-size: 0.95em;
     line-height: 1.45;
+    font-variant-numeric: tabular-nums;
   }
   .page-body th,
   .page-body td {
     border: 0;
-    border-bottom: 1px solid var(--pb-rule);
-    padding: 8px 12px;
-    text-align: left;
-    vertical-align: top;
+    padding: 10px 12px;
+    text-align: center;
+    vertical-align: middle;
   }
-  .page-body th { background: #f8fafc; font-weight: 600; color: theme("colors.slate.900"); }
-  .page-body tr:first-child > :is(th, td) { border-top: 1px solid var(--pb-rule); }
+  .page-body tr + tr > :is(th, td) { border-top: 1px solid var(--pb-rule); }
+  .page-body :is(th, td) + :is(th, td) { border-left: 1px solid var(--pb-rule); }
+  .page-body th { background: #fff; font-weight: 650; font-size: 0.92em; color: theme("colors.slate.900"); }
+  .page-body thead tr > th { border-bottom: 1px solid var(--pb-rule); }
+  .page-body table:has(tr > :nth-child(4)) {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    overflow-x: auto;
+    table-layout: auto;
+  }
+  .page-body table:has(tr > :nth-child(4)) :is(th, td) { text-align: left; vertical-align: top; }
   .page-body hr { border: 0; border-top: 1px solid var(--pb-rule); margin: 1.5rem 0; max-width: var(--pb-col); }
   /* R7: images are centred blocks */
   .page-body img { display: block; max-width: 100%; height: auto; margin: 0 auto 1rem; border-radius: 0.375rem; }
@@ -264,69 +288,61 @@ body {
   /* KaTeX: inline math a little smaller than the default 1.21 em next to 18 px sans; display math scrolls inside */
   .page-body .katex { font-size: 1.05em; }
   .page-body .katex-display {
-    margin: 0.75em 0;
+    margin: 0.9em 0;
+    /* follows the column so long identities fit a 343 px phone column; scroll only as a last resort */
+    font-size: clamp(0.82em, 4.6cqi, 1.08em);
     padding: 0.2em 0;
     max-width: 100%;
     overflow-x: auto;
     overflow-y: hidden;
   }
 
-  /* screen cards: the server splits the body at top-level <hr> */
-  .page-body section.lesson-card {
-    max-width: calc(var(--pb-col) + 3rem + 2px);
-    margin: 0 0 16px;
-    padding: 16px;
-    background: #fff;
-    border: 1px solid var(--pb-rule);
-    border-radius: 12px;
-  }
-  @media (min-width: 640px) {
-    .page-body section.lesson-card { padding: 24px; }
-  }
-  /* phones (MOBILE_REVIEW §3.2, one surface level): a lesson card is a plain block separated by a rule, so the text
-     takes the full column instead of losing 34 px to the card's border and padding */
+  /* screen cards (the server splits the body at top-level <hr>): one rhythm at every width on the white page, a
+     hairline between cards and no boxes (one surface level) */
+  .page-body section.lesson-card { max-width: var(--pb-col); margin: 0; padding: 0; }
+  .page-body section.lesson-card + section.lesson-card { margin-top: 30px; padding-top: 28px; border-top: 1px solid var(--pb-rule); }
   @media (max-width: 639.98px) {
-    .page-body section.lesson-card { padding: 0; background: none; border: 0; border-radius: 0; margin: 0; }
-    .page-body section.lesson-card + section.lesson-card { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--pb-rule); }
-    .page-body aside.callout { padding: 12px 14px; }
     .page-body div.worked { padding: 12px; }
   }
 
   /* callouts */
+  /* each kind its own hue: a very light tint (OKLCH L .975), a 1 px edge (L .90), a coloured icon and label; the
+     text stays #18181b (labels ≥ 4.6:1 on their tint) */
   .page-body aside.callout {
-    --callout-bg: #f1f5f9;
-    --callout-border: #94a3b8;
-    --callout-label: #334155;
+    --callout-bg: #f8f5fe;
+    --callout-border: #e3d6fe;
+    --callout-label: #5b2f99;
+    --callout-ink: #7c44c3;
     --callout-icon: var(--pb-icon-recall);
     margin: 0 0 1em;
-    padding: 14px 16px;
+    padding: 13px 15px;
     background: var(--callout-bg);
-    border-left: 4px solid var(--callout-border);
-    border-radius: 8px;
+    border: 1px solid var(--callout-border);
+    border-radius: 12px;
   }
-  .page-body aside.callout--key { --callout-bg: #eff6ff; --callout-border: #3b82f6; --callout-label: #1d4ed8; --callout-icon: var(--pb-icon-key); }
-  .page-body aside.callout--tip { --callout-bg: #eff6ff; --callout-border: #3b82f6; --callout-label: #1d4ed8; --callout-icon: var(--pb-icon-tip); }
-  .page-body aside.callout--trap { --callout-bg: #fffbeb; --callout-border: #f59e0b; --callout-label: #b45309; --callout-icon: var(--pb-icon-trap); }
-  .page-body aside.callout--recall { --callout-bg: #f1f5f9; --callout-border: #94a3b8; --callout-label: #334155; --callout-icon: var(--pb-icon-recall); }
-  .page-body aside.callout--check { --callout-bg: #f0fdf4; --callout-border: #22c55e; --callout-label: #15803d; --callout-icon: var(--pb-icon-check); }
+  .page-body aside.callout--key { --callout-bg: #f3f7fe; --callout-border: #cae0fe; --callout-label: #0a4aa0; --callout-ink: #0369da; --callout-icon: var(--pb-icon-key); }
+  .page-body aside.callout--tip { --callout-bg: #fff7d9; --callout-border: #f3de90; --callout-label: #7a5103; --callout-ink: #d99a00; --callout-icon: var(--pb-icon-tip); }
+  .page-body aside.callout--trap { --callout-bg: #fff5ee; --callout-border: #fed4b9; --callout-label: #9a3f00; --callout-ink: #c85d02; --callout-icon: var(--pb-icon-trap); }
+  .page-body aside.callout--recall { --callout-bg: #f8f5fe; --callout-border: #e3d6fe; --callout-label: #5b2f99; --callout-ink: #7c44c3; --callout-icon: var(--pb-icon-recall); }
+  .page-body aside.callout--check { --callout-bg: #f1fcf3; --callout-border: #beecc6; --callout-label: #0a6d37; --callout-ink: #0a8a45; --callout-icon: var(--pb-icon-check); }
   .page-body p.callout__label {
     display: flex;
     align-items: center;
-    gap: 0.4rem;
-    margin: 0 0 0.4em;
-    font-size: 0.875rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
+    gap: 0.45rem;
+    margin: 0 0 0.3em;
+    font-size: 0.82em;
+    font-weight: 650;
     line-height: 1.3;
-    text-transform: uppercase;
-    color: var(--callout-label, #334155);
+    color: var(--callout-label, #3f3f46);
   }
+  /* the server marks a label that repeats the heading right above it (render.py); the heading already says it */
+  .page-body p.callout__label.callout__label--dup { display: none; }
   .page-body aside.callout > p.callout__label::before {
     content: "";
     flex: none;
     width: 18px;
     height: 18px;
-    background-color: currentColor;
+    background-color: var(--callout-ink, currentColor);
     -webkit-mask: var(--callout-icon) center / contain no-repeat;
     mask: var(--callout-icon) center / contain no-repeat;
   }
@@ -334,7 +350,7 @@ body {
   /* summaries: native <details>, keyboard (Enter / Space) and screen readers work without JS */
   .page-body summary { cursor: pointer; list-style: none; }
   .page-body summary::-webkit-details-marker { display: none; }
-  .page-body summary:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+  .page-body summary:focus-visible { outline: 2px solid #0369da; outline-offset: 2px; }
   .page-body summary::after {
     content: "";
     flex: none;
@@ -358,16 +374,16 @@ body {
     gap: 0.5rem;
     min-height: 44px;
     padding: 0.4rem 1rem;
-    border: 1px solid #16a34a;
-    border-radius: 8px;
+    border: 1px solid #c9defe;
+    border-radius: 10px;
     background: #fff;
-    color: #15803d;
+    color: #0559c0;
     font-size: 0.95em;
     font-weight: 600;
     line-height: 1.3;
     user-select: none;
   }
-  .page-body .callout--check details:not(.why) > summary:hover { background: #dcfce7; color: #166534; }
+  .page-body .callout--check details:not(.why) > summary:hover { background: #edf4fe; color: #0a4aa0; }
   .page-body .callout--check details:not(.why)[open] > summary { margin-bottom: 0.75em; }
 
   /* «Почему так?»: optional depth, closed by default; the open content gets a 2 px rule on the left */
@@ -377,13 +393,13 @@ body {
     align-items: center;
     gap: 0.35rem;
     min-height: 44px;
-    color: #1d4ed8;
+    color: #0559c0;
     font-weight: 600;
   }
   .page-body details.why > :not(summary) {
     margin: 0 0 0 0.45rem;
     padding: 0 0 0.8em 1rem;
-    border-left: 2px solid #cbd5e1;
+    border-left: 2px solid #e4e4e7;
   }
   .page-body details.why > :is(ul, ol):not(summary) { padding-left: 2.5em; }
   .page-body details.why > :last-child:not(summary) { padding-bottom: 0.1em; }
@@ -393,7 +409,7 @@ body {
     margin: 0 0 1em;
     padding: 16px;
     background: #fff;
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--pb-rule);
     border-radius: 12px;
   }
   @media (min-width: 640px) {
@@ -411,38 +427,38 @@ body {
     content: counter(worked-step);
     position: absolute;
     left: 0;
-    /* centred on the first line (line height 1.6 × the body size; em here would be the 0.8 rem number size) */
-    top: calc((1.7rem - 26px) / 2);
+    /* centred on the first line (line height 1.65 × the body size; em here would be the 0.8 rem number size) */
+    top: calc((1.75rem - 26px) / 2);
     display: flex;
     align-items: center;
     justify-content: center;
     width: 26px;
     height: 26px;
     border-radius: 9999px;
-    background: #e2e8f0;
-    color: #1e293b;
+    background: #edf4fe;
+    color: #0a4aa0;
     font-size: 0.8rem;
     font-weight: 700;
     line-height: 1;
   }
   @media (min-width: 640px) {
-    .page-body ol.worked__steps > li::before { top: calc((1.8rem - 26px) / 2); }
+    .page-body ol.worked__steps > li::before { top: calc((1.86rem - 26px) / 2); }
   }
   .page-body p.worked__answer {
     position: relative;
     margin: 0.8em 0 0;
     padding: 10px 12px 10px 2.6rem;
-    background: #f0fdf4;
-    border-radius: 8px;
+    background: #ecfbef;
+    border-radius: 10px;
   }
   .page-body p.worked__answer::before {
     content: "";
     position: absolute;
     left: 0.8rem;
-    top: calc(10px + (1.6em - 20px) / 2);
+    top: calc(10px + (1.65em - 20px) / 2);
     width: 20px;
     height: 20px;
-    background-color: #15803d;
+    background-color: #0a7d3e;
     -webkit-mask: var(--pb-icon-tick) center / contain no-repeat;
     mask: var(--pb-icon-tick) center / contain no-repeat;
   }
@@ -456,6 +472,6 @@ body {
   .page-body .callout--check details:not(.why) > summary { display: none; }
   .page-body summary::after { display: none; }
   .page-body :is(aside.callout, figure, div.worked) { break-inside: avoid; }
-  .page-body section.lesson-card { border-color: #cbd5e1; }
+  .page-body section.lesson-card + section.lesson-card { border-color: #d4d4d8; }
 }
 

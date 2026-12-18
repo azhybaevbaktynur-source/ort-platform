@@ -1,49 +1,18 @@
-// Student redesign slice 2 (docs/designs/student-khan-layout.md §8.9): the BilimSpace mark, B1 «Китеп-Тоо», variant
-// «Чистый» (owner 2026-12-14): an open book whose pages are two equal peaks with page lines and a light snow line, on
-// the «Ледник» tile. The same drawing as `public/icons/icon.svg` (the PNG icons are rendered from that file by
-// `scripts/pwa_icons.mjs`). Inline so it costs no request; the gradient ids come from `useId`, because a page can
-// draw the mark twice with one copy hidden (`display: none` would break a gradient another copy points at).
-import React, { useId } from "react";
+// Brand rework Phase 1 (owner 2026-12-17/18, docs/rules/PRODUCT_DECISIONS.md): the BilimSpace logo is the owner's
+// «Ilbirs + Spark Crest» (a snow-leopard head on a shield with a ribbon and a spark), traced from the approved PNG into
+// one even-odd path. `LogoMark` is the crest in Лазурит for headers and footers (legible from 24 px); the app icon and
+// favicon use the crest's leopard head on a Лазурит tile instead (`public/icons/icon.svg`, `favicon.svg`; PNGs from
+// `scripts/pwa_icons.mjs`), because the ribbon blurs below 32 px. Inline, so it costs no request.
+import React from "react";
 
-const HALF_PAGE = "M241 268L170 176L99 252V360Q178 368 241 398Z";
-const HALF_LINES = "M122 296Q180 304 224 320M122 326Q180 334 224 350";
-const HALF_SNOW = "M146 208l12-10 12 11 12-11 12 10";
-const STOPS = ["#5cd0ea", "#41c2e9", "#26b3e8", "#14a4e4", "#0994de", "#1387d5", "#1a7acb"];
+const CREST = "M238.7 23.9L268.9 23.8L295.2 25.4L325.3 29.2L353.0 34.6L383.5 42.7L409.8 51.6L437.1 62.8L463.1 75.6L463.1 192.1L461.2 217.6L456.5 246.2L448.5 276.6L442.6 293.2L436.5 307.9L422.6 334.9L405.0 361.9L454.1 373.3L430.9 347.6L439.8 332.0L478.8 339.4L512.0 347.3L512.0 348.0L480.3 382.7L495.5 428.7L495.4 429.8L444.7 418.6L454.1 376.1L421.3 445.3L379.3 436.7L340.3 430.8L319.9 446.8L300.9 460.4L279.7 474.3L255.8 488.3L233.4 475.0L212.2 461.2L189.1 444.5L171.7 430.8L136.6 436.0L90.7 445.3L57.9 376.2L67.2 418.6L17.7 429.6L16.2 429.4L31.7 382.7L0.0 348.2L-0.0 347.2L33.2 339.4L72.2 332.0L81.0 347.6L57.9 373.3L106.9 361.9L89.0 334.1L82.4 322.2L74.3 305.2L63.5 276.6L58.5 259.3L55.0 243.8L51.2 220.7L48.9 192.1L48.8 75.6L66.4 66.7L89.1 56.6L115.0 47.0L140.4 39.2L165.9 33.1L189.1 28.8L216.5 25.4ZM304.4 67.8L284.4 82.2L284.2 83.0L321.0 94.1L321.2 93.0L316.4 79.9ZM172.5 69.4L161.2 103.0L177.9 156.6L156.4 134.7L152.0 118.7L121.9 138.8L81.0 172.9L81.3 191.8L83.2 214.5L86.0 232.7L89.5 248.4L130.8 210.7L112.6 255.4L103.3 290.5L110.7 306.4L120.2 323.3L130.0 338.4L142.8 355.5L143.9 356.0L170.5 352.5L196.0 350.1L196.6 349.6L191.5 331.4L199.5 286.7L167.4 242.7L182.1 186.1L186.9 237.7L229.6 277.8L272.8 272.7L314.1 289.4L337.2 311.9L372.3 300.6L383.4 278.6L378.9 269.7L326.4 279.6L296.7 260.8L303.8 255.8L299.9 231.5L326.8 210.0L310.9 235.7L310.9 236.9L316.4 254.9L341.8 267.5L381.2 258.2L389.1 244.6L386.8 233.8L371.2 221.8L366.9 207.1L378.1 215.2L389.7 212.4L407.8 217.4L415.0 214.9L408.7 203.3L374.1 162.4L372.6 140.4L336.8 109.0L268.2 89.1L237.3 89.7L246.2 104.2L196.8 74.5ZM180.3 84.9L197.5 92.7L223.5 123.1L199.1 124.6L203.9 133.9L189.1 147.5L188.2 146.6L174.7 103.8ZM323.3 132.0L340.5 150.1L336.0 165.5L354.1 193.3L329.1 177.3L309.1 175.5L295.2 160.1L279.4 150.5L317.2 152.2L328.3 155.9ZM408.6 234.1L395.9 245.7L395.0 247.3L389.2 259.3L391.2 268.2L405.6 251.9L409.1 235.0L409.2 234.2ZM274.3 295.5L236.5 319.9L225.2 347.2L225.2 348.4L262.4 347.7L258.0 325.6ZM255.8 376.4L249.8 396.3L247.0 402.0L243.8 406.7L239.6 409.9L233.4 412.9L213.1 419.4L231.9 425.0L238.8 428.2L243.5 431.4L246.3 435.2L249.7 442.2L255.8 462.0L262.2 442.2L265.4 435.6L268.5 431.4L273.2 428.2L279.7 425.2L298.8 419.4L278.6 412.9L272.4 409.9L268.2 406.7L265.4 402.8L261.9 395.5Z";
 
-/** The mark on its tile; decorative (the caller names the link or shows the app name next to it). */
+/** The crest; decorative (the caller names the link or shows the app name next to it). Colour: `text-…` (default
+ * brand-600). */
 export function LogoMark({ className }: { className?: string }) {
-  const id = useId().replace(/:/g, "");
-  const bg = `${id}-bg`;
-  const sheen = `${id}-sheen`;
-  const shade = `${id}-shade`;
-  const half = `${id}-half`;
   return (
-    <svg viewBox="0 0 512 512" aria-hidden="true" focusable="false" className={className} data-logo="b1">
-      <defs>
-        <linearGradient id={bg} x1="0.29" y1="0.05" x2="0.71" y2="0.95">
-          {STOPS.map((c, i) => <stop key={c} offset={i / (STOPS.length - 1)} stopColor={c} />)}
-        </linearGradient>
-        <radialGradient id={sheen} cx="0.2" cy="0.06" r="0.62">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.30" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id={shade} cx="0.9" cy="1" r="0.6">
-          <stop offset="0" stopColor="#000" stopOpacity="0.14" />
-          <stop offset="1" stopColor="#000" stopOpacity="0" />
-        </radialGradient>
-        <g id={half}>
-          <path d={HALF_PAGE} fill="#fff" stroke="#fff" strokeWidth="14" strokeLinejoin="round" />
-          <path d={HALF_LINES} fill="none" stroke="#b5dff1" strokeWidth="9" strokeLinecap="round" />
-          <path d={HALF_SNOW} fill="none" stroke="#b5dff1" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
-        </g>
-      </defs>
-      <rect width="512" height="512" rx="112" fill={`url(#${bg})`} />
-      <rect width="512" height="512" rx="112" fill={`url(#${sheen})`} />
-      <rect width="512" height="512" rx="112" fill={`url(#${shade})`} />
-      <g transform="translate(256 256) scale(1.12) translate(-256 -287)">
-        <use href={`#${half}`} />
-        <use href={`#${half}`} transform="matrix(-1 0 0 1 512 0)" />
-      </g>
+    <svg viewBox="0 0 512 512" aria-hidden="true" focusable="false" className={className} data-logo="crest">
+      <path fill="currentColor" fillRule="evenodd" d={CREST} className="text-brand-600" />
     </svg>
   );
 }

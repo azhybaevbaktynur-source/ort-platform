@@ -525,14 +525,11 @@ function useShellGettingStarted(props: StudentShellProps): GettingStartedState {
   });
 }
 
+/** The wordmark: Onest Bold, one colour (brand rework, owner 2026-12-17/18). */
 function Wordmark() {
   const { t } = useTranslation();
-  const name = t("common.appName");
-  const cut = name.endsWith("Space") && name.length > 5 ? name.length - 5 : -1;
   return (
-    <span className="truncate text-[19px] font-bold leading-6 tracking-[-0.01em] text-slate-900">
-      {cut > 0 ? <>{name.slice(0, cut)}<span className="text-brand-600">{name.slice(cut)}</span></> : name}
-    </span>
+    <span className="truncate text-[19px] font-bold leading-6 tracking-[-0.02em] text-slate-900">{t("common.appName")}</span>
   );
 }
 
