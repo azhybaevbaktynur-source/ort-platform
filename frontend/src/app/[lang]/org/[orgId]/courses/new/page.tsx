@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "@/lib/i18n/context";
-import { cleanLocalized } from "@/lib/lms/localized";
+import { cleanLocalized, cleanLocalizedOrNull } from "@/lib/lms/localized";
 import { createOrgCourse, searchOrgMembers } from "@/lib/lms/organizations";
 import { listCourseTemplates, templateTitle, type TemplateChoiceOut } from "@/lib/lms/templates";
 import type { Lang, LocalizedText } from "@/lib/lms/types";
@@ -56,7 +56,7 @@ export default function OrgNewCoursePage() {
     try {
       const course = await createOrgCourse(org.id, {
         title: cleanTitle,
-        description: cleanLocalized(description, languages),
+        description: cleanLocalizedOrNull(description, languages), // empty: null, never `{}`
         languages,
         default_language: defaultLanguage,
         organization_id: org.id,

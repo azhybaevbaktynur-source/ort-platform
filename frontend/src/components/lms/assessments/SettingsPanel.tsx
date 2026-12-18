@@ -6,7 +6,7 @@ import { updateAssessment } from "@/lib/lms/assessments";
 import {
   RESULTS_POLICIES, SCORE_POLICIES, type AssessmentStaffOut, type Navigation, type ResultsPolicy, type ScorePolicy,
 } from "@/lib/lms/assessmentTypes";
-import { cleanLocalized } from "@/lib/lms/localized";
+import { cleanLocalized, cleanLocalizedOrNull } from "@/lib/lms/localized";
 import { isAssessmentLocked, useTemplateUi } from "@/lib/lms/templates";
 import { LMS_LANGS, type Lang, type LocalizedText } from "@/lib/lms/types";
 import { LocalizedTextInput } from "@/components/lms/LocalizedTextInput";
@@ -129,7 +129,7 @@ export function SettingsPanel({
       await updateAssessment(courseId, a.id, {
         draft_rev: a.draft_rev,
         title: cleanLocalized(title, courseLanguages),
-        description: cleanLocalized(description, courseLanguages),
+        description: cleanLocalizedOrNull(description, courseLanguages), // empty: null, never `{}`
         languages,
         time_limit_s: minToSec(limit),
         allowed_attempts: unlimited ? -1 : Math.max(1, Math.round(Number(attempts) || 1)),

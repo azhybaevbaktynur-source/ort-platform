@@ -10,7 +10,7 @@ import { useTranslation } from "@/lib/i18n/context";
 import { updateAssignment } from "@/lib/lms/assignments";
 import type { AssignmentStaffOut, AssignmentUpdateIn } from "@/lib/lms/assignmentTypes";
 import { GRADE_RELEASES, type GradeRelease } from "@/lib/lms/gradingTypes";
-import { cleanLocalized, pickLocalized } from "@/lib/lms/localized";
+import { cleanLocalized, cleanLocalizedOrNull, pickLocalized } from "@/lib/lms/localized";
 import { isAssessmentLocked, useTemplateUi } from "@/lib/lms/templates";
 import type { LocalizedText } from "@/lib/lms/types";
 import { useCourse } from "@/components/lms/CourseContext";
@@ -104,7 +104,7 @@ export const AssignmentEditor = forwardRef<AssignmentEditorHandle, {
     setLocked(false);
     const body: AssignmentUpdateIn = {
       title: cleanLocalized(form.title, course.languages),
-      description: cleanLocalized(form.description, course.languages),
+      description: cleanLocalizedOrNull(form.description, course.languages), // empty: null, never `{}`
       due_at: fromLocalInput(form.due),
       available_from: fromIso,
       available_until: untilIso,

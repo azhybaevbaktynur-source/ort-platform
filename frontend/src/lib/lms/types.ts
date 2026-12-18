@@ -168,7 +168,7 @@ export function isStaffCourse(c: CourseOut): c is CourseStaffOut {
 
 export interface CourseCreateIn {
   title: LocalizedText;
-  description?: LocalizedText;
+  description?: LocalizedText | null;
   languages: Lang[];
   default_language: Lang;
   enrollment_mode?: EnrollmentMode; // Phase 9 S1: five modes (form modes: 422 form_required at create)
@@ -179,7 +179,7 @@ export interface CourseCreateIn {
 
 export interface CourseUpdateIn {
   title?: LocalizedText;
-  description?: LocalizedText;
+  description?: LocalizedText | null;
   languages?: Lang[];
   default_language?: Lang;
   enrollment_mode?: EnrollmentMode; // Phase 9 S1 (form modes need an active form and visibility catalog)

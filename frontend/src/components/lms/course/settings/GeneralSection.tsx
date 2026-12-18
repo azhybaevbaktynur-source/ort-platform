@@ -6,7 +6,7 @@
 import React, { useState } from "react";
 import { useTranslation } from "@/lib/i18n/context";
 import { updateCourse } from "@/lib/lms/courses";
-import { cleanLocalized } from "@/lib/lms/localized";
+import { cleanLocalized, cleanLocalizedOrNull } from "@/lib/lms/localized";
 import { templateUi } from "@/lib/lms/templates";
 import { useLmsMe } from "@/lib/lms/useLmsMe";
 import type { CourseStaffOut, Lang, LocalizedText } from "@/lib/lms/types";
@@ -41,12 +41,10 @@ export function GeneralSection({ course, onSaved }: { course: CourseStaffOut; on
 
   const save = (ev: React.FormEvent) => {
     ev.preventDefault();
-    const cleanDescription = cleanLocalized(description, languages);
     void s.run(async () => {
       onSaved(await updateCourse(course.id, {
         title: cleanLocalized(title, languages),
-        // an empty description clears it with null: the server refuses `{}` (at least one non-empty translation)
-        description: (Object.keys(cleanDescription).length ? cleanDescription : null) as LocalizedText,
+        description: cleanLocalizedOrNull(description, languages), // an empty description clears it with null
         languages,
         default_language: defaultLanguage,
       }));

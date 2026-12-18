@@ -12,11 +12,11 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from app.core.config import settings
 from app.lms.assessments.rules import ORT_SUBJECT_KEYS
 from app.lms.content.types import TYPE_NAMES
-from app.lms.core.types import SUPPORTED_LANGUAGES, localized_text
+from app.lms.core.types import SUPPORTED_LANGUAGES, localized_text, optional_localized_text
 
 Lang = Literal["en", "ru", "ky"]
 Title = localized_text(200)
-Description = localized_text(5000)
+Description = optional_localized_text(5000)  # `{}` = no description (null)
 Preset = Literal["none", "ort_main", "ort_subject"]
 ScorePolicy = Literal["highest", "latest", "first", "average"]
 Navigation = Literal["free", "section_forward_only"]

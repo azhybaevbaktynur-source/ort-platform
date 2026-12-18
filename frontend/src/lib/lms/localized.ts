@@ -28,3 +28,9 @@ export function cleanLocalized(v: LocalizedText, langs: Lang[]): LocalizedText {
   }
   return out;
 }
+
+/** `cleanLocalized` for optional texts (descriptions): null when nothing is left, so an empty field clears the text. */
+export function cleanLocalizedOrNull(v: LocalizedText, langs: Lang[]): LocalizedText | null {
+  const out = cleanLocalized(v, langs);
+  return Object.keys(out).length ? out : null;
+}

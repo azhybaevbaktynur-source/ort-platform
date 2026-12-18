@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Annotated, Mapping, Optional, Sequence
 
-from pydantic import AfterValidator
+from pydantic import AfterValidator, BeforeValidator
 from sqlalchemy import JSON, Column
 from sqlalchemy.dialects.postgresql import JSONB
 
@@ -36,6 +36,23 @@ def localized_text(max_length: int = 2000):
 
 
 LocalizedText = localized_text(2000)
+
+
+def _blank_localized_to_none(value):
+    """An optional text sent as `{}` or with only blank translations means «no text» (null)."""
+    if isinstance(value, dict) and all(isinstance(v, str) and not v.strip() for v in value.values()):
+        return None
+    return value
+
+
+def optional_localized_text(max_length: int = 2000):
+    """Like `localized_text` for optional fields (descriptions): `{}` and all-blank values become None,
+    so a form that sends an empty description clears it instead of failing with 422."""
+    return Annotated[
+        Optional[dict[str, str]],
+        BeforeValidator(_blank_localized_to_none),
+        AfterValidator(lambda v: None if v is None else validate_localized(v, max_length)),
+    ]
 
 
 def localized(

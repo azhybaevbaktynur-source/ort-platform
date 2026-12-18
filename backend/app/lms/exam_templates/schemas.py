@@ -10,11 +10,11 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.lms.assessments.schemas import AssessmentStaffOut, IssueOut
-from app.lms.core.types import localized_text
+from app.lms.core.types import localized_text, optional_localized_text
 
 OwnerScope = Literal["platform", "organization", "teacher"]
 Title = localized_text(200)
-Description = localized_text(5000)
+Description = optional_localized_text(5000)  # `{}` = no description (null)
 
 
 class _In(BaseModel):
