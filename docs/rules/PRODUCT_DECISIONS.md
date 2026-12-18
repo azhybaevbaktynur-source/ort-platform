@@ -1457,3 +1457,35 @@ Implements the owner's «Internal names» rule (audit §5.3).
   test)»; (10) the studio creates and uploads tests in the seeded courses with the owner's token; creating and
   publishing courses stays with the platform admin.
 
+- **Owner 2026-12-17/18 (brand and student UI rework, Phase 0 preview; replaces the 2026-12-14 logo B1 «Чистый»,
+  «Ледник» palette, `SubjectBadge` circles and Khan-style `ContentTypeIcon`):** approved, not built yet: **Onest** is the
+  one font everywhere (UI, lessons in place of Noto Sans, landing); **pure white canvas** with zinc neutrals (#fafafa
+  subtle/sidebars, #f4f4f5 hover, #e4e4e7 borders, #18181b text, #71717a secondary), **Лазурит #115fc6 only for primary
+  buttons, active tabs and links**, never a background; **logo** = the owner's «Ilbirs + Spark Crest», traced to SVG,
+  Onest Bold one-colour wordmark; **mascot** = the owner's six new snow-leopard poses (transparent cut-outs);
+  **icons** = `@phosphor-icons/react`, duotone subjects in rounded tiles, bare 16 px content-type icons, no hand-drawn
+  SVG; the Phase 0 UX fixes on Уроки/Обзор (no course-order module numbers under subject groups, 3 px Лазурит edge on
+  the open module, 3-item legend, one row in «К выполнению» + «Все тесты (N)», sentence case, unified callouts and
+  heatmap). Still open: icon colour option (A/B/C), lesson reading proposal, landing direction (preview v2,
+  https://claude.ai/artifact/GVCcMCSBtbjP68ZEyGZcfG). The landing covers the whole platform (ORT live; olympiads, НЦТ
+  and teacher courses next), not ORT alone. Order: Phase 1 brand/icons/tokens → Phase 2 UX → Phase 3 landing.
+
+- **Owner 2026-12-18 (answers to preview v2, same rework):** mascot: **use the cut-outs** of the six approved poses
+  (images must not be redrawn; JPEG-only generators cannot give transparency) and **place the mascot only on white**
+  (#ffffff/#fafafa), never on blue, grey or dark; with a future dark mode it keeps a white plate. Icons: option **B
+  «Редакционный»** preferred (A acceptable); the lightbulb is **natural yellow**, not grey; exams, course kinds and
+  states get colour (no grey tiles); content-type icons coloured. Лазурит: brighter options to be chosen (preview v3:
+  classic #115fc6, bright #0369da, vivid #026fe5); the Лазурит rule above is relaxed for light tints of the current
+  item. Lesson reading: approved, but **no grey highlight boxes**: each callout kind keeps its own light colour.
+  Course page: no grey sidebar box repeating the course title and counts; brighter «Обзор модуля». Home: more colour;
+  «Все тесты (N)» must not be an underlined blue link. Landing: no «на родном языке» and no small print in the hero;
+  remove «Что есть на платформе» (long text) and «Три языка интерфейса»; replace «Один урок изнутри» with the
+  question bank; never claim «официальные задания» (say «в формате ОРТ», footer: independent, not affiliated with
+  ЦООМО). Start **student video tours** with the mascot as guide (`docs/designs/student-tour-videos.md`).
+- **Owner 2026-12-18, second round (preview v3 → v4):** icon option **B «Редакционный»** and **bright Лазурит #0369da**
+  are chosen. **Fewer icons:** an icon must do a job the words beside it don't (one identity tile per course card and
+  course header, one tile per subject heading in a lesson list, part-type icons only in an opened module's part list,
+  data marks, the phone tab bar); no icons in meta lines, no tiles on to-do rows, sidebar subjects get a colour dot, no
+  arrows after button text. **Landing parked** until the student screens are done; the headline «Готовься к ОРТ по
+  темам, а не наугад» is rejected. **Video tours:** vertical 9:16, the studio's chosen male TTS voice (the mascot is
+  male).
