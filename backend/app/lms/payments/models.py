@@ -6,7 +6,8 @@ One row per checkout. `status`:
 - `paid`: Finik's signed webhook arrived with the right amount: the pass (`pass_id`) is granted;
 - `failed`: Finik refused to create the payment (nothing was charged);
 - `review`: a signed webhook said "paid" but something does not match (amount, our account, a deleted account): no
-  pass is granted and the platform admin checks it in Finik's cabinet (audit `access.payment_review`).
+  pass is granted and the platform admin checks it in Finik's cabinet (audit `access.payment_review`); reasons:
+  amount, account (missing or not ours), user_deleted, stale (paid over 24 h after checkout), season_ended.
 
 The price is copied at checkout (`amount_kgs`) and the webhook must report exactly that amount. The row is a revenue
 record: it stays (pointing at the tombstone) when the account is deleted, like `access_passes`. Nothing about the payer
@@ -40,7 +41,7 @@ class Payment(UUIDPKMixin, Base):
     provider_op_id: Mapped[Optional[str]] = mapped_column(String(160), nullable=True)
     pass_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         Uuid(as_uuid=True), ForeignKey("access_passes.id", ondelete="RESTRICT"), nullable=True)
-    review_reason: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)  # amount|account|user_deleted
+    review_reason: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)  # see the module docstring
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     paid_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 

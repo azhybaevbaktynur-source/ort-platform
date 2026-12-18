@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import functools
 import json
 import logging
 import time
@@ -62,15 +63,22 @@ def _pem(raw: str) -> bytes:
     return raw.replace("\\n", "\n").strip().encode("utf-8")
 
 
+def digits(value: str, max_len: int) -> bool:
+    """ASCII digits only and short (`"²".isdigit()` is true and a 5000-digit string breaks `int`): no 500s from headers."""
+    return value.isascii() and value.isdigit() and len(value) <= max_len
+
+
 def config() -> Optional[Config]:
-    """The Finik settings when every one is present and valid, else None (online payment is then off; the reason is
-    logged once per call, never the values)."""
-    base = settings.FINIK_BASE_URL.strip().rstrip("/")
-    api_key = settings.FINIK_API_KEY.strip()
-    account = settings.FINIK_ACCOUNT_ID.strip()
-    hook = settings.FINIK_WEBHOOK_URL.strip()
-    if not (base and api_key and account and hook and settings.FINIK_PRIVATE_KEY.strip()
-            and settings.FINIK_WEBHOOK_PUBLIC_KEY.strip()):
+    """The Finik settings when every one is present and valid, else None (online payment is then off). Parsed once
+    per distinct set of values (the offer asks on every /pro view); a problem is logged once, never the values."""
+    return _config(settings.FINIK_BASE_URL, settings.FINIK_API_KEY, settings.FINIK_ACCOUNT_ID,
+                   settings.FINIK_PRIVATE_KEY, settings.FINIK_WEBHOOK_PUBLIC_KEY, settings.FINIK_WEBHOOK_URL)
+
+
+@functools.lru_cache(maxsize=4)
+def _config(base: str, api_key: str, account: str, private_pem: str, public_pem: str, hook: str) -> Optional[Config]:
+    base, api_key, account, hook = base.strip().rstrip("/"), api_key.strip(), account.strip(), hook.strip()
+    if not (base and api_key and account and hook and private_pem.strip() and public_pem.strip()):
         return None
     if base not in BASE_URLS:
         log.error("FINIK_BASE_URL is not a Finik acquiring host; online payment is off")
@@ -80,8 +88,8 @@ def config() -> Optional[Config]:
         log.error("FINIK_WEBHOOK_URL must be an https address without query; online payment is off")
         return None
     try:
-        private_key = serialization.load_pem_private_key(_pem(settings.FINIK_PRIVATE_KEY), password=None)
-        public_key = serialization.load_pem_public_key(_pem(settings.FINIK_WEBHOOK_PUBLIC_KEY))
+        private_key = serialization.load_pem_private_key(_pem(private_pem), password=None)
+        public_key = serialization.load_pem_public_key(_pem(public_pem))
     except (ValueError, TypeError):
         log.error("A Finik PEM key does not load; online payment is off")
         return None
@@ -93,17 +101,25 @@ def config() -> Optional[Config]:
 
 # ------------------------------------------------------------------ the canonical string
 
+def _head(*, method: str, path: str, host: str, headers: Mapping[str, str],
+          query: Optional[Mapping[str, str]]) -> str:
+    """Every line of the canonical string before the body line, with the separating newline."""
+    x_api = sorted((k.lower(), str(v)) for k, v in headers.items() if k.lower().startswith("x-api-"))
+    parts = [method.lower(), unquote(path or ""), "&".join([f"host:{host}", *(f"{k}:{v}" for k, v in x_api)])]
+    if query:
+        parts.append("&".join(f"{quote(unquote(k))}={quote(unquote(query[k] or ''))}" for k in sorted(query)))
+    return "\n".join(parts) + "\n"
+
+
+def body_line(body: Optional[dict]) -> str:
+    """The JSON object with only its top-level keys sorted, compact, non-ASCII kept; "" for no body."""
+    return json.dumps({k: body[k] for k in sorted(body)}, separators=(",", ":"), ensure_ascii=False) if body else ""
+
+
 def canonical(*, method: str, path: str, host: str, headers: Mapping[str, str],
               query: Optional[Mapping[str, str]], body: Optional[dict]) -> str:
     """The string Finik signs (module docstring). `headers`: every header; only `x-api-*` ones are taken."""
-    x_api = sorted((k.lower(), str(v)) for k, v in headers.items() if k.lower().startswith("x-api-"))
-    head = "&".join([f"host:{host}", *(f"{k}:{v}" for k, v in x_api)])
-    parts = [method.lower(), unquote(path or ""), head]
-    if query:
-        parts.append("&".join(f"{quote(unquote(k))}={quote(unquote(query[k] or ''))}" for k in sorted(query)))
-    parts.append(json.dumps({k: body[k] for k in sorted(body)}, separators=(",", ":"), ensure_ascii=False)
-                 if body else "")
-    return "\n".join(parts)
+    return _head(method=method, path=path, host=host, headers=headers, query=query) + body_line(body)
 
 
 def sign(private_key: rsa.RSAPrivateKey, data: str) -> str:
@@ -147,7 +163,7 @@ def create_payment(cfg: Config, *, payment_id: str, amount_kgs: int, description
     sig_headers = {"x-api-key": cfg.api_key, "x-api-timestamp": timestamp}
     data = canonical(method="POST", path=PAYMENT_PATH, host=urlsplit(cfg.base_url).netloc, headers=sig_headers,
                      query=None, body=body)
-    payload = json.dumps({k: body[k] for k in sorted(body)}, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    payload = body_line(body).encode("utf-8")
     headers = {"content-type": "application/json", **sig_headers, "signature": sign(cfg.private_key, data)}
     try:
         with httpx.Client(timeout=TIMEOUT_S, follow_redirects=False, transport=transport) as client:
@@ -175,24 +191,29 @@ def verify_webhook(cfg: Config, *, headers: Mapping[str, str], query: Mapping[st
                    now_ms: Optional[int] = None) -> Optional[dict]:
     """The parsed body when the request is Finik's: a fresh `x-api-timestamp` (±5 min) and a valid `signature` over
     the canonical string built with OUR public webhook host and path (from `FINIK_WEBHOOK_URL`, never the request's
-    Host header). None otherwise."""
+    Host header). None otherwise. The body line is first Finik's documented form (the JSON re-serialised with sorted
+    top-level keys), then the raw bytes as sent (in case the sender signs those); either way the service acts on the
+    same parsed object, so the second form cannot admit a different body."""
     low = {k.lower(): v for k, v in headers.items()}
     signature = (low.get("signature") or "").strip()
     stamp = (low.get("x-api-timestamp") or "").strip()
-    if not signature or not stamp.isdigit() or len(raw_body) > WEBHOOK_MAX_BYTES:
+    if not signature or not digits(stamp, 16) or len(raw_body) > WEBHOOK_MAX_BYTES:
         return None
     now = int(time.time() * 1000) if now_ms is None else now_ms
     if abs(now - int(stamp)) > WEBHOOK_SKEW_MS:
         return None
     try:
-        body = json.loads(raw_body.decode("utf-8"))
+        text = raw_body.decode("utf-8")
+        body = json.loads(text)
     except (UnicodeDecodeError, ValueError):
         return None
     if not isinstance(body, dict) or not body:
         return None
-    data = canonical(method="POST", path=cfg.webhook_path, host=cfg.webhook_host, headers=low,
-                     query=dict(query) or None, body=body)
-    return body if signature_ok(cfg.webhook_public_key, data, signature) else None
+    head = _head(method="POST", path=cfg.webhook_path, host=cfg.webhook_host, headers=low, query=dict(query) or None)
+    for line in (body_line(body), text):
+        if signature_ok(cfg.webhook_public_key, head + line, signature):
+            return body
+    return None
 
 
 __all__ = ["Config", "FinikError", "config", "canonical", "sign", "signature_ok", "checkout_host_ok",

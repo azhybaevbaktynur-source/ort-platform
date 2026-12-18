@@ -35,12 +35,18 @@ turns payment off), `FINIK_API_KEY`, `FINIK_ACCOUNT_ID`, `FINIK_PRIVATE_KEY` (ou
   top-level-sorted JSON), RSA-SHA256 PKCS#1 v1.5, Base64. Implemented on `cryptography` and checked byte for byte
   against Finik's reference `python-authorizer` (identical strings and signatures); the git dependency is not used.
 - **Webhook trust**: signature with `FINIK_WEBHOOK_PUBLIC_KEY` over OUR host and path from `FINIK_WEBHOOK_URL` (never
-  the request's Host header); `x-api-timestamp` within ±5 minutes; body at most 64 KB (refused before parsing); per
-  network 600 an hour. Anything else: 401 and no change.
+  the request's Host header); the body line is Finik's documented form (top-level-sorted JSON) or, failing that, the
+  raw bytes as sent (the same parsed object is acted on either way); `x-api-timestamp` ASCII digits within ±5 minutes;
+  body at most 64 KB (refused before parsing); per network 600 an hour. Anything else: 401 and no change.
+- **The key is Finik's, not ours**: every Finik merchant's webhooks carry the same signature key, so a valid signature
+  only proves Finik sent it. `data.accountId` must be present and equal `FINIK_ACCOUNT_ID`, else review (otherwise
+  another merchant could pay their own QR carrying our PaymentId; security review 2026-12-18, HIGH-1).
 - **Money checks**: status `succeeded` (case-insensitive); `fields.paymentId` (or `transactionId`) is one of our rows;
-  `amount` is present and exactly the row's `amount_kgs`; `data.accountId`, when sent, is ours; the account is not
-  deleted. A signed webhook failing a money check grants nothing: the row becomes `review` (`review_reason` amount |
-  account | user_deleted), audit `access.payment_review`, an error log for Sentry; the admin checks Finik's cabinet.
+  `amount` is present and exactly the row's `amount_kgs`; `data.accountId` is ours; the account is not deleted; the
+  payment comes within 24 h of checkout (an old QR keeps an old price); a season plan still adds time. A signed webhook
+  failing a money check grants nothing: the row becomes `review` (`review_reason` amount | account | user_deleted |
+  stale | season_ended), audit `access.payment_review`, an error log for Sentry; the admin checks Finik's cabinet. A
+  `failed` row stays payable (our call may have timed out after Finik had created the QR).
 - **Idempotency**: user row lock then payment row lock (S3 §7.2 order); a `paid`/`review` row answers `duplicate`; one
   Finik `transactionId` settles one row (unique per provider).
 - **Prices**: only the owner's setting (Admin → Доступ → Настройки); a plan without a price cannot be bought; no
@@ -68,5 +74,12 @@ turns payment off), `FINIK_API_KEY`, `FINIK_ACCOUNT_ID`, `FINIK_PRIVATE_KEY` (ou
 
 ## 6. Results
 
-- 2026-12-18: 33 backend tests (`tests/lms/test_finik_payments.py`): signing vector, config, checkout, every refusal
-  path of the webhook, review cases, replays, one transaction per payment, status owner-only, the switch.
+- 2026-12-18: 43 backend tests (`tests/lms/test_finik_payments.py`): signing vector, config, checkout, every refusal
+  path of the webhook, review cases, replays, one transaction per payment, status owner-only, the switch; Postgres:
+  8 parallel copies of one webhook give one pass (`test_pg_concurrency_payments.py`); e2e `pro-payment.spec.ts`
+  (stubbed Finik) at 375/1440/1920. Signer cross-checked byte for byte against Finik's `python-authorizer`.
+- 2026-12-18 security review (Fable, read-only): HIGH-1 account check fail-closed; MEDIUM-1 24 h payable window;
+  MEDIUM-2 raw-body signature fallback; LOW-1 season → review; LOW-2 ASCII digit checks; LOW-4 config parsed once.
+  LOW-3 (export) was a false alarm (`_cols` adds the registry's exported columns); LOW-5 kept by design (above).
+- **To confirm with the first real payment**: Finik's webhook carries `data.accountId` (else every payment goes to
+  review: then compare with the Finik cabinet and adjust), the signature form, and the QR page host `*.finik.kg`.

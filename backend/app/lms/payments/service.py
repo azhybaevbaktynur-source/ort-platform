@@ -6,7 +6,9 @@ Security rules (the design's §3):
 - Pro is only ever an `access_passes` chain: a paid payment adds one pass (`source='payment'`), in one transaction with
   the payment row and the audit event, under the user row lock (lock order of S3 §7.2: user, then payment).
 - The webhook is trusted only after `finik.verify_webhook` (Finik's RSA signature over our own host and path, a fresh
-  timestamp, a size cap). A signed "paid" whose amount or account does not match, or for a deleted account, grants
+  timestamp, a size cap). Finik's webhook key is shared by all its merchants, so a signature alone does not prove the
+  money is ours: `data.accountId` must be present and equal to ours (security review 2026-12-18, HIGH-1). A signed
+  "paid" that fails a money check (amount, account, older than 24 h, a season that ended, a deleted account) grants
   nothing: the row goes to `review` for the platform admin. Replays are answered 200 and change nothing.
 - Who may pay: the rollout switch `access.rollout.PAYMENTS` (kill switch `LMS_PAYMENTS=off`), never a test student;
   checkout is rate limited (10 an hour per person).
@@ -26,6 +28,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.lms.access import rollout
 from app.lms.access import service as access
+from app.lms.attempts.timing import as_utc
 from app.lms.audit import service as audit
 from app.lms.core import clock, ratelimit
 from app.lms.core.errors import LMSError, NotFound, RateLimited, ValidationFailed
@@ -36,6 +39,7 @@ from app.models.user import User
 log = logging.getLogger(__name__)
 
 CHECKOUT_USER_1H = ratelimit.Limit("pay_checkout_user_1h", 10, 3600)
+PAYABLE_FOR = timedelta(hours=24)  # a QR paid later than this goes to review (the price may have changed since)
 WEBHOOK_IP_1H = ratelimit.Limit("pay_webhook_ip_1h", 600, 3600, is_ip_rule=True)
 LANGS = ("ru", "ky", "en")
 AUDIT_PAID = "access.payment"
@@ -173,10 +177,18 @@ def webhook(db: Session, *, headers: Mapping[str, str], query: Mapping[str, str]
     reason = None
     if _whole(body.get("amount")) != payment.amount_kgs:
         reason = "amount"
-    elif account is not None and account != cfg.account_id:
+    elif account != cfg.account_id:  # absent counts as foreign: another merchant's QR echoing our PaymentId
         reason = "account"
     elif user is None or user.deleted_at is not None:
         reason = "user_deleted"
+    elif now - as_utc(payment.created_at) > PAYABLE_FOR:
+        reason = "stale"
+    # a `failed` row stays payable: our call may have timed out after Finik had created the QR
+    p = None
+    if reason is None:
+        p = access.grant_for_payment(db, user.id, payment.plan, now=now)
+        if p is None:
+            reason = "season_ended"
     details = {"payment_id": str(payment.id), "plan": payment.plan, "amount_kgs": payment.amount_kgs}
     if reason:
         payment.status, payment.review_reason = "review", reason
@@ -187,7 +199,6 @@ def webhook(db: Session, *, headers: Mapping[str, str], query: Mapping[str, str]
         result = "review"
         log.error("finik payment needs review: payment=%s reason=%s", payment.id, reason)
     else:
-        p = access.grant_for_payment(db, user.id, payment.plan, now=now)
         db.flush()  # the pass row exists before the payment points at it (no ORM relationship orders the two)
         payment.status, payment.pass_id, payment.paid_at = "paid", p.id, now
         audit.record(db, actor=user, action=AUDIT_PAID, target_type="access_pass", target_id=str(p.id),

@@ -8,6 +8,7 @@ import functools
 import json
 import time
 import uuid
+from datetime import timedelta
 
 import httpx
 import pytest
@@ -333,10 +334,15 @@ def test_unsigned_or_altered_webhooks_are_refused(client, db, fake, case):
 
 
 @pytest.mark.parametrize("case,reason", [("amount_low", "amount"), ("amount_high", "amount"), ("amount_text", "amount"),
-                                         ("no_amount", "amount"), ("account", "account")])
+                                         ("no_amount", "amount"), ("account", "account"), ("no_account", "account"),
+                                         ("no_data", "account")])
 def test_signed_but_mismatching_webhooks_grant_nothing_and_go_to_review(client, db, fake, case, reason):
     s, pid = _paid_setup(client, db)
-    body = hook_body(pid, account="someone-else" if case == "account" else ACCOUNT)
+    body = hook_body(pid, account={"account": "someone-else", "no_account": None}.get(case, ACCOUNT))
+    if case == "no_account":  # `data` without our account id: another merchant's QR echoing our PaymentId
+        body["data"] = {"name_en": "Shop"}
+    elif case == "no_data":
+        del body["data"]
     if case == "amount_low":
         body["amount"] = 1
     elif case == "amount_high":
@@ -352,6 +358,48 @@ def test_signed_but_mismatching_webhooks_grant_nothing_and_go_to_review(client, 
     assert passes_of(db, s) == []
     assert send_hook(client, hook_body(pid)).json()["result"] == "duplicate"  # a later good one changes nothing
     assert passes_of(db, s) == []
+
+
+def test_a_qr_paid_after_24_hours_goes_to_review(client, db, fake, frozen_clock):
+    s, pid = _paid_setup(client, db)
+    frozen_clock.advance(25 * 3600)
+    assert send_hook(client, hook_body(pid)).json()["result"] == "review"
+    assert payment_row(db, pid).review_reason == "stale" and passes_of(db, s) == []
+
+
+def test_a_season_that_no_longer_adds_anything_goes_to_review(client, db, fake, frozen_clock):
+    admin, s = setup_shop(client, db, prices={"month_1": 990, "month_3": 2490, "season": 1500})
+    season_end = (T0 + timedelta(days=30)).date().isoformat()
+    assert client.put(f"{V}/platform/access/settings", json={"season_end": season_end},
+                      headers=auth(admin)).status_code == 200
+    pid = checkout(client, s, "season").json()["payment_id"]
+    # meanwhile the person got 90 days by hand: the season would add nothing
+    r = client.post(f"{V}/platform/users/{s.id}/access/grant", json={"reason": "r", "plan": "month_3"},
+                    headers=auth(admin))
+    assert r.status_code == 201, r.text
+    assert send_hook(client, hook_body(pid, amount=1500)).json()["result"] == "review"
+    assert payment_row(db, pid).review_reason == "season_ended" and len(passes_of(db, s)) == 1
+
+
+def test_a_signature_over_the_raw_body_is_accepted_too(client, db, fake):
+    """In case Finik signs the bytes it sends (spacing, key order) instead of the re-serialised form."""
+    s, pid = _paid_setup(client, db)
+    body = hook_body(pid)
+    raw = json.dumps(body, indent=2, ensure_ascii=True)
+    stamp = str(int(time.time() * 1000))
+    head = finik._head(method="POST", path="/api/v1/webhooks/finik", host="api.bilimspace.org",
+                       headers={"x-api-timestamp": stamp}, query=None)
+    r = client.post(f"{V}/webhooks/finik", content=raw.encode(),
+                    headers={"signature": finik.sign(FINIKS, head + raw), "x-api-timestamp": stamp})
+    assert r.status_code == 200 and r.json()["result"] == "paid", r.text
+
+
+@pytest.mark.parametrize("stamp", ["²", "9" * 5000, "-1", " 12", "1e10"])
+def test_odd_timestamps_are_refused_not_crashed(client, db, fake, stamp):
+    _s, pid = _paid_setup(client, db)
+    r = client.post(f"{V}/webhooks/finik", content=json.dumps(hook_body(pid)).encode(),
+                    headers={"signature": b"AAAA", "x-api-timestamp": stamp.encode("utf-8")})
+    assert r.status_code == 401
 
 
 def test_webhook_for_a_deleted_account_goes_to_review(client, db, fake, frozen_clock):

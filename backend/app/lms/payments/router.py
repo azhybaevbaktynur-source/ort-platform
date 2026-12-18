@@ -49,7 +49,7 @@ def payment(payment_id: uuid.UUID, user: User = Depends(get_lms_user), db: Sessi
 async def _capped_body(request: Request) -> bytes:
     """The body, but never more than `WEBHOOK_MAX_BYTES + 1` bytes in memory (a longer one is refused as unsigned)."""
     declared = request.headers.get("content-length", "")
-    if declared and (not declared.isdigit() or int(declared) > finik.WEBHOOK_MAX_BYTES):
+    if declared and (not finik.digits(declared, 12) or int(declared) > finik.WEBHOOK_MAX_BYTES):
         return b"x" * (finik.WEBHOOK_MAX_BYTES + 1)
     buf = bytearray()
     async for chunk in request.stream():
