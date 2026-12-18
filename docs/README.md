@@ -49,6 +49,7 @@ Kept at the root because tests read them: [COSTS.md](COSTS.md) (`backend/tests/l
   | One student interface | [student-ia.md](designs/student-ia.md) | STUDENT_IA_DESIGN |
   | Course generality (ORT vs general) | [course-generality.md](designs/course-generality.md) | COURSE_GENERALITY_AUDIT |
   | Subscription (Free vs Pro) | [subscription.md](designs/subscription.md) | SUBSCRIPTION_DESIGN |
+  | Finik QR payments for Pro | [finik-payments.md](designs/finik-payments.md) | (new) |
   | Content protection | [content-protection.md](designs/content-protection.md) | CONTENT_PROTECTION_AUDIT |
   | Rollout switches | [e5-rollout.md](designs/e5-rollout.md) | E5_ROLLOUT |
   | Lesson course requests (R1–R7) | [lesson-course-requests.md](designs/lesson-course-requests.md) | LESSON_COURSE_REQUESTS |

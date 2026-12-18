@@ -39,8 +39,10 @@ def my_access(user: User = Depends(get_lms_user), db: Session = Depends(get_db))
 
 @me_router.get(f"{_A}/offer", response_model=sch.OfferOut)
 def my_offer(user: User = Depends(get_lms_user), db: Session = Depends(get_db)):
-    """F6a: the Pro plans for the caller (only their own passes are read)."""
-    return service.offer(db, user.id, now=clock.now())
+    """F6a: the Pro plans for the caller (only their own passes are read); Finik: whether «Оплатить» is offered."""
+    from app.lms.payments import service as payments
+
+    return service.offer(db, user.id, now=clock.now()) | {"pay_online": payments.pay_online(db, user)}
 
 
 @me_router.post(f"{_A}/redeem", response_model=sch.RedeemOut)

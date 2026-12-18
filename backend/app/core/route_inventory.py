@@ -264,3 +264,8 @@ ROUTE_POLICIES.update({
 # --- STUDENT_STEP1 S2 begin --- (inline lesson checks: the three routes live in attempts/policies.py ATTEMPT_POLICIES)
 POLICY_NAMES = POLICY_NAMES | frozenset({"attempt_owner+ratelimit"})
 # --- STUDENT_STEP1 S2 end ---
+# --- Finik QR payments begin --- (docs/designs/finik-payments.md)
+from app.lms.payments.router import PAYMENT_POLICIES  # noqa: E402
+
+ROUTE_POLICIES.update(PAYMENT_POLICIES)
+# --- Finik QR payments end ---

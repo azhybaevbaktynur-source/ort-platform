@@ -447,6 +447,9 @@ export const LMS_ERROR_CODES = [
   "activation_code_not_found", "code_not_available", "pass_not_found", "pass_already_revoked",
   // F6 Pro: plans, cancel, settings
   "season_not_set", "season_ended", "pro_not_active", "settings_invalid", "plan_invalid",
+  // Finik payments
+  "payment_unavailable", "payment_provider_error", "payment_not_found", "plan_unavailable", "plan_price_not_set",
+  "pro_too_long",
   // S4 person page: email change, password reset
   "password_incorrect", "email_taken", "email_mailbox_limit", "email_same", "email_change_invalid", "email_change_expired",
   "email_change_conflict", "email_send_failed", "user_deleted", "target_is_platform_admin", "reset_cooldown",

@@ -533,6 +533,31 @@ def cancel_pro(db: Session, admin: User, user_id: str, *, reason: str, request: 
     return len(rows)
 
 
+def grant_for_payment(db: Session, user_id: str, plan: str, *, now: datetime) -> AccessPass:
+    """Finik payments (docs/designs/finik-payments.md): the pass a paid payment buys, added to the session WITHOUT a
+    commit (the caller holds the user row lock of §7.2 and commits it with the payment row and the audit event).
+    The plan resolves as in `grant` and extends the chain from its end. Money is already taken, so nothing refuses
+    here: a season that ended (or adds nothing) between checkout and payment gives the 30 days of `month_1` instead,
+    and the 400-day cap of admin grants is checked at checkout, not here."""
+    from app.lms.access import plans as pro_plans
+    from app.lms.access import settings as pro_settings
+
+    spans = _open_passes(db, user_id, now)
+    period = None
+    if plan == pro_plans.SEASON:
+        season_end = pro_settings.get_pro(db).season_end
+        if pro_plans.season_available(season_end, now):
+            period = extend(spans, now, ends_on=season_end)
+    else:
+        period = extend(spans, now, days=pro_plans.PLAN_DAYS[plan])
+    if period is None:
+        period = extend(spans, now, days=pro_plans.PLAN_DAYS["month_1"])
+    p = AccessPass(id=uuid.uuid4(), user_id=user_id, scope="all", starts_at=period.starts_at, ends_at=period.ends_at,
+                   source="payment", plan=plan, created_at=now)
+    db.add(p)
+    return p
+
+
 def offer(db: Session, user_id: str, *, now: datetime) -> dict:
     """F6a `/me/access/offer`: the plans with their price (null when the owner set none) and the chain end after buying
     each; the season plan only when a season end is set, not passed, and later than the current end. Texts fall back

@@ -198,3 +198,12 @@ from app.lms.diagnostic.router import router as _diagnostic_router  # noqa: E402
 
 api_router.include_router(_diagnostic_router, prefix="/courses", tags=["Study plan"])
 # --- D2 diagnostic end ---
+# --- Finik QR payments begin --- (docs/designs/finik-payments.md)
+from app.lms.payments.router import admin_router as _pay_admin_router  # noqa: E402
+from app.lms.payments.router import me_router as _pay_me_router  # noqa: E402
+from app.lms.payments.router import webhook_router as _pay_webhook_router  # noqa: E402
+
+api_router.include_router(_pay_me_router, prefix="/me", tags=["Me"])
+api_router.include_router(_pay_webhook_router, prefix="/webhooks", tags=["Payments"])
+api_router.include_router(_pay_admin_router, prefix="/admin", tags=["Platform Admin"])
+# --- Finik QR payments end ---

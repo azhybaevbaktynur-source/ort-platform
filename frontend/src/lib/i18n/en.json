@@ -382,7 +382,13 @@
       "email_mailbox_limit": "This email address already has the maximum number of accounts. Sign in to one of them.",
       "title_looks_like_code": "The title looks like an internal code. Students see the title: give it a readable name.",
       "code_taken": "Another test already has this code.",
-      "code_locked": "Only a platform administrator can change the code."
+      "code_locked": "Only a platform administrator can change the code.",
+      "payment_unavailable": "Online payment is not available now. Use the payment method below.",
+      "payment_provider_error": "Could not open the payment. Try again in a minute.",
+      "payment_not_found": "Payment not found.",
+      "plan_unavailable": "This plan cannot be bought now.",
+      "plan_price_not_set": "This plan has no price for online payment yet.",
+      "pro_too_long": "Pro cannot last more than 400 days. Buy the plan later."
     }
   },
   "courses": {
@@ -1130,7 +1136,10 @@
       "taxonomy_topic_import": "Exam topic list imported",
       "taxonomy_topic_backfill": "Question topics linked to the topic list",
       "diagnostic_gate_update": "Diagnostic readiness: owner's phone check changed",
-      "features_diagnostic_update": "Diagnostic rollout changed"
+      "features_diagnostic_update": "Diagnostic rollout changed",
+      "access_payment": "Pro paid online",
+      "access_payment_review": "Online payment needs a check",
+      "features_payments_update": "Online payment switch changed"
     },
     "toast": {
       "approved": "Request approved: {name} can now teach.",
@@ -7679,7 +7688,10 @@
       "pay": {
         "title": "How to pay",
         "chosenPrice": "Plan: {plan}, {price} som",
-        "chosenOnRequest": "Plan: {plan}, ask us for the price"
+        "chosenOnRequest": "Plan: {plan}, ask us for the price",
+        "payButton": "Pay {price} som",
+        "payHint": "With Finik: pay the QR code in any bank's app.",
+        "otherTitle": "Other ways to pay"
       },
       "voucher": {
         "toggle": "Have a gift code?",
@@ -7695,7 +7707,24 @@
       "title": "Some tests here are paid",
       "body": "Pro opens every paid test and the Pro lessons. The free tests are already yours."
     },
-    "unlockPro": "Unlock everything with Pro"
+    "unlockPro": "Unlock everything with Pro",
+    "payment": {
+      "title": "Pro payment",
+      "toPro": "To the Pro page",
+      "toHome": "Home",
+      "noId": "The payment link is incomplete. Open the Pro page and start the payment again.",
+      "checking": "Checking the payment…",
+      "paidTitle": "Pro is on",
+      "paidBody": "Payment received. Pro lasts until {date}.",
+      "pendingTitle": "Waiting for the payment confirmation",
+      "pendingBody": "This usually takes a few seconds.",
+      "pendingLong": "The confirmation is late. If you paid, Pro turns on by itself as soon as it arrives.",
+      "checkAgain": "Check again",
+      "reviewTitle": "Checking the payment",
+      "reviewBody": "The payment arrived but needs a manual check. We turn on Pro after the check; write to support with questions.",
+      "failedTitle": "The payment did not start",
+      "failedBody": "No money was taken. Try again on the Pro page."
+    }
   },
   "person": {
     "lastLogin": "Last sign-in",
@@ -8132,10 +8161,12 @@
       "title": "Feature rollout",
       "subtitle": "Who sees the new features. Turn a feature on for your own and test accounts first, then for everyone.",
       "feature": {
-        "diagnostic": "Diagnostic"
+        "diagnostic": "Diagnostic",
+        "payments": "Online payment"
       },
       "featureHint": {
-        "diagnostic": "The starting diagnostic and the study plan."
+        "diagnostic": "The starting diagnostic and the study plan.",
+        "payments": "The «Pay» button on the Pro page (Finik)."
       },
       "modeLabel": "Who sees it: {feature}",
       "mode": {

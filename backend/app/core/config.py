@@ -305,6 +305,19 @@ class Settings(BaseSettings):
     BREVO_PANEL_API_KEY: str = ""  # restricted read-only Brevo key for the panel; empty: BREVO_API_KEY
     # --- I5a infrastructure panel end ---
 
+    # --- Finik QR payments begin --- (docs/designs/finik-payments.md; secrets only as Render env vars, never in the repo)
+    # Off unless all of BASE_URL, API_KEY, ACCOUNT_ID, PRIVATE_KEY, WEBHOOK_PUBLIC_KEY and WEBHOOK_URL are set. The
+    # base URL must be one of Finik's two hosts (`payments/finik.py` BASE_URLS); PEM values may use literal "\n".
+    FINIK_BASE_URL: str = ""
+    FINIK_API_KEY: str = ""
+    FINIK_ACCOUNT_ID: str = ""
+    FINIK_PRIVATE_KEY: str = ""         # our RSA private key (PEM): signs the create-payment request
+    FINIK_WEBHOOK_PUBLIC_KEY: str = ""  # Finik's RSA public key (PEM): verifies the webhook
+    FINIK_WEBHOOK_URL: str = ""         # the public webhook address Finik calls (its host and path are signed)
+    # E5-style rollout of online payment: `off` (kill switch) | `allowlist` (Admin -> Services list) | `on`
+    LMS_PAYMENTS: str = "allowlist"
+    # --- Finik QR payments end ---
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
 

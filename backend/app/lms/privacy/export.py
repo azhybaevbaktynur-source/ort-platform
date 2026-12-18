@@ -19,6 +19,7 @@ from sqlalchemy import String, cast, select
 
 from app.db import session as db_session
 from app.lms.access.models import AccessPass
+from app.lms.payments.models import Payment
 from app.lms.assignments.models import AssignmentSubmission
 from app.lms.attempts.models import Attempt, AttemptItem
 from app.lms.core import clock
@@ -85,6 +86,9 @@ def sections() -> list[Section]:
         # S3 access: own passes; never the buyer's name on a sold code (design 7.5) nor an admin's reason
         Section("access_passes", _cols(AccessPass, "id", "scope", "source", "plan", "revoked_at", "created_at"),
                 lambda uid: AccessPass.user_id == uid, AccessPass.id),
+        # Finik payments: own purchases (never Finik's transaction ids)
+        Section("payments", _cols(Payment, "id", "created_at"),
+                lambda uid: Payment.user_id == uid, Payment.id),
         # S4: a pending email change (never the token)
         Section("email_change_requests", _cols(EmailChangeRequest, "id", "expires_at", "created_at"),
                 lambda uid: EmailChangeRequest.user_id == uid, EmailChangeRequest.id),

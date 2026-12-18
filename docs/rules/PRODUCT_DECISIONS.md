@@ -1507,3 +1507,9 @@ Implements the owner's «Internal names» rule (audit §5.3).
 - A closing run of the neutral subject (`general`, e.g. ru «Стратегия и пробные тесты») or of modules without a subject
   is its own last group after all subjects, not second in the opening «Общее». A last module of an exam subject still
   joins its subject. Code: `frontend/src/components/lms/exam/grid/grid.ts` (`partGroups`, `moduleRefs`).
+- **Owner 2026-12-18, Finik:** build online payment for Pro with Finik QR now, security first («no silly mistakes, no
+  leftover API»); the agent may delete the oldest unneeded Neon backup for the deploy backup. Built per
+  `../designs/finik-payments.md`: the earlier uncommitted draft was replaced (no `users.pro_expires_at`: Pro stays the
+  `access_passes` chain; no default prices in code; no git-installed signing library; webhook trusted only with Finik's
+  signature over our own host and path, exact amount, our account). Online payment stays off until the platform admin
+  adds accounts in «Включение функций» → «Онлайн-оплата»; the owner tests one real payment, then «Для всех».

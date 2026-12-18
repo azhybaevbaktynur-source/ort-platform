@@ -87,6 +87,9 @@ ENTRIES: list[Entry] = [
     Entry("access_passes", "starts_at", "own pass", "none", True),
     Entry("access_passes", "ends_at", "own pass", "none", True),
     Entry("access_passes", "reason", "about the person (an admin's grant reason)", "null"),
+    # Finik payments (0046): kept as revenue records pointing at the tombstone; nothing about the payer is stored
+    *[Entry("payments", c, "own purchase", "none", True) for c in ("plan", "amount_kgs", "status", "paid_at")],
+    Entry("payments", "review_reason", "a fixed check code (amount, account, user_deleted), nothing personal", "none"),
     Entry("activation_codes", "given_note",
           "the buyer (maybe a third person); emptied 90 days after redemption or when its batch is revoked", "null"),
     # hand-ins and grades
@@ -151,6 +154,7 @@ ENTRIES: list[Entry] = [
     *_refs("study_plan_modules", "user_id", action="delete_row"),  # via its plan (composite FK), not users directly
     *_refs("access_passes", "user_id", action="keep_tombstone"),  # S3 access
     *_refs("access_passes", "granted_by_id", "revoked_by_id"),
+    *_refs("payments", "user_id", action="keep_tombstone"),  # Finik payments: revenue record
     *_refs("activation_code_batches", "created_by_id"),
     *_refs("activation_codes", "redeemed_by_id", action="keep_tombstone"),
     *_refs("platform_settings", "updated_by_id"),  # F6a: the admin who last saved the Pro settings

@@ -74,6 +74,7 @@ class OfferOut(BaseModel):
     how_to_pay: HowToPayOut
     season_end: Optional[date] = None  # null until the owner sets one (then the season plan exists)
     status: OfferStatusOut
+    pay_online: bool = False  # Finik payments: «Оплатить» is offered to this person (rollout switch + Finik set up)
 
 
 # ------------------------------------------------------------------ admin: batches and codes

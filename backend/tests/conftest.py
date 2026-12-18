@@ -19,7 +19,8 @@ for _r2_var in ("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2
 # test sets a fake key and a mock transport)
 for _infra_var in ("NEON_API_KEY", "RENDER_API_KEY", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID",
                    "BACKUP_B2_KEY_ID", "BACKUP_B2_APPLICATION_KEY", "GITHUB_API_TOKEN", "SENTRY_API_TOKEN",
-                   "BREVO_PANEL_API_KEY"):
+                   "BREVO_PANEL_API_KEY", "FINIK_BASE_URL", "FINIK_API_KEY", "FINIK_ACCOUNT_ID", "FINIK_PRIVATE_KEY",
+                   "FINIK_WEBHOOK_PUBLIC_KEY", "FINIK_WEBHOOK_URL"):
     os.environ[_infra_var] = ""
 
 from app.core.config import settings as _settings

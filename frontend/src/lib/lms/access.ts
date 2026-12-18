@@ -49,6 +49,8 @@ export interface OfferOut {
   how_to_pay: HowToPay;
   season_end: string | null;
   status: { active: boolean; ends_at: string | null; plan: PlanId | null; days_left: number; source: PassSource | null };
+  /** Finik payments: «Оплатить» is offered to this person (the server's rollout switch and Finik settings) */
+  pay_online: boolean;
 }
 
 export const getMyAccess = () => lmsFetch<MyAccessOut>("/me/access");

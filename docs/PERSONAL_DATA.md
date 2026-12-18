@@ -33,6 +33,11 @@ Erased data stays in the database provider's history until its restore window pa
 | `invitations` | `email` | contact | Replaced | No |
 | `invitations` | `message` | about the person | Emptied | No |
 | `organizations` | `name` | a personal organization carries its owner's name | Replaced | No |
+| `payments` | `amount_kgs` | own purchase | Kept: holds no personal data once the account is a tombstone | Yes |
+| `payments` | `paid_at` | own purchase | Kept: holds no personal data once the account is a tombstone | Yes |
+| `payments` | `plan` | own purchase | Kept: holds no personal data once the account is a tombstone | Yes |
+| `payments` | `review_reason` | a fixed check code (amount, account, user_deleted), nothing personal | Kept: holds no personal data once the account is a tombstone | No |
+| `payments` | `status` | own purchase | Kept: holds no personal data once the account is a tombstone | Yes |
 | `study_plan_modules` | `mark` | derived plan (the student may override it) | Row deleted | Yes |
 | `study_plan_modules` | `overridden` | derived plan (the student may override it) | Row deleted | Yes |
 | `study_plan_modules` | `position` | derived plan (the student may override it) | Row deleted | Yes |
@@ -133,6 +138,7 @@ These point at the tombstone row, which holds nothing personal after deletion.
 | `pages` | `created_by_id`, `deleted_by_id`, `updated_by_id` |
 | `passage_versions` | `created_by_id` |
 | `passages` | `deleted_by_id` |
+| `payments` | `user_id` |
 | `platform_announcements` | `created_by_id` |
 | `platform_settings` | `updated_by_id` |
 | `question_banks` | `deleted_by_id`, `owner_id`, `shared_by_id` |

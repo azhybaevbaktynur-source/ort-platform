@@ -52,6 +52,10 @@ def reset_lms_state() -> None:
             consent_state="legacy", consent_due_at=None, age_band=None, deleted_at=None, token_version=0,
             mfa_secret_enc=None, mfa_pending_secret_enc=None, mfa_enabled_at=None, mfa_last_step=None,
             last_login_at=None))
+        # --- Finik payments --- payments reference users and passes (RESTRICT): before both
+        from app.lms.payments.models import Payment
+
+        conn.execute(delete(Payment.__table__))
         # --- S1 admin security --- recovery codes reference users (CASCADE, but SQLite may not enforce it)
         from app.lms.mfa.models import MfaRecoveryCode
 

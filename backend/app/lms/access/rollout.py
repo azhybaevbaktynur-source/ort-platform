@@ -44,6 +44,8 @@ class Feature:
 
 
 DIAGNOSTIC = Feature("diagnostic", "LMS_DIAGNOSTIC", "features.diagnostic.mode", "features.diagnostic.allowlist")
+# Finik QR payments (docs/designs/finik-payments.md): who sees «Оплатить» on /pro
+PAYMENTS = Feature("payments", "LMS_PAYMENTS", "features.payments.mode", "features.payments.allowlist")
 
 
 def _norm(value) -> Optional[str]:

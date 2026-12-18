@@ -12,6 +12,7 @@ AUDIT_ACTIONS: frozenset[str] = frozenset({
     "access.batch_create", "access.batch_export", "access.batch_revoke", "access.code_given", "access.code_reveal",
     "access.grant", "access.pass_revoke", "access.practice_free_set", "access.pro_cancel", "access.redeem",
     "access.settings_update", "access.tier_set",
+    "access.payment", "access.payment_review",  # Finik QR payments: a paid payment's pass; a signed one to check
     # accommodations and per-assignment overrides
     "accommodation_set", "accommodation_cleared", "override_set", "override_cleared",
     # exam templates and assessments
@@ -41,7 +42,7 @@ AUDIT_ACTIONS: frozenset[str] = frozenset({
     "org.roster_import_applied", "org_admin_joined_course",
     # platform operations
     "features.exam_space_update",  # Exam space E1/E5 (flag removed in one course per exam S3): historical rows only
-    "features.diagnostic_update",  # E5: the diagnostic rollout mode and allow-list (gate override audited)
+    "features.diagnostic_update", "features.payments_update",  # E5: the diagnostic rollout mode and allow-list (gate override audited)
     "infra.refresh", "maintenance.run", "practice_retention.sweep", "practice_retention.swept", "storage.smoke",
     "storage.test_student_sweep", "student_view.enter", "student_view.reset",
     # platform announcements (admin review #14)

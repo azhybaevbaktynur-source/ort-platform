@@ -2,14 +2,17 @@
 
 // F6b Pro (docs/designs/subscription.md 6): the student's plan (Pro until a date, or Free), what Free and Pro
 // include (from `/me/access/offer`), the plans (the season plan and the prices only when the admin set them), how to pay
-// (the owner's text, or the `access.howToPay` placeholder); a plan without a price says «уточняйте» and the gift-code field under a disclosure. No payment yet:
-// choosing a plan only shows the "how to pay" text for it. The exam countdown is not here.
+// (the owner's text, or the `access.howToPay` placeholder); a plan without a price says «уточняйте» and the gift-code field under a disclosure.
+// Finik payments (docs/designs/finik-payments.md): when the server says `pay_online` and the chosen plan has a price,
+// «Оплатить N сом» starts a checkout and sends the browser to Finik's QR page (an https Finik address only); the
+// result page is /pro/payment. The "how to pay" text stays for the other ways. The exam countdown is not here.
 import React, { useCallback, useEffect, useId, useState } from "react";
-import { Check, ChevronRight, KeyRound, Star } from "lucide-react";
+import { Check, ChevronRight, KeyRound, QrCode, Star } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import {
   fmtPassEnd, fmtPlanDay, fmtPrice, getMyOffer, redeemCode, type OfferOut, type OfferPlanOut, type PlanId,
 } from "@/lib/lms/access";
+import { isFinikCheckoutUrl, startCheckout } from "@/lib/lms/payments";
 import { Button, Card, ErrorState, Input, LinkButton, Skeleton, cn, focusRing, toast } from "@/components/ui";
 import { useErrorText } from "@/components/lms/home/useErrorText";
 import { StudentPageHeader } from "@/components/lms/student/StudentPageHeader";
@@ -58,7 +61,37 @@ function planSub(p: OfferPlanOut, t: T, lang: string): string {
   return p.season_end ? t("access.admin.batches.lengthUntil", { date: fmtPlanDay(p.season_end, lang) }) : "";
 }
 
-/** The plans as radio cards, then how to pay for the chosen one. */
+/** «Оплатить N сом»: a pending payment on the server, then Finik's QR page. */
+function PayButton({ plan, t, lang }: { plan: OfferPlanOut; t: T; lang: string }) {
+  const errorText = useErrorText();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { setError(null); }, [plan.id]);
+  const pay = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const out = await startCheckout(plan.id, lang);
+      if (!isFinikCheckoutUrl(out.checkout_url)) throw new Error("payment_provider_error");
+      window.location.assign(out.checkout_url);
+    } catch (e) {
+      setError(e instanceof Error && e.message === "payment_provider_error" ? t("lms.errors.payment_provider_error") : errorText(e));
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mt-4">
+      <Button type="button" variant="primary" loading={busy} onClick={() => void pay()} className="w-full sm:w-auto"
+        leftIcon={<QrCode aria-hidden="true" className="h-4 w-4" />} data-testid="pro-pay">
+        {t("access.pro.pay.payButton", { price: fmtPrice(plan.price_kgs ?? 0, lang) })}
+      </Button>
+      <p className="mt-2 text-sm leading-5 text-slate-600">{t("access.pro.pay.payHint")}</p>
+      {error && <p role="alert" className="mt-2 text-sm font-medium leading-5 text-danger-700">{error}</p>}
+    </div>
+  );
+}
+
+/** The plans as radio cards, «Оплатить» when the server offers it, then how to pay for the chosen one. */
 function Plans({ offer, t, lang }: { offer: OfferOut; t: T; lang: string }) {
   const [chosen, setChosen] = useState<PlanId | null>(offer.plans[0]?.id ?? null);
   useEffect(() => {
@@ -66,7 +99,10 @@ function Plans({ offer, t, lang }: { offer: OfferOut; t: T; lang: string }) {
   }, [offer.plans, chosen]);
   const name = useId();
   const plan = offer.plans.find((p) => p.id === chosen) ?? null;
-  const text = (offer.how_to_pay[lang as keyof OfferOut["how_to_pay"]] || offer.how_to_pay.ru || "").trim() || t("access.howToPay");
+  const own = (offer.how_to_pay[lang as keyof OfferOut["how_to_pay"]] || offer.how_to_pay.ru || "").trim();
+  // with online payment the placeholder («способы оплаты скоро появятся») would contradict the button: only the owner's
+  // own text stays, as «Другие способы оплаты»
+  const text = own || (offer.pay_online ? "" : t("access.howToPay"));
   return (
     <Card title={t("access.pro.plans.title")} aria-label={t("access.pro.plans.title")}>
       <fieldset>
@@ -98,8 +134,9 @@ function Plans({ offer, t, lang }: { offer: OfferOut; t: T; lang: string }) {
           {t("access.pro.plans.newEnd", { date: fmtPassEnd(plan.new_ends_at, lang, false) })}
         </p>
       )}
-      <div className="mt-5 border-t border-slate-100 pt-5">
-        <h3 className="text-base font-semibold leading-6 text-slate-900">{t("access.pro.pay.title")}</h3>
+      {offer.pay_online && plan && plan.price_kgs !== null && plan.price_kgs > 0 && <PayButton plan={plan} t={t} lang={lang} />}
+      {text && <div className="mt-5 border-t border-slate-100 pt-5">
+        <h3 className="text-base font-semibold leading-6 text-slate-900">{t(offer.pay_online ? "access.pro.pay.otherTitle" : "access.pro.pay.title")}</h3>
         {plan && (
           <p className="mt-1 text-sm font-medium leading-5 text-slate-800">
             {plan.price_kgs !== null
@@ -108,7 +145,7 @@ function Plans({ offer, t, lang }: { offer: OfferOut; t: T; lang: string }) {
           </p>
         )}
         <p className="mt-2 whitespace-pre-line break-words text-base leading-6 text-slate-700">{text}</p>
-      </div>
+      </div>}
     </Card>
   );
 }
