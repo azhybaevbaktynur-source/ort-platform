@@ -166,7 +166,7 @@ function Grid({ exam, block, onModule, onMark }: {
     if (mod && model.grids.some((g) => g.mod.id === mod)) {
       setOpen(new Set([mod]));
       requestAnimationFrame(() => scrollToId(`module-${mod}`));
-    } else if (subject && model.parts.some((p) => (p.subject ?? "none") === subject)) {
+    } else if (subject && model.parts.some((p) => p.key === subject)) {
       requestAnimationFrame(() => scrollToId(`part-${subject}`));
     } else if (model.hasPlan && model.next) {
       const id = model.next.mod.id;
@@ -222,7 +222,7 @@ function Grid({ exam, block, onModule, onMark }: {
             </div>
             {rowError ? <ErrorState variant="inline" message={errorText(rowError)} /> : null}
             {model.parts.map((part) => {
-              const key = part.subject ?? "none";
+              const key = part.key;
               return (
                 <section key={key} id={`part-${key}`} aria-labelledby={part.subject ? `part-${key}-title` : undefined}
                   className="flex scroll-mt-[calc(var(--bar-h,0px)+1rem)] flex-col gap-2.5">

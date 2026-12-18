@@ -50,6 +50,7 @@ import { peekExamPath } from "@/lib/lms/examSpace";
 import { CourseMenu, CourseMenuSheet } from "@/components/lms/exam/grid/CourseMenu";
 import { SquareTipProvider } from "@/components/lms/exam/grid/LessonSquare";
 import { useGridModel } from "@/components/lms/exam/grid/useGridModel";
+import { moduleRefLabel } from "@/components/lms/exam/grid/moduleLabel";
 
 const NO_MODULES: ModuleStudentOut[] = [];
 
@@ -276,6 +277,10 @@ export function LessonView({ moduleId, itemId }: { moduleId: string; itemId: str
   const moduleTitle = pickLocalized(mod.title, lang, course.default_language) || t("modules.untitledModule");
   const inModule = lessons.filter((l) => l.mod.id === mod.id);
   const moduleNumber = (mod as UnitModule).number ?? data.modules.findIndex((m) => m.id === mod.id) + 1;
+  // an exam course groups modules by subject: name the module as «Уроки» shows it (owner 2026-12-18), never the
+  // course-wide number (it jumped 1, 28 / 2, 4, 6 inside the groups)
+  const moduleRef = examSpace ? grid.refs.get(mod.id) : undefined;
+  const moduleName = moduleRef ? moduleRefLabel(t, profile, moduleRef) : t("modules.lesson.moduleEyebrow", { n: moduleNumber });
   const req = item.requirement;
   const met = !!req?.met;
   const done = isDone(item);
@@ -421,7 +426,7 @@ export function LessonView({ moduleId, itemId }: { moduleId: string; itemId: str
   if (!locked && duration) meta.push(<span key="d" className="tabular-nums">{duration}</span>);
   const outlineHead = (
     <>
-      <span className="block text-xs font-semibold uppercase tracking-wide text-slate-500">{t("modules.lesson.moduleEyebrow", { n: moduleNumber })}</span>
+      <span className="block text-xs font-semibold uppercase tracking-wide text-slate-500">{moduleName}</span>
       <span className="mt-0.5 block break-words text-base font-semibold leading-6 text-slate-900">{moduleTitle}</span>
     </>
   );
@@ -429,8 +434,8 @@ export function LessonView({ moduleId, itemId }: { moduleId: string; itemId: str
   // redesign S4: the course menu (exam courses): left from 1024 px, the current module expanded; below, one button
   // «Модуль N · урок k из t» opens it in a sheet. Other courses keep the module column on the right.
   const menuButtonText = gridModule && gridAt >= 0
-    ? t("exam.grid.menu.lessonButton", { n: moduleNumber, k: gridAt + 1, total: gridModule.total })
-    : t("modules.lesson.moduleEyebrow", { n: moduleNumber });
+    ? t("exam.grid.menu.lessonButton", { module: moduleName, k: gridAt + 1, total: gridModule.total })
+    : moduleName;
   const menu = (inSheet: boolean) => (
     <CourseMenu data={grid.menu} mode="lesson" expandModuleId={mod.id} currentItemId={item.id}
       onNavigate={inSheet ? () => setMenuOpen(false) : undefined} />

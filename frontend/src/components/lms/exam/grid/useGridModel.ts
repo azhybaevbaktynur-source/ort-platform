@@ -4,9 +4,10 @@
 import { useMemo } from "react";
 import type { PlanMark } from "@/lib/lms/examSpace";
 import type { ItemRefOut, ModuleStudentOut } from "@/lib/lms/modulesTypes";
+import { useProfile } from "@/lib/lms/profile";
 import {
-  courseStats, moduleGrid, nextSquare, partGroups, startHereId, studioOrder,
-  type CourseStats, type GridSquare, type ModuleGrid, type PartGroup,
+  courseStats, moduleGrid, moduleRefs, nextSquare, partGroups, startHereId, studioOrder,
+  type CourseStats, type GridSquare, type ModuleGrid, type ModuleRef, type PartGroup,
 } from "./grid";
 import type { CourseMenuData } from "./CourseMenu";
 
@@ -15,6 +16,8 @@ type PlannedModule = ModuleStudentOut & { plan?: { mark: PlanMark; reason: Recor
 export interface GridModel {
   grids: ModuleGrid[];
   parts: PartGroup<ModuleGrid>[];
+  /** each module's subject and number inside it, as the student sees the grouped list */
+  refs: Map<string, ModuleRef>;
   stats: CourseStats;
   next: GridSquare | null;
   /** the study plan's one «Начните здесь» module (UI_CONTRACT §2.2) */
@@ -29,9 +32,11 @@ export function markOfModule(mod: ModuleStudentOut): PlanMark | null {
 
 export function useGridModel(modules: ModuleStudentOut[], next: ItemRefOut | null | undefined, upNext: ItemRefOut | null | undefined,
   planned?: ModuleStudentOut[]): GridModel {
+  const neutral = useProfile()?.neutral_subject ?? null;
   return useMemo(() => {
     const grids = studioOrder(modules).map(moduleGrid);
-    const parts = partGroups(grids, (g) => g.mod.subject);
+    const parts = partGroups(grids, (g) => g.mod.subject, neutral);
+    const refs = moduleRefs(parts, (g) => g.mod.id);
     const stats = courseStats(grids);
     const nextSq = nextSquare(grids, next, upNext);
     // the plan marks: on «Уроки» the modules carry them; the lesson page passes the cached «Уроки» modules
@@ -39,11 +44,11 @@ export function useGridModel(modules: ModuleStudentOut[], next: ItemRefOut | nul
     const hasPlan = [...marks.values()].some((x) => x !== null);
     const startId = hasPlan ? startHereId(grids, (m) => marks.get(m.id) ?? null) : null;
     const current = nextSq?.mod.id ?? grids.find((g) => !g.finished && g.total > 0)?.mod.id ?? null;
-    const startNumber = startId ? grids.find((g) => g.mod.id === startId)?.mod.number ?? 0 : 0;
+    const startRef = (startId && refs.get(startId)) || { subject: null, n: 0 };
     return {
-      grids, parts, stats, next: nextSq, startId, hasPlan,
+      grids, parts, refs, stats, next: nextSq, startId, hasPlan,
       menu: { parts, modulesTotal: grids.length, lessonsTotal: stats.lessonsTotal, currentModuleId: current,
-        planStart: hasPlan ? startNumber : null },
+        planStart: hasPlan ? startRef : null },
     };
-  }, [modules, next, upNext, planned]);
+  }, [modules, next, upNext, planned, neutral]);
 }

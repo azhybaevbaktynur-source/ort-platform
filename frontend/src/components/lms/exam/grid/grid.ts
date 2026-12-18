@@ -95,25 +95,59 @@ export function studioOrder<M extends Pick<ModuleStudentOut, "number">>(modules:
 }
 
 export interface PartGroup<M> {
+  /** unique per group: the subject (`none` without one); a closing run of an earlier subject gets `{subject}-end` */
+  key: string;
   /** the module subject; null for a course without subjects */
   subject: string | null;
   modules: M[];
 }
 
-/** Parts in the order they first appear in studio order, each with its modules in studio order. */
-export function partGroups<M>(ordered: M[], subjectOf: (m: M) => string | null | undefined): PartGroup<M>[] {
+/** Parts in the order they first appear in studio order, each with its modules in studio order. A closing run of the
+ * profile's neutral subject (or of modules without a subject) that already has a group above, e.g. ru «Стратегия и
+ * пробные тесты» (`general`) after every subject, stays at the end as its own group instead of joining the course's
+ * opening group (owner 2026-12-18). A closing run of an exam subject (a last math module) joins its subject as before. */
+export function partGroups<M>(ordered: M[], subjectOf: (m: M) => string | null | undefined,
+  neutral: string | null = null): PartGroup<M>[] {
+  const subj = (m: M) => subjectOf(m) ?? null;
+  let tail = ordered.length;
+  const last = tail > 0 ? subj(ordered[tail - 1]) : undefined;
+  if (last !== undefined && (last === null || last === neutral)) {
+    while (tail > 0 && subj(ordered[tail - 1]) === last) tail--;
+    if (!ordered.slice(0, tail).some((m) => subj(m) === last)) tail = ordered.length; // no earlier group: no split
+  }
   const out: PartGroup<M>[] = [];
   const at = new Map<string, PartGroup<M>>();
-  for (const m of ordered) {
-    const subject = subjectOf(m) ?? null;
-    const key = subject ?? "";
+  ordered.forEach((m, k) => {
+    const subject = subj(m);
+    const key = (subject ?? "none") + (k >= tail ? "-end" : "");
     let g = at.get(key);
     if (!g) {
-      g = { subject, modules: [] };
+      g = { key, subject, modules: [] };
       at.set(key, g);
       out.push(g);
     }
     g.modules.push(m);
+  });
+  return out;
+}
+
+/** A module as the student sees it: its subject and its number inside that subject, counted down the grouped list
+ * (a closing run continues its subject's count). Never the course-wide position: inside subject groups that jumped
+ * 1, 28 or 2, 4, 6 (owner 2026-12-18). */
+export interface ModuleRef {
+  subject: string | null;
+  n: number;
+}
+
+export function moduleRefs<M>(parts: PartGroup<M>[], idOf: (m: M) => string): Map<string, ModuleRef> {
+  const count = new Map<string, number>();
+  const out = new Map<string, ModuleRef>();
+  for (const part of parts) {
+    for (const m of part.modules) {
+      const n = (count.get(part.subject ?? "") ?? 0) + 1;
+      count.set(part.subject ?? "", n);
+      out.set(idOf(m), { subject: part.subject, n });
+    }
   }
   return out;
 }
