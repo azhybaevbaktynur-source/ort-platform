@@ -36,7 +36,8 @@ the same check after the refresh (never fails the page). No timer inside the bac
   (keys and counts only). Without the right token the route answers 404.
 
 **When the issue "Usage alerts: check failed" opens.**
-- HTTP 404: `SWEEP_TOKEN` differs from `ATTEMPT_SWEEP_TOKEN`, or the latter is unset on Render.
+- HTTP 404: `SWEEP_TOKEN` differs from `ATTEMPT_SWEEP_TOKEN`, or the latter is unset on Render. Happened from 2026-12-05 to
+  2026-12-18 (issue #27): fixed by one new token in both places (`MAINTENANCE.md` "Secrets").
 - HTTP 000 / 5xx twice: Render did not wake in time or the API is down; check `/health`, the next run usually passes.
 - `deliver_failed:<n>`: the email provider refused n emails; check the Brevo card (daily cap 300) and the provider
   dashboard. Those alerts come again the next UTC day if the level holds.

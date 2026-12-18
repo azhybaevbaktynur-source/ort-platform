@@ -19,6 +19,8 @@ enrollment events of real students, assessment and question versions, tombstones
 Make it with `python3 -c "import secrets; print(secrets.token_urlsafe(32))"`, paste it into both, never into chat, commits
 or logs. While `SWEEP_TOKEN` is unset the workflow skips with a notice; while `ATTEMPT_SWEEP_TOKEN` is unset the route
 answers 404 and the workflow opens the issue "Maintenance: daily cleanup failed".
+2026-12-18: the two values had never matched (every run since 2026-11-13 answered 404, issue #16). A new token was
+made and put into both places (GitHub by the agent, Render by the owner); the first run passed and closed the issue.
 
 **Schedule.** `.github/workflows/maintenance.yml`, daily at 04:30 UTC, applies (`dry_run=0`), two tries (the first may
 wake Render). A failure opens or updates one issue; the next success closes it. GitHub may delay or skip a run; then

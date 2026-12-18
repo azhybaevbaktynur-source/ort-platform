@@ -24,4 +24,6 @@ points to another project. No log line: `SENTRY_DSN` is not set, or the log says
 ## Settings worth knowing
 - Allowed Domains (Project → Settings → Security & Privacy) filter browser events only; our server events are not
   affected, so the domain switch (`CUSTOM_DOMAIN.md`) needs no change here.
+- A new Sentry org starts on a 14-day Business trial; it ended 2026-12-17 and the org fell back to the free Developer
+  plan by itself. Never add a payment method or click Upgrade (owner: stay free).
 - Free plan: 5,000 errors/month. A crash loop can use that up; Sentry drops events above quota (no bill).
