@@ -1497,3 +1497,13 @@ Implements the owner's «Internal names» rule (audit §5.3).
   none, «Колонка А/Б», the comparison answers, letters, buttons) follow the interface language, not the test's
   language, so a student with a Russian interface sees a Kyrgyz test with Russian labels; the questions and texts are
   in the test's language. Option recorded: the player follows the attempt's language.
+
+### Owner 2026-12-18: module numbers on the student side (via the content studio)
+- Teacher side keeps the course-wide module numbering. Students never see the course-wide number: inside the subject
+  groups of «Уроки» it jumped (Общее 1, 28; Математика 2, 4, 6…). Agent choice: the «Уроки» rows and the course menu
+  show no number (brand rework Phase 2). Wherever a module is still named (the lesson page's menu button, «Мой план ·
+  Начните: …»), it is «{Предмет} · модуль k», where k counts inside the subject down the grouped list; without a
+  subject it is «Модуль k».
+- A closing run of the neutral subject (`general`, e.g. ru «Стратегия и пробные тесты») or of modules without a subject
+  is its own last group after all subjects, not second in the opening «Общее». A last module of an exam subject still
+  joins its subject. Code: `frontend/src/components/lms/exam/grid/grid.ts` (`partGroups`, `moduleRefs`).
