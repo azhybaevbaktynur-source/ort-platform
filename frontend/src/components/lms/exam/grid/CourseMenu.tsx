@@ -25,7 +25,8 @@ import { LeaveCourseDialog } from "@/components/lms/home/LeaveCourseLink";
 import { SubjectDot } from "@/components/lms/modules/plan/SubjectChips";
 import { lessonHref } from "@/components/lms/modules/lessons";
 import { Sheet, Skeleton, cn, focusRing } from "@/components/ui";
-import type { ModuleGrid, PartGroup } from "./grid";
+import type { ModuleGrid, ModuleRef, PartGroup } from "./grid";
+import { moduleRefLabel } from "./moduleLabel";
 import { SquareGlyph, squareClasses } from "./LessonSquare";
 
 export interface CourseMenuData {
@@ -35,8 +36,9 @@ export interface CourseMenuData {
   lessonsTotal: number;
   /** the module holding «Далее» (the current dot) */
   currentModuleId: string | null;
-  /** «Мой план»: the plan's «Начните здесь» module number, or 0 with a plan and no such module; null without a plan */
-  planStart: number | null;
+  /** «Мой план»: the plan's «Начните здесь» module (subject and number inside it; `n` 0 with a plan and no such
+   * module); null without a plan */
+  planStart: ModuleRef | null;
 }
 
 /** On «Уроки»: where a menu link jumps (the page scrolls there and keeps `?subject=` in the address). */
@@ -71,12 +73,14 @@ export function CourseMenu({ data, mode, expandModuleId = null, currentItemId = 
       {data.planStart !== null && (
         <Link href={`${base}/plan`} onClick={onNavigate} className={cn(link, "mb-1 bg-brand-50 font-semibold text-brand-800")}>
           <MapIcon aria-hidden="true" className="h-5 w-5 shrink-0 text-brand-700" />
-          <span className="min-w-0 flex-1">{t("modules.plan.myPlan")}</span>
-          {data.planStart > 0 && <span className="shrink-0 text-[11.5px] font-medium text-slate-500">{t("exam.grid.menu.planStart", { n: data.planStart })}</span>}
+          <span className="min-w-0 flex-1">
+            <span className="block">{t("modules.plan.myPlan")}</span>
+            {data.planStart.n > 0 && <span className="block text-[11.5px] font-medium leading-4 text-slate-500">{t("exam.grid.menu.planStart", { module: moduleRefLabel(t, profile, data.planStart) })}</span>}
+          </span>
         </Link>
       )}
       {data.parts.map((part) => {
-        const key = part.subject ?? "none";
+        const key = part.key;
         const heading = part.subject ? subjectLabel(t, profile, part.subject) : null;
         return (
           <div key={key} className="mt-1 first:mt-0">

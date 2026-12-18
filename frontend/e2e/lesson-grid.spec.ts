@@ -16,7 +16,8 @@ import { api, E2E_DIR, seed, settle, signIn, tr, VIEWPORTS, type Lang, type Seed
  *   footer «Урок 3 · …» and «Продолжить урок», its square ringed; nothing reordered (studio order, parts by subject);
  * - one Pro line, right above the locked module; the course menu (desktop inline, phones a sheet); `?subject=` lands on
  *   its part;
- * - the lesson page: the menu on the left with the module's lessons (desktop), «Модуль 1 · урок 3 из 4» on phones;
+ * - the lesson page: the menu on the left with the module's lessons (desktop), «Математика · модуль 1 · урок 3 из 4» on
+ *   phones (the number inside the subject, owner 2026-12-18);
  * - no sideways scroll at 375 ru and 360 ky.
  * Screens into $S4_SHOTS when set (Уроки, the menu sheet, a lesson with the menu, the Pro module; 375 / 1440 / 1920 ru,
  * 360 ky).
@@ -298,11 +299,13 @@ test("phones: the «Модули» sheet, the lesson's menu button, no sideways 
   await expect(page.locator(`#module-${ids.m3}`)).toBeInViewport();
   await shot(page, "pro-module", [375], L, async () => { await page.locator(`#module-${ids.m3}`).scrollIntoViewIfNeeded(); });
 
-  // the lesson page: «Модуль 1 · урок 3 из 4» opens the menu sheet
+  // the lesson page: «Математика · модуль 1 · урок 3 из 4» opens the menu sheet
   await page.setViewportSize(VIEWPORTS.phone);
   await page.goto(`/${L}/courses/${examId}/modules/${ids.m1}/items/${ids.l3}`);
   const lb = page.getByTestId("lesson-menu-button");
-  await expect(lb).toContainText(t("exam.grid.menu.lessonButton", { n: 1, k: 3, total: 4 }));
+  // the module is named inside its subject as «Уроки» groups it, never by its course-wide number (owner 2026-12-18)
+  const mathOne = t("exam.grid.moduleIn", { subject: t("modules.plan.subject.math"), n: 1 });
+  await expect(lb).toContainText(t("exam.grid.menu.lessonButton", { module: mathOne, k: 3, total: 4 }));
   await noSideScroll(page);
   await shot(page, "lesson-menu", [375]);
   await page.setViewportSize(VIEWPORTS.phone);

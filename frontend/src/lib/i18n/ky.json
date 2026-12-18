@@ -8373,7 +8373,7 @@
         "next": "кийинки"
       },
       "review": "Модулдун кайталоосу",
-      "squaresLabel": "{n}-модулдун сабактары",
+      "squaresLabel": "Сабактар: {title}",
       "showLessons": "Сабактарды көрсөтүү",
       "hideLessons": "Сабактарды жашыруу",
       "next": {
@@ -8396,14 +8396,15 @@
       "menu": {
         "label": "Курстун модулдары",
         "button": "Модулдар",
-        "planStart": "{n}-модулдан баштаңыз",
+        "planStart": "Баштаңыз: {module}",
         "materials": "Курстун материалдары",
         "files": "Курстун файлдары",
         "teachersTitle": "Курстун мугалимдери",
         "noTeachers": "Мугалимдер азырынча көрсөтүлгөн эмес",
-        "lessonButton": "{n}-модуль · {total} ичинен {k}-сабак",
+        "lessonButton": "{module} · {total} ичинен {k}-сабак",
         "close": "Жабуу"
-      }
+      },
+      "moduleIn": "{subject} · {n}-модуль"
     }
   },
   "course": {

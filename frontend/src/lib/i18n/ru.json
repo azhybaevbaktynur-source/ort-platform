@@ -8373,7 +8373,7 @@
         "next": "далее"
       },
       "review": "Обзор модуля",
-      "squaresLabel": "Уроки модуля {n}",
+      "squaresLabel": "Уроки: {title}",
       "showLessons": "Показать уроки",
       "hideLessons": "Скрыть уроки",
       "next": {
@@ -8396,14 +8396,15 @@
       "menu": {
         "label": "Модули курса",
         "button": "Модули",
-        "planStart": "Начните с модуля {n}",
+        "planStart": "Начните: {module}",
         "materials": "Материалы курса",
         "files": "Файлы курса",
         "teachersTitle": "Преподаватели курса",
         "noTeachers": "Преподаватели пока не указаны",
-        "lessonButton": "Модуль {n} · урок {k} из {total}",
+        "lessonButton": "{module} · урок {k} из {total}",
         "close": "Закрыть"
-      }
+      },
+      "moduleIn": "{subject} · модуль {n}"
     }
   },
   "course": {

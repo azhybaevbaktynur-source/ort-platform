@@ -8373,7 +8373,7 @@
         "next": "next"
       },
       "review": "Module review",
-      "squaresLabel": "Lessons of module {n}",
+      "squaresLabel": "Lessons: {title}",
       "showLessons": "Show lessons",
       "hideLessons": "Hide lessons",
       "next": {
@@ -8396,14 +8396,15 @@
       "menu": {
         "label": "Course modules",
         "button": "Modules",
-        "planStart": "Start with module {n}",
+        "planStart": "Start: {module}",
         "materials": "Course materials",
         "files": "Course files",
         "teachersTitle": "Course teachers",
         "noTeachers": "No teachers listed yet",
-        "lessonButton": "Module {n} · lesson {k} of {total}",
+        "lessonButton": "{module} · lesson {k} of {total}",
         "close": "Close"
-      }
+      },
+      "moduleIn": "{subject} · module {n}"
     }
   },
   "course": {

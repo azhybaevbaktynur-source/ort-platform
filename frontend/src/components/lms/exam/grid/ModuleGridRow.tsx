@@ -82,7 +82,7 @@ export function ModuleGridRow({ grid, rows, ctx, chip, onMark, next, open, onTog
           {reasons.length > 0 && <p className="text-[12.5px] leading-4 text-slate-600">{reasons.join(" · ")}</p>}
         </div>
         <div className="flex min-w-0 items-start gap-2">
-          <div role="list" aria-label={t("exam.grid.squaresLabel", { n: mod.number || 1 })} className="flex min-w-0 flex-1 flex-wrap items-center gap-[5px] sm:gap-1.5">
+          <div role="list" aria-label={t("exam.grid.squaresLabel", { title })} className="flex min-w-0 flex-1 flex-wrap items-center gap-[5px] sm:gap-1.5">
             {grid.lessons.map((sq) => (
               <span role="listitem" key={sq.item.id} className="inline-flex">
                 <LessonSquare sq={sq} href={href(sq)} isNext={next?.item.id === sq.item.id} />
