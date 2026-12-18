@@ -7,7 +7,6 @@ import Link from "next/link";
 import { useTranslation } from "@/lib/i18n/context";
 import { pickLocalized } from "@/lib/lms/localized";
 import type { HomeTodoOut } from "@/lib/lms/homeTypes";
-import { KindIcon } from "@/components/lms/assignments/assignmentUi";
 import { cn, focusRing } from "@/components/ui";
 import { fmtDayMonthTime } from "./format";
 
@@ -69,7 +68,6 @@ export function TodoRows({ rows, showCourse = true }: { rows: HomeTodoOut[]; sho
     <ul className="divide-y divide-slate-100">
       {rows.map((r) => (
         <SideRow key={r.attempt_id ?? r.assignment_id ?? r.assessment_id} href={todoHref(`/${lang}/courses`, r)}
-          icon={<KindIcon kind={r.kind} className="mt-1 h-4 w-4 text-slate-500 sm:mt-0.5" />}
           title={pickLocalized(r.title, lang) || t("assessments.untitled")}
           lines={(
             <>

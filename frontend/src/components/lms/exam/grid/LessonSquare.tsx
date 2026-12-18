@@ -98,8 +98,8 @@ export function squareClasses(state: SquareState, review: boolean): string {
     return "border-square-gold bg-white text-square-gold";
   }
   switch (state) {
-    case "started": return "border-brand-500 bg-[linear-gradient(135deg,#85cff3_50%,#fff_50%)]";
-    case "done": return "border-brand-500 bg-brand-500";
+    case "started": return "border-brand-600 bg-[linear-gradient(135deg,#c9defe_50%,#fff_50%)]";
+    case "done": return "border-brand-600 bg-brand-600";
     case "high": return "border-square-high bg-square-high text-white";
     case "locked": return "border-square-lock bg-square-lock text-slate-500";
     default: return "border-square-line bg-white";
@@ -166,7 +166,7 @@ export function LessonSquare({ sq, href, isNext, size = "md" }: {
         // §8.3: 18 px on phones, 20 from 640 px, 22 from 1024 px
         size === "sm" ? "h-[18px] w-[18px]" : "h-[18px] w-[18px] sm:h-5 sm:w-5 lg:h-[22px] lg:w-[22px]",
         squareClasses(sq.state, review),
-        isNext && "outline outline-[2.5px] outline-offset-2 outline-brand-500",
+        isNext && "outline outline-[2.5px] outline-offset-2 outline-brand-600",
         focusRing,
       )}>
       <SquareGlyph state={sq.state} review={review} />

@@ -316,7 +316,8 @@ test.describe("student frame (ru)", () => {
       for (const [id, key] of marks) {
         if (key === "cover") await expect(card(id).locator("img").first()).toBeVisible();
         // redesign slice 5: an exam's home card shows its parts as subject circles (no cover, no family mark)
-        else if (id === s.course_id) await expect(card(id).locator("[data-subject]"), "hub exam card parts").toHaveCount(5);
+        // brand rework Phase 2: the exam card shows one identity tile (the exam mark), not its parts
+        else if (id === s.course_id) await expect(card(id).locator('[data-icon="award"]'), "hub exam card mark").toHaveCount(1);
         else await expect(card(id).locator(`[data-icon="${key}"]`), `hub card ${key}`).toHaveCount(1);
       }
       const shot = async (name: string) => {

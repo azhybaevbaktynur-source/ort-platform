@@ -4180,7 +4180,8 @@
         "show": "Show the courses",
         "hide": "Collapse",
         "listLabel": "Subject test courses"
-      }
+      },
+      "allTests": "All tests"
     }
   },
   "shell": {

@@ -63,26 +63,23 @@ function Summary({ model }: { model: GridModel }) {
     <div data-testid="grid-summary" className="min-w-0">
       <p className="text-[18px] font-bold leading-6 text-slate-900 sm:text-[20px] sm:leading-7">{t("exam.grid.done", { percent: s.percent })}</p>
       <div role="progressbar" aria-label={t("exam.grid.progressLabel")} aria-valuemin={0} aria-valuemax={s.lessonsTotal}
-        aria-valuenow={s.lessonsDone} aria-valuetext={line} className="mt-2 h-2 overflow-hidden rounded-full bg-brand-100">
-        <div className="h-full rounded-full bg-brand-500 transition-[width]" style={{ width: `${s.percent}%` }} />
+        aria-valuenow={s.lessonsDone} aria-valuetext={line} className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
+        <div className="h-full min-w-2 rounded-full bg-brand-600 transition-[width]" style={{ width: `${s.percent}%` }} />
       </div>
       <p className="mt-1.5 text-[12.5px] leading-5 tabular-nums text-slate-600 sm:text-[13px]">{line}</p>
     </div>
   );
 }
 
-/** The legend replaces explanations (UI_CONTRACT §5); only the states this course can show. */
+/** The legend replaces explanations (UI_CONTRACT §5). Brand rework Phase 2 (owner-approved preview): three items,
+ * «Пройден», «Начат» and «Обзор модуля» (when the course has reviews); the other states explain themselves (the tick,
+ * the lock) and every square's tip names its state. */
 function Legend({ model }: { model: GridModel }) {
   const { t } = useTranslation();
   const hasReview = model.grids.some((g) => g.reviews.length > 0);
-  const hasCheck = model.grids.some((g) => g.lessons.some((s) => s.check));
-  const hasLock = model.grids.some((g) => g.lessons.some((s) => s.state === "locked"));
   const items: [SquareState, boolean, string][] = [
-    ["none", false, t("exam.grid.legend.none")],
-    ["started", false, t("exam.grid.legend.started")],
     ["done", false, t("exam.grid.legend.done")],
-    ...(hasCheck ? [["high", false, t("exam.grid.legend.high")] as [SquareState, boolean, string]] : []),
-    ...(hasLock ? [["locked", false, t("exam.grid.legend.locked")] as [SquareState, boolean, string]] : []),
+    ["started", false, t("exam.grid.legend.started")],
     ...(hasReview ? [["none", true, t("exam.grid.legend.review")] as [SquareState, boolean, string]] : []),
   ];
   return (
@@ -124,7 +121,7 @@ function MenuButton({ model, onOpen }: { model: GridModel; onOpen: () => void })
       <ListTree aria-hidden="true" className="h-5 w-5 shrink-0 text-brand-700" />
       <span className="min-w-0 flex-1">
         <span className="block text-[13.5px] font-semibold leading-5 text-slate-900">{t("exam.grid.menu.button")}</span>
-        {cur && <span className="block truncate text-[12px] leading-4 text-slate-600">{t("modules.lesson.moduleEyebrow", { n: cur.number || 1 })} · {name}</span>}
+        {cur && <span className="block truncate text-[12px] leading-4 text-slate-600">{name}</span>}
       </span>
     </button>
   );
@@ -212,8 +209,9 @@ function Grid({ exam, block, onModule, onMark }: {
   return (
     <SquareTipProvider>
       <CourseContext.Provider value={{ course, reload: parent.reload, setCourse: parent.setCourse }}>
-        <div className="flex w-full flex-col gap-4 lg:grid lg:grid-cols-[312px_minmax(0,1fr)] lg:items-start lg:gap-8">
-          <aside className="hidden min-w-0 rounded-card border border-slate-200 bg-white px-3 py-4 lg:block">
+        <div className="flex w-full flex-col gap-4 lg:grid lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start lg:gap-8">
+          {/* brand rework Phase 2: the menu sits on the white page with a hairline, not in a card */}
+          <aside className="hidden min-w-0 self-stretch border-r border-slate-200 pr-4 lg:block">
             <CourseMenu data={model.menu} mode="lessons" onJump={jump} />
           </aside>
           <section id={`c-${block.id}`} aria-label={pickLocalized(block.title, lang, block.default_language)} className="flex min-w-0 flex-col gap-4 lg:gap-5">

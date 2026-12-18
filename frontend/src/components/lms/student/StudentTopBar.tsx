@@ -456,7 +456,7 @@ function AccountBody({ props, phone, onNavigate, start, onStart }: {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-3 px-3 pt-1">
-        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-navy-800 text-[14px] font-bold text-white">{initials(user.name)}</span>
+        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[14px] font-bold text-slate-800 ring-1 ring-inset ring-slate-200">{initials(user.name)}</span>
         <div className="min-w-0">
           <p className="break-words text-[15px] font-semibold leading-5 text-slate-900">{user.name}</p>
           {user.email !== user.name && <p className="break-all text-[13px] leading-5 text-slate-600">{user.email}</p>}
@@ -559,7 +559,7 @@ export function StudentTopBar(props: StudentShellProps) {
 
   const iconBtn = cn("inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100", RING);
   const avatar = (size: "sm" | "md") => (
-    <span aria-hidden="true" className={cn("flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-navy-800 font-bold text-white",
+    <span aria-hidden="true" className={cn("flex shrink-0 items-center justify-center rounded-full bg-slate-100 font-bold text-slate-800 ring-1 ring-inset ring-slate-200",
       size === "sm" ? "h-[30px] w-[30px] text-[12px]" : "h-9 w-9 text-[13px]")}>
       {initials(user.name)}
     </span>

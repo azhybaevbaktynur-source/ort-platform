@@ -1,18 +1,18 @@
 "use client";
 
 // Redesign S4 (docs/designs/student-khan-layout.md §2.3 «Module row», §3 `ModuleGridRow`; mockup `.mc`): one module of
-// the grid. «Модуль N» (the UI prints the number, UI_CONTRACT §3.3) and at most one chip («Пройден», a study-plan mark
-// such as «Начните здесь», or «Слабая тема»), the title, «d из t уроков · duration», then one square per lesson in
-// studio order, a thin divider and a star per module review. The module holding «Далее» is highlighted in place
-// (border, light fill) with a footer: «Урок N · title», the content types with minutes and «Продолжить урок»; the next
-// square carries a ring. Nothing is reordered (UI_CONTRACT §2.1). The chevron expands the row into today's lesson rows
+// the grid. At most one chip («Пройден», a study-plan mark such as «Начните здесь», or «Слабая тема»), the title,
+// «d из t уроков · duration», then one square per lesson in studio order, a thin divider and a star per module review.
+// Brand rework Phase 2 (docs/designs/brand-rework.md, preview v4): no «Модуль N» eyebrow (inside subject groups the
+// course-order numbers jumped 1, 28, 2, 4); the module holding «Далее» gets a 3 px Лазурит edge on the left (no
+// ring, no fill) and a footer: «Урок N · title», the parts in words («Видео 3 мин · текст 10 мин · проверка, 5
+// вопросов», no icons: the words already say it) and «Продолжить урок»; the next square carries a ring. Nothing is reordered (UI_CONTRACT §2.1). The chevron expands the row into today's lesson rows
 // (`LessonRow`: chips, minutes, «Отметить как выполненное»). `#module-{id}` stays the anchor (lesson breadcrumb, menu).
 import React, { useId } from "react";
 import { ChevronDown } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { pickLocalized } from "@/lib/lms/localized";
 import { useCourse } from "@/components/lms/CourseContext";
-import { ContentTypeIcon } from "@/components/lms/SubjectBadge";
 import { formatDuration, lessonHref } from "@/components/lms/modules/lessons";
 import { LessonRow, type PlanCtx } from "@/components/lms/modules/plan/LessonRow";
 import { PlanMarkChip, type ModuleMarkInfo } from "@/components/lms/modules/plan/PlanMarkChip";
@@ -70,14 +70,11 @@ export function ModuleGridRow({ grid, rows, ctx, chip, onMark, next, open, onTog
         : null;
   return (
     <article id={`module-${mod.id}`} aria-labelledby={titleId} data-testid="module-row" data-next={isNext ? "true" : undefined}
-      className={cn("scroll-mt-[calc(var(--bar-h,0px)+1rem)] rounded-card border bg-white",
-        isNext ? "border-2 border-brand-500 bg-gradient-to-b from-brand-50 to-white to-70% shadow-[0_10px_30px_-18px_rgba(0,129,211,0.7)]" : "border-slate-200")}>
+      className={cn("scroll-mt-[calc(var(--bar-h,0px)+1rem)] overflow-hidden rounded-card border border-slate-200 bg-white",
+        isNext && "shadow-[inset_3px_0_0_theme(colors.brand.600)]")}>
       <div className={cn("grid gap-x-6 gap-y-2.5 p-3.5 sm:p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-center lg:px-5")}>
         <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase leading-5 tracking-[0.05em] text-slate-500 sm:text-[12px]">
-            <span>{t("modules.lesson.moduleEyebrow", { n: mod.number || 1 })}</span>
-            {chipNode && <span className="inline-flex normal-case tracking-normal">{chipNode}</span>}
-          </div>
+          {chipNode && <div className="flex flex-wrap items-center gap-2">{chipNode}</div>}
           <h3 id={titleId} className={cn("break-words text-[14px] font-semibold leading-5 sm:text-[15.5px]", locked || muted ? "text-slate-600" : "text-slate-900")}>
             {title}
           </h3>
@@ -122,26 +119,24 @@ function NextFooter({ sq, href }: { sq: GridSquare; href: string }) {
   const name = pickLocalized(sq.item.title, lang, course.default_language) || t("modules.untitledItem");
   const heading = sq.kind === "review" ? `${t("exam.grid.review")} · ${name}` : t("exam.grid.tip.lesson", { n: sq.n, title: name });
   const textS = Math.max(0, sq.duration_s - sq.video_s);
-  const types: React.ReactNode[] = [];
+  const types: string[] = [];
   if (sq.kind === "review") {
-    types.push(<span key="r" className="inline-flex items-center gap-1.5"><ContentTypeIcon type="review" size="sm" className="text-slate-600" />{t("exam.grid.next.review")}</span>);
+    types.push(t("exam.grid.next.review"));
   } else {
-    if (sq.video_s > 0) types.push(<span key="v" className="inline-flex items-center gap-1.5"><ContentTypeIcon type="video" size="sm" className="text-slate-600" />{t("exam.grid.next.video", { duration: formatDuration(sq.video_s, t) })}</span>);
+    if (sq.video_s > 0) types.push(t("exam.grid.next.video", { duration: formatDuration(sq.video_s, t) }));
     if (textS > 0 || sq.video_s === 0) {
       const d = formatDuration(textS, t);
-      types.push(<span key="t" className="inline-flex items-center gap-1.5"><ContentTypeIcon type="page" size="sm" className="text-slate-600" />{d ? t("exam.grid.next.text", { duration: d }) : t("modules.plan.lesson")}</span>);
+      types.push(d ? t("exam.grid.next.text", { duration: d }) : t("modules.plan.lesson"));
     }
-    if (sq.check) {
-      types.push(<span key="c" className="inline-flex items-center gap-1.5"><ContentTypeIcon type="check" size="sm" className="text-slate-600" />
-        {sq.questions ? t("exam.grid.next.check", { count: sq.questions }) : t("exam.grid.next.checkPlain")}</span>);
-    }
+    if (sq.check) types.push(sq.questions ? t("exam.grid.next.check", { count: sq.questions }) : t("exam.grid.next.checkPlain"));
   }
+  const parts = types.join(" · ");
   return (
     <div data-testid="next-footer" className="flex flex-col gap-3 border-t border-slate-200 pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between lg:col-span-2">
       <div className="min-w-0">
-        <span className="block text-[11.5px] font-bold uppercase tracking-[0.07em] text-brand-700">{t("exam.next.eyebrow")}</span>
-        <p className="mt-0.5 break-words text-[15px] font-semibold leading-5 text-slate-900 sm:text-[16px]">{heading}</p>
-        {types.length > 0 && <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] leading-5 text-slate-600">{types}</p>}
+        <span className="block text-[12px] leading-4 text-slate-500">{t("exam.next.eyebrow")}</span>
+        <p className="mt-1 break-words text-[15px] font-semibold leading-5 text-slate-900 sm:text-[16px]">{heading}</p>
+        {parts && <p className="mt-1 text-[12.5px] leading-5 tabular-nums text-slate-500 first-letter:uppercase">{parts}</p>}
       </div>
       <LinkButton href={href} className="w-full shrink-0 sm:w-auto">
         {t("course.overview.continueLesson")}

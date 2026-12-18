@@ -7,9 +7,12 @@
 // «Далее: …» unless the «Продолжить» card names the same step, the newest mock; other courses: teacher, next due,
 // last result) and one secondary button. The page's one primary button stays «Продолжить». The catalog and the
 // Teaching list keep `CourseCard` (with its cover).
+// Brand rework Phase 2 (docs/designs/brand-rework.md, icon rule): one identity tile per card (an exam: its mark on a
+// light Лазурит tile, no row of subject tiles), «Далее: …» without an arrow icon, buttons without arrows, the countdown
+// pill without its icon; the newest mock keeps its gold trophy (a result, not decoration).
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarClock, Trophy } from "lucide-react";
+import { Trophy } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import type { HomeCourseOut, HomeExamOut } from "@/lib/lms/homeTypes";
 import type { Lang } from "@/lib/lms/types";
@@ -18,7 +21,7 @@ import { examStepHref } from "@/lib/lms/examSpace";
 import { nextStepLink } from "@/lib/lms/lastPlace";
 import { examDayStart } from "@/components/ui/Countdown";
 import { LinkButton, Skeleton, cn } from "@/components/ui";
-import { SubjectBadge, toneOfCourseSubject, toneOfIcon, type SubjectTone } from "@/components/lms/SubjectBadge";
+import { SubjectBadge, toneOfCourseSubject } from "@/components/lms/SubjectBadge";
 import { CourseRowMark } from "@/components/lms/student/CourseRowMark";
 import { CourseMark } from "@/lib/lms/courseIcon";
 import { isSubjectTestCard } from "@/lib/lms/templates";
@@ -49,8 +52,7 @@ export function CountdownPill({ date }: { date: string }) {
   if (ms <= -86_400_000) return null;
   const days = Math.floor(ms / 86_400_000);
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-50 px-2.5 py-0.5 text-[13px] font-semibold leading-5 text-brand-700 max-sm:px-2 max-sm:text-[12px]">
-      <CalendarClock aria-hidden="true" className="h-3.5 w-3.5" />
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-50 px-2.5 py-0.5 text-[13px] font-semibold leading-5 text-brand-800 max-sm:px-2 max-sm:text-[12px]">
       {days < 1 ? t("home.hub.card.examToday") : t("home.hub.card.examIn", { count: days })}
     </span>
   );
@@ -72,15 +74,15 @@ function Bar({ done, total, label }: { done: number; total: number; label: strin
   return (
     <div className="space-y-1">
       <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}
-        className="h-2 overflow-hidden rounded-full bg-brand-100 max-sm:h-1.5">
-        <div className="h-full rounded-full bg-brand-500" style={{ width: `${total > 0 ? Math.min(100, (done / total) * 100) : 0}%` }} />
+        className="h-2 overflow-hidden rounded-full bg-slate-100 max-sm:h-1.5">
+        <div className="h-full min-w-2 rounded-full bg-brand-600" style={{ width: `${total > 0 ? Math.min(100, (done / total) * 100) : 0}%` }} />
       </div>
       <p aria-hidden="true" className={META}>{label}</p>
     </div>
   );
 }
 
-/** One square per module (studio order): done = teal, started = light sky, not started = grey. */
+/** One square per module (studio order): done = Лазурит, started = light Лазурит, not started = grey (as the grid). */
 function ModuleStrip({ modules }: { modules: { done: number; total: number }[] }) {
   const { t } = useTranslation();
   const finished = modules.filter((m) => m.total > 0 && m.done >= m.total).length;
@@ -89,24 +91,16 @@ function ModuleStrip({ modules }: { modules: { done: number; total: number }[] }
       className="flex flex-wrap gap-[3px]">
       {modules.map((m, i) => (
         <span key={i} className={cn("h-2.5 w-2.5 rounded-[3px] max-sm:h-2 max-sm:w-2",
-          m.total > 0 && m.done >= m.total ? "bg-state-done" : m.done > 0 ? "bg-brand-300" : "bg-slate-200")} />
+          m.total > 0 && m.done >= m.total ? "bg-brand-600" : m.done > 0 ? "bg-brand-200" : "bg-slate-200")} />
       ))}
     </div>
   );
 }
 
-function Tones({ tones }: { tones: SubjectTone[] }) {
-  return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1.5 max-sm:gap-1">
-      {tones.map((tone, i) => <SubjectBadge key={`${tone}-${i}`} tone={tone} size="md" className="max-sm:h-6 max-sm:w-6" />)}
-    </div>
-  );
-}
-
-/** A course's own mark (or its cover thumbnail) in a small tile, for courses without a subject colour. */
+/** A course's own mark (or its cover thumbnail) in its identity tile (an exam: the exam mark, as in the course header). */
 function MarkTile({ course }: { course: HomeCourseOut }) {
   return (
-    <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-brand-50 text-brand-700 max-sm:h-6 max-sm:w-6 [&>svg]:h-4 [&>svg]:w-4">
+    <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-brand-50 text-brand-600 max-sm:h-8 max-sm:w-8 [&>svg]:h-5 [&>svg]:w-5">
       <CourseRowMark course={{ exam_family: course.exam_family ?? null, subject: course.subject ?? null, cover_url: course.cover_url }} />
     </span>
   );
@@ -138,7 +132,6 @@ function NextLine({ exam, mockKey }: { exam: HomeExamOut; mockKey: string }) {
   const locked = step.kind === "pro" || step.locked;
   return (
     <p className={cn(FACT, "font-medium text-slate-800")}>
-      <ArrowRight aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
       <span className="min-w-0 break-words max-sm:line-clamp-2">{text}{locked && <span className="ml-2 inline-flex align-middle"><ProChip /></span>}</span>
     </p>
   );
@@ -169,7 +162,6 @@ export function ExamHomeCard({ course, exam, loading, heroHref, headingLevel = 3
   const title = pickLocalized(course.title, lang as Lang, course.default_language) || t("courses.list.untitled");
   const prog = exam?.progress && exam.progress.total > 0 ? exam.progress : null;
   const sameAsHero = !!exam && !!heroHref && examStepHref(exam.next, lang, exam.exam_course_id) === heroHref;
-  const icons = exam?.part_icons ?? [];
   const last = exam?.last_mock && exam.last_mock.value !== null ? exam.last_mock : null;
   // ORT subject tests §3.6: a subject test course's last result is «Последний предметный тест»
   const lastKey = isSubjectTestCard(course) ? "home.hub.exams.lastSubject" : "home.hub.exams.lastMock";
@@ -179,7 +171,7 @@ export function ExamHomeCard({ course, exam, loading, heroHref, headingLevel = 3
   return (
     <li className={CARD} data-testid="home-exam-card">
       <TopRow date={course.exam_date}
-        badges={icons.length > 0 ? <Tones tones={icons.map(toneOfIcon)} /> : <MarkTile course={course} />} />
+        badges={<MarkTile course={course} />} />
       <Title title={title} href={href} level={headingLevel} />
       {prog && (
         <Bar done={prog.done} total={prog.total}
@@ -190,7 +182,7 @@ export function ExamHomeCard({ course, exam, loading, heroHref, headingLevel = 3
         {exam ? (sameAsHero ? null : <NextLine exam={exam} mockKey={isSubjectTestCard(course) ? SUBJECT_MOCK_KEY : MOCK_KEY} />) : loading ? <Skeleton aria-hidden="true" className="h-5 w-3/4" /> : null}
         {lastText && <TrophyLine text={lastText} />}
         <div className="relative z-10 pt-1">
-          <LinkButton href={href} variant="secondary" size="sm" className={BTN} rightIcon={<ArrowRight aria-hidden="true" className="h-4 w-4" />}>
+          <LinkButton href={href} variant="secondary" size="sm" className={BTN}>
             {t("home.hub.step.open")}
           </LinkButton>
         </div>
@@ -246,13 +238,12 @@ export function GeneralHomeCard({ course, headingLevel = 3 }: { course: HomeCour
       <div className="mt-auto space-y-2 pt-0.5 max-sm:space-y-1.5">
         {course.next_due_at && (
           <p className={cn(FACT, soon ? "font-medium text-danger-700" : "text-slate-600")}>
-            <CalendarClock aria-hidden="true" className={cn("mt-0.5 h-4 w-4 shrink-0", soon ? "text-danger-700" : "text-slate-500")} />
             <span className="min-w-0 truncate">{t("home.todo.due", { date: fmtDayMonthTime(course.next_due_at, lang) })}</span>
           </p>
         )}
         {last && <TrophyLine text={t("home.hub.card.lastResult", { value: last })} />}
         <div className="relative z-10 pt-1">
-          <LinkButton href={step.href} variant="secondary" size="sm" className={BTN} rightIcon={<ArrowRight aria-hidden="true" className="h-4 w-4" />}>
+          <LinkButton href={step.href} variant="secondary" size="sm" className={BTN}>
             {t(step.label)}
           </LinkButton>
         </div>

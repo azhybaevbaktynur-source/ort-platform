@@ -21,7 +21,7 @@
 // tiles; the student footer. A new student sees only the greeting, one «Выбрать экзамен» button and the footer.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Compass, Flame, Megaphone, Plus } from "lucide-react";
+import { ChevronRight, Compass, Flame, Plus } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { useAuth } from "@/lib/auth-context";
 import { loadHome, peekHomeActivity } from "@/lib/lms/pageData";
@@ -144,17 +144,18 @@ function ContinueCard({ target, courses, home }: {
   const strip = moduleStrip(target, home?.exams);
   const done = strip ? strip.lessons.filter((l) => l.done).length : 0;
   return (
-    // slice 2 («Ледник»): the continue card is the brand's deep gradient (white text >= 4.7:1), its button white
+    // brand rework Phase 2 (preview v4): a white card like the others; Лазурит only on its button (the page's one
+    // primary button)
     <section aria-labelledby="hub-continue"
-      className={cn(CARD, "flex flex-col gap-3 border-transparent bg-gradient-to-br from-continue-from to-continue-to text-white max-sm:gap-2.5 max-sm:rounded-[14px] max-sm:p-3 sm:p-6")}>
-      <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-xs font-semibold uppercase leading-4 tracking-wide text-white max-sm:text-[11px]">
+      className={cn(CARD, "flex flex-col gap-3 max-sm:gap-2.5 max-sm:rounded-[14px] max-sm:p-3 sm:p-6")}>
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-[13px] font-medium leading-5 text-slate-600 max-sm:text-[12px]">
         <h2 id="hub-continue">{t("home.hub.continue")}</h2>
         {text.courseTitle && <span aria-hidden="true">·</span>}
-        {text.courseTitle && <span className="min-w-0 break-words normal-case tracking-normal">{text.courseTitle}</span>}
+        {text.courseTitle && <span className="min-w-0 break-words">{text.courseTitle}</span>}
       </div>
-      <div className="min-w-0 space-y-0.5">
-        <p title={text.place} className="break-words text-[22px] font-bold leading-7 text-white max-sm:line-clamp-2 max-sm:text-[16px] max-sm:leading-[22px]">{text.place}</p>
-        {text.meta && <p className="break-words text-sm leading-5 text-white max-sm:truncate max-sm:text-[13px]">{text.meta}</p>}
+      <div className="min-w-0 space-y-1">
+        <p title={text.place} className="break-words text-[22px] font-bold leading-7 tracking-[-0.01em] text-slate-900 max-sm:line-clamp-2 max-sm:text-[17px] max-sm:leading-[22px]">{text.place}</p>
+        {text.meta && <p className="break-words text-sm leading-5 text-slate-600 max-sm:truncate max-sm:text-[13px]">{text.meta}</p>}
       </div>
       <div className="mt-auto flex flex-col gap-3 max-sm:gap-2.5 sm:flex-row sm:items-end sm:justify-between">
         {strip ? (
@@ -162,14 +163,13 @@ function ContinueCard({ target, courses, home }: {
             <div aria-hidden="true" data-testid="continue-strip" className="flex flex-wrap gap-1">
               {strip.lessons.map((l) => (
                 <span key={l.item_id} className={cn("h-3.5 w-3.5 rounded-[4px] max-sm:h-3 max-sm:w-3",
-                  l.done ? "bg-white" : "bg-white/30", l.item_id === strip.current && "ring-2 ring-gold-300 ring-offset-1 ring-offset-continue-from")} />
+                  l.done ? "bg-brand-600" : "bg-white ring-[1.3px] ring-inset ring-slate-300", l.item_id === strip.current && !l.done && "bg-brand-200 ring-0")} />
               ))}
             </div>
-            <p className="text-xs leading-4 text-white">{t("home.hub.moduleLessons", { done, count: strip.lessons.length })}</p>
+            <p className="text-xs leading-4 text-slate-600">{t("home.hub.moduleLessons", { done, count: strip.lessons.length })}</p>
           </div>
         ) : <span className="max-sm:hidden" />}
-        <LinkButton href={text.href} size="lg" rightIcon={<ArrowRight aria-hidden="true" className="h-5 w-5" />}
-          className="w-full shrink-0 bg-white text-brand-800 hover:bg-brand-50 active:bg-brand-100 focus-visible:ring-white focus-visible:ring-offset-continue-to max-sm:min-h-11 sm:w-auto">
+        <LinkButton href={text.href} size="lg" className="w-full shrink-0 max-sm:min-h-11 sm:w-auto">
           {text.action}
         </LinkButton>
       </div>
@@ -181,7 +181,11 @@ function ContinueCard({ target, courses, home }: {
  * with its course, then the announcement rows (OPEN Q1: the newest three). */
 function HubTodo({ home }: { home: HomeOut }) {
   const { lang, t } = useTranslation();
-  const todo = home.todo ?? [];
+  const all = home.todo ?? [];
+  // brand rework Phase 2 (owner-approved fix): six open mocks of one exam are one row (the first, in the server's
+  // order) and a quiet «Все тесты · 6» row to the exam's Тесты, not six rows of the same thing
+  const oneExamTests = all.length > 1 && all.every((r) => r.kind === "quiz" && r.course_id === all[0].course_id);
+  const todo = oneExamTests ? all.slice(0, 1) : all;
   const news = (home.announcements ?? []).slice(0, 3);
   return (
     <SideSection id="home-todo" title={t("home.todo.title")} titleClassName="max-sm:text-[15px] max-sm:leading-5">
@@ -190,11 +194,20 @@ function HubTodo({ home }: { home: HomeOut }) {
       ) : (
         <>
           {todo.length > 0 && <TodoRows rows={todo} />}
+          {oneExamTests && (
+            <Link href={`/${lang}/courses/${all[0].course_id}/tests`} data-testid="todo-all-tests"
+              className={cn("mx-1 mb-1 flex min-h-11 items-center justify-between gap-3 rounded-xl border-t border-slate-100 px-2 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100", focusRing)}>
+              {t("home.hub.allTests")}
+              <span className="inline-flex items-center gap-1.5 font-medium text-slate-500">
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-100 px-1.5 text-[11px] tabular-nums text-slate-700">{all.length}</span>
+                <ChevronRight aria-hidden="true" className="h-4 w-4" />
+              </span>
+            </Link>
+          )}
           {news.length > 0 && (
             <ul className={cn("divide-y divide-slate-100", todo.length > 0 && "border-t border-slate-100")}>
               {news.map((r) => (
                 <SideRow key={r.id} href={`/${lang}/courses/${r.course_id}/announcements`}
-                  icon={<Megaphone aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-slate-500 sm:mt-0.5" />}
                   title={r.title}
                   lines={(
                     <>

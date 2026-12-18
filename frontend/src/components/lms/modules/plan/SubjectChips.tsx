@@ -8,7 +8,7 @@ import React from "react";
 import { ListChecks } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { profilePart, subjectIcon, subjectLabel, useProfile } from "@/lib/lms/profile";
-import { SubjectBadge as Badge, toneOfIcon, type BadgeSize } from "@/components/lms/SubjectBadge";
+import { SubjectBadge as Badge, SubjectDot as Dot, toneOfIcon, type BadgeSize } from "@/components/lms/SubjectBadge";
 import { cn, focusRing } from "@/components/ui";
 
 /** Slice 2: the subject's solid circle (`components/lms/SubjectBadge.tsx`), its colour and glyph from the profile's
@@ -19,6 +19,12 @@ export function SubjectBadge({ subject, muted = false, size = "md", className }:
 }) {
   const profile = useProfile();
   return <Badge tone={toneOfIcon(subjectIcon(profile, subject))} locked={muted} size={size} className={className} />;
+}
+
+/** A subject's colour dot (the course menu: the list beside it carries the tile). */
+export function SubjectDot({ subject, muted = false, className }: { subject: string | null; muted?: boolean; className?: string }) {
+  const profile = useProfile();
+  return <Dot tone={toneOfIcon(subjectIcon(profile, subject))} locked={muted} className={className} />;
 }
 
 /** An exam part's circle (М1 Сравнение, М2 Задачи, …) from the profile's part icon. */

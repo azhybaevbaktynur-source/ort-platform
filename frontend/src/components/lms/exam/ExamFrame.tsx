@@ -16,7 +16,13 @@
 //   it replaces the global phone bottom bar, and there is no bottom bar outside a course.
 import React, { useEffect, useRef } from "react";
 import Link from "next/link";
-import { Award, BookOpen, ChartLine, ClipboardList, House, RotateCcw, type LucideIcon } from "lucide-react";
+import type { Icon } from "@phosphor-icons/react";
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowCounterClockwise";
+import { BookOpenIcon } from "@phosphor-icons/react/dist/csr/BookOpen";
+import { ChartLineUpIcon } from "@phosphor-icons/react/dist/csr/ChartLineUp";
+import { ExamIcon } from "@phosphor-icons/react/dist/csr/Exam";
+import { SunHorizonIcon } from "@phosphor-icons/react/dist/csr/SunHorizon";
+import { CourseMark } from "@/lib/lms/courseIcon";
 import { useTranslation } from "@/lib/i18n/context";
 import type { ExamTab, ExamTabKey, ExamTabsResult } from "@/lib/lms/examTabs";
 import { pickLocalized } from "@/lib/lms/localized";
@@ -35,8 +41,9 @@ export interface ExamFrameExam {
 /** Below 640 px: one equal cell per tab (five; three in a subject test course without lessons). */
 const BAR_COLS: Record<number, string> = { 3: "grid-cols-3", 4: "grid-cols-4", 5: "grid-cols-5" };
 
-const TAB_ICON: Record<ExamTabKey, LucideIcon> = {
-  today: House, lessons: BookOpen, tests: ClipboardList, review: RotateCcw, progress: ChartLine,
+/** Brand rework Phase 2: Phosphor; the current tab's glyph is duotone. */
+const TAB_ICON: Record<ExamTabKey, Icon> = {
+  today: SunHorizonIcon, lessons: BookOpenIcon, tests: ExamIcon, review: ArrowCounterClockwiseIcon, progress: ChartLineUpIcon,
 };
 
 function useKeepActiveInView(activeKey: string | null) {
@@ -98,7 +105,7 @@ export function ExamTabBar({ tabs }: { tabs: ExamTabsResult }) {
                     tab.active
                       ? "text-brand-800 before:absolute before:inset-x-3 before:top-0 before:h-[3px] before:rounded-b-full before:bg-brand-600"
                       : "text-slate-600 hover:text-slate-900")}>
-                  <Icon aria-hidden="true" className={cn("h-5 w-5 shrink-0", tab.active ? "text-brand-700" : "text-slate-500")} />
+                  <Icon aria-hidden="true" weight={tab.active ? "duotone" : "regular"} className={cn("h-[22px] w-[22px] shrink-0", tab.active ? "text-brand-600" : "text-slate-500")} />
                   <span className="max-w-full truncate">{tab.label}</span>
                 </Link>
               </li>
@@ -140,8 +147,9 @@ export function ExamFrame({ exam, tabs }: { exam: ExamFrameExam; tabs: ExamTabsR
     <header className="mb-4 border-b border-slate-200 pb-3 sm:mb-6 sm:pb-0">
       {/* not a heading: each tab page has its own h1 */}
       <div className="flex items-center gap-2.5 sm:mb-3 sm:gap-3">
-        <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-700 sm:h-11 sm:w-11">
-          <Award className="h-[18px] w-[18px] sm:h-5 sm:w-5" />
+        {/* the exam's identity tile (brand rework: the course mark, duotone, on a light Лазурит tint) */}
+        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 sm:h-11 sm:w-11">
+          <CourseMark course={{ exam_family: exam.exam_family ?? null, subject: null }} className="h-6 w-6 sm:h-7 sm:w-7" />
         </span>
         <div className="min-w-0">
           <p className="break-words text-[18px] font-bold leading-6 text-slate-900 sm:text-title">{title}</p>

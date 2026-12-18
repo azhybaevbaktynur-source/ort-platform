@@ -211,7 +211,9 @@ test("desktop: the grid, the tip, «Далее» in place, one Pro line, the cou
   await expect(page.getByTestId("grid-summary")).toContainText(t("exam.grid.done", { percent: 33 }));
   await expect(page.getByTestId("grid-summary")).toContainText(t("exam.grid.lessonsOf", { done: 2, count: 6 }));
   const legend = page.getByRole("list", { name: t("exam.grid.legend.label") });
-  for (const k of ["none", "started", "done", "high", "locked", "review"]) await expect(legend).toContainText(t(`exam.grid.legend.${k}`));
+  // brand rework Phase 2: a three-item legend (the tick, the lock and the tips explain the rest)
+  for (const k of ["done", "started", "review"]) await expect(legend).toContainText(t(`exam.grid.legend.${k}`));
+  for (const k of ["none", "high", "locked"]) await expect(legend).not.toContainText(t(`exam.grid.legend.${k}`));
 
   // the tip
   await square(page, ids.l2).hover();

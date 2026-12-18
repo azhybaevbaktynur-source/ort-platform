@@ -87,13 +87,15 @@ test.describe("student hub (ru)", () => {
     const startTest = card.getByRole("link", { name: t("exam.next.action.mock") });
     await expect(startTest).toHaveAttribute("href", new RegExp(`^/${L}/courses/${s.course_id}/assessments/[^/]+$`));
     await expect(card).not.toContainText(t("home.hub.overview"));
-    // the page's one primary button (slice 2: white on the card's brand gradient)
-    await expect(card.getByRole("link").first()).toHaveClass(/bg-white/);
-    await expect(card).toHaveClass(/from-continue-from/);
-    // slice 5: «Мои курсы» with the one exam card (its parts as subject circles); no group without another course
+    // the page's one primary button (brand rework Phase 2: a white card, the button in Лазурит)
+    await expect(card.getByRole("link").first()).toHaveClass(/bg-brand-600/);
+    await expect(card).not.toHaveClass(/from-continue-from/);
+    // slice 5: «Мои курсы» with the one exam card (brand rework: one identity tile, no row of subject tiles); no group
+    // without another course
     const mine = page.getByRole("region", { name: t("home.hub.coursesTitle") });
     await expect(mine.locator("#exams li")).toHaveCount(1);
-    await expect(mine.locator("#exams li [data-subject]")).toHaveCount(5);
+    await expect(mine.locator("#exams li [data-subject]")).toHaveCount(0);
+    await expect(mine.locator('#exams li [data-icon="award"]')).toHaveCount(1);
     await expect(mine.locator("section[aria-labelledby^='group-']")).toHaveCount(0);
     // the footer's four links (no teacher link for a student); «Экзамены в каталоге» (read once near the screen): the ОРТ tile to the catalog's family
     const footer = page.getByRole("navigation", { name: t("home.hub.footer.label") });

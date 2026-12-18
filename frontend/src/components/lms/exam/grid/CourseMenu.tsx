@@ -1,9 +1,12 @@
 "use client";
 
 // Redesign S4 (docs/designs/student-khan-layout.md §2.3, §3 `CourseMenu`, §8.5 feature map; mockup `.cm`): the course
-// menu. Course title, «N модулей · M уроков», «Мой план» when the student has a plan, then each part with its subject
-// circle and module count and its modules as numbered links with a done tick, the current dot or a lock; at the bottom
-// «Материалы курса» (announcements, files, teachers, leave the course: gaps of the feature map closed here).
+// menu. «Мой план» when the student has a plan, then each part with its subject colour dot and module count and its
+// modules as links with a done tick, the current dot or a lock; at the bottom «Материалы курса» (announcements, files,
+// teachers, leave the course: gaps of the feature map closed here).
+// Brand rework Phase 2 (docs/designs/brand-rework.md, preview v4): no course title and counts on top (the page header
+// and the progress card say them: one place per fact), a colour dot instead of the subject tile (the list beside it
+// has the tile), no course-order numbers (they jumped inside subject groups), sentence-case «Материалы курса».
 // - On «Уроки» a module link scrolls to its grid row (`#module-{id}`) and a part heading to its part (`#part-{subject}`,
 //   the old `?subject=` filter as an anchor). On a lesson page the links go to «Уроки» and the current module is
 //   expanded to its lessons (the current lesson marked) and its review.
@@ -19,7 +22,7 @@ import { subjectLabel, useProfile } from "@/lib/lms/profile";
 import type { StaffPublicOut } from "@/lib/lms/types";
 import { useCourse } from "@/components/lms/CourseContext";
 import { LeaveCourseDialog } from "@/components/lms/home/LeaveCourseLink";
-import { SubjectBadge } from "@/components/lms/modules/plan/SubjectChips";
+import { SubjectDot } from "@/components/lms/modules/plan/SubjectChips";
 import { lessonHref } from "@/components/lms/modules/lessons";
 import { Sheet, Skeleton, cn, focusRing } from "@/components/ui";
 import type { ModuleGrid, PartGroup } from "./grid";
@@ -55,8 +58,6 @@ export function CourseMenu({ data, mode, expandModuleId = null, currentItemId = 
   const profile = useProfile();
   const base = `/${lang}/courses/${course.id}`;
   const lessonsUrl = `${base}/lessons`;
-  const title = pickLocalized(course.title, lang, course.default_language) || t("courses.list.untitled");
-  const counts = `${t("modules.plan.stageModules", { count: data.modulesTotal })} · ${t("exam.grid.lessonsCount", { count: data.lessonsTotal })}`;
   /** a link inside «Уроки» scrolls in place; elsewhere it opens «Уроки» at that place */
   const jump = (to: MenuJump) => (e: React.MouseEvent) => {
     onNavigate?.();
@@ -64,15 +65,11 @@ export function CourseMenu({ data, mode, expandModuleId = null, currentItemId = 
     e.preventDefault();
     onJump(to);
   };
-  const link = cn("flex min-h-10 items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 text-left text-[13.5px] leading-5 text-slate-800 hover:bg-brand-50", focusRing, "focus-visible:ring-offset-0");
+  const link = cn("flex min-h-10 items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 text-left text-[13.5px] leading-5 text-slate-700 hover:bg-slate-100", focusRing, "focus-visible:ring-offset-0");
   return (
     <nav aria-label={t("exam.grid.menu.label")} data-testid="course-menu" className={cn("min-w-0", className)}>
-      <div className="border-b border-slate-200 px-2.5 pb-3">
-        <p className="break-words text-[17px] font-bold leading-6 text-slate-900">{title}</p>
-        <p className="mt-0.5 text-[12px] font-semibold uppercase tracking-[0.04em] text-slate-500">{counts}</p>
-      </div>
       {data.planStart !== null && (
-        <Link href={`${base}/plan`} onClick={onNavigate} className={cn(link, "mt-3 bg-brand-50 font-semibold")}>
+        <Link href={`${base}/plan`} onClick={onNavigate} className={cn(link, "mb-1 bg-brand-50 font-semibold text-brand-800")}>
           <MapIcon aria-hidden="true" className="h-5 w-5 shrink-0 text-brand-700" />
           <span className="min-w-0 flex-1">{t("modules.plan.myPlan")}</span>
           {data.planStart > 0 && <span className="shrink-0 text-[11.5px] font-medium text-slate-500">{t("exam.grid.menu.planStart", { n: data.planStart })}</span>}
@@ -82,11 +79,11 @@ export function CourseMenu({ data, mode, expandModuleId = null, currentItemId = 
         const key = part.subject ?? "none";
         const heading = part.subject ? subjectLabel(t, profile, part.subject) : null;
         return (
-          <div key={key} className="mt-2">
+          <div key={key} className="mt-1 first:mt-0">
             {heading && (
               <Link href={`${lessonsUrl}?subject=${encodeURIComponent(key)}#part-${key}`} onClick={jump({ kind: "part", subject: key })}
-                className={cn("flex min-h-10 items-center gap-2.5 rounded-[10px] px-2.5 pb-1 pt-2.5 font-bold text-slate-900 hover:bg-brand-50", focusRing, "focus-visible:ring-offset-0")}>
-                <SubjectBadge subject={part.subject} size="sm" />
+                className={cn("flex min-h-10 items-center gap-2.5 rounded-[10px] px-2.5 pb-1 pt-2 font-semibold text-slate-900 hover:bg-slate-100", focusRing, "focus-visible:ring-offset-0")}>
+                <SubjectDot subject={part.subject} />
                 <span className="min-w-0 flex-1 break-words text-[14px] leading-5">{heading}</span>
                 <span className="shrink-0 text-[12px] font-semibold tabular-nums text-slate-500">{part.modules.length}</span>
               </Link>
@@ -103,14 +100,13 @@ export function CourseMenu({ data, mode, expandModuleId = null, currentItemId = 
                   : locked
                     ? <Lock aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-400" />
                     : current
-                      ? <span aria-hidden="true" className="mx-1 h-2 w-2 shrink-0 rounded-full bg-brand-500" />
+                      ? <span aria-hidden="true" className="mx-1 h-2 w-2 shrink-0 rounded-full bg-brand-600" />
                       : <span aria-hidden="true" className="h-4 w-4 shrink-0" />;
                 const word = g.finished ? t("exam.grid.chip.done") : locked ? t("exam.grid.state.locked") : null;
                 return (
                   <li key={m.id}>
                     <Link href={`${lessonsUrl}#module-${m.id}`} onClick={jump({ kind: "module", id: m.id })} aria-current={current ? "true" : undefined}
-                      className={cn(link, current && "bg-brand-50 font-semibold shadow-[inset_3px_0_0_rgb(var(--brand-500))]", expanded && "font-semibold")}>
-                      <span className="w-6 shrink-0 text-right text-[12px] tabular-nums text-slate-500">{m.number || ""}</span>
+                      className={cn(link, "pl-[26px]", current && "bg-brand-50 font-semibold text-brand-800 hover:bg-brand-50", expanded && "font-semibold")}>
                       <span className={cn("min-w-0 flex-1 break-words", locked && !g.finished && "text-slate-600")}>{name}</span>
                       {status}
                       {word && <span className="sr-only">{word}</span>}
@@ -146,7 +142,7 @@ function ModuleLessons({ grid, currentItemId, base, onNavigate }: {
           <li key={sq.item.id}>
             <Link href={lessonHref(base, { mod: sq.mod, item: sq.item, index: 0 })} onClick={onNavigate} aria-current={here ? "page" : undefined}
               className={cn("flex min-h-9 items-center gap-2 rounded-lg px-2.5 py-1 text-[12.5px] leading-5", focusRing, "focus-visible:ring-offset-0",
-                here ? "bg-brand-50 font-semibold text-brand-700" : "text-slate-700 hover:bg-brand-50")}>
+                here ? "bg-brand-50 font-semibold text-brand-800" : "text-slate-700 hover:bg-slate-100")}>
               <span className="min-w-0 flex-1 break-words">{label}</span>
               <span aria-hidden="true" className={cn("inline-flex h-3 w-3 shrink-0 items-center justify-center rounded-[3px] border-[1.5px]", squareClasses(sq.state, sq.kind === "review"))}>
                 {sq.kind === "review" && <SquareGlyph state={sq.state} review className="h-full w-full" />}
@@ -167,11 +163,11 @@ function Materials({ onNavigate }: { onNavigate?: () => void }) {
   const [teachers, setTeachers] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const base = `/${lang}/courses/${course.id}`;
-  const row = cn("flex min-h-10 w-full items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 text-left text-[13.5px] leading-5 text-slate-800 hover:bg-brand-50", focusRing, "focus-visible:ring-offset-0");
+  const row = cn("flex min-h-10 w-full items-center gap-2.5 rounded-[10px] px-2.5 py-1.5 text-left text-[13.5px] leading-5 text-slate-700 hover:bg-slate-100", focusRing, "focus-visible:ring-offset-0");
   const title = pickLocalized(course.title, lang, course.default_language);
   return (
     <div className="mt-3 border-t border-slate-200 pt-3">
-      <p className="px-2.5 pb-1 text-[11.5px] font-semibold uppercase tracking-[0.05em] text-slate-500">{t("exam.grid.menu.materials")}</p>
+      <p className="px-2.5 pb-1 text-[12.5px] font-medium text-slate-500">{t("exam.grid.menu.materials")}</p>
       <ul className="flex flex-col gap-px">
         <li><Link href={`${base}/announcements`} onClick={onNavigate} className={row}><Megaphone aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-500" />{t("course.overview.announcements")}</Link></li>
         <li><Link href={`${base}/files`} onClick={onNavigate} className={row}><FolderOpen aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-500" />{t("exam.grid.menu.files")}</Link></li>

@@ -116,6 +116,23 @@ export function SubjectBadge({ tone, size = "md", locked = false, className, chi
   );
 }
 
+/** The subject's 8 px colour dot: where a tile would repeat the one beside it (the course menu next to the list,
+ * the continue card's subject). The lightbulb's yellow for «Общее». */
+const DOT: Record<SubjectTone, string> = {
+  cmp: "bg-subject-cmp",
+  ops: "bg-subject-ops",
+  ana: "bg-subject-ana",
+  read: "bg-subject-read",
+  gram: "bg-subject-gram",
+  lang: "bg-subject-lang",
+  sci: "bg-subject-sci",
+  neutral: "bg-subject-bulb",
+};
+
+export function SubjectDot({ tone, locked = false, className }: { tone: SubjectTone; locked?: boolean; className?: string }) {
+  return <span aria-hidden="true" data-subject-dot={tone} className={cn("inline-block h-2 w-2 shrink-0 rounded-full", locked ? "bg-slate-300" : DOT[tone], className)} />;
+}
+
 /* ---- content types ---- */
 const TYPE_GLYPH = {
   page: FileTextIcon,
