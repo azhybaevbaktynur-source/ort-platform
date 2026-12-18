@@ -3,8 +3,16 @@
 **Current state only** (AGENTS.md rule 12: replace this file at the end of each session; do not append). History up to
 2026-12-08 is in `docs/archive/HANDOFF_HISTORY_2026-10_to_12.md`. Updated 2026-12-17 (session 8: ORT subject tests).
 
-## 0. RESUME HERE (2026-12-18: brand rework deployed)
+## 0. RESUME HERE (2026-12-18: brand rework and Finik payments deployed)
 
+- **Finik QR payments live but OFF** (`main` bd7b5231, API + Worker on it; Neon head `0046_payments`, backup
+  `backup-2026-12-18-before-payments-0046` br-broad-river-b2nw5rbp; `-0040` deleted with the owner's OK; Neon 10/10).
+  Design + security review: `docs/designs/finik-payments.md`. Owner to do: set Pro prices (production has none:
+  proposal `docs/research/pro-pricing-2026-12.md`), Admin → Services «Онлайн-оплата» «Только список» + own account,
+  one real payment; then the agent checks the `payments` row, the pass, audit `access.payment` and Finik's cabinet,
+  and confirms the three open points (webhook carries `data.accountId`, the signature form, QR host `*.finik.kg`).
+  Kept for later: player labels follow the interface language, not the test's (owner: maybe later).
+  Open owner question: the ИП/bank details they pasted (5 prod accounts + 1 org carry the name; nothing in the repo).
 - **Production frontend = `main` 63d89683** (2026-12-18; Worker `SW_VERSION` 63d896830906). The API stays on
   31f3d12 (optional-description fix): Render's `rootDir` is `backend`, so frontend-only pushes do not redeploy it.
 - **Brand rework Phase 1 + 2 built and live** (`docs/designs/brand-rework.md`; owner decisions in
