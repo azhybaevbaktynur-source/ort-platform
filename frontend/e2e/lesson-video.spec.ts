@@ -233,6 +233,20 @@ test.describe("lesson videos (ru)", () => {
       await expect(menu).toHaveCount(0);
       await expect.poll(() => v.evaluate((el: HTMLVideoElement) => el.playbackRate)).toBe(1.5);
       await expect(ctl.getByRole("button", { name: t("modules.lesson.video.speedValue", { rate: fmt(1.5) }) })).toBeFocused();
+      // ---- auto-hide while playing (owner 2026-12-18, as on YouTube): a still mouse hides the bar after 2.5 s, a move
+      // brings it back, leaving the frame hides it at once
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      const box = (await v.boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3);
+      await expect(ctl).toHaveAttribute("data-visible", "true");
+      expect(await v.evaluate((el: HTMLVideoElement) => el.paused), "still playing").toBe(false);
+      await expect(ctl, "hidden after a still mouse").not.toHaveAttribute("data-visible", { timeout: 5_000 });
+      await page.mouse.move(box.x + box.width / 2 + 10, box.y + box.height / 3);
+      await expect(ctl, "a move shows it").toHaveAttribute("data-visible", "true");
+      await page.mouse.move(box.x + box.width / 2, box.y - 40);
+      await expect(ctl, "leaving the frame hides it").not.toHaveAttribute("data-visible", { timeout: 1_000 });
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3);
+      await expect(ctl).toHaveAttribute("data-visible", "true");
       // ---- the seek bar by keyboard: → is 5 s forward, Home the start
       const seekBar = ctl.getByRole("slider", { name: t("modules.lesson.video.seek") });
       await ctl.getByRole("button", { name: t("modules.lesson.video.pause") }).click();
@@ -288,6 +302,30 @@ test.describe("lesson videos (ru)", () => {
       await api(student, "POST", `/courses/${cid}/modules/${m1}/items/${v2}/view`, {});
     }
     await expect.poll(async () => (await itemOut(v2)).done).toBe(true);
+
+    // ---- phones (touch): the bar hides while playing; a tap on the picture shows it, a second tap hides it, and
+    // neither tap pauses the video (owner 2026-12-18, as on YouTube)
+    if (h264) {
+      const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true,
+        locale: "ru-RU", timezoneId: "UTC", colorScheme: "light" });
+      const pp = await phone.newPage();
+      await signIn(pp, student);
+      await pp.goto(`${base}/modules/${m1}/items/${v2}`);
+      const pv = videoEl(pp);
+      const pctl = pp.getByRole("group", { name: t("modules.lesson.video.controls") });
+      await expect.poll(() => pv.evaluate((el: HTMLVideoElement) => el.readyState)).toBeGreaterThanOrEqual(1);
+      await pctl.getByRole("button", { name: t("modules.lesson.video.mute") }).tap();
+      await pctl.getByRole("button", { name: t("modules.lesson.video.play") }).tap();
+      await expect.poll(() => pv.evaluate((el: HTMLVideoElement) => el.paused)).toBe(false);
+      await expect(pctl, "hidden while playing").not.toHaveAttribute("data-visible", { timeout: 5_000 });
+      await pv.tap();
+      await expect(pctl, "a tap shows it").toHaveAttribute("data-visible", "true");
+      expect(await pv.evaluate((el: HTMLVideoElement) => el.paused), "the tap did not pause").toBe(false);
+      await pv.tap();
+      await expect(pctl, "a second tap hides it").not.toHaveAttribute("data-visible", { timeout: 1_000 });
+      expect(await pv.evaluate((el: HTMLVideoElement) => el.paused), "still playing").toBe(false);
+      await phone.close();
+    }
 
     // ---- a lesson unit: a page with the same video attached; the video plays on the page, «Просмотрено» is a state
     const m3 = (await api(teacher, "POST", `/courses/${cid}/modules`, { title: { ru: "Урок с видео" }, published: true })).id as string;

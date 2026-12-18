@@ -4,6 +4,9 @@
 // frame (no native controls): seek bar (buffered + played; ←/→ 5 s, Home / End), play / pause, sound, current / total
 // time, speed menu 0.75–2, captions (only with a captions file) and full screen. Every control is a button with its
 // `aria-label`; at 375 px the bar is one row of 44 px targets.
+// Auto-hide (owner 2026-12-18, as on YouTube): `LessonVideo` decides `visible`; hidden, the bar fades out but a mouse
+// can still reach it (the move that brings the pointer there shows it again), on touch screens it takes no taps, and a
+// keyboard focus inside it shows it. `onHold` reports the pointer over the bar or an open speed menu (no hiding then).
 import React, { useEffect, useId, useRef, useState } from "react";
 import { Captions, CaptionsOff, Maximize, Minimize, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
@@ -78,8 +81,8 @@ function SeekBar({ current, duration, buffered, disabled, onSeek }: {
   );
 }
 
-function SpeedMenu({ rate, rates, disabled, onRate }: {
-  rate: number; rates: readonly number[]; disabled: boolean; onRate: (rate: number) => void;
+function SpeedMenu({ rate, rates, disabled, onRate, onOpenChange }: {
+  rate: number; rates: readonly number[]; disabled: boolean; onRate: (rate: number) => void; onOpenChange: (open: boolean) => void;
 }) {
   const { lang, t } = useTranslation();
   const menuId = useId();
@@ -87,6 +90,7 @@ function SpeedMenu({ rate, rates, disabled, onRate }: {
   const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const fmt = (r: number) => `${new Intl.NumberFormat(lang).format(r)}×`;
+  useEffect(() => { onOpenChange(open); }, [open, onOpenChange]);
   useEffect(() => {
     if (!open) return;
     const items = wrap.current?.querySelectorAll<HTMLButtonElement>("[role=menuitemradio]");
@@ -130,8 +134,8 @@ function SpeedMenu({ rate, rates, disabled, onRate }: {
 }
 
 export function VideoControls({
-  playing, current, duration, buffered, rate, rates, muted, captions, captionsOn, fullscreen, disabled,
-  onToggle, onSeek, onRate, onMute, onCaptions, onFullscreen,
+  playing, current, duration, buffered, rate, rates, muted, captions, captionsOn, fullscreen, disabled, visible = true,
+  onToggle, onSeek, onRate, onMute, onCaptions, onFullscreen, onHold,
 }: {
   playing: boolean;
   current: number;
@@ -146,17 +150,28 @@ export function VideoControls({
   captionsOn: boolean;
   fullscreen: boolean;
   disabled: boolean;
+  /** false: faded out (auto-hide while playing) */
+  visible?: boolean;
   onToggle: () => void;
   onSeek: (time: number) => void;
   onRate: (rate: number) => void;
   onMute: () => void;
   onCaptions: () => void;
   onFullscreen: () => void;
+  /** true while the mouse is over the bar or the speed menu is open: the player keeps it shown */
+  onHold?: (hold: boolean) => void;
 }) {
   const { t } = useTranslation();
+  const [hover, setHover] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const hold = hover || menu;
+  useEffect(() => { onHold?.(hold); }, [hold, onHold]);
   return (
-    <div role="group" aria-label={t("modules.lesson.video.controls")}
-      className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/45 to-transparent px-2 pb-1 pt-6 sm:px-4 sm:pb-2">
+    <div role="group" aria-label={t("modules.lesson.video.controls")} data-visible={visible || undefined}
+      onPointerEnter={(e) => { if (e.pointerType === "mouse") setHover(true); }}
+      onPointerLeave={(e) => { if (e.pointerType === "mouse") setHover(false); }}
+      className={cn("absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/45 to-transparent px-2 pb-1 pt-6 transition-opacity duration-300 sm:px-4 sm:pb-2",
+        visible ? "opacity-100" : "opacity-0 has-[:focus-visible]:opacity-100 [@media(hover:none)]:pointer-events-none")}>
       <div className="px-1"><SeekBar current={current} duration={duration} buffered={buffered} disabled={disabled} onSeek={onSeek} /></div>
       <div className="flex items-center gap-0.5 sm:gap-1">
         <button type="button" disabled={disabled} onClick={onToggle} className={CONTROL}
@@ -171,7 +186,7 @@ export function VideoControls({
           {formatClock(current)} / {formatClock(duration)}
         </span>
         <span className="ml-auto" />
-        <SpeedMenu rate={rate} rates={rates} disabled={disabled} onRate={onRate} />
+        <SpeedMenu rate={rate} rates={rates} disabled={disabled} onRate={onRate} onOpenChange={setMenu} />
         {captions && (
           <button type="button" disabled={disabled} onClick={onCaptions} className={CONTROL} aria-pressed={captionsOn}
             aria-label={captionsOn ? t("modules.lesson.video.captionsOff") : t("modules.lesson.video.captionsOn")}>

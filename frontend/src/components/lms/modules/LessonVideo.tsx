@@ -12,6 +12,10 @@
 // Student step 1 S4 (STUDENT_STEP1_DESIGN §6.3): no native controls; our bar (`VideoControls`) sits inside the frame
 // (play / pause, sound, time, seek, speed, captions, full screen on the frame). «Просмотрено» is a state chip under
 // the frame (`watched`), never a button: the view fact is sent at 90 % only.
+// Auto-hide (owner 2026-12-18, as on YouTube): while the video plays, the bar (and the mouse cursor) fade out
+// `HIDE_AFTER_MS` after the last mouse move, at once when the mouse leaves the frame; a move or a keyboard focus brings
+// them back. Paused, ended or loading: always shown; the mouse over the bar or an open speed menu keeps it. Touch: a tap
+// on a playing video shows the bar (or hides it when shown) instead of pausing; a tap on a paused video plays it.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
@@ -27,6 +31,7 @@ import {
 } from "./videoPlayback";
 
 const MAX_ERRORS = 3;
+const HIDE_AFTER_MS = 2500;
 const POS_KEY = (itemId: string) => `ort_video_pos:${itemId}`;
 const RATE_KEY = "ort_video_rate";
 const toAbsolute = (url: string) => resolveApiUrl(url, window.location.origin, API_BASE_URL);
@@ -97,6 +102,11 @@ export function LessonVideo({ courseId, moduleId, itemId, title, durationS, onWa
   const [muted, setMuted] = useState(false);
   const [captionsOn, setCaptionsOn] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  // auto-hide: `active` = shown by a recent move / tap / focus (only matters while playing)
+  const [active, setActive] = useState(true);
+  const hideTimer = useRef<number | null>(null);
+  const hold = useRef(false);
+  const pointerType = useRef<string>("mouse");
 
   // the time to seek to (and whether to play) once the next source's metadata is in
   const resume = useRef<{ time: number; play: boolean } | null>(null);
@@ -246,6 +256,23 @@ export function LessonVideo({ courseId, moduleId, itemId, title, durationS, onWa
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
 
+  const stopHideTimer = () => {
+    if (hideTimer.current !== null) window.clearTimeout(hideTimer.current);
+    hideTimer.current = null;
+  };
+  /** show the bar and start the hide countdown (a hold keeps it until released) */
+  const wake = useCallback(() => {
+    setActive(true);
+    if (hideTimer.current !== null) window.clearTimeout(hideTimer.current);
+    hideTimer.current = window.setTimeout(() => { hideTimer.current = null; if (!hold.current) setActive(false); }, HIDE_AFTER_MS);
+  }, []);
+  const onHold = useCallback((on: boolean) => {
+    hold.current = on;
+    if (!on) wake();
+  }, [wake]);
+  useEffect(() => () => stopHideTimer(), []);
+  useEffect(() => { if (playing) wake(); }, [playing, wake]);
+
   const toggle = () => {
     const v = video.current;
     if (!v) return;
@@ -298,16 +325,38 @@ export function LessonVideo({ courseId, moduleId, itemId, title, durationS, onWa
   const code = (error as { code?: string } | null)?.code;
   // a spinner until the first address is in and while the element waits for data (never over an error)
   const busy = !failed && (!src || waiting);
+  const shown = !playing || active || busy;
+
+  /** a click or tap on the picture: a mouse plays / pauses; a touch on a playing video shows or hides the bar */
+  const onPicture = () => {
+    const v = video.current;
+    if (pointerType.current !== "mouse" && v && !v.paused && !v.ended) {
+      if (shown) { stopHideTimer(); setActive(false); } else wake();
+      return;
+    }
+    toggle();
+    wake();
+  };
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
       {/* phones (mobile fix): the video runs edge to edge (the page gutter is 16 px) */}
-      <div ref={frame} className={cn("relative w-full overflow-hidden bg-navy-800", fullscreen ? "h-full" : "aspect-video rounded-card max-sm:-mx-4 max-sm:w-auto max-sm:rounded-none")}>
+      <div ref={frame}
+        // a mouse anywhere, or a finger on the bar (a button, the seek bar drag), keeps the bar up; a tap on the picture
+        // itself is `onPicture`'s
+        onPointerDown={(e) => { if (e.target !== video.current) wake(); }}
+        onPointerMove={(e) => { if (e.pointerType === "mouse" || e.target !== video.current) wake(); }}
+        onPointerLeave={(e) => { if (e.pointerType === "mouse" && !hold.current) { stopHideTimer(); setActive(false); } }}
+        // a keyboard focus in the bar shows it (a tap focuses the picture itself before its click: not that)
+        onFocusCapture={(e) => { if ((e.target as Node) !== video.current) wake(); }}
+        className={cn("relative w-full overflow-hidden bg-navy-800", fullscreen ? "h-full" : "aspect-video rounded-card max-sm:-mx-4 max-sm:w-auto max-sm:rounded-none",
+          !shown && "cursor-none")}>
         {src && !failed && (
           <video key={gen} ref={video} src={src} aria-label={title} tabIndex={-1}
-            className="absolute inset-0 h-full w-full cursor-pointer bg-black object-contain"
+            className={cn("absolute inset-0 h-full w-full bg-black object-contain", shown ? "cursor-pointer" : "cursor-none")}
             preload="metadata" playsInline controlsList="nodownload"
-            onClick={toggle}
+            onPointerDown={(e) => { pointerType.current = e.pointerType; }}
+            onClick={onPicture}
             onContextMenu={(e) => e.preventDefault()}
             onLoadedMetadata={onLoadedMetadata} onTimeUpdate={onTimeUpdate} onPlay={onPlay}
             onPause={() => { setPlaying(false); savePosition(true); }} onEnded={() => { setPlaying(false); savePosition(true); }} onError={onError}
@@ -326,8 +375,8 @@ export function LessonVideo({ courseId, moduleId, itemId, title, durationS, onWa
         {busy && <span role="status" className="sr-only">{t("modules.lesson.video.loading")}</span>}
         {src && !failed && (
           <VideoControls playing={playing} current={time} duration={length} buffered={buffered} rate={rate} rates={VIDEO_RATES}
-            muted={muted} captions={!!captions} captionsOn={captionsOn} fullscreen={fullscreen} disabled={!src}
-            onToggle={toggle} onSeek={seek} onRate={changeRate} onMute={toggleMute} onCaptions={() => setCaptionsOn((c) => !c)}
+            muted={muted} captions={!!captions} captionsOn={captionsOn} fullscreen={fullscreen} disabled={!src} visible={shown}
+            onHold={onHold} onToggle={toggle} onSeek={seek} onRate={changeRate} onMute={toggleMute} onCaptions={() => setCaptionsOn((c) => !c)}
             onFullscreen={toggleFullscreen} />
         )}
         {failed && (

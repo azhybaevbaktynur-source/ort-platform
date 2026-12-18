@@ -1489,3 +1489,11 @@ Implements the owner's «Internal names» rule (audit §5.3).
   arrows after button text. **Landing parked** until the student screens are done; the headline «Готовься к ОРТ по
   темам, а не наугад» is rejected. **Video tours:** vertical 9:16, the studio's chosen male TTS voice (the mascot is
   male).
+- **Owner 2026-12-18 (lesson video, test language):** the lesson video's control bar **hides while the video plays**,
+  as on YouTube: on a computer 2.5 s after the last mouse move (at once when the mouse leaves the frame; a move or a
+  keyboard focus brings it back; the mouse cursor hides with it); on a phone a tap on the picture shows the bar and a
+  second tap hides it, without pausing (a tap on a paused video plays it). Paused, ended or loading: always shown.
+  **Kept as is for now (possible later fix):** inside a test the player's own labels (section names when the test has
+  none, «Колонка А/Б», the comparison answers, letters, buttons) follow the interface language, not the test's
+  language, so a student with a Russian interface sees a Kyrgyz test with Russian labels; the questions and texts are
+  in the test's language. Option recorded: the player follows the attempt's language.
