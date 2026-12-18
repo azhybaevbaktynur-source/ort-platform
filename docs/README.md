@@ -56,6 +56,7 @@ Kept at the root because tests read them: [COSTS.md](COSTS.md) (`backend/tests/l
   | ORT mock upload | [ort-mock-upload.md](designs/ort-mock-upload.md) | ORT_MOCK_UPLOAD |
   | Platform decisions 2026-12 | [platform-decisions-2026-12.md](designs/platform-decisions-2026-12.md) | PLATFORM_DECISIONS_2026-12 |
   | Frankfurt load test | [frankfurt-loadtest-plan.md](designs/frankfurt-loadtest-plan.md) | FRANKFURT_LOADTEST_PLAN |
+  | Attempt storage and clean-up | [attempt-retention.md](designs/attempt-retention.md) | — |
 
   Code comments cite older docs by name (for example `PHASE_9_DESIGN 4.2`): the archive file keeps that name after
   its date prefix, so `ls docs/archive/*PHASE_9_DESIGN*` finds it.
