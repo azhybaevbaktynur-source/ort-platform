@@ -1521,3 +1521,16 @@ Implements the owner's «Internal names» rule (audit §5.3).
   pictures of people: «Для кого» uses product mockups; AI illustrations only for the hero leopard and catalog covers.
   Language covers: no alphabet clichés. «Подключить школу» leads to a contact block (number from the owner later).
   Each design round is a new preview file; earlier ones stay unchanged.
+
+### Owner 2026-12-19: test attempts wiped before launch; attempts kept after launch
+
+- No real students yet, so every attempt on production was test data (owner, agent and tester accounts). With the
+  owner's OK the 29 attempts were deleted on 2026-12-19 with their items, sections, grades, the 11 quiz submissions
+  that kept them, their course-total caches and the quiz statistics caches. Backup branch
+  `backup-2026-12-19-before-test-attempts-wipe`; the oldest backup (`backup-2026-12-08-before-topics-0041`) was
+  deleted to make room (owner OK). Lesson progress rows and accounts were not touched.
+- Full mocks: 3 attempts, `score_policy = latest`. "Latest" only picks the score that counts; the answers of every
+  attempt are kept (teacher statistics read the first attempt, the student's review reads each one). "Keep only the
+  last attempt's answers" was a proposal and is not adopted.
+- Attempt retention (`../designs/attempt-retention.md`): option A, no clean-up rule for real students now; revisit
+  when the Services panel reaches 50 % of the database limit. Repeat the test-data wipe right before launch.

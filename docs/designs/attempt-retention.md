@@ -1,6 +1,6 @@
 # Attempt storage and clean-up of older mock attempts
 
-Status: proposed (2026-12-18, asked by the content studio for the owner; nothing is deleted until the owner approves a rule)
+Status: approved, option A (owner 2026-12-19: no rule for real students now; test attempts wiped 2026-12-19, wipe again before launch; `../rules/PRODUCT_DECISIONS.md` 2026-12-19)
 
 Background: owner 2026-12-18, every full ORT mock has `allowed_attempts = 3`, `score_policy = latest`. Earlier
 measurement and limits: `../archive/2026-11-12_DB_STORAGE_REVIEW.md` (§1 limit, §3 growth, §6 never deleted).
