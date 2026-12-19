@@ -737,14 +737,12 @@
         "deletionSoon": "Data deletion requests due within 3 days"
       },
       "quick": {
-        "title": "Quick actions",
         "newCourse": "New platform course",
         "grantPro": "Grant Pro",
         "codes": "Create codes"
       },
       "trend": {
         "title": "Last 30 days",
-        "subtitle": "Per day (UTC). Active students: the busiest day.",
         "signups": "Sign-ups",
         "active": "Active students",
         "submitted": "Submitted tests",
@@ -767,8 +765,7 @@
     },
     "accountStatus": {
       "disabled": "Disabled",
-      "admin": "Admin",
-      "active": "Active"
+      "admin": "Admin"
     },
     "requests": {
       "title": "Teacher requests",
@@ -835,7 +832,6 @@
       "filterAccess": "Has Pro",
       "lastLogin": "Last sign-in",
       "neverLoggedIn": "Never",
-      "subtitle": "Everyone with an account: find a person, open their page, manage teacher access.",
       "history": "History"
     },
     "courses": {
@@ -873,7 +869,6 @@
       "showRoster": "Show roster",
       "role": "Role",
       "ownerTag": "owner",
-      "subtitle": "Every course on the platform, with its owner and number of students.",
       "listing": "Catalog",
       "openCatalog": "Open in Catalog",
       "ownerFilter": "Showing the courses of one owner.",
@@ -921,7 +916,6 @@
         "org_admin": "Org admin",
         "platform_admin": "Platform admin"
       },
-      "subtitle": "Who did what: the append-only log of administrative actions.",
       "personalSpace": "teacher's own space",
       "deleted": "deleted",
       "otherAction": "Other action",
@@ -1156,7 +1150,6 @@
     },
     "catalog": {
       "title": "Catalog",
-      "subtitle": "Teachers' requests to show courses in the catalog, and the courses already in it.",
       "tabsLabel": "Catalog state",
       "tabs": {
         "pending": "Requests",
@@ -1214,7 +1207,6 @@
     },
     "teachers": {
       "title": "Teachers",
-      "subtitle": "Everyone who teaches courses: independent teachers and school teachers. New teacher requests are on the second tab.",
       "tabsLabel": "Sections of the Teachers page",
       "tabs": {
         "teachers": "Teachers",
@@ -3447,13 +3439,17 @@
       "personal": "Personal",
       "platform": "Platform",
       "department": "Department"
+    },
+    "overview": {
+      "course": "Course",
+      "teacher": "Teacher",
+      "allCourses": "All courses"
     }
   },
   "invitations": {
     "title": "Invitations",
     "inviteTeacher": "Invite teacher",
     "pendingTitle": "Pending invitations",
-    "pendingEmpty": "No pending invitations.",
     "allLink": "All teachers and invitations",
     "empty": "No invitations sent yet.",
     "expiresOn": "expires {date}",
@@ -3699,7 +3695,30 @@
       "roster_import_not_found": "This import no longer exists. Start again."
     },
     "courseIntro": "Add students to «{course}» from a CSV file. First the file is checked; nothing is sent until you confirm.",
-    "notAvailable": "Roster import is not available for this course."
+    "notAvailable": "Roster import is not available for this course.",
+    "history": {
+      "title": "Import history",
+      "file": "File",
+      "date": "Date",
+      "kind": "Who",
+      "kinds": {
+        "student": "Students",
+        "teacher": "Teachers"
+      },
+      "rows": "Rows",
+      "rowsN": "Rows: {n}",
+      "done": "Invited or added",
+      "problems": "Errors",
+      "state": "State",
+      "who": "By",
+      "notFound": "This import was not found.",
+      "status": {
+        "dry_run": "Checked only",
+        "applied": "Done",
+        "partial": "Partly done",
+        "failed": "Failed"
+      }
+    }
   },
   "templates": {
     "field": "Course template",
@@ -6276,7 +6295,6 @@
     "counts": "{courses} · {members}",
     "whole": "Whole organization",
     "empty": "No departments yet",
-    "emptyHint": "Create a department for each group of teachers, for example a subject or a school building.",
     "created": "Department created",
     "saved": "Department saved",
     "deleted": "Department deleted",
@@ -6333,7 +6351,15 @@
     "sharedToast": "The bank is shared with the organization",
     "unsharedToast": "The bank is no longer shared",
     "teachersOnly": "Only the teachers of this course can share it",
-    "copyTitle": "{title} (copy)"
+    "copyTitle": "{title} (copy)",
+    "detail": {
+      "notFound": "This bank is not shared in your organization.",
+      "edit": "Edit in its course",
+      "questions": "Questions",
+      "passages": "Passages",
+      "teachersOnly": "Only teachers of the organization read the questions of a shared bank.",
+      "questionN": "Question {n}"
+    }
   },
   "enrollmentForm": {
     "title": "Enrollment form",
@@ -6839,7 +6865,6 @@
     "pendingReview": "To grade",
     "missing": "Missing",
     "distribution": "Score distribution",
-    "noScores": "No graded scores yet",
     "students": "Students",
     "completedAll": "Finished all modules",
     "ofModules": "of {n} modules",
@@ -6975,8 +7000,7 @@
         "duplicate": "Duplicate request"
       },
       "ranToast": "Account deleted",
-      "rejectedToast": "Request rejected",
-      "subtitle": "Requests to delete or export personal data. A student downloads an export alone, without you."
+      "rejectedToast": "Request rejected"
     },
     "errors": {
       "consent_required": "A parent must confirm first",
@@ -7309,7 +7333,6 @@
   "adminSecurity": {
     "nav": "Security",
     "title": "Security",
-    "description": "Two-step login for your admin account, and your sessions.",
     "on": "On",
     "off": "Off",
     "badgeOn": "Two-step login on",
@@ -7626,12 +7649,6 @@
         "vouchers": "Pro codes",
         "exams": "Paid exams",
         "settings": "Plans and settings"
-      },
-      "subtitles": {
-        "pro": "People with Pro access: who has it, until when, and why.",
-        "vouchers": "Pro code batches: create, give out or sell, and track codes.",
-        "exams": "Which exams are free and which are paid.",
-        "settings": "Prices, plans and the text students see when they pay."
       }
     },
     "plan": {
@@ -7919,7 +7936,6 @@
   "infra": {
     "nav": "Services",
     "title": "Services",
-    "subtitle": "Plans, usage against limits and costs of the services the platform runs on. Keys stay on the server.",
     "updated": "Updated {when}",
     "never": "not loaded yet",
     "refresh": "Refresh",
@@ -8207,6 +8223,13 @@
         "noDiagnostic": "No exam course has a published diagnostic.",
         "confirm": "Turn on anyway"
       }
+    },
+    "tabs": {
+      "label": "Services sections",
+      "costs": "Costs",
+      "rollout": "Feature rollout",
+      "diagnostics": "Diagnostic readiness",
+      "providers": "Providers"
     }
   },
   "exam": {
@@ -8484,7 +8507,6 @@
     "admin": {
       "nav": "Announcements",
       "title": "Announcements to students",
-      "intro": "A banner at the top of every student's home page, and an email if you choose.",
       "create": "New announcement",
       "editTitle": "Edit announcement",
       "save": "Save",

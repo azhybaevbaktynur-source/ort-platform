@@ -146,7 +146,6 @@ export default function AdminAnnouncementsPage() {
     <div className={cn("w-full", STAFF_WIDTH.list)}>
       <PageHeader
         title={t(`${K}.title`)}
-        description={t(`${K}.intro`)}
         breadcrumbs={crumbs({ label: t(`${K}.nav`) })}
         primaryAction={<Button leftIcon={<Plus aria-hidden="true" className="h-4 w-4" />} onClick={() => setEditing("new")}>{t(`${K}.create`)}</Button>}
       />

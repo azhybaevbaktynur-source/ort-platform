@@ -1,10 +1,10 @@
 "use client";
 
-// FB8-5 S4 (STAFF_UX_AUDIT §6): metrics row, "Needs attention", quick actions and the recent exams card. ADMIN_REVIEW
+// FB8-5 S4 (STAFF_UX_AUDIT §6): metrics row, "Needs attention", quick actions (R8: header buttons) and the recent exams card. ADMIN_REVIEW
 // #24: a health problem is one attention row (full card on /admin/health); no status line, no "…" menu. #8: usage cards,
 // backups and deletion deadlines are attention rows too; #12: the 30-day trend chart under them.
 import React, { useCallback, useEffect, useState } from "react";
-import { KeyRound, Plus, UserPlus } from "lucide-react";
+import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
 import { useTranslation } from "@/lib/i18n/context";
 import { getPlatformOverview, type PlatformOverviewOut } from "@/lib/lms/admin";
 import type { LmsApiError } from "@/lib/lms/client";
@@ -41,43 +41,32 @@ export default function AdminOverviewPage() {
 
   return (
     <div className={cn("w-full", STAFF_WIDTH.list)}>
-      <PageHeader title={t("platformAdmin.overview.title")} />
+      {/* R8 (A2): the quick actions are the page's buttons (no "Quick actions" card) */}
+      <PageHeader title={t("platformAdmin.overview.title")}
+        secondaryActions={<>
+          <LinkButton href={`${base}/access/vouchers`} variant="secondary">{t("platformAdmin.overview.quick.codes")}</LinkButton>
+          <LinkButton href={`${base}/access`} variant="secondary">{t("platformAdmin.overview.quick.grantPro")}</LinkButton>
+        </>}
+        primaryAction={
+          <LinkButton href={`/${lang}/courses/new`} leftIcon={<PlusIcon aria-hidden="true" className="h-4 w-4" />}>{t("platformAdmin.overview.quick.newCourse")}</LinkButton>
+        } />
       {/* FIX_ROUND_2026-11-12 1a: no page-level gate; each card loads, fails and retries alone (CardBoundary for a
           card that crashes while drawing), and the summary's failure shows only inside "Needs attention" */}
       <div className="space-y-3 sm:space-y-4">
         <CardBoundary onRetry={() => void overview.reload()} resetKey={overview.data}>
           <MetricsRow data={overview.data} error={overview.error} onRetry={() => void overview.reload()} />
         </CardBoundary>
-        <div className="grid gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <CardBoundary resetKey={pending}>
-            <NeedsAttention pending={pending} storageLevel={storageLevel}
-              reveals={overview.data ? { count: overview.data.reveals_last_hour, alert: overview.data.reveal_alert } : null}
-              failedChecks={health ? failedHealthChecks(health) : null} healthUnavailable={failed}
-              database={overview.data?.database ?? null}
-              catalogRevoked={overview.data?.catalog_revoked_7d ?? null}
-              catalogPending={overview.data?.catalog_pending ?? null}
-              usage={overview.data?.usage ?? null} backup={overview.data?.backup ?? null}
-              deletionRequests={overview.data?.deletion_requests ?? null}
-              summaryError={ready ? error : null} onRetry={refresh} />
-          </CardBoundary>
-          <CardBoundary>
-            <section aria-labelledby="quick-actions-title" className="rounded-2xl border border-slate-200 bg-white p-card">
-              <h2 id="quick-actions-title" className="text-base font-semibold text-slate-900">{t("platformAdmin.overview.quick.title")}</h2>
-              {/* phones: one full-width row per action (MOBILE_REVIEW §3.4) instead of a ragged wrap */}
-              <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap lg:flex-col lg:items-stretch">
-                <LinkButton href={`/${lang}/courses/new`} variant="secondary" size="sm" leftIcon={<Plus aria-hidden="true" className="h-4 w-4" />}>
-                  {t("platformAdmin.overview.quick.newCourse")}
-                </LinkButton>
-                <LinkButton href={`${base}/access`} variant="secondary" size="sm" leftIcon={<UserPlus aria-hidden="true" className="h-4 w-4" />}>
-                  {t("platformAdmin.overview.quick.grantPro")}
-                </LinkButton>
-                <LinkButton href={`${base}/access/vouchers`} variant="secondary" size="sm" leftIcon={<KeyRound aria-hidden="true" className="h-4 w-4" />}>
-                  {t("platformAdmin.overview.quick.codes")}
-                </LinkButton>
-              </div>
-            </section>
-          </CardBoundary>
-        </div>
+        <CardBoundary resetKey={pending}>
+          <NeedsAttention pending={pending} storageLevel={storageLevel}
+            reveals={overview.data ? { count: overview.data.reveals_last_hour, alert: overview.data.reveal_alert } : null}
+            failedChecks={health ? failedHealthChecks(health) : null} healthUnavailable={failed}
+            database={overview.data?.database ?? null}
+            catalogRevoked={overview.data?.catalog_revoked_7d ?? null}
+            catalogPending={overview.data?.catalog_pending ?? null}
+            usage={overview.data?.usage ?? null} backup={overview.data?.backup ?? null}
+            deletionRequests={overview.data?.deletion_requests ?? null}
+            summaryError={ready ? error : null} onRetry={refresh} />
+        </CardBoundary>
         {/* admin review #12: the 30-day trend (from the same overview answer; on its error the attention card's retry
             is the one retry, so the chart is left out) */}
         {!overview.error && (

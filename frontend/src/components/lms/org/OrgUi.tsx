@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { CircleAlert, RefreshCw, ShieldCheck } from "lucide-react";
+import { CircleAlert, RefreshCw } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { lmsErrorKey } from "@/components/lms/ErrorMessage";
 import { Badge, Button, EmptyState, ErrorState, LoadingState, cn, type BadgeTone } from "@/components/ui";
@@ -88,13 +88,14 @@ export function CourseStatusBadge({ status }: { status: string }) {
   return <Badge tone={COURSE_TONE[status] ?? "neutral"}>{t(`courses.status.${status}`)}</Badge>;
 }
 
-/** "System account" badge (admin M5): accounts the platform needs; they cannot be edited. */
+/** "System account" mark (admin M5): accounts the platform needs; they cannot be edited. R8 (A3): quiet text, not a
+ *  black pill. */
 export function SystemAccountBadge() {
   const { t } = useTranslation();
   return (
-    <Badge tone="system" icon={<ShieldCheck aria-hidden="true" />} title={t("organizations.admin.systemAccountHint")}>
+    <span className="text-sm text-slate-600" title={t("organizations.admin.systemAccountHint")}>
       {t("organizations.admin.systemAccount")}
-    </Badge>
+    </span>
   );
 }
 

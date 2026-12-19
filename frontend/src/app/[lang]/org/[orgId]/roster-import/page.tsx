@@ -1,17 +1,20 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/lib/i18n/context";
 import { PageHeader } from "@/components/ui";
 import { useOrg } from "@/components/lms/org/OrgShell";
 import { RosterImportWizard } from "@/components/lms/org/RosterImportWizard";
+import { RosterImportHistory, type RosterImportHistoryHandle } from "@/components/lms/org/RosterImportHistory";
 import { listDepartments } from "@/lib/lms/organizations";
 
-/** Phase 9 (PHASE_9_DESIGN 4.4, 8.1): roster import in the org area; teacher imports may target a department of the subtree. */
+/** Phase 9 (PHASE_9_DESIGN 4.4, 8.1): roster import in the org area; teacher imports may target a department of the
+ * subtree. R8: the import history under the form (reloaded after each check or apply). */
 export default function OrgRosterImportPage() {
   const { t } = useTranslation();
   const { org, readOnly, crumbs } = useOrg();
   const [departments, setDepartments] = useState<{ id: string; name: string }[]>([]);
+  const history = useRef<RosterImportHistoryHandle>(null);
   useEffect(() => {
     let alive = true;
     // The list starts with the organization itself; the wizard offers it as its default ("this organization").
@@ -23,7 +26,8 @@ export default function OrgRosterImportPage() {
   return (
     <div>
       <PageHeader title={t("organizations.org.rosterImport")} breadcrumbs={crumbs({ label: t("organizations.org.rosterImport") })} />
-      <RosterImportWizard orgId={org.id} readOnly={readOnly} departments={departments} />
+      <RosterImportWizard orgId={org.id} readOnly={readOnly} departments={departments} onChange={() => history.current?.reload()} />
+      <RosterImportHistory ref={history} orgId={org.id} />
     </div>
   );
 }

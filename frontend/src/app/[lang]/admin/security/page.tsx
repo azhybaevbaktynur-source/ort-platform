@@ -136,7 +136,7 @@ export default function AdminSecurityPage() {
 
   return (
     <div className={`w-full ${STAFF_WIDTH.list}`}>
-      <PageHeader title={title} description={t("adminSecurity.description")} breadcrumbs={crumbs({ label: title })}
+      <PageHeader title={title} breadcrumbs={crumbs({ label: title })}
         badge={status.enabled
           ? <Badge tone="success">{t("adminSecurity.badgeOn")}</Badge>
           : <Badge tone="warning">{t("adminSecurity.badgeOff")}</Badge>} />

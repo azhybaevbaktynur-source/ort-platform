@@ -61,7 +61,27 @@ function downloadTemplate(kind: RosterKind) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-function Counts({ counts, applied }: { counts: RosterImportCounts; applied: boolean }) {
+/** The masked report's columns (line, address, result); shared with the import history's detail page (R8). */
+export function useRosterReportColumns(): TableColumn<RosterReportRow>[] {
+  const { t } = useTranslation();
+  return [
+    { key: "line", header: t("rosterImport.rows.line"), nowrap: true, cell: (r) => r.line },
+    { key: "email", header: t("rosterImport.rows.email"), primary: true, cell: (r) => <span className="[overflow-wrap:anywhere]">{r.email_masked}</span> },
+    {
+      key: "result", header: t("rosterImport.rows.result"),
+      cell: (r) => (
+        <span className="flex flex-col items-start gap-1">
+          <Badge tone={RESULT_TONE[r.result] ?? "neutral"}>{t(`rosterImport.results.${r.result}`)}</Badge>
+          {r.error_code && r.error_code !== r.result && (
+            <span className="text-sm text-slate-600">{t(`rosterImport.errorCodes.${r.error_code}`)}</span>
+          )}
+        </span>
+      ),
+    },
+  ];
+}
+
+export function RosterCountsList({ counts, applied }: { counts: RosterImportCounts; applied: boolean }) {
   const { t } = useTranslation();
   const tiles: [string, number, BadgeTone][] = applied
     ? [
@@ -88,7 +108,7 @@ function Counts({ counts, applied }: { counts: RosterImportCounts; applied: bool
 }
 
 export function RosterImportWizard({
-  orgId, readOnly = false, departments, course,
+  orgId, readOnly = false, departments, course, onChange,
 }: {
   orgId: string;
   readOnly?: boolean;
@@ -96,6 +116,8 @@ export function RosterImportWizard({
   departments?: { id: string; name: string }[];
   /** Accounts: opened from a course's People page, so this course and the student kind are fixed. */
   course?: { id: string; title: string };
+  /** R8: a check or an apply saved an import (the org page's history reloads). */
+  onChange?: () => void;
 }) {
   const { lang, t } = useTranslation();
   const [step, setStep] = useState<Step>("upload");
@@ -156,6 +178,7 @@ export function RosterImportWizard({
       });
       setChecked(out);
       setStep("check");
+      onChange?.();
     } catch (err) {
       setError(err);
     } finally {
@@ -170,6 +193,7 @@ export function RosterImportWizard({
     try {
       setApplied(await applyRoster(orgId, checked.id, file, lang as Lang));
       setStep("result");
+      onChange?.();
     } catch (err) {
       setError(err);
     } finally {
@@ -177,21 +201,7 @@ export function RosterImportWizard({
     }
   };
 
-  const columns: TableColumn<RosterReportRow>[] = [
-    { key: "line", header: t("rosterImport.rows.line"), nowrap: true, cell: (r) => r.line },
-    { key: "email", header: t("rosterImport.rows.email"), primary: true, cell: (r) => <span className="[overflow-wrap:anywhere]">{r.email_masked}</span> },
-    {
-      key: "result", header: t("rosterImport.rows.result"),
-      cell: (r) => (
-        <span className="flex flex-col items-start gap-1">
-          <Badge tone={RESULT_TONE[r.result] ?? "neutral"}>{t(`rosterImport.results.${r.result}`)}</Badge>
-          {r.error_code && r.error_code !== r.result && (
-            <span className="text-sm text-slate-600">{t(`rosterImport.errorCodes.${r.error_code}`)}</span>
-          )}
-        </span>
-      ),
-    },
-  ];
+  const columns = useRosterReportColumns();
 
   const stepNames: [Step, string][] = [["upload", t("rosterImport.steps.upload")], ["check", t("rosterImport.steps.check")], ["result", t("rosterImport.steps.result")]];
   const stepIndex = stepNames.findIndex(([s]) => s === step);
@@ -219,7 +229,7 @@ export function RosterImportWizard({
         <p className="mb-3 text-sm text-slate-700">
           {partial ? t("rosterImport.result.partial") : applied.kind === "student" ? t("rosterImport.result.students") : t("rosterImport.result.teachers")}
         </p>
-        <Counts counts={applied.counts} applied />
+        <RosterCountsList counts={applied.counts} applied />
         <Table caption={t("rosterImport.rows.caption")} columns={columns} rows={applied.report} rowKey={(r) => String(r.line)} className="mt-4" />
         <div className="mt-4 flex flex-wrap gap-2">
           <Button variant="secondary" onClick={reset}>{t("rosterImport.result.again")}</Button>
@@ -239,7 +249,7 @@ export function RosterImportWizard({
         <p className="mb-3 text-sm text-slate-600">
           {checked.kind === "student" ? t("rosterImport.preview.forCourse", { course: courseName || "—", rows: checked.row_count }) : t("rosterImport.preview.forTeachers", { rows: checked.row_count })}
         </p>
-        <Counts counts={checked.counts} applied={false} />
+        <RosterCountsList counts={checked.counts} applied={false} />
         {checked.ignored_columns.length > 0 && (
           <p className="mt-3 text-sm text-slate-600">{t("rosterImport.preview.ignored", { list: checked.ignored_columns.join(", ") })}</p>
         )}

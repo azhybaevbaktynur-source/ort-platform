@@ -176,7 +176,7 @@ function AdminCatalog() {
   }[d.kind] : null;
   return (
     <div className={`w-full ${STAFF_WIDTH.list}`}>
-      <PageHeader title={t("platformAdmin.catalog.title")} description={t("platformAdmin.catalog.subtitle")} breadcrumbs={crumbs({ label: t("platformAdmin.catalog.title") })} />
+      <PageHeader title={t("platformAdmin.catalog.title")} breadcrumbs={crumbs({ label: t("platformAdmin.catalog.title") })} />
       <Tabs id={tabsId} label={t("platformAdmin.catalog.tabsLabel")} value={state} onChange={(v) => setState(v as AdminCatalogState)}
         items={STATES.map((s) => ({ id: s, label: t(`platformAdmin.catalog.tabs.${s}`) }))} />
       <TabPanel tabsId={tabsId} value={state}>

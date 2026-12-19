@@ -152,7 +152,7 @@ asks for more audit and a detailed plan before any code.
 | R5 | Build slice 1: frame + navigation (white canvas, sentence-case groups, Phosphor, one phone pattern, teacher side menu) | code, e2e, UX check | after R4 |
 | R6 | Build slice 2: course + outline + tests (editor fixes from R2) | code, e2e, UX check | after R5 |
 | R7 | Build slice 3: class journal (gradebook) + assignment and quiz headers | code, e2e, UX check | after R6 |
-| R8 | Build slices 4–5: organization admin, platform admin (Сервисы tabs) | code, e2e, UX check | after R7 |
+| R8 | Build slices 4–5: organization admin, platform admin (Сервисы tabs) | code, e2e, UX check; «after» shots `../screens/staff-audit-2026-12/after/r8/` | built 2026-12-21 (O1–O3, A2–A4, S5; shared bank page, roster import history) |
 | R9 | Landing: real screenshots in place of the preview images | landing v7 | after R8 |
 | N1 | Ranking + student profile + school statistics | `rankings.md`, owner questions | proposed |
 | N2 | Discussions on lessons and mock questions | `discussions.md`, owner questions | proposed |

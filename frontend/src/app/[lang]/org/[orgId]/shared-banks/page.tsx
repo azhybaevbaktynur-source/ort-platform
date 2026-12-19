@@ -11,8 +11,9 @@ import { LoadError } from "@/components/lms/org/OrgUi";
 import { useCursorList, useDebounced } from "@/components/lms/admin/useCursorList";
 
 /**
- * Phase 9 S2 (PHASE_9_DESIGN 4.2, 8.1): every bank shared in the organization's whole tree. An org admin opens a
- * bank in its home course (they may edit shared banks, `can_edit_bank`); teachers copy banks from their course.
+ * Phase 9 S2 (PHASE_9_DESIGN 4.2, 8.1): every bank shared in the organization's whole tree. R8: a bank opens on its own
+ * page here (read-only); from there an org admin edits it in its home course (`can_edit_bank`); teachers copy banks
+ * from their course.
  */
 export default function OrgSharedBanksPage() {
   const { lang, t } = useTranslation();
@@ -39,7 +40,7 @@ export default function OrgSharedBanksPage() {
               )}
               <SharedBankList items={list.items} loading={list.loading} hasMore={!!list.cursor} onMore={list.loadMore}
                 action={(b) => (
-                  <LinkButton variant="secondary" size="sm" href={`/${lang}/courses/${b.course_id}/bank/${b.id}`}>{t("sharedBanks.open")}</LinkButton>
+                  <LinkButton variant="secondary" size="sm" href={`/${lang}/org/${org.id}/shared-banks/${b.id}`}>{t("sharedBanks.open")}</LinkButton>
                 )} />
             </>
           )}

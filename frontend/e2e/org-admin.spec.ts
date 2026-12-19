@@ -153,6 +153,13 @@ test("shared bank: teacher shares, org admin edits but cannot delete, another te
   await expect(ap.getByText("Алгебра E2E")).toBeVisible();
   await uxShots(ap, SHOTS, "org-shared-banks", STAFF);
   await ap.getByRole("link", { name: t("sharedBanks.open") }).click();
+  // R8: the bank opens on its own read-only page in the org area; an org admin who teaches in no organization of the
+  // tree gets the title and counts, not the questions (CP-1), and edits the bank in its course as before
+  await expect(ap).toHaveURL(new RegExp(`/org/${d.organization_id}/shared-banks/${d.bank_id}$`));
+  await expect(ap.getByRole("heading", { level: 1, name: "Алгебра E2E" })).toBeVisible();
+  await expect(ap.getByTestId("shared-bank-questions")).toContainText(t("sharedBanks.detail.teachersOnly"));
+  await expect(ap.getByTestId("shared-bank-question")).toHaveCount(0);
+  await ap.getByRole("link", { name: t("sharedBanks.detail.edit") }).click();
   await expect(ap).toHaveURL(new RegExp(`/bank/${d.bank_id}`));
   await expect(ap.getByRole("button", { name: t("bank.questions.new") })).toBeVisible();
   await uxShots(ap, SHOTS, "org-admin-shared-bank", STAFF);
@@ -239,7 +246,53 @@ test("roster import: students (dry run, apply, same file again) and teachers int
   await uxShots(page, SHOTS, "org-roster-applied-teachers", ["en"]);
   const members = await api(d.org_admin, "GET", `/org/${langs.id}/members?limit=50`);
   expect(members.items.some((m: { user: { email: string } }) => m.user.email === d.roster_teacher.email)).toBe(true);
+
+  // R8: the history under the form (newest first): the teachers' import on top, the students' import applied once, the
+  // checks that sent nothing (the same file again; the screenshots' runs in other languages) as «Только проверка»; a
+  // row opens its masked report
+  await page.goto(`${orgBase()}/roster-import`);
+  const history = page.getByTestId("roster-history");
+  await expect(history.getByRole("heading", { name: t("rosterImport.history.title") })).toBeVisible();
+  const rows = history.getByRole("row");
+  await expect(rows.nth(1)).toContainText("teachers.csv");
+  const students = rows.filter({ hasText: "students.csv" });
+  await expect(students.filter({ hasText: t("rosterImport.history.status.applied") })).toHaveCount(1);
+  expect(await students.filter({ hasText: t("rosterImport.history.status.dry_run") }).count()).toBeGreaterThanOrEqual(1);
+  await expect(history).toContainText(d.org_admin.name);
+  await history.getByRole("link", { name: "teachers.csv" }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/org/${d.organization_id}/roster-import/[0-9a-f-]{36}$`));
+  await expect(page.getByRole("heading", { level: 1, name: "teachers.csv" })).toBeVisible();
+  await expect(page.getByTestId("roster-import-meta")).toContainText(t("rosterImport.history.kinds.teacher"));
+  await expect(page.getByText(t("rosterImport.counts.added", { n: 1 }))).toBeVisible();
+  await expect(page.getByText(t("rosterImport.counts.invited", { n: 1 }))).toBeVisible();
+  await expect(page.getByRole("table", { name: t("rosterImport.rows.caption") }).getByRole("row")).toHaveCount(3); // header + 2
+  await expect(page.getByRole("table", { name: t("rosterImport.rows.caption") })).not.toContainText(d.roster_teacher.email);
   await page.context().close();
+});
+
+// R8 (R1 linkage gap): the shared bank page draws the questions through the one question card. The scratch org admin
+// teaches nowhere (CP-1 closes the questions to them), so the shared questions route answers with the bank's real
+// questions as the course route gives them to its teacher.
+test("shared bank page: the questions in the one question card, for a reader who may see them", async ({ browser }) => {
+  const d = data();
+  const summaries = await api(d.maths, "GET", `/courses/${d.maths_course_id}/banks/${d.bank_id}/questions?limit=25`);
+  const items: unknown[] = [];
+  for (const q of summaries.items) items.push(await api(d.maths, "GET", `/courses/${d.maths_course_id}/questions/${q.id}`));
+  expect(items.length).toBe(2);
+  const ap = await as(browser, d.org_admin);
+  await ap.route(`**/api/v1/org/${d.organization_id}/shared-banks/${d.bank_id}/questions**`,
+    (route) => route.fulfill({ json: { items, next_cursor: null } }));
+  await ap.goto(`${orgBase()}/shared-banks/${d.bank_id}`);
+  const list = ap.getByTestId("shared-bank-questions");
+  await expect(list.getByTestId("shared-bank-question")).toHaveCount(2);
+  await expect(list.getByText(t("sharedBanks.detail.questionN", { n: 1 }))).toBeVisible();
+  await expect(list).toContainText("Сколько будет 2 + 2?");
+  await expect(list).toContainText("Сколько будет 3 · 3?");
+  // the student view: the options, no key, nothing to answer
+  await expect(list.getByText("9", { exact: true })).toBeVisible();
+  await expect(list.getByRole("radio")).toHaveCount(0);
+  await expect(ap.getByTestId("shared-bank-passages")).toHaveCount(0); // no passages: no section
+  await ap.context().close();
 });
 
 // ---------------------------------------------------------------- 4. People → Invitations, accept

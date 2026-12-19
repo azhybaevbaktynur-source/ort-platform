@@ -61,6 +61,8 @@ function Courses({ orgId }: { orgId: string }) {
     <Select label={t("analytics.col.department")} value={dept} onChange={(e) => setDept(e.target.value)} containerClassName="sm:max-w-xs"
       options={depts.map((x) => ({ value: x.id, label: x.name }))} placeholder={t("analytics.allDepartments")} />
   ) : undefined;
+  // R8 (UI contract §5.2): hidden while the organization has no courses (a department filter keeps it shown)
+  if (!dept && !list.loading && !list.error && list.items.length === 0) return null;
   return (
     <section className="mt-8">
       <h2 className="mb-2 text-base font-semibold text-slate-900">{t("analytics.courses")}</h2>
@@ -81,6 +83,8 @@ function Quizzes({ orgId }: { orgId: string }) {
     { key: "students", header: t("analytics.students"), label: t("analytics.students"), align: "right", nowrap: true, cell: (r) => r.students },
     { key: "mean", header: t("analytics.col.meanFirst"), label: t("analytics.col.meanFirst"), align: "right", nowrap: true, cell: (r) => pct(r.mean_percent) },
   ];
+  // R8 (UI contract §5.2): hidden while no test has an attempt
+  if (!list.loading && !list.error && list.items.length === 0) return null;
   return (
     <section className="mt-8">
       <h2 className="mb-2 text-base font-semibold text-slate-900">{t("analytics.tabs.quizzes")}</h2>

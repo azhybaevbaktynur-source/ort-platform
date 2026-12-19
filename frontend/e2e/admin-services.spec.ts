@@ -112,7 +112,7 @@ test.beforeEach(async ({ page }) => {
 test("all card states render with levels, flags, hints and no secrets", async ({ page }) => {
   const body = infra([OK_NEON, ERROR_RENDER, NOT_CONN_WORKERS, WARN_R2, CRIT_EMAIL]);
   await mock(page, body);
-  await page.goto("/ru/admin/services");
+  await page.goto("/ru/admin/services?tab=providers");
   await expect(page.getByRole("heading", { level: 1, name: t("infra.title") })).toBeVisible();
   await expect(page.getByTestId("infra-updated")).toContainText("4");
   await expect(page.getByTestId("infra-alerts")).toContainText(t("infra.alerts.never"));
@@ -162,7 +162,10 @@ test("all card states render with levels, flags, hints and no secrets", async ({
   await expect(workers).toContainText("CLOUDFLARE_WORKER_NAME");
   await expect(workers.getByRole("link", { name: t("infra.openDashboard") })).toBeVisible();
 
-  // capacity and cost tiles
+  // capacity and cost tiles: the «Расходы» tab (R8, A4), the URL follows
+  await page.getByRole("tab", { name: t("infra.tabs.costs") }).click();
+  await expect(page).toHaveURL(/\/ru\/admin\/services$/);
+  await expect(page.getByTestId("service-neon")).toHaveCount(0);
   await expect(page.getByTestId("infra-capacity")).toContainText(t("infra.capacity.fits", { students: "6 000" }));
   await expect(page.getByTestId("infra-capacity")).toContainText(t("infra.capacity.estimated"));
   await expect(page.getByTestId("infra-costs")).toContainText(t("infra.costs.title"));
@@ -177,7 +180,7 @@ test("all card states render with levels, flags, hints and no secrets", async ({
 // (stale: critical tone, failed run, days ago) and the alerts line in the header.
 test("usage: resets, unmeasured limits, estimates, a stale backup and the alerts line", async ({ page }) => {
   await mock(page, infra([OK_RENDER, WORKERS, STALE_BACKUP, CRIT_EMAIL], {}, ALERTS));
-  await page.goto("/ru/admin/services");
+  await page.goto("/ru/admin/services?tab=providers");
 
   const alerts = page.getByTestId("infra-alerts");
   await expect(alerts).toHaveAttribute("data-sent", "2");
@@ -228,7 +231,7 @@ test("refresh button posts, disables while in flight and shows new data", async 
     await new Promise((r) => setTimeout(r, 600));
     await route.fulfill({ json: after });
   });
-  await page.goto("/ru/admin/services");
+  await page.goto("/ru/admin/services?tab=providers");
   const btn = page.getByRole("button", { name: t("infra.refresh") });
   await expect(page.getByTestId("metric-branches")).toContainText(t("infra.of", { value: 4, limit: 10 }));
   await btn.click();
@@ -240,7 +243,7 @@ test("refresh button posts, disables while in flight and shows new data", async 
 
 test("a 429 on refresh shows the rate-limit message and keeps the figures", async ({ page }) => {
   await mock(page, infra([OK_NEON]), (route) => route.fulfill({ status: 429, json: { code: "rate_limited", message: "x", details: {} } }));
-  await page.goto("/ru/admin/services");
+  await page.goto("/ru/admin/services?tab=providers");
   await page.getByRole("button", { name: t("infra.refresh") }).click();
   await expect(page.getByTestId("infra-rate-limited")).toContainText(t("infra.rateLimited"));
   await expect(page.getByTestId("metric-branches")).toBeVisible();
@@ -252,7 +255,7 @@ test("a refreshing card shows progress, the button waits, and the page polls unt
   const busy = infra([card("neon", { status: "refreshing", plan: "free", metrics: [metric("branches", 4, 10, "count")] })]);
   const done = infra([card("neon", { plan: "free", metrics: [metric("branches", 5, 10, "count")] })]);
   await page.route("**/api/v1/platform/infra", (route) => { gets += 1; return route.fulfill({ json: gets === 1 ? busy : done }); });
-  await page.goto("/ru/admin/services");
+  await page.goto("/ru/admin/services?tab=providers");
   const neon = page.getByTestId("service-neon");
   await expect(neon.getByRole("status")).toContainText(t("infra.status.refreshing"));
   await expect(neon.getByTestId("metric-branches")).toBeVisible(); // previous figures stay
@@ -262,7 +265,7 @@ test("a refreshing card shows progress, the button waits, and the page polls unt
 });
 
 test("unmocked: the scratch backend has nothing connected except our R2 counter", async ({ page }) => {
-  await page.goto("/ru/admin/services");
+  await page.goto("/ru/admin/services?tab=providers");
   await expect(page.getByRole("heading", { level: 1, name: t("infra.title") })).toBeVisible();
   for (const p of ["neon", "render", "workers"]) {
     await expect(page.getByTestId(`service-${p}`)).toHaveAttribute("data-status", "not_connected");
@@ -271,6 +274,7 @@ test("unmocked: the scratch backend has nothing connected except our R2 counter"
   await expect(r2.getByTestId("metric-storage-counter")).toBeVisible();
   await expect(r2.getByTestId("metric-storage-cloudflare")).toHaveCount(0);
   await expect(r2).toContainText("CLOUDFLARE_API_TOKEN");
+  await page.getByRole("tab", { name: t("infra.tabs.costs") }).click();
   await expect(page.getByTestId("infra-capacity")).toBeVisible();
   await expect(page.getByTestId("infra-costs")).toBeVisible();
   await shots(page, "02-services-unmocked");
@@ -280,7 +284,7 @@ test("unmocked: the scratch backend has nothing connected except our R2 counter"
 // (locale-aware), never "2026-12", and the storage driver is not shown.
 test("the old storage page opens the R2 card on Services with the R2 check", async ({ page }) => {
   await page.goto("/ru/admin/storage");
-  await page.waitForURL(/\/ru\/admin\/services#storage$/);
+  await page.waitForURL(/\/ru\/admin\/services\?tab=providers#storage$/);
   const storage = page.getByTestId("r2-storage");
   await expect(storage).toBeVisible();
   const now = new Date();
@@ -434,7 +438,7 @@ test("diagnostic gate card: four checks per exam course, the funnel, the switch 
     await route.fulfill({ json: GATE_ROW({ ready: true, owner_phone_ok_on: "2026-12-07",
       checks: GATE_ROW().checks.map((c: Any) => (c.key === "owner_phone" ? { ...c, ok: true } : c)) }) });
   });
-  await page.goto("/ru/admin/services");
+  await page.goto("/ru/admin/services?tab=diagnostics");
   const card = page.getByTestId("diag-gate");
   await expect(card.getByRole("heading", { name: t("infra.diagGate.title") })).toBeVisible();
   await expect(card.getByTestId("diag-gate-flag")).toContainText(t("infra.diagGate.flag.allowlist", { n: 3 }));
@@ -464,7 +468,7 @@ test("diagnostic gate card: four checks per exam course, the funnel, the switch 
 
 test("diagnostic gate card: unmocked, the scratch backend answers without an error", async ({ page }) => {
   await mock(page, infra([OK_NEON]));
-  await page.goto("/ru/admin/services");
+  await page.goto("/ru/admin/services?tab=diagnostics");
   const card = page.getByTestId("diag-gate");
   await expect(card.getByRole("heading", { name: t("infra.diagGate.title") })).toBeVisible();
   await expect(card.getByTestId("diag-gate-flag")).toBeVisible();
@@ -527,7 +531,7 @@ test("rollout card: modes, kill switch, chips, «Для всех» confirmation 
       ? [{ ...known.usr_b, created_at: ago(9), email_verified: true, is_platform_admin: false, teacher_status: "none" }] : [];
     return route.fulfill({ json: { items, next_cursor: null } });
   });
-  await page.goto("/ru/admin/services");
+  await page.goto("/ru/admin/services?tab=rollout");
   const card = page.getByTestId("rollout");
   await expect(card.getByRole("heading", { name: t("infra.rollout.title") })).toBeVisible();
   await expect(card.getByTestId("rollout-exam_space")).toHaveCount(0);
@@ -580,7 +584,7 @@ test("rollout card, unmocked: the diagnostic's list only, add a student by email
   const before = await api(admin, "GET", "/admin/features/diagnostic");
   await api(admin, "PUT", "/admin/features/diagnostic", { mode: "allowlist", user_ids: [] });
   try {
-    await page.goto("/ru/admin/services");
+    await page.goto("/ru/admin/services?tab=rollout");
     const dg = page.getByTestId("rollout-diagnostic");
     await expect(dg.getByRole("radio", { name: t("infra.rollout.mode.allowlist") })).toHaveAttribute("aria-checked", "true");
     await dg.getByRole("radio", { name: t("infra.rollout.mode.off") }).click();
@@ -596,4 +600,34 @@ test("rollout card, unmocked: the diagnostic's list only, add a student by email
     await api(admin, "PUT", "/admin/features/diagnostic", { mode: before.stored_mode ?? "allowlist", user_ids: before.user_ids });
     await page.unrouteAll({ behavior: "ignoreErrors" });
   }
+});
+
+// Staff redesign R8 (A4, owner 2026-12-20): the ~4,100 px page is four URL tabs; every card is on exactly one of them.
+test("Сервисы tabs: Расходы · Включение функций · Готовность диагностики · Провайдеры, in the URL", async ({ page }) => {
+  await page.goto("/ru/admin/services");
+  const tabs = page.getByRole("tablist", { name: t("infra.tabs.label") });
+  await expect(tabs.getByRole("tab")).toHaveText([t("infra.tabs.costs"), t("infra.tabs.rollout"), t("infra.tabs.diagnostics"), t("infra.tabs.providers")]);
+  await expect(tabs.getByRole("tab", { name: t("infra.tabs.costs") })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("infra-capacity")).toBeVisible();
+  await expect(page.getByTestId("infra-costs")).toBeVisible();
+  for (const hidden of ["rollout", "diag-gate", "infra-cards"]) await expect(page.getByTestId(hidden)).toHaveCount(0);
+  // no explainer under the title (UI contract §5); the time of the data stays
+  await expect(page.getByTestId("infra-updated")).toBeVisible();
+
+  const steps: [string, string, string][] = [
+    ["rollout", t("infra.tabs.rollout"), "rollout"],
+    ["diagnostics", t("infra.tabs.diagnostics"), "diag-gate"],
+    ["providers", t("infra.tabs.providers"), "infra-cards"],
+  ];
+  for (const [id, name, card] of steps) {
+    await tabs.getByRole("tab", { name }).click();
+    await expect(page).toHaveURL(new RegExp(`/ru/admin/services\\?tab=${id}$`));
+    await expect(page.getByTestId(card)).toBeVisible();
+    await expect(page.getByTestId("infra-capacity")).toHaveCount(0);
+  }
+  // a reload keeps the tab; the refresh button is above the tabs on every tab
+  await page.reload();
+  await expect(tabs.getByRole("tab", { name: t("infra.tabs.providers") })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("service-r2")).toBeVisible();
+  await expect(page.getByRole("button", { name: t("infra.refresh") })).toBeVisible();
 });

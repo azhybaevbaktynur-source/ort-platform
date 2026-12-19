@@ -11,11 +11,10 @@ const TONES: Record<string, BadgeTone> = {
   approved: "success",
   revoked: "danger",
   disabled: "danger",
-  active: "success",
   admin: "info",
 };
 
-export function UserStatusBadge({ kind, status }: { kind: "teacher" | "account"; status: TeacherStatus | "disabled" | "admin" | "active" }) {
+export function UserStatusBadge({ kind, status }: { kind: "teacher" | "account"; status: TeacherStatus | "disabled" | "admin" }) {
   const { t } = useTranslation();
   const label = kind === "teacher" ? t(`platformAdmin.teacherStatus.${status}`) : t(`platformAdmin.accountStatus.${status}`);
   return <Badge tone={TONES[status] ?? "neutral"}>{label}</Badge>;

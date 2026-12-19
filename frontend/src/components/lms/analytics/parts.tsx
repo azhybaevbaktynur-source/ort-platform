@@ -47,12 +47,13 @@ export function ScoreAndSubmissions({ score, submissions, extra }: {
         <StatTile label={t("analytics.pendingReview")} value={submissions.pending_review} />
         <StatTile label={t("analytics.missing")} value={submissions.missing} />
       </div>
-      <section className="mt-6" aria-labelledby="an-dist">
-        <h2 id="an-dist" className="text-base font-semibold text-slate-900">{t("analytics.distribution")}</h2>
-        {score.count > 0
-          ? <div className="mt-2"><Histogram buckets={score.distribution} /></div>
-          : <p className="mt-2 text-sm text-slate-600">{t("analytics.noScores")}</p>}
-      </section>
+      {/* R8 (UI contract §5.2): no empty distribution; the section appears with the first score */}
+      {score.count > 0 && (
+        <section className="mt-6" aria-labelledby="an-dist">
+          <h2 id="an-dist" className="text-base font-semibold text-slate-900">{t("analytics.distribution")}</h2>
+          <div className="mt-2"><Histogram buckets={score.distribution} /></div>
+        </section>
+      )}
     </>
   );
 }

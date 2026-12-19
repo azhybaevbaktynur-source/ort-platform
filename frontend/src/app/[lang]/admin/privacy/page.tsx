@@ -85,7 +85,7 @@ export default function AdminPrivacyPage() {
   const tabsId = "privacy-requests";
   return (
     <div className={`w-full ${STAFF_WIDTH.list}`}>
-      <PageHeader title={t("privacy.admin.title")} description={t("privacy.admin.subtitle")} breadcrumbs={crumbs({ label: t("privacy.admin.title") })} />
+      <PageHeader title={t("privacy.admin.title")} breadcrumbs={crumbs({ label: t("privacy.admin.title") })} />
       <Tabs id={tabsId} label={t("privacy.admin.filter")} value={filter} onChange={(v) => setFilter(v as (typeof FILTERS)[number])}
         items={FILTERS.map((f) => ({ id: f, label: t(`privacy.admin.filters.${f}`) }))} />
       <TabPanel tabsId={tabsId} value={filter}>

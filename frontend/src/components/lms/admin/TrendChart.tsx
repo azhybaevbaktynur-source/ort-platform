@@ -82,8 +82,8 @@ export function TrendChart({ days, error, onRetry }: { days: PlatformOverviewTre
 
   return (
     <Card title={title} headingLevel={2} data-testid="overview-trend">
-      <p className="-mt-1 text-sm text-slate-600">{t("platformAdmin.overview.trend.subtitle")}</p>
-      <ul aria-label={t("platformAdmin.overview.trend.legend")} className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-5 text-slate-700">
+      {/* R8 (A2, UI contract §5): no "По дням (UTC)…" explainer under the title */}
+      <ul aria-label={t("platformAdmin.overview.trend.legend")} className="-mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-5 text-slate-700">
         {SERIES.map((s) => (
           <li key={s.key} className="inline-flex items-center gap-1.5">
             <span aria-hidden="true" className="inline-block h-0.5 w-4 rounded" style={{ background: s.color }} />

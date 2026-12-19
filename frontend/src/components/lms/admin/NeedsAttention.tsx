@@ -54,7 +54,7 @@ export function NeedsAttention({ pending, storageLevel, reveals, failedChecks, h
   }
   if (storageLevel && storageLevel !== "ok") {
     rows.push({ id: "storage", icon: <HardDrive />, text: t(`platformAdmin.overview.attention.storage.${storageLevel}`),
-      href: `${base}/services#storage`, badge: <Badge tone={storageLevel === "full" ? "danger" : "warning"}>{t(`storage.level.${storageLevel}`)}</Badge> });
+      href: `${base}/services?tab=providers#storage`, badge: <Badge tone={storageLevel === "full" ? "danger" : "warning"}>{t(`storage.level.${storageLevel}`)}</Badge> });
   }
   // the database line: warning or worse, or no full exam left (the server already raised the level for that)
   const db = database && typeof database.level === "string" ? database : null;
@@ -71,14 +71,14 @@ export function NeedsAttention({ pending, storageLevel, reveals, failedChecks, h
     const percent = new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(u.percent);
     rows.push({ id: `usage-${u.provider}`, icon: <Gauge />,
       text: t("platformAdmin.overview.attention.usage", { service: t(`infra.provider.${u.provider}.name`), metric: t(`infra.metric.${u.metric}`) }),
-      href: `${base}/services`, badge: <Badge tone={u.level === "critical" ? "danger" : "warning"}>{percent}%</Badge> });
+      href: `${base}/services?tab=providers`, badge: <Badge tone={u.level === "critical" ? "danger" : "warning"}>{percent}%</Badge> });
   }
   if (backup && (backup.issue === "stale" || backup.issue === "none" || backup.issue === "failed")) {
     const text = backup.issue === "stale" && typeof backup.days_since === "number"
       ? t("platformAdmin.overview.attention.backupStale", { count: backup.days_since })
       : backup.issue === "failed" ? t("platformAdmin.overview.attention.backupFailed")
       : t("platformAdmin.overview.attention.backupNone");
-    rows.push({ id: "backup", icon: <Archive />, text, href: `${base}/services`,
+    rows.push({ id: "backup", icon: <Archive />, text, href: `${base}/services?tab=providers`,
       badge: <Badge tone={backup.level === "critical" ? "danger" : "warning"}>{t(`platformAdmin.overview.attention.backupBadge.${backup.issue}`)}</Badge> });
   }
   if (deletionRequests && deletionRequests.overdue > 0) {

@@ -119,7 +119,7 @@ function AuditLog() {
 
   return (
     <div className={`w-full ${STAFF_WIDTH.list}`}>
-      <PageHeader title={t("platformAdmin.audit.title")} description={t("platformAdmin.audit.subtitle")} breadcrumbs={crumbs({ label: t("platformAdmin.audit.title") })} />
+      <PageHeader title={t("platformAdmin.audit.title")} breadcrumbs={crumbs({ label: t("platformAdmin.audit.title") })} />
       <form role="search" className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:items-start" onSubmit={apply}>
         <div className="sm:col-span-2 lg:col-span-1">
           <UserPicker label={t("platformAdmin.audit.person")} hint={t("platformAdmin.audit.personHint")} value={person} onChange={setPerson} search={searchPeople} />

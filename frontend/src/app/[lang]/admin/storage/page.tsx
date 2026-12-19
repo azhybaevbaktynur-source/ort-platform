@@ -4,5 +4,5 @@ import { redirect } from "next/navigation";
  *  check). Old links and bookmarks keep working. */
 export default async function StorageRedirect({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
-  redirect(`/${lang}/admin/services#storage`);
+  redirect(`/${lang}/admin/services?tab=providers#storage`);
 }

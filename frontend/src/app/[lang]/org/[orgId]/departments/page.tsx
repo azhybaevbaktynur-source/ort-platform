@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Plus } from "lucide-react";
+import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
 import { useTranslation } from "@/lib/i18n/context";
 import { deleteDepartment, listDepartments, type DepartmentOut } from "@/lib/lms/organizations";
-import { Button, ConfirmDialog, EmptyState, LoadingState, PageHeader, toast } from "@/components/ui";
+import { Button, ConfirmDialog, LoadingState, PageHeader, toast } from "@/components/ui";
 import { useOrg } from "@/components/lms/org/OrgShell";
 import { DepartmentDialog, type DepartmentDialogMode } from "@/components/lms/org/DepartmentDialog";
 import { DepartmentTree, type DepartmentAction } from "@/components/lms/org/DepartmentTree";
@@ -56,22 +56,19 @@ export default function OrgDepartmentsPage() {
     }
   };
 
-  const createButton = (variant: "primary" | "secondary") => (
-    <Button variant={variant} disabled={!canCreate} leftIcon={<Plus aria-hidden="true" className="h-4 w-4" />}
+  const createButton = (
+    <Button disabled={!canCreate} leftIcon={<PlusIcon aria-hidden="true" className="h-4 w-4" />}
       onClick={() => setDialog({ kind: "create", parentId: org.id })}>{t("departments.create")}</Button>
   );
   return (
     <div>
       <PageHeader title={t("departments.title")}
-        breadcrumbs={crumbs({ label: t("departments.nav") })} primaryAction={personal ? undefined : createButton("primary")} />
+        breadcrumbs={crumbs({ label: t("departments.nav") })} primaryAction={personal ? undefined : createButton} />
       {error && !rows ? <LoadError error={error} onRetry={load} /> : !rows ? <LoadingState label={t("lms.common.loading")} /> : (
-        <>
-          <DepartmentTree rows={rows} readOnly={readOnly || personal} onAction={onAction} />
-          {rows.length <= 1 && (
-            <EmptyState mascot="working" className="mt-4" title={t("departments.empty")} description={t("departments.emptyHint")}
-              action={canCreate ? createButton("secondary") : undefined} />
-          )}
-        </>
+        // R8 (O3): the list starts with the organization itself; alone it is no list, so the page shows just the
+        // create action (in the header), or one status line where nothing can be created here
+        rows.length > 1 ? <DepartmentTree rows={rows} readOnly={readOnly || personal} onAction={onAction} />
+          : canCreate ? null : <p className="text-sm text-slate-600">{t("departments.empty")}</p>
       )}
       <DepartmentDialog mode={dialog} orgId={org.id} rows={rows ?? []} onClose={() => setDialog(null)}
         onDone={(kind) => {

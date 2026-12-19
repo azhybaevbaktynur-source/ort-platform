@@ -77,7 +77,11 @@ function AdminCourses() {
         ? <Link href={`/${lang}/admin/organizations/${c.organization.id}`} className="break-words text-brand-700 hover:underline">{c.organization.name}</Link>
         : <span className="text-slate-500">—</span>,
     },
-    { key: "status", header: t("platformAdmin.courses.status"), cell: (c) => <CourseStatusBadge status={c.status} /> },
+    // R8 (A3): a chip only on exceptions; a published course is plain text
+    {
+      key: "status", header: t("platformAdmin.courses.status"),
+      cell: (c) => c.status === "published" ? <span className="text-slate-700">{t("courses.status.published")}</span> : <CourseStatusBadge status={c.status} />,
+    },
     { key: "students", header: t("platformAdmin.courses.students"), align: "right", cell: (c) => c.active_student_count },
     {
       key: "flags", header: t("platformAdmin.courses.flags"),
@@ -88,8 +92,9 @@ function AdminCourses() {
           <span className="inline-flex flex-wrap justify-end gap-1 sm:justify-start">
             {c.deleted_at && <Badge tone="danger">{t("platformAdmin.courses.deleted")}</Badge>}
             {/* admin review #19: a listed draft is in the catalog only after it is published */}
-            {listing && (listing === "listed" && c.status !== "published"
-              ? <Badge tone="neutral">{t("platformAdmin.catalog.listedAfterPublish")}</Badge>
+            {/* R8 (A3): the normal "listed" states are quiet text; pending, declined and blocked keep their chip */}
+            {listing && (listing === "listed"
+              ? <span className="text-sm text-slate-700">{c.status !== "published" ? t("platformAdmin.catalog.listedAfterPublish") : t(`catalog.listing.states.${listing}`)}</span>
               : <Badge tone={LISTING_TONE[listing]}>{t(`catalog.listing.states.${listing}`)}</Badge>)}
           </span>
         );
@@ -99,7 +104,7 @@ function AdminCourses() {
   const filtered = !!(q || deleted || status || catalog);
   return (
     <div className={`w-full ${STAFF_WIDTH.list}`}>
-      <PageHeader title={t("platformAdmin.courses.title")} description={t("platformAdmin.courses.subtitle")} breadcrumbs={crumbs({ label: t("platformAdmin.courses.title") })} />
+      <PageHeader title={t("platformAdmin.courses.title")} breadcrumbs={crumbs({ label: t("platformAdmin.courses.title") })} />
       {ownerId && (
         <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-700">
           {t("platformAdmin.courses.ownerFilter")}

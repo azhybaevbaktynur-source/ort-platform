@@ -3,11 +3,11 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "@/lib/i18n/context";
 import { getOrgUsage, type DepartmentUsageOut, type TreeUsageOut } from "@/lib/lms/organizations";
-import { Card, LoadingState, Table, type TableColumn } from "@/components/ui";
+import { Table, type TableColumn } from "@/components/ui";
 import { OrgError } from "./OrgUi";
 
 /**
- * Phase 9 S2 (PHASE_9_DESIGN 4.3): the "By department" card of the organization overview (GET /org/{id}/usage).
+ * Phase 9 S2 (PHASE_9_DESIGN 4.3): the "By department" section of the organization overview (GET /org/{id}/usage).
  * Hidden when the organization has no departments; a table on desktop, stacked rows at 375 px (`Table`).
  */
 export function UsageByDepartment({ orgId }: { orgId: string }) {
@@ -32,10 +32,14 @@ export function UsageByDepartment({ orgId }: { orgId: string }) {
     { key: "students", header: t("organizations.counts.students"), cell: (d) => d.students },
   ];
   return (
-    <Card title={t("departments.usageTitle")} padding={usage ? "none" : "md"} className="mb-section">
-      {error ? <OrgError error={error} onRetry={load} /> : !usage ? <LoadingState label={t("lms.common.loading")} rows={1} /> : (
-        <Table columns={columns} rows={usage.by_department} rowKey={(d) => d.id} caption={t("departments.usageTitle")} />
-      )}
-    </Card>
+    // R8: a section between hairlines, not a card; nothing while loading (it may stay hidden)
+    !usage && !error ? null : (
+      <section aria-labelledby="usage-by-dept" className="mt-8">
+        <h2 id="usage-by-dept" className="mb-2 text-base font-semibold text-slate-900">{t("departments.usageTitle")}</h2>
+        {error ? <OrgError error={error} onRetry={load} /> : usage ? (
+          <Table columns={columns} rows={usage.by_department} rowKey={(d) => d.id} caption={t("departments.usageTitle")} />
+        ) : null}
+      </section>
+    )
   );
 }

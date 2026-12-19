@@ -41,6 +41,7 @@ export default function AdminUsersPage() {
   const list = useCursorList(fetchPage);
   const state = useTableState(list);
 
+  const dash = <span className="text-slate-500">—</span>;
   const columns: TableColumn<AdminUserOut>[] = [
     {
       key: "user", header: t("platformAdmin.users.user"), primary: true,
@@ -51,14 +52,21 @@ export default function AdminUsersPage() {
         </>
       ),
     },
-    { key: "teacher", header: t("platformAdmin.users.teacherStatus"), cell: (u) => <UserStatusBadge kind="teacher" status={u.teacher_status} /> },
+    // R8 (A3): a chip only on exceptions; an approved teacher is plain text, no teacher role and an active account show
+    // nothing
+    {
+      key: "teacher", header: t("platformAdmin.users.teacherStatus"),
+      cell: (u) => u.teacher_status === "none" ? dash
+        : u.teacher_status === "approved" ? <span className="text-slate-700">{t("platformAdmin.teacherStatus.approved")}</span>
+        : <UserStatusBadge kind="teacher" status={u.teacher_status} />,
+    },
     {
       key: "account", header: t("platformAdmin.users.account"),
       cell: (u) => {
         const system = isSystemAccount(u); // Phase 6 S4 (admin M5)
+        if (!system && !u.is_platform_admin && !u.disabled_at) return dash;
         return (
-          <span className="inline-flex flex-wrap justify-end gap-1 sm:justify-start">
-            {!u.disabled_at && !system && <UserStatusBadge kind="account" status="active" />}
+          <span className="inline-flex flex-wrap items-center justify-end gap-1 sm:justify-start">
             {system && <SystemAccountBadge />}
             {u.is_platform_admin && <UserStatusBadge kind="account" status="admin" />}
             {u.disabled_at && <UserStatusBadge kind="account" status="disabled" />}
@@ -72,7 +80,7 @@ export default function AdminUsersPage() {
   const filtered = !!(q || status || disabledOnly || unverified || adminsOnly || withAccess);
   return (
     <div className={`w-full ${STAFF_WIDTH.list}`}>
-      <PageHeader title={t("platformAdmin.users.title")} description={t("platformAdmin.users.subtitle")} breadcrumbs={crumbs({ label: t("platformAdmin.users.title") })} />
+      <PageHeader title={t("platformAdmin.users.title")} breadcrumbs={crumbs({ label: t("platformAdmin.users.title") })} />
       <Table
         caption={t("platformAdmin.users.title")}
         density="compact"

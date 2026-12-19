@@ -95,7 +95,7 @@ function AdminTeachers() {
   const tabsId = "admin-teachers";
   return (
     <div className={`w-full ${STAFF_WIDTH.list}`}>
-      <PageHeader title={t("platformAdmin.teachers.title")} description={t("platformAdmin.teachers.subtitle")} breadcrumbs={crumbs({ label: t("platformAdmin.teachers.title") })} />
+      <PageHeader title={t("platformAdmin.teachers.title")} breadcrumbs={crumbs({ label: t("platformAdmin.teachers.title") })} />
       <Tabs id={tabsId} label={t("platformAdmin.teachers.tabsLabel")} value={tab} onChange={(v) => setTab(v as Tab)}
         items={[
           { id: "teachers", label: t("platformAdmin.teachers.tabs.teachers") },
