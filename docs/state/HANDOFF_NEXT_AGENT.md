@@ -3,7 +3,45 @@
 **Current state only** (AGENTS.md rule 12: replace this file at the end of each session; do not append). History up to
 2026-12-08 is in `docs/archive/HANDOFF_HISTORY_2026-10_to_12.md`. Updated 2026-12-19 (staff UI audit + redesign preview, landing v6).
 
-## 0. RESUME HERE: night run from 2026-12-20 (orchestrator works through the queue until stopped)
+## 0. RESUME HERE: night run 2026-12-20/21: morning report (stopped early: usage limit)
+
+**Live on `main`:** only 37b5e114 (home «Все тесты» per course + docs; Worker SW 96d4eeef). Nothing from the night is on
+`main` yet.
+
+**On `lms` only (fd177cbb, pushed), not on `main` because the gates are not all green yet:**
+- fc4e386d **R8** org admin + platform admin (org overview with courses, shared bank page, roster import history,
+  Сервисы in URL tabs, chips only on exceptions, explainers removed). Shots `docs/screens/staff-audit-2026-12/after/r8/`.
+- fa36e165 **R6a rescore backend** (no migration; `docs/designs/test-rescore.md`; SQLite 5592 / PG 5705 passed in
+  the agent's run). UI comes with R6b.
+- fd177cbb **R5** frame + navigation (white canvas, Phosphor frame, teacher side menu + «На проверке» page
+  `GET /me/to-grade`, bottom sheet in all areas, one course menu incl. `/attempts/**`, module breadcrumbs,
+  `patchMe` locale, hydration fix via `DictionaryGate`, dead wrappers + legacy `POST /courses/{c}/files` removed).
+  Shots `after/r5/`.
+- My e2e on a build copy of fd177cbb: 116 passed, 2 skipped, **1 failed: `role-links.spec.ts:174` «platform_admin»
+  (desktop)**: fix this first. Backend suite and CI on fd177cbb were still running when the run stopped: check them,
+  then `git push origin fd177cbb:main` (no migration), `/health` + live check.
+
+**Stopped mid-work (worktrees under `.claude/worktrees/agent-*`, uncommitted or partly committed; inspect before reuse):**
+R7 journal (design `docs/designs/class-journal-data.md`, migration 0047, openpyxl), R6b one test screen, R6c course
+pages + outline. Re-brief from the same scope if the worktree is unusable.
+
+**Not started:** onboarding + schools (school CSV of 1,868 schools / 9 regions / 59 districts was extracted to the
+session scratchpad only; regenerate with a stdlib xlsx reader, columns school/region/district/okrug only), discussions
+(spec `docs/designs/discussions-spec.md`), ranking, R9 landing.
+
+**Agent defaults taken** (PRODUCT_DECISIONS «Agent default 2026-12-21»): staff v2 Q2–Q6, onboarding §4 all eight,
+ranking school-year window. Plus: rescore re-points attempts to the new version (old one kept in the grade event),
+practice not rescored, late submitters via the «Пересчитать» button; journal PDF deferred, `five_point` 85/70/50,
+works weight 50 %; discussions: 24 h rule only for lesson writes, practice attempts count, authors as «Имя Ф.».
+
+**Needs the owner:**
+- **Neon is at 10/10 branches.** Migration slices (journal 0047, onboarding, discussions, ranking) cannot reach `main`
+  without deleting one backup (oldest `backup-2026-12-07-before-diagnostic-0042`): owner OK needed.
+- Shared bank page: org admins who teach nowhere see title/counts only (CP-1) but get «Изменить в курсе»: keep or allow
+  read?
+- `openpyxl` as a new backend dependency (journal XLSX export).
+
+## 0a. The night-run plan (still the plan)
 
 **First:** if `lms` 96d4eeef (home «Все тесты» grouped per course) is not on `main`, push it once its CI is green
 (`git push origin <sha>:main`, fast-forward only). Then check `/ru/home` on bilimspace.org.
