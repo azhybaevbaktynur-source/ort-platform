@@ -1513,3 +1513,11 @@ Implements the owner's «Internal names» rule (audit §5.3).
   `access_passes` chain; no default prices in code; no git-installed signing library; webhook trusted only with Finik's
   signature over our own host and path, exact amount, our account). Online payment stays off until the platform admin
   adds accounts in «Включение функций» → «Онлайн-оплата»; the owner tests one real payment, then «Для всех».
+- **Owner 2026-12-18/19 (landing, previews v1–v4, `docs/designs/landing.md`):** the landing covers the whole platform
+  (ORT open; olympiads and НЦТ next; students, teachers, tutors, schools and learning centres), not ORT alone. Hero
+  headline B «Готовься к экзаменам как к настоящим», no lead paragraph. Show the product itself (real screens: Уроки,
+  Урок, Пробный тест, Результат, Повторение, the full Аналитика). A vision line and goals near the top (wording open).
+  No ЦООМО disclaimer, no explainer text on the page. Real stock photos: rejected. Avoid filling the page with AI
+  pictures of people: «Для кого» uses product mockups; AI illustrations only for the hero leopard and catalog covers.
+  Language covers: no alphabet clichés. «Подключить школу» leads to a contact block (number from the owner later).
+  Each design round is a new preview file; earlier ones stay unchanged.
