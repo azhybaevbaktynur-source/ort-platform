@@ -57,6 +57,10 @@ originals in `generated/`, built pages in `built/`). Rebuild: `python3 docs/scre
 
 ## 4. Open (owner)
 
+0. Owner 2026-12-19 on v5: the dotted grey backgrounds behind the mockup cards («Для кого», «Как идёт подготовка»)
+   must go (plain white, or a quieter treatment). The teacher and school cards wait for the staff redesign
+   (`staff-ui-redesign.md`), then show real pages.
+
 1. The vision line (the draft or: «Знания, а не адрес, должны решать результат экзамена»; «Сильная подготовка к ОРТ —
    для каждого ученика Кыргызстана, из любого города и села»).
 2. The contact phone number and e-mail for «Подключить школу».
