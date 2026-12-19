@@ -1534,3 +1534,20 @@ Implements the owner's «Internal names» rule (audit §5.3).
   last attempt's answers" was a proposal and is not adopted.
 - Attempt retention (`../designs/attempt-retention.md`): option A, no clean-up rule for real students now; revisit
   when the Services panel reaches 50 % of the database limit. Repeat the test-data wipe right before launch.
+
+### Owner 2026-12-20: staff redesign answers and new work (`../designs/staff-ui-redesign.md` §6)
+
+- The six staff preview recommendations are accepted: «Мои курсы» as rows with the subject mark; a side menu for
+  the teacher area; the per-row visibility switch becomes a «Скрыто» chip + «Скрыть от учеников / Показать» in «⋯»;
+  assignment tabs «Работы · Инструкция · Настройки» with «Проверить работы» as the primary button; on phones one
+  section button + bottom sheet in all three areas; Admin → Сервисы in tabs. This changes 8c-1..8 (the «На проверку»
+  column goes into a notice line and the teacher's «На проверке» page) and the 6b area header.
+- Before building, more audit: (1) every slice checks that each backend function it touches has a working screen
+  and that no screen calls a missing route; (2) a teacher-side audit of tests (open «Тест: дроби» from Содержание,
+  edit the sheet, preview, publish), because tests were so far written by agents through the API; (3) «Оценки»
+  becomes a class journal (students' progress, marks), checked against e-Kundoluk; (4) one course menu on every
+  course page; (5) fewer steps in teacher navigation. A detailed plan comes before any code.
+- New features to design (owner 2026-12-20, designs proposed): student ranking (`../designs/rankings.md`), a short
+  student profile (region, school, class) for ranking and statistics (same file), discussions on lessons and mock
+  tests (`../designs/discussions.md`), and an invite campaign to olympiad students, 11th grade first, run in a
+  separate chat (`../designs/student-outreach.md`).

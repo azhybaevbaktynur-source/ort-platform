@@ -3,20 +3,36 @@
 **Current state only** (AGENTS.md rule 12: replace this file at the end of each session; do not append). History up to
 2026-12-08 is in `docs/archive/HANDOFF_HISTORY_2026-10_to_12.md`. Updated 2026-12-19 (staff UI audit + redesign preview, landing v6).
 
-## 0. RESUME HERE (2026-12-19: staff UI redesign waiting for the owner; landing v6)
+## 0. RESUME HERE (2026-12-20: staff redesign answered, audits R1–R3 done, new designs waiting for the owner)
 
-- **Staff UI redesign** (`docs/designs/staff-ui-redesign.md`): step 1 audit DONE (§4: shared frame S1–S6, teacher
-  T1–T10, org O1–O4, admin A1–A4; worst: the gradebook scrolls the whole page sideways at 375). Step 2 preview
-  published: https://claude.ai/artifact/5gapfVU3xzPYejQRjdLMKY (sources `docs/screens/staff-audit-2026-12/redesign/src`,
-  `build.py v1 <out>`; icons from `icons.py`). **WAITING for the owner's answers to its six questions (§5 of the design
-  doc); build nothing before.** Then build in slices (frame + nav → course + outline → gradebook + assignment/quiz
-  headers → org → admin), e2e + UX check 375/1440/1920 ru, architect for the gradebook phone table and the outline menu.
-- **Landing v6** https://claude.ai/artifact/BmhcGZZnaHYsjoFnDwBoWo (`landing.md` §1): dotted mockup backgrounds gone
-  (owner item 0), «Для кого» teacher/school cards and the teacher section show the redesigned staff screens
-  (`assets/st_*.webp`, rendered from the staff preview; replace with real app screenshots after the build). Owner
-  still to give: vision wording, contact number, v6 approval. Pre-existing: the landing header nav is 2 px wider than
-  a 390 px phone (fix in the real build).
-- Worktree `~/ort-wt-audit` (branch `staff-audit`, only the uncommitted screenshot spec) kept for the after shots.
+- **Staff UI redesign** (`docs/designs/staff-ui-redesign.md`):
+  - The owner accepted all six preview v1 answers (§6). Before any code they want more audit and a detailed plan.
+  - Subtask table R1–R9 / N1–N3 in §6.
+  - Audits done (§7):
+    - R1 linkage: no broken frontend call. Gaps: structure unlock button, org shared bank detail, video
+      list/rename/delete/captions, `patchMe` locale, roster import history, dead wrappers.
+    - R2 teacher tests: one test screen, retake button, rescore after a key fix (architect), ORT card editor, words.
+    - R3: `class-journal.md` (no e-Kundoluk integration; mirror the format and export).
+  - **Next: R4 preview v2** (`tpl_v2.html`):
+    - one course menu everywhere, breadcrumbs by course structure;
+    - «Журнал» with Работы · Уроки · Прогресс;
+    - the one test screen; results with «Дать ещё попытку».
+  - Then build R5–R8. The R1 gaps and R2 fixes are folded into those slices.
+- **New designs waiting for the owner's answers:**
+  - `rankings.md` (ORT ranking, «О себе» profile, school directory from the olympiad sheet's school, region and
+    district columns, geo statistics);
+  - `discussions.md` (lessons, and mock questions in the review only);
+  - `class-journal.md` §5;
+  - `student-outreach.md`. The invite campaign runs in a **separate chat** with the brief in §6. The olympiad sheet
+    (minors' personal data) never enters the repo or the DB. The Brevo free quota of 300 a day is shared with sign-in
+    codes, so a separate account and subdomain is needed. The owner must say which school year the sheet is from.
+- **Landing v6** https://claude.ai/artifact/BmhcGZZnaHYsjoFnDwBoWo (`landing.md`): the owner still has to give the
+  vision wording, the contact number and v6 approval. The header is 2 px too wide at 390. Staff images get replaced
+  after the build.
+- Staff preview v1: https://claude.ai/artifact/5gapfVU3xzPYejQRjdLMKY.
+- Worktree `~/ort-wt-audit` (branch `staff-audit`, an uncommitted screenshot spec) is kept for the «after» shots.
+- The owner asked about the sign-in picture of before 2026-12-18 (teal mountains, mascot over them). It was changed by
+  2306d805 (brand rework: mascot on white). Restoring it is one file (`components/auth/AuthIllustration.tsx`).
 
 ## 0b. State from 2026-12-18 (still current)
 

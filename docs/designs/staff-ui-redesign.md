@@ -1,6 +1,6 @@
 # Staff UI redesign (teacher, organization admin, platform admin)
 
-**Status:** audit done 2026-12-19 (§4); redesign preview proposed, waiting for the owner. Afterwards return to the landing
+**Status:** audit done 2026-12-19 (§4); preview v1 answered by the owner 2026-12-20 (§6: all six accepted, more audit before code); R1–R3 audits done (§7, `class-journal.md`); next preview v2 (R4). Afterwards return to the landing
 (`landing.md`): its «Учителям и репетиторам» and «Школам и учебным центрам» cards and the teacher section must show
 these real, redesigned pages instead of mockups.
 
@@ -123,3 +123,143 @@ the 8c course page layout with the «На проверку» column (`PRODUCT_DE
 
 After the answers: build in slices (frame + navigation → course + outline → gradebook + assignment/quiz headers →
 organization → platform admin), e2e and the UX check at 375 / 1440 / 1920 ru, «after» screenshots next to «before».
+
+## 6. Owner round 2026-12-20: answers, more audit, the plan
+
+**Answers:** all six recommendations of §5 accepted (`../rules/PRODUCT_DECISIONS.md`, owner 2026-12-20). The owner
+asks for more audit and a detailed plan before any code.
+
+**Why the menus differed** (owner question):
+- In preview v1 the assignment frame had a shortened course menu (four links, no course title or back link). That was
+  a drawing shortcut, not a design.
+- In the app every teacher course page uses `CourseSidebar`, except:
+  - the result and review pages under `/attempts/**`, which show only the course bar
+    (`courses/[courseId]/layout.tsx` «attemptsPage», 8c P8C-8);
+  - the template constructor sandbox, which has no frame.
+- One more source of being lost: a test is reached from «Содержание» (its module) and from «Задания», but its
+  breadcrumbs always say «Задания».
+- Preview v2 and the build: **one course menu on every teacher course page** (attempt results included). The
+  breadcrumbs follow the course structure («Содержание / Дроби и проценты / Тест: дроби»).
+
+**Subtasks** (each one a design check, then build; nothing starts before its owner questions are answered):
+
+| # | Subtask | Output | State |
+|---|---|---|---|
+| R1 | Linkage audit: backend routes with no screen, screens calling missing routes, orphan pages | §7 findings, fixes folded into R4–R8 | done (§7) |
+| R2 | Teacher test audit: from «Содержание» into «Тест: дроби», edit the sheet, preview, publish, results, retake | §7 findings, fix list | done (§7) |
+| R3 | Class journal research (e-Kundoluk, official school journal, other gradebooks) | `class-journal.md` | done, owner questions |
+| R4 | Preview v2: one course menu everywhere, the journal, the test editor screen, fewer steps | artifact + owner OK | after R1–R3 |
+| R5 | Build slice 1: frame + navigation (white canvas, sentence-case groups, Phosphor, one phone pattern, teacher side menu) | code, e2e, UX check | after R4 |
+| R6 | Build slice 2: course + outline + tests (editor fixes from R2) | code, e2e, UX check | after R5 |
+| R7 | Build slice 3: class journal (gradebook) + assignment and quiz headers | code, e2e, UX check | after R6 |
+| R8 | Build slices 4–5: organization admin, platform admin (Сервисы tabs) | code, e2e, UX check | after R7 |
+| R9 | Landing: real screenshots in place of the preview images | landing v7 | after R8 |
+| N1 | Ranking + student profile + school statistics | `rankings.md`, owner questions | proposed |
+| N2 | Discussions on lessons and mock questions | `discussions.md`, owner questions | proposed |
+| N3 | Invite campaign to olympiad students (separate chat) | `student-outreach.md`, owner questions | proposed |
+
+Every build slice:
+- lists the backend functions it touches and proves each has a screen (R1);
+- runs backend tests, `tsc`, i18n parity, e2e, the build copy and the UX check at 375/1440/1920 ru;
+- records «after» screenshots.
+
+## 7. Audit results R1–R2 (2026-12-20)
+
+### R1 Linkage (agent audit 2026-12-20, sample checked)
+
+**Coverage**
+- 496 backend routes; about 450 have a live frontend caller, including every teacher area: quiz editor, banks,
+  exam templates, assessments, gradebook, grading, accommodations, modules, statistics.
+- **No frontend call hits a missing route or the wrong method** (412 of 424 call sites resolved; the 12 dynamic ones
+  checked by hand).
+- No orphan pages: the unlinked ones are redirects, e-mail links, OAuth or payment returns, and offline.
+
+**Gaps users can see** (each goes into the slice named)
+- R6: `POST …/assessments/{a}/structure-unlock`. The wrapper `unlockAssessmentStructure` is never called, so the
+  template owner has no unlock button.
+- R8: org shared bank detail (`GET /org/{o}/shared-banks/{b}`, questions, passages). The wrappers are unused, and a
+  shared bank cannot be opened.
+- R6: course videos. Teachers can only upload: there is no list, rename, delete or captions in the UI (the content
+  studio renames and uploads captions by API).
+- R5: `PATCH /me/lms` {locale} (`patchMe`) is never called. Switching the language does not change the language of
+  e-mails.
+- R8: roster import history (`GET /org/{o}/roster-imports*`) has no screen.
+- Later: admin taxonomy writes and the two retention sweeps (owner/ops tools; the sweeps also run in maintenance).
+
+**Cleanup** (R5)
+- Dead wrappers: `createQuizQuestion`, `getMyAssignment`, `listTranslations`, `getMyAccess`, `listPlatformTemplates`.
+- The unused component `examPrep/TestLibrary.tsx`.
+- The legacy `POST /courses/{c}/files` (replaced by course-files): retire it with its route inventory entry and tests.
+
+### R2 Teacher tests (agent audit, key claims checked in code)
+
+**Verdict**
+- The question card editor is good: types incl. comparison, `$…$` math with preview, images, points, order, sections,
+  drafts, «Проверить на ошибки», preview.
+- What is around it is not:
+  - four staff pages per test;
+  - two kinds of «publish»;
+  - no retake button;
+  - no rescore after a key fix;
+  - ORT exams cannot open a question from the test.
+
+**Page map**
+- Outline row → `/assessments/{id}/edit` (tabs Вопросы / Настройки / Предпросмотр).
+- Overview `/assessments/{id}`: a second publish panel with five buttons, «Версия 1», «1. Часть 1».
+- The Задания list → `/assignments/{id}`: its own Настройки, the only place with «Исключения для учеников».
+- Results under `/attempts`.
+- The same questions can also be edited in «Банки вопросов».
+- Per-question statistics are reachable only from Аналитика.
+
+**Clicks from «Содержание»**
+
+| Job | Clicks | Friction |
+|---|---|---|
+| New test with 3 questions | about 14 | inline create does not open the editor |
+| Fix a typo | 4–6 | ORT: about 9+, through the bank |
+| Add an image | 7–8 | — |
+| Change the time limit | 4–5 | needs a republish nobody mentions |
+| See scores | 2 | — |
+| One student retake | 7–8 | hidden in Задания → Настройки → Исключения |
+
+**Broken**
+1. No rescore of submitted attempts after a key fix: `regrade.py` recomputes scheme and late values only. The teacher
+   edits points by hand, attempt by attempt.
+2. ORT/preset exams: `SectionBuilder` rows can only edit random groups (`ItemRow.tsx:127`). A question cannot be
+   opened from the test.
+3. Retake: tests allow 1 attempt (`allowed_attempts` default 1). The extra-attempt override is not linked from the
+   editor or the results. «Аннулировать» (irreversible) is the visible substitute.
+
+**Confusing**
+4. Publishing and settings live on two pages each; results on three; preview in three.
+5. The outline switch is item visibility, not the test's state: a draft test shows a blue ON switch.
+6. Words:
+   - «Конструктор экзамена» for a small quiz; «Редактирование»; «Версия N»;
+   - «Есть новая версия» (means: edited in the bank, republish);
+   - «Проверить на ошибки» vs «Проверить перед публикацией»;
+   - «Текст» (= reading passage);
+   - «Попытки» vs «Результаты».
+7. Saving a date marks «Неопубликованные изменения», although dates apply without republishing.
+8. The editor tab is not in the URL.
+
+**Fix plan (into R6; rescore needs the architect)**
+- **One test screen**: `/assessments/{id}` with tabs in the URL Вопросы · Настройки · Результаты · Статистика.
+  - Header: state chip, «Как видит ученик», one publish button.
+  - `/edit`, `/attempts` and the quiz assignment page redirect into it. The overview and its second panel go.
+  - Version history moves into Настройки, collapsed.
+- **One Настройки form**: the assignment fields merged in, «Исключения для учеников» at the end, «Сохранить как
+  шаблон» in «⋯».
+- **Результаты**: «Дать ещё попытку» on each row; «Аннулировать» only inside an attempt, with plain words.
+- **Rescore**: when a republish changes keys or points, the confirm dialog offers «Пересчитать сданные работы».
+  Grade events stay append-only; architect design first.
+- **ORT/preset exams** use the same card editor with the structure locked (section order, timers and scoring stay
+  fixed, rule 9). ORT screenshot baselines are re-approved. The minimum fallback is an «Изменить» link per row.
+- Inline create opens the editor.
+- Date and code changes do not need a republish; after a save that does, the toast says so.
+- The outline row shows «Черновик» / «Есть изменения» from the test itself.
+- One word per thing: «Результаты», «Тест не опубликован», «Текст для чтения».
+- **e2e to add**:
+  - outline → editor; image upload; math and comparison cards;
+  - time limit;
+  - republish after attempts, with the rescore;
+  - results → extra attempt → retake; the ORT card editor.

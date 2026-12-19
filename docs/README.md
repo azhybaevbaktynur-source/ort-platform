@@ -58,6 +58,10 @@ Kept at the root because tests read them: [COSTS.md](COSTS.md) (`backend/tests/l
   | Platform decisions 2026-12 | [platform-decisions-2026-12.md](designs/platform-decisions-2026-12.md) | PLATFORM_DECISIONS_2026-12 |
   | Frankfurt load test | [frankfurt-loadtest-plan.md](designs/frankfurt-loadtest-plan.md) | FRANKFURT_LOADTEST_PLAN |
   | Attempt storage and clean-up | [attempt-retention.md](designs/attempt-retention.md) | — |
+  | Student ranking, profile, school statistics | [rankings.md](designs/rankings.md) | — |
+  | Discussions on lessons and mock questions | [discussions.md](designs/discussions.md) | — |
+  | Invite campaign to olympiad students | [student-outreach.md](designs/student-outreach.md) | — |
+  | Class journal (Журнал) | [class-journal.md](designs/class-journal.md) | — |
 
   Code comments cite older docs by name (for example `PHASE_9_DESIGN 4.2`): the archive file keeps that name after
   its date prefix, so `ls docs/archive/*PHASE_9_DESIGN*` finds it.
