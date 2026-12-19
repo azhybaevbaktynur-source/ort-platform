@@ -8,7 +8,10 @@ REG = ["House", "Users", "UserPlus", "Gear", "Eye", "EyeSlash", "DotsThree", "Do
        "ChartBar", "Folder", "Megaphone", "Buildings", "ShieldCheck", "FileText", "ListChecks", "UploadSimple", "PencilSimple",
        "Exam", "Columns", "Question", "CaretDown", "CaretRight", "List", "BookOpen", "Copy", "Clock", "Tray", "Books",
        "GraduationCap", "SignOut", "Barbell", "CheckCircle", "WarningCircle", "Calendar", "ArrowsClockwise", "Key", "Crown",
-       "Database", "ClipboardText", "Notebook", "Stack", "TreeStructure"]
+       "Database", "ClipboardText", "Notebook", "Stack", "TreeStructure",
+       # v2 (2026-12-20)
+       "ArrowCounterClockwise", "Image", "DownloadSimple", "Function", "TrendDown", "TrendUp", "Lock", "Timer", "Check", "X",
+       "Play", "CaretLeft", "DotsThreeVertical"]
 DUO = ["MathOperations", "TextAa", "Exam", "BookOpenText", "Atom", "Flask"]
 def paths(name, variant):
     s = (DEFS / f"{name}.es.js").read_text()

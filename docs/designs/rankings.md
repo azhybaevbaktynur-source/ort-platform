@@ -1,6 +1,7 @@
 # Student ranking, student profile and school statistics
 
-**Status:** proposed 2026-12-20 (owner idea of 2026-12-20). Nothing built. Owner questions in §6.
+**Status:** approved with changes 2026-12-20 (§7). Nothing built. The profile questions move into the onboarding
+questionnaire (`onboarding.md`).
 
 ## 1. What the owner wants
 
@@ -106,3 +107,15 @@
 4. Names on lists as «Имя Ф.» + school, opt-out, under-14 hidden. Recommended: yes.
 5. School admins see their students' aggregated results once their school organization is linked. Recommended: yes,
    aggregates only.
+
+## 7. Owner answers 2026-12-20
+
+- r1: the ORT ranking is the **average of all** of a student's full mocks, first attempts only.
+  - Proposal: count the mocks of the current school year (September–June), so each class starts fresh and an early
+    low score does not weigh on a student for years.
+- r2 accepted: the weekly activity league, after the ORT ranking.
+- r3: the profile is asked **right after registration**, in the onboarding questionnaire (`onboarding.md`). Its
+  answers also enrol the student in matching courses.
+- r4: no official name is needed. Lists show the name the student typed, as «Имя Ф.», with an opt-out. There is no
+  special under-14 rule for rankings (they are rare; the consent gate stays).
+- r5 accepted: school admins see aggregates.

@@ -1551,3 +1551,34 @@ Implements the owner's «Internal names» rule (audit §5.3).
   student profile (region, school, class) for ranking and statistics (same file), discussions on lessons and mock
   tests (`../designs/discussions.md`), and an invite campaign to olympiad students, 11th grade first, run in a
   separate chat (`../designs/student-outreach.md`).
+
+### Owner 2026-12-20 (answers to the review page)
+
+- **Staff preview v2:** go ahead.
+- **Sign-in picture:** go back to the earlier mountain colours and proportions (teal, larger mascot); «everything blue»
+  was too much. Improve it if possible, keeping the mascot on white snow.
+- **Class journal** (`../designs/class-journal.md`):
+  - j1–j3 accepted: no e-Kundoluk integration, mirror plus export; «Журнал» = Работы · Уроки · Прогресс; a 2–5
+    scheme and quarters.
+  - j4: **no attendance**. BilimSpace is online, so take only what fits us, not all of e-Kundoluk.
+  - j5: the lawyer check is skipped for now (owner).
+- **Ranking** (`../designs/rankings.md`):
+  - r1: the ORT ranking uses the **average of all** full mocks (first attempts).
+  - r2: the weekly activity league is accepted as a second step.
+  - r3: the profile questions come **right after registration**, as an onboarding questionnaire (subject, exam,
+    class, region, school…). The answers enrol the student in matching courses automatically. An agent audits sign-up
+    and onboarding first.
+  - r4: no official name is needed. Lists show the name the student typed. Under-14 users are rare, so there is no
+    special ranking rule for them (consent rules stay as they are).
+  - r5 accepted.
+- **Discussions** (`../designs/discussions.md`):
+  - d1: discussion of mock questions lives in the existing **«Повторение»** after the exam. An architect designs the
+    storage so the database is not loaded.
+  - d2 accepted.
+  - d3: asked why there are no images (answered: storage and moderation); still open.
+  - d4: no admin moderation team. **Expert badges** instead, so students can tell good answers.
+- **Invite campaign** (`../designs/student-outreach.md`):
+  - o1: the sheet is from 2025–26, so its class 10 is the 11th grade now (6,949 e-mails).
+  - o2: **we send** a general invitation **without personal names**.
+  - o3: a **paid plan**, because four weeks of warm-up is too slow. The owner buys it.
+  - o4 and o5 accepted.

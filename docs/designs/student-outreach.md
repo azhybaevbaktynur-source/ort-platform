@@ -1,7 +1,7 @@
 # Invite campaign to olympiad students
 
-**Status:** proposed 2026-12-20 (owner request of 2026-12-20). To be run in a **separate chat** (brief in §6). Owner
-questions in §5 come first. Nothing is sent before the owner's answers.
+**Status:** approved 2026-12-20 (answers in §7). To be run in a **separate chat** with the brief in §6. Waiting
+for the owner to buy the sending plan.
 
 ## 1. The list
 
@@ -88,3 +88,18 @@ questions in §5 come first. Nothing is sent before the owner's answers.
 > 4. Set up the sending account and subdomain DNS with the owner (their Brevo login; the agent never sees passwords).
 > 5. Send in batches within the daily limit, watch bounces and complaints, stop if complaints exceed 0.3 %.
 > 6. Record the results here.
+
+## 7. Owner answers 2026-12-20
+
+- o1: the sheet is from 2025–26, so **its class 10 is the 11th grade now: 6,949 e-mails**.
+- o2: **we send**, as a general invitation to new opportunities, **without personal names**. The e-mail still says
+  why the student gets it (olympiad participant) and has a one-click unsubscribe.
+- o3: a **paid plan**, because four weeks of warm-up is too slow.
+  - The owner buys it in their own sending account. The agent never sees the password and gets only an API key the
+    owner sets as an environment variable or enters in the provider's UI.
+  - A separate sending subdomain is still needed, so complaints cannot affect sign-in codes.
+  - A short warm-up (2–3 days) still applies on a new domain.
+- o4: Kyrgyz and Russian in one e-mail, Kyrgyz first. o5: the offer is a free full ORT mock + «Прогноз».
+- Brief changes for the separate chat (§6):
+  - step 1 builds the list with e-mail only (no first name);
+  - step 4 is the paid account bought by the owner.

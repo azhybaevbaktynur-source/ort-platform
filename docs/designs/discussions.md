@@ -1,6 +1,7 @@
 # Discussions on lessons and mock tests
 
-**Status:** proposed 2026-12-20 (owner idea of 2026-12-20). Nothing built. Owner questions in §5.
+**Status:** approved with changes 2026-12-20 (§6); architect design in §7; open owner questions in §8. Nothing
+built.
 
 ## 1. Goal and risks
 
@@ -77,3 +78,77 @@
 3. Text and math only at first, no images. Recommended: yes, it keeps moderation and R2 storage simple.
 4. Who moderates ORT platform courses (no teacher answers there today)? Recommended: the platform admin team plus
    student +1 and reports. Answers to common questions go into the lesson text.
+
+## 6. Owner answers 2026-12-20
+
+- d1: mock question discussions live inside **«Повторение»**, after the exam. An architect designs the storage so the
+  database is not loaded (§7).
+- d2 accepted: public to the course.
+- d3: the owner asked why there are no images. Answer: a student's photo needs R2 storage (free tier) and someone to
+  check every picture sent between minors. The question's own image is already on the card. Still open (§8 q5).
+- d4: no moderation team. **Expert badges** instead, so students can tell good answers.
+
+## 7. Architect design (2026-12-20, summary)
+
+**Where it shows**
+- «Повторение» (`/courses/{c}/review`, `ExamReview` → `SavedPage` tabs Отмеченные / Ошибки) and the attempt result all
+  render `ReviewItemCard`.
+- One collapsed «Обсуждение · N» block in the card's footer appears in all three. It is part of the card: no new
+  player or tab.
+
+**One thread per bank question in the course**
+- The thread follows `question_versions.question_id`, so it survives typo fixes and is shared by mocks of the same
+  bank.
+- Russian and Kyrgyz twins have separate threads.
+- Each post keeps the version the author saw.
+
+**Tables** (migration `discussions`)
+- `discussion_topics`: created on the first post, with denormalised counts.
+- `discussion_posts`: one reply level, body at most 1,000 characters, Markdown + KaTeX through the pages sanitizer,
+  status visible / auto_hidden / hidden / deleted.
+- `discussion_votes` and `discussion_reports`: the primary key makes them idempotent.
+- `discussion_mutes` and `expert_badges`.
+- Counters are updated atomically in the same transaction, and a nightly recount repairs drift.
+- Privacy registry entries.
+
+**No leaks**
+- A student may read or write a question thread only with their own final, non-preview attempt containing that
+  question, with results released.
+- The student must also have no open attempt containing it.
+- Staff pass.
+
+**Load**
+- About 15–30 MB a month, no R2.
+- The review endpoints stay unchanged. One batched, cached request gets the counts per page, with an off switch.
+- A thread loads only when opened: cursor pages of 20, the first page cached for 20 s with an ETag.
+- Rate limits: 5 posts per 10 minutes and 40 a day.
+
+**Experts**
+- Badges:
+  - Teachers and assistants are implicit experts («Преподаватель»).
+  - A platform admin grants «Эксперт BilimSpace».
+  - Course staff grant «Эксперт курса».
+  - «Лучший ученик» is granted manually at first.
+- Order: the accepted answer, then expert answers, then by «+1».
+
+**Abuse handling without a team**
+- Weighted reports auto-hide a post: a student report counts 1, an expert's 3, and the post hides at 3.
+- Three auto-hides in 30 days mute the author for 7 days.
+- No links in posts.
+- Lesson posts need an enrolment at least 24 h old.
+- Everything goes to the audit log.
+
+**Slices:** S1 models/policies → S2 question threads + no-leak tests → S3 lesson threads, «Вопросы учеников»,
+moderation rules → S4 badges → S5 frontend → S6 operations.
+
+## 8. Open owner questions (recommendation first)
+
+1. One thread per bank question in the course (shared across versions and mocks, ru/ky separate). Recommended.
+2. Discussion opens only when the attempt's results are released. Recommended; otherwise the thread leaks the key
+   early.
+3. Course staff and platform/course experts may accept answers and hide posts. Top students get the badge only.
+   Recommended.
+4. «Лучший ученик» badge: manual now, automatic from the ranking later. Recommended.
+5. No images in version 1 (text + math). Recommended.
+6. Discussion counts on the review lists through one cached request. Recommended.
+7. «Вам ответили» on the home page only, no e-mail. Recommended.

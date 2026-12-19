@@ -186,6 +186,11 @@ Every build slice:
 - R8: roster import history (`GET /org/{o}/roster-imports*`) has no screen.
 - Later: admin taxonomy writes and the two retention sweeps (owner/ops tools; the sweeps also run in maintenance).
 
+**Found during the sign-in check (2026-12-20, pre-existing):** React `useId` values differ between the server and
+the client on the auth pages (form field ids too). This gives a hydration error in the console: some component
+renders a different tree on the server than in the browser. Fix in R5, with a test that the console has no
+hydration error.
+
 **Cleanup** (R5)
 - Dead wrappers: `createQuizQuestion`, `getMyAssignment`, `listTranslations`, `getMyAccess`, `listPlatformTemplates`.
 - The unused component `examPrep/TestLibrary.tsx`.

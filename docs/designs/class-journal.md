@@ -1,8 +1,8 @@
 # Class journal (teacher «Оценки» → «Журнал»)
 
-**Status:** proposed 2026-12-20 (owner 2026-12-20: «Оценки» should return to the vision, an LMS with a class journal
-where teachers see their students' progress and give marks; check e-Kundoluk). Research done; owner questions in
-§5. Part of the staff redesign (`staff-ui-redesign.md` §6, R3/R7).
+**Status:** approved with changes 2026-12-20 (§6). Shown in staff preview v2. Build in R7 (`staff-ui-redesign.md` §6).
+Owner, 2026-12-20: «Оценки» should return to the vision, an LMS with a class journal where teachers see their
+students' progress and give marks, checked against e-Kundoluk.
 
 ## 1. Research (2026-12-20, sources in the agent report, summarised)
 
@@ -97,3 +97,15 @@ so a teacher can copy marks into e-Kundoluk. Revisit a bilateral deal (roster by
 4. Attendance (н / н/у) in «Уроки» only, not counted in the course total. Recommended.
 5. Before schools use the journal: a lawyer checks the Digital Code points (registry, hosting abroad). Recommended;
    this is the owner's step.
+
+## 6. Owner answers 2026-12-20
+
+- j1–j3 accepted: no e-Kundoluk integration, mirror plus export; «Журнал» = Работы · Уроки · Прогресс; a 2–5 scheme
+  and quarters.
+- **j4: no attendance.** BilimSpace is online, so take only what fits us. The «Уроки» view therefore follows the
+  **course's own lessons** (module items), not calendar dates:
+  - each column is a lesson of the course;
+  - the cell shows whether the student finished it (✓) and an optional teacher mark 2–5;
+  - no «н», no typed topic or homework (the lesson is the topic, assignments are the homework).
+  - Teachers of a live class can still add a dated column «Урок в классе» for a mark. Recommended for preview v2.
+- j5: the lawyer check is skipped for now (owner decision; the risk is noted in §1).
