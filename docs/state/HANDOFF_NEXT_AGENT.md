@@ -18,7 +18,7 @@
   `patchMe` locale, hydration fix via `DictionaryGate`, dead wrappers + legacy `POST /courses/{c}/files` removed).
   Shots `after/r5/`.
 - My e2e on a build copy of fd177cbb: 116 passed, 2 skipped, **1 failed: `role-links.spec.ts:174` «platform_admin»
-  (desktop)**: fix this first. Backend suite and CI on fd177cbb were still running when the run stopped: check them,
+  (desktop)**: fix this first. Backend SQLite suite on fd177cbb: 5597 passed, 69 skipped. CI was still running when the run stopped: check it,
   then `git push origin fd177cbb:main` (no migration), `/health` + live check.
 
 **Stopped mid-work (worktrees under `.claude/worktrees/agent-*`, uncommitted or partly committed; inspect before reuse):**
