@@ -1582,3 +1582,12 @@ Implements the owner's «Internal names» rule (audit §5.3).
   - o2: **we send** a general invitation **without personal names**.
   - o3: a **paid plan**, because four weeks of warm-up is too slow. The owner buys it.
   - o4 and o5 accepted.
+- **Discussions** (later on 2026-12-20): the seven architect recommendations are accepted (`../designs/discussions.md`
+  §8):
+  - one thread per bank question in the course;
+  - a thread opens only after the results are released;
+  - staff and experts accept answers and hide posts (top students get the badge only);
+  - the top-student badge is granted manually;
+  - no images in version 1;
+  - batched counts;
+  - «Вам ответили» on the home page only.

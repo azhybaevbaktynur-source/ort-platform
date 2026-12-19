@@ -61,13 +61,17 @@ function TodoDate({ r }: { r: HomeTodoOut }) {
   return date ? <span className="block">{t("home.todo.due", { date: fmtDayMonthTime(date, lang) })}</span> : null;
 }
 
-/** `showCourse` off inside a course, where the course name would repeat on every row. */
-export function TodoRows({ rows, showCourse = true }: { rows: HomeTodoOut[]; showCourse?: boolean }) {
+/** `showCourse` off inside a course, where the course name would repeat on every row. `after` renders an extra row
+ * right after a row (the home's «Все тесты · N» of that row's course). */
+export function TodoRows({ rows, showCourse = true, after }: {
+  rows: HomeTodoOut[]; showCourse?: boolean; after?: (r: HomeTodoOut) => React.ReactNode;
+}) {
   const { lang, t } = useTranslation();
   return (
     <ul className="divide-y divide-slate-100">
       {rows.map((r) => (
-        <SideRow key={r.attempt_id ?? r.assignment_id ?? r.assessment_id} href={todoHref(`/${lang}/courses`, r)}
+        <React.Fragment key={r.attempt_id ?? r.assignment_id ?? r.assessment_id}>
+        <SideRow href={todoHref(`/${lang}/courses`, r)}
           title={pickLocalized(r.title, lang) || t("assessments.untitled")}
           lines={(
             <>
@@ -75,6 +79,8 @@ export function TodoRows({ rows, showCourse = true }: { rows: HomeTodoOut[]; sho
               <TodoDate r={r} />
             </>
           )} />
+        {after?.(r)}
+        </React.Fragment>
       ))}
     </ul>
   );

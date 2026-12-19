@@ -1,7 +1,7 @@
 # Discussions on lessons and mock tests
 
-**Status:** approved with changes 2026-12-20 (§6); architect design in §7; open owner questions in §8. Nothing
-built.
+**Status:** approved 2026-12-20 (§6; the seven §8 recommendations accepted the same day). Architect design in §7.
+Nothing built; slices S1–S6 come after the staff redesign slices.
 
 ## 1. Goal and risks
 
@@ -141,7 +141,7 @@ built.
 **Slices:** S1 models/policies → S2 question threads + no-leak tests → S3 lesson threads, «Вопросы учеников»,
 moderation rules → S4 badges → S5 frontend → S6 operations.
 
-## 8. Open owner questions (recommendation first)
+## 8. Owner questions (all seven recommendations accepted by the owner 2026-12-20)
 
 1. One thread per bank question in the course (shared across versions and mocks, ru/ky separate). Recommended.
 2. Discussion opens only when the attempt's results are released. Recommended; otherwise the thread leaks the key

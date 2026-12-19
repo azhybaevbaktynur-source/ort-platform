@@ -26,7 +26,7 @@ import { useTranslation } from "@/lib/i18n/context";
 import { useAuth } from "@/lib/auth-context";
 import { loadHome, peekHomeActivity } from "@/lib/lms/pageData";
 import { listHomeCourses } from "@/lib/lms/home";
-import type { HomeCourseOut, HomeExamOut, HomeOut } from "@/lib/lms/homeTypes";
+import type { HomeCourseOut, HomeExamOut, HomeOut, HomeTodoOut } from "@/lib/lms/homeTypes";
 import { continueTarget, type ContinueTarget } from "@/lib/lms/lastPlace";
 import { examStepHref } from "@/lib/lms/examSpace";
 import { useLastPlaceRead } from "@/lib/lms/useLastPlace";
@@ -182,10 +182,36 @@ function ContinueCard({ target, courses, home }: {
 function HubTodo({ home }: { home: HomeOut }) {
   const { lang, t } = useTranslation();
   const all = home.todo ?? [];
-  // brand rework Phase 2 (owner-approved fix): six open mocks of one exam are one row (the first, in the server's
-  // order) and a quiet «Все тесты · 6» row to the exam's Тесты, not six rows of the same thing
-  const oneExamTests = all.length > 1 && all.every((r) => r.kind === "quiz" && r.course_id === all[0].course_id);
-  const todo = oneExamTests ? all.slice(0, 1) : all;
+  // brand rework Phase 2 (owner-approved fix): the open mocks of one exam are one row (the first, in the server's
+  // order) and a quiet «Все тесты · 6» row to that exam's Тесты, not six rows of the same thing. Per course (owner
+  // 2026-12-20: a student in both ORT languages got every mock as its own row, because the rule asked for one course);
+  // tests in progress and other kinds stay their own rows.
+  const openTests = (r: HomeTodoOut) => r.kind === "quiz" && !r.attempt_id;
+  const testsPerCourse = new Map<string, number>();
+  for (const r of all) if (openTests(r)) testsPerCourse.set(r.course_id, (testsPerCourse.get(r.course_id) ?? 0) + 1);
+  const shown = new Set<string>();
+  const todo = all.filter((r) => {
+    if (!openTests(r) || (testsPerCourse.get(r.course_id) ?? 0) < 2) return true;
+    if (shown.has(r.course_id)) return false;
+    shown.add(r.course_id);
+    return true;
+  });
+  const allTestsRow = (r: HomeTodoOut) => {
+    const n = openTests(r) ? testsPerCourse.get(r.course_id) ?? 0 : 0;
+    if (n < 2) return null;
+    return (
+      <li>
+        <Link href={`/${lang}/courses/${r.course_id}/tests`} data-testid="todo-all-tests"
+          className={cn("flex min-h-11 items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100", focusRing)}>
+          {t("home.hub.allTests")}
+          <span className="inline-flex items-center gap-1.5 font-medium text-slate-500">
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-100 px-1.5 text-[11px] tabular-nums text-slate-700">{n}</span>
+            <ChevronRight aria-hidden="true" className="h-4 w-4" />
+          </span>
+        </Link>
+      </li>
+    );
+  };
   const news = (home.announcements ?? []).slice(0, 3);
   return (
     <SideSection id="home-todo" title={t("home.todo.title")} titleClassName="max-sm:text-[15px] max-sm:leading-5">
@@ -193,17 +219,7 @@ function HubTodo({ home }: { home: HomeOut }) {
         <p className="px-3 py-3 text-base leading-6 text-slate-600 sm:text-sm">{t("home.hub.todoEmpty")}</p>
       ) : (
         <>
-          {todo.length > 0 && <TodoRows rows={todo} />}
-          {oneExamTests && (
-            <Link href={`/${lang}/courses/${all[0].course_id}/tests`} data-testid="todo-all-tests"
-              className={cn("mx-1 mb-1 flex min-h-11 items-center justify-between gap-3 rounded-xl border-t border-slate-100 px-2 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100", focusRing)}>
-              {t("home.hub.allTests")}
-              <span className="inline-flex items-center gap-1.5 font-medium text-slate-500">
-                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-100 px-1.5 text-[11px] tabular-nums text-slate-700">{all.length}</span>
-                <ChevronRight aria-hidden="true" className="h-4 w-4" />
-              </span>
-            </Link>
-          )}
+          {todo.length > 0 && <TodoRows rows={todo} after={allTestsRow} />}
           {news.length > 0 && (
             <ul className={cn("divide-y divide-slate-100", todo.length > 0 && "border-t border-slate-100")}>
               {news.map((r) => (

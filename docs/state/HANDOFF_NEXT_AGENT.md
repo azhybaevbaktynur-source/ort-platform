@@ -16,13 +16,21 @@
   - **Waiting for the owner's OK and the five questions at the end of v2.** Then build R5 → R8. R1 gaps and R2 fixes
     are folded into those slices (§7). R5 also fixes the hydration error on the auth pages (useId mismatch,
     pre-existing).
-- **Sign-in picture** (owner): the earlier teal mountains and the 260 px mascot are back, on white snow, in
-  `components/auth/AuthIllustration.tsx` (lms 559aa065). The auth e2e passed (17). It goes to main once CI is green.
+- **Sign-in picture** (owner): the earlier teal mountains and the 260 px mascot are back, on white snow
+  (`components/auth/AuthIllustration.tsx`). It is live (main 559aa065; verified on bilimspace.org).
+- **Home «К выполнению» fix** (owner screenshot 2026-12-20):
+  - The open tests are now grouped per course: the first test, then «Все тесты · N» for each course. Before, the
+    rule grouped only when all rows were tests of one course, so a student in both ORT languages saw every mock.
+  - Files: `StudentHub.tsx` `HubTodo`, `TodoList.tsx` `after`.
+  - New e2e `hub-todo.spec.ts` with the seed `seed_hub_todo`.
+- **Discussions:** all seven §8 recommendations accepted (owner 2026-12-20).
+- **Next chat:** build slice R5 (frame and navigation) step by step. The owner's OK on preview v2 and its five
+  questions is still open, but R5 does not depend on them. The invite campaign runs in its own chat.
 - **Designs approved with changes, waiting for open questions:**
   - `class-journal.md` §6: no attendance; «Уроки» = the course's lessons.
   - `rankings.md` §7: the average of all mocks (proposal: per school year).
   - `onboarding.md` (new): questionnaire after registration with auto-enrolment; 8 owner questions.
-  - `discussions.md` §6–8: inside «Повторение», architect design, expert badges; 7 owner questions.
+  - `discussions.md` §6–8: inside «Повторение», architect design, expert badges (approved).
 - **Invite campaign:** approved (`student-outreach.md` §7): we send, without names, to class 10 of the sheet (6,949
   e-mails), on a paid plan the owner buys. It runs in a **separate chat**: «Read docs/designs/student-outreach.md and
   follow it».

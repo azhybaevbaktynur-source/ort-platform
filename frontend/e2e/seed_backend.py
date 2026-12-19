@@ -1001,6 +1001,33 @@ def seed_lesson_video(api: Api, log: Path, admin_tok: str) -> dict:
 # --- lesson videos end ---
 
 
+# --- Hub to-do per exam begin --- (frontend/e2e/hub-todo.spec.ts; owner 2026-12-20: a student in two exam courses got
+# every open test as its own row; the home groups them per course. People and two private courses; after every other row)
+def seed_hub_todo(api: Api, log: Path, admin_tok: str) -> dict:
+    teacher = register(api, log, "e2e-hubtodo-teacher@example.com", "Hub Todo Teacher")
+    teacher["profile"] = profile(api, teacher["token"])
+    api.call("POST", f"/platform/users/{teacher['profile']['id']}/teacher-status", admin_tok, {"status": "approved"})
+    tok = teacher["token"]
+    student = register(api, log, "e2e-hubtodo-student@example.com", "Асель Двухкурсова")
+    student["profile"] = profile(api, student["token"])
+    courses = []
+    for title in ("Курс А для списка дел", "Курс Б для списка дел"):
+        c = api.call("POST", "/courses", tok, {"title": {"ru": title}, "languages": ["ru"], "default_language": "ru"})
+        api.call("POST", f"/courses/{c['id']}/publish", tok, {})
+        api.call("POST", "/courses/join", student["token"], {"code": c["join_code"]})
+        bank = api.call("POST", f"/courses/{c['id']}/banks", tok, {"title": "Банк", "default_language": "ru"})["id"]
+        for n in (1, 2):
+            q = api.call("POST", f"/courses/{c['id']}/banks/{bank}/questions", tok, sc(f"{n} + {n} = ?", str(2 * n), "0"))["id"]
+            a = api.call("POST", f"/courses/{c['id']}/assessments", tok, {"title": {"ru": f"{title}: тест {n}"}, "preset": "none", "languages": ["ru"]})
+            base = f"/courses/{c['id']}/assessments/{a['id']}"
+            sec = api.call("POST", f"{base}/sections", tok, {"title": {"ru": "Часть 1"}})
+            api.call("POST", f"{base}/sections/{sec['id']}/items/bulk", tok, {"question_ids": [q]})
+            api.call("POST", f"{base}/publish", tok, {})
+        courses.append({"id": c["id"], "title": title})
+    return {"student": student, "courses": courses}
+# --- Hub to-do per exam end ---
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--api", required=True)
@@ -1107,12 +1134,14 @@ def main() -> int:
     catalog_listing = seed_catalog_listing(api, log, tok)  # step 3b S2 (after every other row)
     lesson_course = seed_lesson_course(api, log, tok)  # lesson course requests (people only; after every other row)
     lesson_video = seed_lesson_video(api, log, tok)  # lesson videos (people only; after every other row)
+    hub_todo = seed_hub_todo(api, log, tok)  # home to-do grouped per exam course (after every other row)
 
     seed = {
         "hub": hub,
         "catalog_listing": catalog_listing,
         "lesson_course": lesson_course,
         "lesson_video": lesson_video,
+        "hub_todo": hub_todo,
         "quiz_editor": quiz_editor,
         "modules": modules,
         "scrolling": scrolling,
