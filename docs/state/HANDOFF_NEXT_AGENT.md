@@ -7,6 +7,8 @@
 
 **First:** if `lms` 96d4eeef (home «Все тесты» grouped per course) is not on `main`, push it once its CI is green
 (`git push origin <sha>:main`, fast-forward only). Then check `/ru/home` on bilimspace.org.
+Also check why backend `/health` still reported commit `bd7b523` on 2026-12-20 after main moved to 559aa065.
+`bd7b523` is not in main's history; maybe Render skips frontend-only commits. Confirm with the next backend change.
 
 **What the owner confirmed on 2026-12-20** (all in `docs/rules/PRODUCT_DECISIONS.md`, the three 2026-12-20 blocks):
 - the staff redesign answers;
