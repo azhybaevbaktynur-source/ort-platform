@@ -115,6 +115,10 @@ test.describe("Pro payment (ru)", () => {
       await widths(page, `payment-${status}`);
     }
 
+    // ---- Finik's real return link: it appends "?paymentId=…" to ours, so `id` carries a second "?"
+    await page.goto(`/${L}/pro/payment?id=${PID}?paymentId=${PID}&transactionId=${PID}`);
+    await expect(page.getByRole("heading", { level: 2, name: t("access.payment.failedTitle") })).toBeVisible();
+
     // ---- someone else's or a made-up id: the API says 404 → the error state; a malformed id never asks the API
     await page.unroute("**/api/v1/me/pro/payments/*");
     await page.route("**/api/v1/me/pro/payments/*", (route) =>

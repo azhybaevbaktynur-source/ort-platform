@@ -18,13 +18,22 @@ import { StudentPageHeader } from "@/components/lms/student/StudentPageHeader";
 
 const EVERY_MS = 3000;
 const MAX_TRIES = 40; // 2 minutes
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Finik appends "?paymentId=<id>&…" to our return link as-is, so `id` arrives as "<uuid>?paymentId=<uuid>":
+// take the uuid at the start of `id`, else of `paymentId`.
+const LEADING_UUID = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\?|$)/i;
+
+function paymentIdFrom(params: { get(key: string): string | null }): string | null {
+  for (const key of ["id", "paymentId"]) {
+    const m = LEADING_UUID.exec(params.get(key) ?? "");
+    if (m) return m[1];
+  }
+  return null;
+}
 
 function Result() {
   const { lang, t } = useTranslation();
   const errorText = useErrorText();
-  const raw = useSearchParams().get("id") ?? "";
-  const id = UUID.test(raw) ? raw : null;
+  const id = paymentIdFrom(useSearchParams());
   const [payment, setPayment] = useState<PaymentOut | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [waitedLong, setWaitedLong] = useState(false);

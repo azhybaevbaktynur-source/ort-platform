@@ -83,3 +83,9 @@ turns payment off), `FINIK_API_KEY`, `FINIK_ACCOUNT_ID`, `FINIK_PRIVATE_KEY` (ou
   LOW-3 (export) was a false alarm (`_cols` adds the registry's exported columns); LOW-5 kept by design (above).
 - **To confirm with the first real payment**: Finik's webhook carries `data.accountId` (else every payment goes to
   review: then compare with the Finik cabinet and adjust), the signature form, and the QR page host `*.finik.kg`.
+- 2026-12-20 first real payment (owner, student account, 1 month at a test price of 10 som; checkout 16:30 UTC,
+  webhook 16:32 UTC): payment `paid`, pass `source=payment` for 30 days, audit `access.payment`. So the QR host passed
+  the `*.finik.kg` check, the webhook signature verified (which form is not logged), and `data.accountId` matched ours.
+  Found: Finik appends `?paymentId=…&…` to `RedirectUrl` verbatim, so our `?id=<uuid>` arrived as
+  `id=<uuid>?paymentId=<uuid>` and the return page said «Ссылка на платёж неполная» although the payment had
+  succeeded. Fixed: the page takes the uuid at the start of `id`, else `paymentId` (e2e covers Finik's link shape).
