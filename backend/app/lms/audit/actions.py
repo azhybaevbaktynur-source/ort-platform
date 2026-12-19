@@ -17,6 +17,7 @@ AUDIT_ACTIONS: frozenset[str] = frozenset({
     "accommodation_set", "accommodation_cleared", "override_set", "override_cleared",
     # exam templates and assessments
     "assessment.from_template", "assessment.structure_unlock",
+    "assessment.rescore",  # R6a: submitted attempts rescored after a key / points fix (counts only)
     "exam_template.create", "exam_template.update", "exam_template.save_as", "exam_template.publish",
     "exam_template.archive", "exam_template.lock", "exam_template.unlock", "exam_template.promote",
     "exam_template.sandbox_create", "exam_template.preview",

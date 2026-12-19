@@ -287,7 +287,10 @@ async def test_confirm_required_with_attempts(db, api):
     await add_q(api, w.O, w.cid, aid, d["sections"][0]["id"], sc(db, bank, w.O).id)
     res = await publish(api, w.O, w.cid, aid)
     assert res.status_code == 409 and err(res) == "confirm_required"
-    assert res.json()["error"]["details"] == {"in_progress": 1, "submitted": 1}
+    details = res.json()["error"]["details"]
+    assert {k: details[k] for k in ("in_progress", "submitted")} == {"in_progress": 1, "submitted": 1}
+    # R6a: the dialog's rescore preview; an added item is a structure change, so nothing can be rescored
+    assert details["rescore_preview"]["eligible"] == 0 and details["rescore_preview"]["structure_changed"] == 1
     ok = await publish(api, w.O, w.cid, aid, confirm=True)
     assert ok.status_code == 200 and ok.json()["version"]["version_no"] == 2
     vs = (await api.call(w.O, "GET", f"/courses/{w.cid}/assessments/{aid}/versions")).json()["items"]

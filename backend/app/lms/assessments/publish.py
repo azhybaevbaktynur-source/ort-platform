@@ -9,12 +9,12 @@ import re
 import uuid
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Optional
+from typing import Any, Optional
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.authz import A, AuthzContext
+from app.core.authz import A, AuthzContext, can
 from app.lms.assessments import repository as repo
 from app.lms.assessments.models import Assessment, AssessmentVersion
 from app.lms.assessments.rules import Issue
@@ -38,6 +38,8 @@ class PublishResult:
     assessment: Assessment
     version: AssessmentVersion
     unchanged: bool
+    rescore: Optional[Any] = None          # R6a: schemas.RescoreOut when submitted attempts were rescored
+    rescore_preview: Optional[Any] = None  # R6a: schemas.RescorePreviewOut computed after the new version
 
 
 def newer_version_item_ids(db: Session, assessment: Assessment, questions: Optional[dict] = None) -> set[uuid.UUID]:
@@ -125,7 +127,12 @@ def check_title(course: Course, a: Assessment) -> None:
 # --- session A4 end ---
 
 
-def publish(db: Session, ctx: AuthzContext, course: Course, aid: uuid.UUID, *, confirm: bool = False) -> PublishResult:
+def publish(db: Session, ctx: AuthzContext, course: Course, aid: uuid.UUID, *, confirm: bool = False,
+            rescore_submitted: bool = True) -> PublishResult:
+    """R6a (docs/designs/test-rescore.md 3): the 409 `confirm_required` details carry `rescore_preview`; after the
+    version commit, submitted attempts of compatible older versions are rescored when a key or points changed and
+    `rescore_submitted` (default on, owner Q5) and the caller may manage grades. A same-hash publish never rescores."""
+    from app.lms.attempts import rescore
     require_course(ctx, A.CONTENT_MANAGE, course)
     assert_not_sandbox(course)  # Phase 8b fix L1: the sample quiz is never published; no other assessments
     a = repo.load_assessment(db, course.id, aid, for_update=True)
@@ -146,7 +153,9 @@ def publish(db: Session, ctx: AuthzContext, course: Course, aid: uuid.UUID, *, c
     if cur is not None and not confirm:
         counts = repo.version_attempt_counts(db, [cur.id])[cur.id]
         if counts["in_progress"] + counts["submitted"] > 0:
-            raise Conflict("Students already used the published version", code="confirm_required", details=counts)
+            pv = rescore.preview(db, a, snap, baseline_version_id=cur.id)
+            raise Conflict("Students already used the published version", code="confirm_required",
+                           details={**counts, "rescore_preview": pv.model_dump(mode="json")})
     a.last_version_no += 1
     v = AssessmentVersion(
         assessment_id=a.id, kind="published", version_no=a.last_version_no, snapshot=snap,
@@ -162,7 +171,17 @@ def publish(db: Session, ctx: AuthzContext, course: Course, aid: uuid.UUID, *, c
     if not a.is_practice:  # Phase 10: a practice set never has an assignments row
         assignment_sync.mirror_from_assessment(db, a)  # --- Phase 7a S1 --- (mirror rule, 3.2)
     db.commit()
-    return PublishResult(a, v, False)
+    out = PublishResult(a, v, False)
+    if cur is not None and rescore_submitted and can(ctx, A.GRADES_MANAGE, course):
+        a_id, v_id, cid, actor_id = a.id, v.id, course.id, ctx.user.id
+        out.rescore_preview = pv = rescore.preview(db, a, snap, to_version_id=v_id)
+        db.rollback()
+        if pv.eligible and (pv.key_changes or pv.points_changes):
+            # separate transactions after the version commit: a crash leaves committed chunks done, the rest
+            # targeted (the Результаты banner and POST .../rescore finish them)
+            out.rescore = rescore.run(db, assessment_id=a_id, course_id=cid, to_version_id=v_id,
+                                      actor_id=actor_id, trigger="publish")
+    return out
 
 
 def unpublish(db: Session, ctx: AuthzContext, course: Course, aid: uuid.UUID) -> Assessment:

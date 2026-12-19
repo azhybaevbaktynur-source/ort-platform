@@ -1054,6 +1054,7 @@
       "override_cleared": "Assignment exception removed",
       "assessment_from_template": "Test created from a template",
       "assessment_structure_unlock": "Test structure unlocked",
+      "assessment_rescore": "Test rescored after a key fix",
       "exam_template_create": "Exam template created",
       "exam_template_update": "Exam template edited",
       "exam_template_save_as": "Test saved as a template",

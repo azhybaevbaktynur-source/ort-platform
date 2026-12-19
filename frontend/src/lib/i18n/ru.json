@@ -1054,6 +1054,7 @@
       "override_cleared": "Исключение по заданию снято",
       "assessment_from_template": "Тест создан из шаблона",
       "assessment_structure_unlock": "Структура теста разблокирована",
+      "assessment_rescore": "Тест пересчитан после исправления ключа",
       "exam_template_create": "Создан шаблон теста",
       "exam_template_update": "Шаблон теста изменён",
       "exam_template_save_as": "Тест сохранён как шаблон",

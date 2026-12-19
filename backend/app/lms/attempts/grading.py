@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, Iterable, Optional
 
-from sqlalchemy import Numeric, SmallInteger, String, bindparam, cast, column, select, update, values
+from sqlalchemy import Numeric, SmallInteger, String, Uuid, bindparam, cast, column, select, update, values
 from sqlalchemy.orm import Session
 
 from app.core.authz import A, AuthzContext
@@ -209,6 +209,36 @@ def write_item_results(db: Session, attempt_id: uuid.UUID, results: list[ItemGra
     )
     db.execute(stmt, [
         {"b_aid": attempt_id, "b_pos": g.position, "b_corr": g.correctness, "b_score": g.score} for g in results
+    ])
+
+
+def write_rescored_items(db: Session, attempt_id: uuid.UUID, rows: list[tuple]) -> None:
+    """Rescore (R6a): sets question_version_id, correctness and score per item; `rows` are
+    (position, question_version_id, correctness, score). PG: one UPDATE ... FROM (VALUES ...) per 500 rows;
+    other dialects: executemany. `manual_score`, feedback and grader stay untouched."""
+    if not rows:
+        return
+    t = AttemptItem.__table__
+    if db.get_bind().dialect.name == "postgresql":
+        for i in range(0, len(rows), _WRITE_CHUNK):
+            part = rows[i:i + _WRITE_CHUNK]
+            v = values(
+                column("position", SmallInteger), column("qv", Uuid), column("correctness", String),
+                column("score", Numeric), name="v",
+            ).data(list(part))
+            db.execute(
+                update(t).where(t.c.attempt_id == attempt_id, t.c.position == v.c.position)
+                .values(question_version_id=v.c.qv, correctness=v.c.correctness,
+                        score=cast(v.c.score, Numeric(8, 2)))
+            )
+        return
+    stmt = (
+        update(t).where(t.c.attempt_id == bindparam("b_aid"), t.c.position == bindparam("b_pos"))
+        .values(question_version_id=bindparam("b_qv"), correctness=bindparam("b_corr"), score=bindparam("b_score"))
+    )
+    db.execute(stmt, [
+        {"b_aid": attempt_id, "b_pos": pos, "b_qv": qv, "b_corr": corr, "b_score": score}
+        for pos, qv, corr, score in rows
     ])
 
 

@@ -1054,6 +1054,7 @@
       "override_cleared": "Тапшырма боюнча өзгөчөлүк алынды",
       "assessment_from_template": "Тест шаблондон түзүлдү",
       "assessment_structure_unlock": "Тесттин түзүмү ачылды",
+      "assessment_rescore": "Ачкыч оңдолгондон кийин тест кайра эсептелди",
       "exam_template_create": "Тест шаблону түзүлдү",
       "exam_template_update": "Тест шаблону өзгөртүлдү",
       "exam_template_save_as": "Тест шаблон катары сакталды",

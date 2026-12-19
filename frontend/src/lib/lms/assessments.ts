@@ -3,7 +3,7 @@ import type { PageOut } from "./types";
 import type {
   AssessmentCreateIn, AssessmentDetailOut, AssessmentStaffOut, AssessmentSummaryOut, AssessmentUpdateIn,
   BulkAddIn, BulkAddOut, ItemCreateIn, ItemOut, ItemUpdateIn, ItemsOrderIn, PreviewStartOut, PublishOut,
-  SectionIn, SectionOut, ValidationOut, VersionOut,
+  RescoreOut, RescorePreviewOut, SectionIn, SectionOut, ValidationOut, VersionOut,
 } from "./assessmentTypes";
 import type { Lang } from "./types";
 
@@ -50,8 +50,18 @@ export const reorderItems = (courseId: string, id: string, sectionId: string, bo
 // ---- Publish ----
 export const validateAssessment = (courseId: string, id: string) =>
   lmsFetch<ValidationOut>(`${one(courseId, id)}/validate`, { method: "POST" });
-export const publishAssessment = (courseId: string, id: string, confirm = false) =>
-  lmsFetch<PublishOut>(`${one(courseId, id)}/publish`, { method: "POST", body: { confirm } });
+/** R6a: `rescoreSubmitted` (server default true) rescores submitted attempts after a key / points fix. */
+export const publishAssessment = (courseId: string, id: string, confirm = false, rescoreSubmitted?: boolean) =>
+  lmsFetch<PublishOut>(`${one(courseId, id)}/publish`, {
+    method: "POST",
+    body: rescoreSubmitted === undefined ? { confirm } : { confirm, rescore_submitted: rescoreSubmitted },
+  });
+/** R6a: submitted attempts graded on older versions of the published one (the Результаты banner). */
+export const getRescorePreview = (courseId: string, id: string) =>
+  lmsFetch<RescorePreviewOut>(`${one(courseId, id)}/rescore/preview`);
+/** R6a: rescore them onto the published version (continuation while `pending > 0`; 409 `not_published`). */
+export const rescoreAssessment = (courseId: string, id: string) =>
+  lmsFetch<RescoreOut>(`${one(courseId, id)}/rescore`, { method: "POST" });
 export const unpublishAssessment = (courseId: string, id: string) =>
   lmsFetch<AssessmentStaffOut>(`${one(courseId, id)}/unpublish`, { method: "POST" });
 export const listAssessmentVersions = (courseId: string, id: string, opts: { cursor?: string | null; limit?: number } = {}) =>

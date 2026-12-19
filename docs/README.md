@@ -63,6 +63,7 @@ Kept at the root because tests read them: [COSTS.md](COSTS.md) (`backend/tests/l
   | Invite campaign to olympiad students | [student-outreach.md](designs/student-outreach.md) | — |
   | Class journal (Журнал) | [class-journal.md](designs/class-journal.md) | — |
   | Onboarding questionnaire | [onboarding.md](designs/onboarding.md) | — |
+  | Rescore submitted attempts after a key fix | [test-rescore.md](designs/test-rescore.md) | — |
 
   Code comments cite older docs by name (for example `PHASE_9_DESIGN 4.2`): the archive file keeps that name after
   its date prefix, so `ls docs/archive/*PHASE_9_DESIGN*` finds it.

@@ -145,6 +145,9 @@ class Settings(BaseSettings):
     GRADE_CATEGORIES_MAX: int = 30
     GRADES_REGRADE_MAX: int = 2000
     GRADES_REGRADE_CHUNK: int = 200
+    # R6a rescore after a key / points fix (docs/designs/test-rescore.md): attempts per call / per transaction
+    ATTEMPT_RESCORE_MAX: int = 500
+    ATTEMPT_RESCORE_CHUNK: int = 25
     GRADES_RELEASE_MAX_IDS: int = 5000
     GRADING_MAX_BODY_BYTES: int = 64 * 1024
     GRADING_VERSION_CACHE_SIZE: int = 256

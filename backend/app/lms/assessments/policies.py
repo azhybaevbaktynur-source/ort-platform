@@ -22,6 +22,9 @@ ASSESSMENT_POLICIES: dict[tuple[str, str], str] = {
     ("POST", f"{_A}/unpublish"): "course:content.manage",
     ("GET", f"{_A}/versions"): "course:content.read_admin",
     ("POST", f"{_A}/preview"): "course:content.manage",
+    # R6a (docs/designs/test-rescore.md): rescore preview (Результаты banner) and run (continuation, stragglers)
+    ("GET", f"{_A}/rescore/preview"): "course:content.manage",
+    ("POST", f"{_A}/rescore"): "course:grades.manage+ratelimit",  # grades_regrade_1h (shared bucket)
 }
 
 # --- Phase 7b S2 begin --- (exam templates, PHASE_7B_DESIGN 9.1)

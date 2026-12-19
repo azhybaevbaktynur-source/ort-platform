@@ -62,6 +62,7 @@ class VersionPlan:
     slots: dict                       # lang -> [slot dict] in snapshot order (ids are strings, as in the snapshot)
     qmeta: dict                       # qv_id -> (type, data incl. key, default_points); server-side only
     pv_of: dict = field(default_factory=dict)   # pool qv_id -> passage version id (str) or None
+    qid_of: dict = field(default_factory=dict)  # qv_id -> bank question id (rescore maps pick draws, R6a)
 
 
 @dataclass(frozen=True)
@@ -158,11 +159,13 @@ def _build_plan(db: Session, version_id: uuid.UUID) -> VersionPlan:
     snap = v.snapshot
     ids, pv_of = _slot_version_ids(snap)
     qmeta = IdMap()
+    qid_of = IdMap()
     for qid, ver in content_repo.load_versions(db, ids).items():
         qmeta[qid] = (ver.type, ver.data, Decimal(str(ver.default_points)))
+        qid_of[qid] = ver.question_id
     return VersionPlan(
         version_id=v.id, snapshot=snap, languages=tuple(snap.get("languages") or ()),
-        slots=dict(snap.get("slots") or {}), qmeta=qmeta, pv_of=IdMap(pv_of),
+        slots=dict(snap.get("slots") or {}), qmeta=qmeta, pv_of=IdMap(pv_of), qid_of=qid_of,
     )
 
 

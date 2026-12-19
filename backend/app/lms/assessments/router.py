@@ -214,13 +214,32 @@ def validate_assessment(course_id: uuid.UUID, assessment_id: uuid.UUID, ctx: Aut
 def publish_assessment(course_id: uuid.UUID, assessment_id: uuid.UUID, data: Optional[sch.PublishIn] = None,
                        ctx: AuthzContext = Depends(get_authz)):
     course = _course(ctx, course_id)
-    res = pub.publish(ctx.db, ctx, course, assessment_id, confirm=bool(data and data.confirm))
+    res = pub.publish(ctx.db, ctx, course, assessment_id, confirm=bool(data and data.confirm),
+                      rescore_submitted=data.rescore_submitted if data is not None else True)
     v = res.version
     return sch.PublishOut(
         assessment=_staff(ctx, res.assessment),
         version=sch.VersionBriefOut(id=v.id, version_no=v.version_no, item_count=v.item_count,
                                     points_possible=float(v.points_possible), created_at=v.created_at),
-        unchanged=res.unchanged)
+        unchanged=res.unchanged, rescore=res.rescore)
+
+
+# --- R6a begin --- (docs/designs/test-rescore.md 3: rescore submitted attempts after a key / points fix)
+@router.get("/{course_id}/assessments/{assessment_id}/rescore/preview", response_model=sch.RescorePreviewOut)
+def rescore_preview(course_id: uuid.UUID, assessment_id: uuid.UUID, ctx: AuthzContext = Depends(get_authz)):
+    from app.lms.attempts import rescore
+
+    course = _course(ctx, course_id)
+    return rescore.preview_published(ctx.db, ctx, course, assessment_id)
+
+
+@router.post("/{course_id}/assessments/{assessment_id}/rescore", response_model=sch.RescoreOut)
+def rescore_attempts(course_id: uuid.UUID, assessment_id: uuid.UUID, ctx: AuthzContext = Depends(get_authz)):
+    from app.lms.attempts import rescore
+
+    course = _course(ctx, course_id)
+    return rescore.rescore_published(ctx.db, ctx, course, assessment_id)
+# --- R6a end ---
 
 
 @router.post("/{course_id}/assessments/{assessment_id}/unpublish", response_model=sch.AssessmentStaffOut)

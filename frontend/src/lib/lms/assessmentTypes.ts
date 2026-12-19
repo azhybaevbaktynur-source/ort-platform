@@ -142,6 +142,43 @@ export interface AssessmentWarning {
 export interface ConfirmRequiredDetails {
   in_progress: number;
   submitted: number;
+  /** R6a: what a rescore onto the version being published would do (absent on older backends). */
+  rescore_preview?: RescorePreviewOut;
+}
+
+/** R6a (docs/designs/test-rescore.md): one question whose key or points changed between versions. */
+export interface RescoreItemOut {
+  item_id: string;
+  section_pos: number;
+  slot: number;
+  key_changed: boolean;
+  points_changed: boolean;
+}
+
+export interface RescoreFromVersionOut {
+  version_id: string;
+  version_no: number | null;
+  attempts: number;
+  compatible: boolean;
+}
+
+/** Counts exclude test students; `eligible` = submitted attempts a rescore would move to the target version. */
+export interface RescorePreviewOut {
+  eligible: number;
+  structure_changed: number;
+  key_changes: number;
+  points_changes: number;
+  changed_items: RescoreItemOut[];
+  from_versions: RescoreFromVersionOut[];
+}
+
+export interface RescoreOut {
+  rescored: number;
+  changed: number;
+  structure_changed: number;
+  /** Attempts still to rescore: call `rescoreAssessment` again («Продолжить»). */
+  pending: number;
+  to_version_id: string;
 }
 
 /** Details of the 409 `draft_conflict` error: the current revision to reload. */
@@ -315,6 +352,8 @@ export interface PublishOut {
   assessment: AssessmentStaffOut;
   version: PublishedVersionBrief;
   unchanged: boolean;
+  /** R6a: set when the publish rescored submitted attempts. */
+  rescore?: RescoreOut | null;
 }
 
 export interface VersionOut extends PublishedVersionBrief {

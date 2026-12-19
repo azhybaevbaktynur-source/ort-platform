@@ -283,6 +283,9 @@ class SectionsOrderIn(_In):
 
 class PublishIn(_In):
     confirm: bool = False
+    # R6a (docs/designs/test-rescore.md): rescore submitted attempts of compatible older versions after a key /
+    # points fix (owner default Q5: on)
+    rescore_submitted: bool = True
 
 
 class PreviewIn(_In):
@@ -471,10 +474,46 @@ class VersionBriefOut(BaseModel):
     created_at: datetime
 
 
+# --- R6a begin --- (docs/designs/test-rescore.md 3: rescore of submitted attempts after a key / points fix)
+class RescoreItemOut(BaseModel):
+    item_id: str
+    section_pos: int
+    slot: int
+    key_changed: bool
+    points_changed: bool
+
+
+class RescoreFromVersionOut(BaseModel):
+    version_id: uuid.UUID
+    version_no: Optional[int] = None
+    attempts: int
+    compatible: bool
+
+
+class RescorePreviewOut(BaseModel):
+    """Counts exclude test students; `eligible` = submitted attempts a run would move to the target version."""
+    eligible: int
+    structure_changed: int
+    key_changes: int
+    points_changes: int
+    changed_items: list[RescoreItemOut]
+    from_versions: list[RescoreFromVersionOut]
+
+
+class RescoreOut(BaseModel):
+    rescored: int
+    changed: int
+    structure_changed: int
+    pending: int
+    to_version_id: uuid.UUID
+# --- R6a end ---
+
+
 class PublishOut(BaseModel):
     assessment: AssessmentStaffOut
     version: VersionBriefOut
     unchanged: bool
+    rescore: Optional[RescoreOut] = None  # R6a: set when the publish rescored submitted attempts
 
 
 class VersionOut(VersionBriefOut):
