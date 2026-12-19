@@ -1,6 +1,6 @@
 # Staff UI redesign (teacher, organization admin, platform admin)
 
-**Status:** audit done 2026-12-19 (§4); preview v1 answered by the owner 2026-12-20 (§6: all six accepted, more audit before code); R1–R3 audits done (§7, `class-journal.md`); next preview v2 (R4). Afterwards return to the landing
+**Status:** audit done 2026-12-19 (§4); preview v1 answered by the owner 2026-12-20 (§6: all six accepted, more audit before code); R1–R3 audits done (§7, `class-journal.md`); preview v2 published 2026-12-20 (R4), waiting for the owner. Afterwards return to the landing
 (`landing.md`): its «Учителям и репетиторам» and «Школам и учебным центрам» cards and the teacher section must show
 these real, redesigned pages instead of mockups.
 
@@ -148,7 +148,7 @@ asks for more audit and a detailed plan before any code.
 | R1 | Linkage audit: backend routes with no screen, screens calling missing routes, orphan pages | §7 findings, fixes folded into R4–R8 | done (§7) |
 | R2 | Teacher test audit: from «Содержание» into «Тест: дроби», edit the sheet, preview, publish, results, retake | §7 findings, fix list | done (§7) |
 | R3 | Class journal research (e-Kundoluk, official school journal, other gradebooks) | `class-journal.md` | done, owner questions |
-| R4 | Preview v2: one course menu everywhere, the journal, the test editor screen, fewer steps | artifact + owner OK | after R1–R3 |
+| R4 | Preview v2: one course menu everywhere, the journal, the test editor screen, fewer steps | https://claude.ai/artifact/FvSP4NteVjHRUYMxKpCE2H (`tpl_v2.html` from `gen_v2.py`, `build.py v2`) | published 2026-12-20, owner OK pending (5 questions in the preview) |
 | R5 | Build slice 1: frame + navigation (white canvas, sentence-case groups, Phosphor, one phone pattern, teacher side menu) | code, e2e, UX check | after R4 |
 | R6 | Build slice 2: course + outline + tests (editor fixes from R2) | code, e2e, UX check | after R5 |
 | R7 | Build slice 3: class journal (gradebook) + assignment and quiz headers | code, e2e, UX check | after R6 |
