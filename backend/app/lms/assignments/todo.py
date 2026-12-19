@@ -102,4 +102,65 @@ def todo(db: Session, ctx: AuthzContext, course: Course) -> sch.TodoOut:
     )
 
 
-__all__ = ["todo", "require_staff_reader"]
+# --- Staff redesign R5 begin --- (staff-ui-redesign.md §6: «На проверке» across the caller's courses)
+MY_TO_GRADE_MAX = 50
+
+
+def my_to_grade(db: Session, ctx: AuthzContext, *, cursor: Optional[str], limit: Optional[int]) -> sch.MyToGradeOut:
+    """Published live assignments with hand-ins waiting (`pending_review`), over the courses where the caller is an
+    active teacher or assistant (from `enrollments`, never the token); test-student hand-ins, deleted courses and
+    template sandboxes left out. One grouped page (oldest waiting first; an offset cursor over a bounded aggregate),
+    one title read per page and one `COUNT` for the total."""
+    from app.lms.core.errors import ValidationFailed
+    from app.lms.core.pagination import clamp_limit, decode_cursor, encode_cursor
+    from app.lms.enrollments.models import Enrollment
+
+    n = clamp_limit(limit, default=25, maximum=MY_TO_GRADE_MAX)
+    offset = 0
+    if cursor:
+        raw = decode_cursor(cursor).get("o")
+        if not isinstance(raw, int) or isinstance(raw, bool) or raw < 0:
+            raise ValidationFailed("Invalid cursor", code="invalid_cursor")
+        offset = raw
+    staff_courses = select(Enrollment.course_id).where(
+        Enrollment.user_id == ctx.user.id, Enrollment.state == "active", Enrollment.role.in_(STAFF_ROLES))
+    pending = and_(Submission.state == "pending_review", Submission.course_id.in_(staff_courses),
+                   Assignment.course_id == Submission.course_id, Assignment.deleted_at.is_(None),
+                   Assignment.published.is_(True), Course.deleted_at.is_(None),
+                   Course.sandbox_for_template_id.is_(None), not_test_enrollment(Submission.enrollment_id))
+
+    def joined(*cols):
+        return (select(*cols).select_from(Submission)
+                .join(Assignment, Assignment.id == Submission.assignment_id)
+                .join(Course, Course.id == Submission.course_id).where(pending))
+
+    oldest = func.min(Submission.computed_at)
+    rows = db.execute(
+        joined(Submission.assignment_id, Submission.course_id, func.count(), oldest)
+        .group_by(Submission.assignment_id, Submission.course_id)
+        .order_by(oldest, Submission.assignment_id).offset(offset).limit(n + 1)
+    ).all()
+    more = len(rows) > n
+    rows = rows[:n]
+    total = int(db.execute(joined(func.count())).scalar_one())
+    if not rows:
+        return sch.MyToGradeOut(items=[], next_cursor=None, total=total)
+    meta = {aid: (title, kind, assessment_id) for aid, title, kind, assessment_id in db.execute(
+        select(Assignment.id, Assignment.title, Assignment.kind, Assignment.assessment_id)
+        .where(Assignment.id.in_([r[0] for r in rows])))}
+    courses = {cid: (title, lang) for cid, title, lang in db.execute(
+        select(Course.id, Course.title, Course.default_language).where(Course.id.in_({r[1] for r in rows})))}
+    items = []
+    for aid, cid, cnt, first in rows:
+        title, kind, assessment_id = meta.get(aid, ({}, "none", None))
+        ctitle, clang = courses.get(cid, ({}, "ru"))
+        items.append(sch.MyToGradeItemOut(
+            course_id=cid, course_title=dict(ctitle or {}), course_default_language=clang, assignment_id=aid,
+            title=dict(title or {}), kind=kind, assessment_id=assessment_id, needs_grading=int(cnt),
+            oldest_submitted_at=_utc(first)))
+    nxt = encode_cursor({"o": offset + n}) if more else None
+    return sch.MyToGradeOut(items=items, next_cursor=nxt, total=total)
+# --- Staff redesign R5 end ---
+
+
+__all__ = ["todo", "require_staff_reader", "my_to_grade"]

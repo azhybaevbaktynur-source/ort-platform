@@ -13,7 +13,7 @@ import { safeRedirect } from "@/lib/safeRedirect";
 import { useBackendWarmup, useSlowHint } from "@/lib/useBackendWarmup";
 import { VerifyEmailStep, authErrorMessage } from "@/components/auth/VerifyEmailStep";
 import { MfaStep } from "@/components/auth/MfaStep";
-import { Mail, Lock, ArrowRight } from "lucide-react";
+import { Mail, Lock } from "lucide-react";
 
 function LoginForm() {
   const router = useRouter();
@@ -125,7 +125,7 @@ function LoginForm() {
               </div>
             </div>
 
-            <Button type="submit" size="lg" fullWidth disabled={loading} loading={loading} rightIcon={<ArrowRight aria-hidden="true" className="h-4 w-4" />}>
+            <Button type="submit" size="lg" fullWidth disabled={loading} loading={loading}>
               {loading ? t("auth.signingIn") : t("auth.signInButton")}
             </Button>
             {slow && <p className="text-sm text-center text-slate-600">{t("auth.wakingServer")}</p>}

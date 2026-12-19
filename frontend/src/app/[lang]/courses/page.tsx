@@ -20,6 +20,7 @@ import { teaches } from "@/lib/lms/shellKind";
 import type { CourseCard as CourseCardDto, MeOut } from "@/lib/lms/types";
 import { COURSE_GRID, CourseCard, StatusBadge } from "@/components/lms/course/CourseCard";
 import { TeacherApplicationNotice } from "@/components/lms/home/TeacherApplicationNotice";
+import { TeachingShell } from "@/components/lms/teaching/TeachingShell"; // staff redesign R5: the teaching side menu
 import { useErrorText } from "@/components/lms/home/useErrorText";
 import {
   Badge, EmptyState, ErrorState, LinkButton, LoadingState, PageHeader, Pagination, cn, focusRing,
@@ -147,8 +148,9 @@ function TeachingPage({ me }: { me: MeOut }) {
   const { lang, t } = useTranslation();
   useLegacyRedirects();
 
+  // R5 (T1): «Создать курс» once, the page's primary button (the header sub-menu tab is gone)
   return (
-    <div>
+    <TeachingShell>
       <PageHeader title={t("courses.list.title")}
         badge={me.teacher_status === "pending" ? <Badge tone="warning">{t("courses.list.requestPending")}</Badge> : undefined}
         primaryAction={me.can_create_courses
@@ -156,6 +158,6 @@ function TeachingPage({ me }: { me: MeOut }) {
           : undefined}
       />
       <TeachingList />
-    </div>
+    </TeachingShell>
   );
 }

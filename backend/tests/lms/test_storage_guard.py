@@ -60,10 +60,21 @@ def set_stored(n: int) -> None:
 
 
 async def upload_file(user, course_id, data: bytes, filename="notes.pdf", ctype="application/pdf"):
+    """A PDF through the course files upload (staff redesign R5 retired the legacy `POST /courses/{c}/files`; both
+    stored through `files.service.ingest_file`, the guard under test)."""
     h = auth(user)
     h["x-forwarded-for"] = "10.7.7.7, 10.255.255.1"
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
-        return await c.post(f"/api/v1/courses/{course_id}/files", files={"file": (filename, data, ctype)}, headers=h)
+        return await c.post(f"/api/v1/courses/{course_id}/course-files", files={"file": (filename, data, ctype)},
+                            headers=h)
+
+
+def asset_of(db, r) -> Asset:
+    """The private asset behind an uploaded course file."""
+    from app.lms.course_files.models import CourseFile
+
+    db.expire_all()
+    return db.get(Asset, db.get(CourseFile, uuid.UUID(r.json()["id"])).asset_id)
 
 
 async def call(user, method, path):
@@ -274,13 +285,13 @@ async def test_pdf_upload_private_dedup_and_owner_download(db, db_storage):
     assert r.status_code == 201, r.text
     body = r.json()
     sha = hashlib.sha256(PDF).hexdigest()
-    assert body["mime"] == "application/pdf" and body["visibility"] == "private" and body["url"] is None
-    assert body["sha256"] == sha and body["bytes"] == len(PDF)
-    a = db.get(Asset, uuid.UUID(body["id"]))
-    assert (a.kind, a.extension, a.storage_key) == ("file", "pdf", f"priv/{sha}.pdf")
+    assert body["mime"] == "application/pdf" and body["bytes"] == len(PDF)
+    a = asset_of(db, r)
+    assert (a.kind, a.extension, a.storage_key, a.visibility) == ("file", "pdf", f"priv/{sha}.pdf", "private")
+    assert a.sha256 == sha
     assert totals() == (len(PDF), 1)
-    r = await upload_file(t, c.id, PDF)
-    assert r.status_code == 200 and r.json()["deduplicated"] is True and totals() == (len(PDF), 1)
+    r = await upload_file(t, c.id, PDF)  # same owner: the asset is reused, nothing new is stored
+    assert r.status_code == 201 and asset_of(db, r).id == a.id and totals() == (len(PDF), 1)
     r = await call(t, "GET", f"/assets/{a.id}/content")
     assert r.status_code == 200 and r.content == PDF
     assert r.headers["content-type"].startswith("application/pdf")
@@ -296,7 +307,7 @@ async def test_pdf_cannot_be_used_as_image(db, db_storage):
     c = make_course(db, t)
     r = await upload_file(t, c.id, PDF)
     with pytest.raises(Exception) as ei:
-        resolve_image_ref(db, t, uuid.UUID(r.json()["id"]))
+        resolve_image_ref(db, t, asset_of(db, r).id)
     assert getattr(ei.value, "code", None) == "asset_not_usable"
 
 
@@ -352,7 +363,7 @@ async def test_pdf_on_r2_private_bucket_and_presigned_download(db, monkeypatch):
         r = await upload_file(t, c.id, PDF)
         st.assert_no_pending_responses()
     assert r.status_code == 201, r.text
-    r = await call(t, "GET", f"/assets/{r.json()['id']}/content")
+    r = await call(t, "GET", f"/assets/{asset_of(db, r).id}/content")
     assert r.status_code == 302
     loc = r.headers["location"]
     assert "pb" in loc and f"priv/{sha}.pdf" in loc and "response-content-type=application%2Fpdf" in loc

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ArrowRight, AlertCircle, CheckCircle2, KeyRound } from "lucide-react";
+import { AlertCircle, CheckCircle2, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui";
 import { useTranslation } from "@/lib/i18n/context";
 import { AuthError, useAuth } from "@/lib/auth-context";
@@ -143,7 +143,7 @@ export const VerifyEmailStep: React.FC<VerifyEmailStepProps> = ({
           <p className="mt-1.5 text-sm text-slate-600">{t("auth.verify.codeValidity", { minutes: codeTtlMinutes })}</p>
         </div>
 
-        <Button type="submit" size="lg" fullWidth disabled={verifying || code.length !== 6} loading={verifying} rightIcon={<ArrowRight aria-hidden="true" className="h-4 w-4" />}>
+        <Button type="submit" size="lg" fullWidth disabled={verifying || code.length !== 6} loading={verifying}>
           {verifying ? t("auth.verify.verifying") : t("auth.verify.button")}
         </Button>
       </form>

@@ -54,6 +54,7 @@ ok(activeAreaFor("/courses/c1", "learning", student) === "learning", "a student'
 ok(kind("/courses/c1", null, "teaching") === "neutral", "declared but nothing known about the person: neutral");
 ok(kind("/courses/c1", student, "learning") === "student", "a student's course page: student");
 ok(kind("/courses/new", teacherOnly) === "app" && kind("/courses/trash", null) === "app", "/courses/new and /courses/trash: app");
+ok(kind("/courses/to-grade", null) === "app", "/courses/to-grade: app");
 ok(kind("/courses/join", teacherOnly) === "app" && kind("/courses/join", student) === "student", "/courses/join: the person decides");
 
 // --- fix round 1b: URLs no staff area claims (Pro, Privacy, the catalog, invitations, anything new) ---

@@ -149,7 +149,7 @@ asks for more audit and a detailed plan before any code.
 | R2 | Teacher test audit: from «Содержание» into «Тест: дроби», edit the sheet, preview, publish, results, retake | §7 findings, fix list | done (§7) |
 | R3 | Class journal research (e-Kundoluk, official school journal, other gradebooks) | `class-journal.md` | done, owner questions |
 | R4 | Preview v2: one course menu everywhere, the journal, the test editor screen, fewer steps | https://claude.ai/artifact/FvSP4NteVjHRUYMxKpCE2H (`tpl_v2.html` from `gen_v2.py`, `build.py v2`) | published 2026-12-20, owner OK pending (5 questions in the preview) |
-| R5 | Build slice 1: frame + navigation (white canvas, sentence-case groups, Phosphor, one phone pattern, teacher side menu) | code, e2e, UX check | after R4 |
+| R5 | Build slice 1: frame + navigation (white canvas, sentence-case groups, Phosphor, one phone pattern, teacher side menu) | code, e2e, UX check; «after» shots `../screens/staff-audit-2026-12/after/r5/` | built 2026-12-21 (branch `r5-staff-frame`) |
 | R6 | Build slice 2: course + outline + tests (editor fixes from R2) | code, e2e, UX check | after R5 |
 | R7 | Build slice 3: class journal (gradebook) + assignment and quiz headers | code, e2e, UX check | after R6 |
 | R8 | Build slices 4–5: organization admin, platform admin (Сервисы tabs) | code, e2e, UX check; «after» shots `../screens/staff-audit-2026-12/after/r8/` | built 2026-12-21 (O1–O3, A2–A4, S5; shared bank page, roster import history) |

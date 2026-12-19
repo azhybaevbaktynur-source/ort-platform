@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useRef } from "react";
+import React, { createContext, use, useContext, useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import staffPrefixes from "./staffPrefixes.json";
 import { saveLanguagePreference } from "./preference";
@@ -82,8 +82,12 @@ function loadDictionaryFor(next: Language, withStaff: boolean): Promise<void> {
  * The page's own language arrives with the page: rendered through next/dynamic, its chunk is named in the server's
  * HTML, so the browser fetches it together with the other scripts, and hydration waits for it (the server's HTML stays
  * on screen) instead of fetching it only after the app's code ran.
+ * Staff redesign R5 (auth hydration mismatch): next/dynamic renders a different tree on the server (its chunk preload
+ * element) than in the browser, so everything rendered *inside* it got other `useId` values on the two sides (form
+ * field ids, the auth pages' hydration error). It is now a leaf next to the app; `DictionaryGate` holds the app back
+ * until the dictionary is registered, with the same tree on both sides.
  */
-const PAGE_DICTIONARY: Record<Language, React.ComponentType<{ children: React.ReactNode }>> = {
+const PAGE_DICTIONARY: Record<Language, React.ComponentType<{ children?: React.ReactNode }>> = {
   en: dynamic(() => retrying(() => import("./dictionaries/en"))),
   ky: dynamic(() => retrying(() => import("./dictionaries/ky"))),
   ru: dynamic(() => retrying(() => import("./dictionaries/ru"))),
@@ -135,6 +139,12 @@ function pluralCount(params?: Record<string, string | number>): number | null {
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
+
+/** Renders the app once `lang`'s dictionary is registered (the leaf above usually did it already; else it waits). */
+function DictionaryGate({ lang, children }: { lang: Language; children: React.ReactNode }) {
+  if (!dictionaries[lang]) use(loadDictionary(lang));
+  return <>{children}</>;
+}
 
 export function LanguageProvider({
   children,
@@ -204,7 +214,8 @@ export function LanguageProvider({
 
   return (
     <LanguageContext.Provider value={{ lang, setLang, t, staffReady: !!staffDictionaries[lang] }}>
-      <PageDictionary>{children}</PageDictionary>
+      <PageDictionary />
+      <DictionaryGate lang={initialLang}>{children}</DictionaryGate>
     </LanguageContext.Provider>
   );
 }

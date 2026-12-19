@@ -3,7 +3,7 @@ import Link from "next/link";
 import { cn } from "./utils";
 
 /*
- * Student UI U1 (STUDENT_UI_DESIGN §2.2): the student sidebar's link list. Groups with small-caps labels; the active
+ * Student UI U1 (STUDENT_UI_DESIGN §2.2): the student sidebar's link list. Groups with sentence-case labels; the active
  * item is a white pill (`aria-current="page"`). `tone="navy"` is the dark sidebar, `tone="light"` the same list on a
  * white sheet (phone "More"). Items may carry sub-links (one level).
  */
@@ -23,7 +23,7 @@ export interface SidebarNavItem {
 
 export interface SidebarNavGroup {
   key: string;
-  /** Small-caps group label ("УРОКИ"); none for the first group. */
+  /** Sentence-case group label ("Уроки"); none for the first group. */
   label?: string;
   /** An unlabelled group after a labelled one: the group gap instead of the item rhythm (TEACHER_TO_STUDENT_MAP §2.4). */
   gap?: boolean;
@@ -95,7 +95,8 @@ export function SidebarNav({ label, groups, tone = "navy", onNavigate, className
         // the group gap only before a labelled group; unlabelled groups continue the 2 px item rhythm
         <div key={g.key} className={idx === 0 ? undefined : g.label || g.gap ? "mt-4" : "mt-0.5"}>
           {g.label && (
-            <p className={cn("mb-1 px-3 text-[11px] font-semibold uppercase leading-4 tracking-[0.08em]",
+            // staff redesign R5 (S3): sentence case, no letter-spacing
+            <p className={cn("mb-1 px-3 text-xs font-medium leading-4",
               tone === "navy" ? "text-white/80" : "text-slate-500")}>
               {g.label}
             </p>

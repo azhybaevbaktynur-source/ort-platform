@@ -3,7 +3,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
-import { Building2, ShieldCheck, TriangleAlert } from "lucide-react";
+import { BuildingsIcon } from "@phosphor-icons/react/dist/csr/Buildings";
+import { ShieldCheckIcon } from "@phosphor-icons/react/dist/csr/ShieldCheck";
+import { WarningIcon } from "@phosphor-icons/react/dist/csr/Warning";
 import { useStaffDictionary, useTranslation } from "@/lib/i18n/context";
 import { getOrg, type OrgSummaryOut } from "@/lib/lms/organizations";
 import { useLmsMe } from "@/lib/lms/useLmsMe";
@@ -84,7 +86,7 @@ export function OrgShell({ children }: { children: React.ReactNode }) {
   if (!org && (status === 403 || status === 404)) {
     return (
       <EmptyState
-        icon={<Building2 />}
+        icon={<BuildingsIcon />}
         title={t("organizations.noAccess.title")}
         description={t("organizations.noAccess.body")}
         action={<LinkButton href={`/${lang}/courses`} variant="secondary">{t("organizations.noAccess.back")}</LinkButton>}
@@ -118,10 +120,11 @@ export function OrgShell({ children }: { children: React.ReactNode }) {
     <OrgContext.Provider value={{ org, readOnly, actingAsPlatformAdmin: acting, reload, crumbs }}>
       <AreaShell
         label={t("organizations.org.nav.label")}
+        menuLabel={t("shell.areas.organization")}
         items={items}
         heading={
           <>
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <p className="text-xs font-medium text-slate-500">
               {t(acting ? "organizations.org.areaPlatformAdmin" : "organizations.org.area")}
             </p>
             <p className="mt-1 break-words text-base font-semibold leading-6 text-slate-900">{org.name}</p>
@@ -135,7 +138,7 @@ export function OrgShell({ children }: { children: React.ReactNode }) {
               <div role="note" data-testid="acting-as-platform-admin"
                 className="mb-4 flex flex-col gap-1 rounded-2xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm leading-6 text-brand-900 sm:flex-row sm:items-center sm:gap-4">
                 <p className="flex min-w-0 flex-1 items-start gap-3">
-                  <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" aria-hidden="true" />
+                  <ShieldCheckIcon className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" aria-hidden="true" />
                   <span className="min-w-0 break-words">{t("organizations.org.actingAsPlatformAdmin", { org: org.name })}</span>
                 </p>
                 <Link href={`/${lang}/admin/organizations/${org.id}`}
@@ -146,7 +149,7 @@ export function OrgShell({ children }: { children: React.ReactNode }) {
             )}
             {suspended && (
               <div role="status" className="mb-4 flex items-start gap-3 rounded-2xl border border-warning-200 bg-warning-50 p-4 text-sm leading-6 text-warning-900">
-                <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                <WarningIcon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
                 <p>{t("organizations.org.suspendedBanner")}</p>
               </div>
             )}

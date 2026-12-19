@@ -9,8 +9,13 @@ import { COURSE_GRID, CourseCard, StatusBadge } from "@/components/lms/course/Co
 import { ErrorMessage } from "@/components/lms/ErrorMessage";
 import { PageHeader, STAFF_WIDTH } from "@/components/ui";
 import { Pager } from "@/components/lms/Pager";
+import { TeachingShell } from "@/components/lms/teaching/TeachingShell"; // staff redesign R5: the teaching side menu
 
 export default function TrashPage() {
+  return <TeachingShell><TrashPageBody /></TeachingShell>;
+}
+
+function TrashPageBody() {
   const { lang, t } = useTranslation();
   const [items, setItems] = useState<CourseCardDto[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);

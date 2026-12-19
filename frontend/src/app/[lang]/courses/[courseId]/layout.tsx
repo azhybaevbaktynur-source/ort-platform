@@ -11,7 +11,6 @@ import { isStaffCourse, type CourseOut } from "@/lib/lms/types";
 import { CourseContext } from "@/components/lms/CourseContext";
 import { StatusBadge } from "@/components/lms/course/CourseCard";
 import { ErrorMessage } from "@/components/lms/ErrorMessage";
-import { StaffCourseBar } from "@/components/lms/course/StaffCourseUi"; // Phase 6b S5c
 import { useDeclareArea, useDeclareStudentCourse } from "@/components/lms/LmsShell"; // Phase 6b integration; Student UI U2
 import { courseTabs } from "@/lib/lms/courseTabs"; // step 3a S2
 import { useRememberPlace } from "@/lib/lms/useLastPlace"; // step 3a S2
@@ -21,6 +20,7 @@ import { invalidate, put, useCached, type SwrOptions } from "@/lib/lms/swr"; // 
 import { useLmsMe } from "@/lib/lms/useLmsMe"; // fix round 1b
 import { hidesLearning } from "@/lib/lms/shellKind"; // fix round 1b
 import { LinkButton } from "@/components/ui"; // fix round 1b
+import { EXAM_COLUMN_INNER, EXAM_COLUMN_OUTER } from "@/components/ui/shellWidth"; // R5: the old attempt column
 // --- Phase 8c S1 begin --- (course sidebar, Student view, hidden areas: PHASE_8C_DESIGN §2, §6)
 import { CourseSidebar } from "@/components/lms/course/CourseSidebar";
 import { AreaUnavailable } from "@/components/lms/course/AreaUnavailable";
@@ -63,11 +63,10 @@ export default function CourseLayout({ children }: { children: React.ReactNode }
   }, [status, key]);
 
   // Phase 6b integration: course pages are Teaching for staff and Learning for students (header area switcher).
-  // Phase 8c S1 (§2.5): inside a course the Teaching sub-menu is hidden; the sidebar is the course's navigation.
   // Phase 9 UX: the server's staff serializer decides (org admins reading a course of their organization get it too).
   const staffRole = !!course && isStaffCourse(course);
   const staffReady = useStaffDictionary(staffRole); // performance audit S4: the staff part of the dictionary, preloaded
-  useDeclareArea(course ? (staffRole ? "teaching" : "learning") : null, { hideSections: true });
+  useDeclareArea(course ? (staffRole ? "teaching" : "learning") : null);
   useDeclareStudentCourse(course); // Student UI U2: the student shell's links for this course
 
   // Phase 11 S3 (invariant 1): the gate refuses the course but never an open attempt; the player needs no course frame
@@ -111,8 +110,13 @@ export default function CourseLayout({ children }: { children: React.ReactNode }
   // --- Phase 8b S5: an exam template's sandbox (template preview result pages) has no course frame: its course
   // pages are not part of the product (every course-level write answers 409 `sandbox_course`); the page's own
   // "Back" link (`?return=`) leads to the constructor ---
+  // PUR-6 (moved here from LmsShell by R5): the sandbox's result and review pages keep their old exam column
+  const attemptsPage = pathname === `${base}/attempts` || pathname.startsWith(`${base}/attempts/`);
+  const column = (node: React.ReactNode) => (
+    attemptsPage ? <div className={EXAM_COLUMN_OUTER}><div className={EXAM_COLUMN_INNER}>{node}</div></div> : node
+  );
   if (staff && course.sandbox_for_template_id) {
-    return <CourseContext.Provider value={ctx}>{children}</CourseContext.Provider>;
+    return <CourseContext.Provider value={ctx}>{column(children)}</CourseContext.Provider>;
   }
   // SF-1: the player has no course frame for anyone (it is a full-screen overlay)
   if (playerPage) return <CourseContext.Provider value={ctx}>{children}</CourseContext.Provider>;
@@ -131,9 +135,8 @@ export default function CourseLayout({ children }: { children: React.ReactNode }
       </div>
     );
   }
-  // --- Phase 8c S1 begin --- (PHASE_8C_DESIGN §2.1, P8C-8: result and review pages under /attempts/** keep
-  // today's full-width column without the sidebar, except for exam-prep students, SF-1 below) ---
-  const attemptsPage = pathname === `${base}/attempts` || pathname.startsWith(`${base}/attempts/`);
+  // --- Phase 8c S1 begin --- (PHASE_8C_DESIGN §2.1; staff redesign R5 replaces P8C-8: the course's own teachers get
+  // the course menu on the result and review pages under /attempts/** too; other viewers keep the old column) ---
   const staffFrame = staff && (role === "teacher" || role === "assistant") && !course.my_enrollment.read_only;
   // students (and org admins reading the course) opening an area whose link is hidden get the "not available" page
   const hidden = hiddenAreaFor(course, courseNavRole(course), pathname);
@@ -150,8 +153,9 @@ export default function CourseLayout({ children }: { children: React.ReactNode }
     );
   }
   if (staffFrame && !staffReady) return <CourseLoadingSkeleton />;
+  // R5 (S6): staff see the course named once, at the top of the course menu (`CourseSidebar`), not in a bar above it
   const header = staffFrame
-    ? <StaffCourseBar course={course} titleAsHeading={pathname === base} studentViewButton />
+    ? null
     : role === "student"
       ? <StudentCourseHeader course={course} />
       : (
@@ -162,17 +166,17 @@ export default function CourseLayout({ children }: { children: React.ReactNode }
           <StatusBadge status={course.status} />
         </div>
       );
-  if (attemptsPage) {
+  if (attemptsPage && !staffFrame) {
     return (
       <CourseContext.Provider value={ctx}>
-        {header}
-        {children}
+        {column(<>{header}{children}</>)}
       </CourseContext.Provider>
     );
   }
   return (
     <CourseContext.Provider value={ctx}>
-      {header}
+      {/* R5: the course menu names the course; only a read-only student view keeps its own header */}
+      {role === "student" ? header : null}
       <CourseSidebar course={course}>
         {hidden ? <AreaUnavailable courseId={course.id} /> : children}
       </CourseSidebar>

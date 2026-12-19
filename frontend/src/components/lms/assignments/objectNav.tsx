@@ -10,8 +10,12 @@ import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { courseNavItems, courseNavRole, safeFrom, withFrom } from "@/lib/lms/nav";
 import { isLockedOrt } from "@/lib/lms/templates";
+import { pickLocalized } from "@/lib/lms/localized";
+import { getModules } from "@/lib/lms/modules";
+import { isStaffModules } from "@/lib/lms/modulesTypes";
+import { useCached } from "@/lib/lms/swr";
 import { useCourse } from "@/components/lms/CourseContext";
-import { LinkButton, LoadingState } from "@/components/ui";
+import { LinkButton, LoadingState, type Breadcrumb } from "@/components/ui";
 
 export interface ObjectNav {
   /** Where Close/Back goes: the validated `?from=`, else `fallback`. */
@@ -24,6 +28,21 @@ export interface ObjectNav {
   here: string;
   /** The raw validated `from` (null when absent or refused), to carry it over to another URL of the same object. */
   from: string | null;
+  /**
+   * Staff redesign R5: the page was opened from a module of «Содержание» (`from` = `<course>#m-<module id>`): the
+   * module's crumb, so breadcrumbs follow the course structure («Содержание / <module> / <test>»). Null otherwise.
+   */
+  moduleCrumb: Breadcrumb | null;
+}
+
+/** Module titles of a course for the breadcrumbs (one cached read, only on pages opened from a module). */
+function useModuleTitle(courseId: string, moduleId: string | null, lang: string, defaultLanguage: string): string | null {
+  const { data } = useCached<Record<string, string>>(moduleId ? `modules:titles:${courseId}` : null, async () => {
+    const out = await getModules(courseId);
+    const mods = isStaffModules(out) ? out.modules : out.modules ?? [];
+    return Object.fromEntries(mods.map((m) => [m.id, pickLocalized(m.title, lang as "ru", defaultLanguage as "ru")]));
+  }, { ttl: 60_000 });
+  return moduleId && data ? data[moduleId] || null : null;
 }
 
 /** `fallback` is a full path (`/<lang>/courses/<id>/...`); the default is the Course page. */
@@ -40,13 +59,26 @@ export function useObjectNav(fallback?: string): ObjectNav {
   const backPath = backHref.split(/[?#]/)[0];
   const active = courseNavItems(course, courseNavRole(course), backPath, t, { examCourse: isLockedOrt(course) }).find((i) => i.active);
   const qs = search?.toString() ?? "";
+  const moduleId = from ? (from.match(/#m-([0-9a-fA-F-]{8,})$/) || [])[1] ?? null : null;
+  const moduleTitle = useModuleTitle(course.id, moduleId, lang, course.default_language);
   return {
     backHref,
     backLabel: active ? t("assignments.page.backTo", { place: active.label }) : t("common.back"),
     placeLabel: active ? active.label : t("common.back"),
     here: `${pathname}${qs ? `?${qs}` : ""}`,
     from,
+    moduleCrumb: moduleId && moduleTitle ? { label: moduleTitle, href: from ?? undefined } : null,
   };
+}
+
+/**
+ * R5: the leading crumbs of an object page: where it was opened from (and that module, when it was a module of
+ * «Содержание»), e.g. «Содержание / Дроби и проценты»; the module crumb waits for its title (one cached read).
+ */
+export function placeCrumbs(nav: ObjectNav): Breadcrumb[] {
+  // the place crumb keeps one href while the module title loads (no link that changes under the pointer)
+  const place = { label: nav.placeLabel, href: nav.backHref };
+  return nav.moduleCrumb ? [place, nav.moduleCrumb] : [place];
 }
 
 /** `href` with `from` appended when there is one. */

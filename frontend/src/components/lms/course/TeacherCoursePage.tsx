@@ -1,7 +1,7 @@
 "use client";
 
 // Phase 8c S2 (PHASE_8C_DESIGN §3): the teacher Course page. General courses: the module outline (`ModuleOutlineEditor`)
-// with one collapsed "Not in modules" row last. The course title (`StaffCourseBar`) is the page `<h1>`; no dashboard
+// with one collapsed "Not in modules" row last. R5: the page `<h1>` is «Содержание» (the course is named in its menu); no dashboard
 // cards, no About card.
 // UX rework D (UR-4): what waits for grading is all that sits beside the outline: a right column from `xl`, one line link
 // above it below `xl`, nothing when nothing waits. The join code moved to People.
@@ -17,7 +17,7 @@ import { contentLinksLine, getContentLinks, type ContentLinks } from "@/lib/lms/
 import type { ModuleStaffOut } from "@/lib/lms/modulesTypes";
 import type { CourseStaffOut } from "@/lib/lms/types";
 import { ModuleOutlineEditor } from "@/components/lms/modules/ModuleOutlineEditor";
-import { LoadingState, cn } from "@/components/ui";
+import { LoadingState, PageHeader, cn } from "@/components/ui";
 import { ToGradeColumn, ToGradeLine, useToGrade } from "./ToGrade";
 import { UnsortedGroup } from "./UnsortedGroup";
 
@@ -73,8 +73,10 @@ export function TeacherCoursePage({ course }: { course: CourseStaffOut }) {
 
   if (moved) return <LoadingState label={t("lms.common.loading")} />;
 
+  // Staff redesign R5 (S6): the course is named once, in the course menu; the page title is the section, «Содержание»
   return (
     <div className="space-y-4">
+      <PageHeader title={t("courseNav.content")} className="mb-0" />
       {course.status === "draft" && (
         <p role="status" className="rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-900">{t("courses.home.draftNotice")}</p>
       )}

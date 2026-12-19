@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { AlertCircle, ArrowRight, ShieldCheck } from "lucide-react";
+import { AlertCircle, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui";
 import { useTranslation } from "@/lib/i18n/context";
 import { AuthError, useAuth } from "@/lib/auth-context";
@@ -84,7 +84,7 @@ export function MfaStep({ challenge, onDone, onRestart }: MfaStepProps) {
             className="w-full rounded-xl border border-slate-300 px-4 py-3 text-center text-2xl font-bold tracking-[0.3em] outline-none transition-all focus:border-brand-600 focus:ring-2 focus:ring-brand-600/30"
           />
         </div>
-        <Button type="submit" size="lg" fullWidth disabled={busy || !ready} loading={busy} rightIcon={<ArrowRight aria-hidden="true" className="h-4 w-4" />}>
+        <Button type="submit" size="lg" fullWidth disabled={busy || !ready} loading={busy}>
           {t("auth.mfa.button")}
         </Button>
       </form>

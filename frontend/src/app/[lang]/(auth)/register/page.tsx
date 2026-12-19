@@ -16,7 +16,6 @@ import { PolicyAcceptField, SignUpEmailInput, SignUpNameInput, SignUpPasswordInp
 import { ownPolicyIds, type AgeBand } from "@/components/privacy/privacyApi";
 import { NO_ACCEPTS, type Accepts } from "@/components/privacy/PolicyAccept";
 import { ownPrivacyErrorText } from "@/components/privacy/privacyErrors";
-import { ArrowRight } from "lucide-react";
 
 function RegisterForm() {
   const router = useRouter();
@@ -105,7 +104,7 @@ function RegisterForm() {
 
             {needsPolicies && <PolicyAcceptField state={policyState} value={accepted} onChange={setAccepted} />}
 
-            <Button type="submit" size="lg" fullWidth disabled={loading || !band || (needsPolicies && !policies)} loading={loading} rightIcon={<ArrowRight aria-hidden="true" className="h-4 w-4" />}>
+            <Button type="submit" size="lg" fullWidth disabled={loading || !band || (needsPolicies && !policies)} loading={loading}>
               {loading ? t("auth.signingUp") : t("auth.signUpButton")}
             </Button>
             {slow && <p className="text-sm text-center text-slate-600">{t("auth.wakingServer")}</p>}

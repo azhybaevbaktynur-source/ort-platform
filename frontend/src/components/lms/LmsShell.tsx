@@ -6,14 +6,16 @@ import { BookOpen, Building2, KeyRound, Lock, Presentation, ShieldCheck, Users }
 import { useTranslation, type Language } from "@/lib/i18n/context";
 import { useAuth } from "@/lib/auth-context";
 import { gateOpenPath } from "@/lib/api"; // Phase 11 S3
+import { patchMe } from "@/lib/lms/courses"; // staff redesign R5 (R1): the account language follows the switch
+import { KeyIcon } from "@phosphor-icons/react/dist/csr/Key";
+import { LockIcon } from "@phosphor-icons/react/dist/csr/Lock";
 import { LmsMeProvider, useLmsMeLoader } from "@/lib/lms/useLmsMe";
 import { useCachedMe } from "@/lib/lms/meCache"; // PERFORMANCE_AUDIT S1
-import { activeAreaFor, areaFromUrl, hidesLearning, isPlayerRoute, learnsHere, pageDecidesArea, shellKindFor, urlAreaFor, type ShellKind, type ShellMe } from "@/lib/lms/shellKind"; // S1; fix round 1b
+import { activeAreaFor, areaFromUrl, hidesLearning, isPlayerRoute, learnsHere, shellKindFor, type ShellKind, type ShellMe } from "@/lib/lms/shellKind"; // S1; fix round 1b
 import { useCurrentOrg } from "@/lib/lms/currentOrg"; // item 4
-import { AppHeader, Brand, type AppHeaderArea, type AppHeaderLink, type AreaKey } from "@/components/ui/AppHeader";
+import { AppHeader, Brand, type AppHeaderArea, type AreaKey } from "@/components/ui/AppHeader";
 import { prefetchTeachingCourses } from "@/lib/lms/pageData"; // integration fix: header section prefetch
 import { ErrorState, LoadingState, SHELL_WIDTH, Skeleton, cn } from "@/components/ui";
-import { EXAM_COLUMN_INNER, EXAM_COLUMN_OUTER } from "@/components/ui/shellWidth";
 import { lmsErrorKey } from "./ErrorMessage";
 import { PendingInvitationsBanner } from "./PendingInvitationsBanner"; // Phase 6 S4b
 import { InvitationAcceptedNotice } from "./InvitationAcceptedNotice"; // Phase 6 S8
@@ -32,11 +34,10 @@ import { StudentShellDataContext } from "./student/StudentShellDataContext"; // 
  * `/home` (people who learn only), Teaching `/courses`, Organization `/org/{id}` (or the picker `/org`), Platform `/admin`.
  */
 
-/** Phase 8c S1 (PHASE_8C_DESIGN §2.5): a page's area plus whether the area's sub-menu (the header's second row on
- * desktop, the sections in the phone menu) is hidden there; course pages hide it (the course sidebar navigates). */
+/** Phase 8c S1 (PHASE_8C_DESIGN §2.5): a page's area. Staff redesign R5: areas have no header sub-menu any more (each
+ * area's sections are its side menu), so a course page only says which area it belongs to. */
 interface DeclaredArea {
   area: AreaKey;
-  hideSections: boolean;
 }
 type DeclareArea = (value: DeclaredArea | null) => void;
 const AreaDeclareContext = createContext<DeclareArea>(() => {});
@@ -45,13 +46,12 @@ const AreaDeclareContext = createContext<DeclareArea>(() => {});
  * Lets a page tell the header which area it belongs to when the URL alone cannot (a course page is
  * Teaching for its staff and Learning for its students). Pass null to fall back to the URL rule.
  */
-export function useDeclareArea(area: AreaKey | null, opts: { hideSections?: boolean } = {}) {
+export function useDeclareArea(area: AreaKey | null) {
   const declare = useContext(AreaDeclareContext);
-  const hideSections = !!opts.hideSections;
   useEffect(() => {
-    declare(area ? { area, hideSections } : null);
+    declare(area ? { area } : null);
     return () => declare(null);
-  }, [area, hideSections, declare]);
+  }, [area, declare]);
 }
 
 // --- Student UI U2 begin --- (STUDENT_UI_DESIGN §2): the course layout tells the student shell which course it loaded
@@ -76,7 +76,8 @@ export function useDeclareStudentCourse(course: CourseOut | null) {
 export { isPlayerRoute };
 /** The player route's only frame: full viewport, `.student-theme`; no sidebar, tab bar, header or banners. */
 const PLAYER_FRAME = cn("student-theme min-h-screen font-sans");
-/** Result and review pages outside the student shell (staff previews, sandbox) keep their wide column. */
+/** Result and review pages: no re-consent gate over them. R5: their column is the course layout's business (staff get
+ * the course menu there, a template sandbox the old exam column). */
 const ATTEMPT_PAGE = /^\/courses\/[^/]+\/attempts\//;
 // --- SF-1 end ---
 
@@ -144,6 +145,9 @@ export function LmsShell({ children }: { children: React.ReactNode }) {
 
   const switchLang = (l: Language) => {
     setLang(l);
+    // R5 (R1 linkage): the account's language follows the switch, so e-mails come in it too; fire and forget (the
+    // switch itself never waits for it or reports a failure). Student view's test student has no account language.
+    if (signedIn && !unauthorized && !testStudent && l !== lang) void patchMe(l).catch(() => undefined);
     const rest = pathname.replace(/^\/(en|ky|ru)(?=\/|$)/, "");
     const qs = typeof window !== "undefined" ? window.location.search : "";
     router.push(`/${l}${rest}${qs}`);
@@ -172,13 +176,9 @@ export function LmsShell({ children }: { children: React.ReactNode }) {
   const areasLoading = !me && !meState.error;
 
   const rest = pathname.replace(/^\/(en|ky|ru)(?=\/|$)/, "") || "/";
-  // Step 3a S3: `/courses` and `/home` are the person's home area (Teaching for people who teach, Learning otherwise)
-  const urlArea: AreaKey = urlAreaFor(rest, me);
   // A page's own declaration wins only where the URL does not decide (course pages); fix round 1b: never a declared
   // Learning for people without Learning (a course they once joined as a student is not theirs to study)
   const activeArea: AreaKey = activeAreaFor(rest, declared, me);
-  // Phase 8c S1: inside a course (declared area with hidden sections) no area shows its sub-menu
-  const hideSections = pageDecidesArea(rest) && !!declaredArea?.hideSections;
 
   const areas = useMemo<AppHeaderArea[]>(() => {
     const base = `/${lang}`;
@@ -186,12 +186,9 @@ export function LmsShell({ children }: { children: React.ReactNode }) {
       { key: "learning", label: t("shell.areas.learning"), href: `${base}/home`, icon: <BookOpen /> },
     ];
     if (hasTeaching || isAdmin) {
-      // integration fix: "Мои курсы" asks its first page on hover/focus (pageData); the other sections have no cached reader
-      const sections: AppHeaderLink[] = [{ href: `${base}/courses`, label: t("shell.teaching.courses"), active: rest === "/courses" && urlArea === "teaching", prefetch: prefetchTeachingCourses }];
-      if (canCreate) sections.push({ href: `${base}/courses/new`, label: t("lms.nav.create"), active: rest === "/courses/new" });
-      if (canCreate || isAdmin) sections.push({ href: `${base}/grading-schemes`, label: t("lms.nav.gradingSchemes"), active: rest.startsWith("/grading-schemes") });
-      sections.push({ href: `${base}/exam-templates`, label: t("examTemplates.nav.title"), active: rest.startsWith("/exam-templates") }); // Phase 7b S4
-      list.push({ key: "teaching", label: t("shell.areas.teaching"), href: `${base}/courses`, icon: <Presentation />, sections });
+      // integration fix: "Мои курсы" asks its first page on hover/focus (pageData). R5: the area's sections (courses, to
+      // grade, grading schemes, exam templates) are the teaching side menu (`TeachingShell`), not a header row
+      list.push({ key: "teaching", label: t("shell.areas.teaching"), href: `${base}/courses`, icon: <Presentation />, prefetch: prefetchTeachingCourses });
     }
     // Item 4 (ADMIN_ORGS_DESIGN §2.5, D-ORG-3): a platform admin can manage every organization, so they always get the
     // switcher: their own organizations, the foreign one open right now (from `OrgShell`, no extra request) and
@@ -218,8 +215,8 @@ export function LmsShell({ children }: { children: React.ReactNode }) {
     }
     if (isGuardian) list.push({ key: "parent", label: t("privacy.nav.parent"), href: `${base}/parent`, icon: <Users /> }); // Phase 11
     if (isAdmin) list.push({ key: "platform", label: t("shell.areas.platform"), href: `${base}/admin`, icon: <ShieldCheck /> });
-    return hideSections ? list.map((a) => ({ ...a, sections: undefined })) : list;
-  }, [lang, t, hasTeaching, hideLearning, isAdmin, canCreate, isGuardian, me, rest, urlArea, hideSections, currentOrg]); // `orgs` comes from `me`
+    return list;
+  }, [lang, t, hasTeaching, hideLearning, isAdmin, isGuardian, me, rest, currentOrg]); // `orgs` comes from `me`
 
   // --- PERFORMANCE_AUDIT S1 begin --- (§5.1; replaces Student UI U2's `studentFrame` guess and the two pre-auth
   // skeletons): the frame comes from `shellKindFor` over the cached (or fresh) answer. Nothing known yet: the neutral
@@ -264,7 +261,7 @@ export function LmsShell({ children }: { children: React.ReactNode }) {
     }
     // S1: one neutral frame for everyone (the server render and the first client render have no answer)
     return (
-      <div data-shell="neutral" className="min-h-screen bg-slate-50">
+      <div data-shell="neutral" className="min-h-screen bg-white">
         <NeutralTopBar lang={lang} />
         <main className={cn("pb-6 pt-4 sm:py-8", SHELL_WIDTH)}><NeutralBody label={t("lms.common.loading")} /></main>
       </div>
@@ -277,9 +274,10 @@ export function LmsShell({ children }: { children: React.ReactNode }) {
   // Fix round 1b (owner): Pro only for people who learn (never for teachers, org admins who teach, platform admins);
   // Privacy for everyone; Student view (the test student) has no links
   const showPro = !!shellMe && learnsHere(shellMe);
+  // R5: Phosphor in the staff header's account menu; the student frame keeps its own icons (its look is unchanged)
   const accountLinks = testStudent ? [] : [
-    ...(showPro ? [{ href: `/${lang}/pro`, label: t("access.pro.menu"), icon: <KeyRound />, active: rest === "/pro" }] : []), // F6b Pro
-    { href: `/${lang}/privacy`, label: t("privacy.title"), icon: <Lock />, active: rest === "/privacy" }, // Phase 11 S3
+    ...(showPro ? [{ href: `/${lang}/pro`, label: t("access.pro.menu"), icon: studentFrame ? <KeyRound /> : <KeyIcon />, active: rest === "/pro" }] : []), // F6b Pro
+    { href: `/${lang}/privacy`, label: t("privacy.title"), icon: studentFrame ? <Lock /> : <LockIcon />, active: rest === "/privacy" }, // Phase 11 S3
   ];
 
   const meError = meState.error && !me && !consentBlocked ? meState.error : null;
@@ -315,7 +313,6 @@ export function LmsShell({ children }: { children: React.ReactNode }) {
       <ReconsentGate enabled={!!me && !testStudent && !consentBlocked && !gateOpenPath(rest) && !ATTEMPT_PAGE.test(rest)}>{gated}</ReconsentGate>
     </>
   );
-  const examColumn = !studentFrame && ATTEMPT_PAGE.test(rest);
   // Student UI U2: the same children in both frames (chrome slot, banner, main), so React keeps <main>
   const studentProps = {
     data: studentData, rest, user: { name, email }, accountLinks, onLanguageChange: switchLang,
@@ -327,7 +324,8 @@ export function LmsShell({ children }: { children: React.ReactNode }) {
       <LmsMeProvider value={meState}>
         <StudentShellDataContext.Provider value={studentFrame ? studentData : null}>
         {/* fix round 1b: the frame and the area, read by the per-role link check (e2e/role-links.spec.ts) */}
-        <div data-shell={kind} data-area={activeArea} className={cn("min-h-screen bg-slate-50", studentFrame && STUDENT_FRAME)}>
+        {/* R5 (S1): a white canvas in every frame (staff pages divide sections with hairlines, not grey) */}
+        <div data-shell={kind} data-area={activeArea} className={cn("min-h-screen bg-white", studentFrame && STUDENT_FRAME)}>
           <a href="#main"
             className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-3 focus:text-sm focus:font-semibold focus:text-brand-800 focus:shadow-lg">
             {t("shell.skipToContent")}
@@ -349,12 +347,9 @@ export function LmsShell({ children }: { children: React.ReactNode }) {
           <main id="main" tabIndex={-1} className={studentFrame ? cn(STUDENT_MAIN, "focus:outline-none") : cn("pb-6 pt-4 focus:outline-none sm:py-8", SHELL_WIDTH)}>
             {/* S1: cold, the page renders hidden under the neutral skeleton (its requests start at once) */}
             {hideChildren ? <NeutralBody label={t("lms.common.loading")} /> : null}
-            {/* UX rework (PUR-6): result and review outside the student shell (staff previews) keep their column; SF-1:
-                inside the student shell the course layout gives them the reading column. S1: the two wrappers are
-                always there (`contents` when unused), so a frame change never remounts the page */}
-            <div className={hideChildren ? "hidden" : examColumn ? EXAM_COLUMN_OUTER : "contents"}>
-              <div className={examColumn ? EXAM_COLUMN_INNER : "contents"}>{content}</div>
-            </div>
+            {/* S1: the wrapper is always there (`contents` when shown), so a frame change never remounts the page; R5: the
+                result and review column is set by the course layout */}
+            <div className={hideChildren ? "hidden" : "contents"}>{content}</div>
           </main>
         </div>
         </StudentShellDataContext.Provider>

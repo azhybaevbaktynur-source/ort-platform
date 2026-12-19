@@ -45,7 +45,8 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: SET_LANG }} />
         <script dangerouslySetInnerHTML={{ __html: CAPTURE_INSTALL_PROMPT }} />
       </head>
-      <body suppressHydrationWarning className="min-h-screen bg-slate-50 antialiased font-sans">
+      {/* staff redesign R5 (S1): a white canvas everywhere (brand §1); sections use hairlines, not a grey page */}
+      <body suppressHydrationWarning className="min-h-screen bg-white antialiased font-sans">
         {children}
       </body>
     </html>

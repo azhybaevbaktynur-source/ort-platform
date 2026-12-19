@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "@/lib/i18n/context";
 import { AuthSplit, AuthTitle } from "@/components/auth/AuthSplit";
 import { Button, Input, buttonClasses } from "@/components/ui";
-import { Lock, ArrowRight, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Lock, AlertCircle, CheckCircle2 } from "lucide-react";
 import { API_BASE_URL } from "@/lib/apiBase";
 
 function ResetPasswordForm() {
@@ -113,7 +113,6 @@ function ResetPasswordForm() {
                 className={buttonClasses({ size: "lg", fullWidth: true })}
               >
                 <span>{t("auth.signInButton")}</span>
-                <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </button>
             </div>
           ) : (
@@ -122,7 +121,7 @@ function ResetPasswordForm() {
 
               <Input label={t("auth.confirmNewPassword")} leading={<Lock className="h-4 w-4" />} type="password" required minLength={6} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder={t("auth.passwordPlaceholder")} />
 
-              <Button type="submit" size="lg" fullWidth disabled={loading || !token} loading={loading} rightIcon={<ArrowRight aria-hidden="true" className="h-4 w-4" />}>
+              <Button type="submit" size="lg" fullWidth disabled={loading || !token} loading={loading}>
               {loading ? t("common.loading") : t("auth.resetPasswordButton")}
             </Button>
 

@@ -57,8 +57,6 @@ export const revertQuestion = (courseId: string, questionId: string, versionId: 
   lmsFetch<QuestionStaffOut>(`${c(courseId)}/questions/${e(questionId)}/versions/${e(versionId)}/revert`, { method: "POST", body });
 
 // ---- Translations ----
-export const listTranslations = (courseId: string, questionId: string) =>
-  lmsFetch<QuestionSummaryOut[]>(`${c(courseId)}/questions/${e(questionId)}/translations`);
 export const addTranslation = (courseId: string, questionId: string, body: TranslationCreateIn) =>
   lmsFetch<QuestionStaffOut>(`${c(courseId)}/questions/${e(questionId)}/translations`, { method: "POST", body });
 export const linkTranslation = (courseId: string, questionId: string, otherQuestionId: string) =>

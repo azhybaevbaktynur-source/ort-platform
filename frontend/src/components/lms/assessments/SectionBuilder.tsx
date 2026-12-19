@@ -10,7 +10,7 @@ import { isAssessmentLocked, useTemplateUi } from "@/lib/lms/templates";
 import { templateLockedFields } from "@/lib/lms/assessmentTypes"; // Phase 7b S5
 import { useCourse } from "@/components/lms/CourseContext";
 import { useCanEditContent } from "@/components/lms/content/StaffGate";
-import { useObjectNav } from "@/components/lms/assignments/objectNav"; // Phase 8c S3 (Close only)
+import { maybeFrom, placeCrumbs, useObjectNav } from "@/components/lms/assignments/objectNav"; // Phase 8c S3; R5 crumbs
 import { Button, ConfirmDialog, EmptyState, LoadingState, PageHeader } from "@/components/ui";
 import { AddItemsDialog } from "./AddItemsDialog";
 import { AssessmentError } from "./AssessmentError";
@@ -75,8 +75,8 @@ export function SectionBuilder({ initial }: { initial: AssessmentStaffOut }) {
   const drag = useDragReorder(moveSection, canEdit && !structureLocked);
   const aTitle = a ? pickLocalized(a.title, lang, course.default_language) || t("assessments.untitled") : "";
   const crumbs = [
-    { label: closeNav.placeLabel, href: closeNav.backHref },
-    { label: aTitle || t("lms.common.loading"), href: `${base}/${aid}` },
+    ...placeCrumbs(closeNav),
+    { label: aTitle || t("lms.common.loading"), href: maybeFrom(`${base}/${aid}`, closeNav.from) },
     { label: t("teaching.builderCrumb") },
   ];
 

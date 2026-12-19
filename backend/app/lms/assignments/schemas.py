@@ -292,3 +292,25 @@ class TodoOut(BaseModel):
     join_code: Optional[str] = None
     join_code_active: bool = False
 # --- Phase 8c S1 end ---
+
+
+# --- Staff redesign R5 begin --- (staff-ui-redesign.md §6: the teacher's «На проверке» page, `GET /me/to-grade`)
+class MyToGradeItemOut(BaseModel):
+    """One published assignment of a course the caller teaches (teacher or assistant) with hand-ins waiting."""
+    course_id: uuid.UUID
+    course_title: dict
+    course_default_language: str
+    assignment_id: uuid.UUID
+    title: dict
+    kind: Kind
+    assessment_id: Optional[uuid.UUID] = None
+    needs_grading: int
+    oldest_submitted_at: Optional[datetime] = None
+
+
+class MyToGradeOut(BaseModel):
+    """Oldest waiting first; `total` = hand-ins waiting in all those courses (the side menu count)."""
+    items: list[MyToGradeItemOut] = []
+    next_cursor: Optional[str] = None
+    total: int = 0
+# --- Staff redesign R5 end ---

@@ -2,7 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ShieldAlert } from "lucide-react";
+import { ShieldWarningIcon } from "@phosphor-icons/react/dist/csr/ShieldWarning";
 import { useStaffDictionary, useTranslation } from "@/lib/i18n/context";
 import { useLmsMe } from "@/lib/lms/useLmsMe";
 import { useCachedMe } from "@/lib/lms/meCache"; // PERFORMANCE_AUDIT S3
@@ -90,7 +90,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     if (!staffReady) return <LoadingState label={t("lms.common.loading")} />;
     return (
       <EmptyState
-        icon={<ShieldAlert />}
+        icon={<ShieldWarningIcon />}
         title={t("platformAdmin.notAuthorized.title")}
         description={t("platformAdmin.notAuthorized.body")}
         action={<LinkButton href={`/${lang}/courses`} variant="secondary">{t("platformAdmin.notAuthorized.back")}</LinkButton>}
@@ -127,14 +127,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }));
   return (
     <SummaryContext.Provider value={{ pending, storageLevel, error, refresh }}>
-      {/* ADMIN_REVIEW #21: on phones one menu button opens a sheet with the groups (Люди, Контент, Pro, Система)
-          instead of a strip of tabs; from md the side nav is unchanged */}
+      {/* ADMIN_REVIEW #21, R5: on phones one menu button opens the bottom sheet with the groups (Люди, Контент, Pro,
+          Система), as in every staff area */}
       <AreaShell
         label={t("platformAdmin.nav.label")}
         items={items}
-        phone="drawer"
         menuLabel={t("platformAdmin.nav.menu")}
-        heading={<p className="text-xs font-semibold uppercase tracking-wide text-slate-600">{t("shell.areas.platform")}</p>}
+        heading={<p className="text-[15px] font-semibold leading-5 text-slate-900">{t("shell.areas.platform")}</p>}
       >
         {mustEnroll && pathname !== securityPath ? <LoadingState label={t("lms.common.loading")} /> : children}
       </AreaShell>

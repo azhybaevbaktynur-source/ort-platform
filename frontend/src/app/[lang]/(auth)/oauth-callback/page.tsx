@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+
 import { useTranslation } from "@/lib/i18n/context";
 import { AuthError, storedSessionProfile, useAuth } from "@/lib/auth-context";
 import { takeOAuthBind } from "@/components/auth/ProviderButtons";
@@ -166,7 +166,7 @@ function OAuthCallback() {
           {t("auth.oauth.switchBody", { current: current || "—", email: who.email })}
         </p>
         <div className="space-y-3">
-          <Button type="button" size="lg" fullWidth onClick={() => finish()} rightIcon={<ArrowRight aria-hidden="true" className="h-4 w-4" />}>
+          <Button type="button" size="lg" fullWidth onClick={() => finish()}>
             <span className="break-all">{t("auth.oauth.switchContinue", { email: who.email })}</span>
           </Button>
           <Button type="button" variant="secondary" size="lg" fullWidth onClick={() => router.replace(`/${lang}/home`)}>
@@ -189,7 +189,7 @@ function OAuthCallback() {
           <SignUpNameInput value={displayName} onChange={setDisplayName} />
           <AgeRow value={band} onChoose={(b) => { setAsParent(false); setBand(b); if (b === "under_14") setAccepted(NO_ACCEPTS); }} />
           {needsPolicies && <PolicyAcceptField state={policyState} value={accepted} onChange={setAccepted} />}
-          <Button type="submit" size="lg" fullWidth loading={busy} disabled={busy || !band || !displayName.trim() || (needsPolicies && !policies)} rightIcon={<ArrowRight aria-hidden="true" className="h-4 w-4" />}>
+          <Button type="submit" size="lg" fullWidth loading={busy} disabled={busy || !band || !displayName.trim() || (needsPolicies && !policies)}>
             {t("auth.oauth.completeButton")}
           </Button>
         </form>

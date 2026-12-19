@@ -162,7 +162,6 @@
       "label": "Courses navigation",
       "myCourses": "My courses",
       "join": "Join a course",
-      "create": "Create course",
       "platformAdmin": "Platform admin",
       "gradingSchemes": "Grading schemes",
       "catalog": "Catalog",
@@ -3432,7 +3431,7 @@
       "rosterImport": "Roster import",
       "areaPlatformAdmin": "Organization · platform admin",
       "actingAsPlatformAdmin": "You are viewing {org} as platform admin. Your actions are recorded as platform admin.",
-      "actingAsPlatformAdminBack": "Back to Admin → Organizations",
+      "actingAsPlatformAdminBack": "Back to organizations in Admin",
       "titleSuffix": "platform admin"
     },
     "kind": {
@@ -4225,9 +4224,6 @@
       "platform": "Admin",
       "allOrganizations": "All organizations",
       "asPlatformAdmin": "{name} · platform admin"
-    },
-    "teaching": {
-      "courses": "Courses I teach"
     },
     "account": {
       "menu": "Account menu: {name}",
@@ -8778,5 +8774,17 @@
       "start": "Take the diagnostic",
       "hide": "Hide for 7 days"
     }
+  },
+  "teachingNav": {
+    "label": "Teaching sections",
+    "courses": "Courses",
+    "toGrade": "To grade"
+  },
+  "toGradePage": {
+    "empty": "Nothing to grade",
+    "emptyHint": "When students hand in work, it appears here.",
+    "count": "Hand-ins waiting: {n}",
+    "since": "waiting since {date}",
+    "open": "Grade"
   }
 }

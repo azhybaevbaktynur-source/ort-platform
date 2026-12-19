@@ -19,7 +19,7 @@ import { isAssessmentLocked, useTemplateUi } from "@/lib/lms/templates";
 import type { Lang } from "@/lib/lms/types";
 import { useCourse } from "@/components/lms/CourseContext";
 import { useCanEditContent } from "@/components/lms/content/StaffGate";
-import { useObjectNav } from "@/components/lms/assignments/objectNav"; // Phase 8c S3
+import { maybeFrom, placeCrumbs, useObjectNav } from "@/components/lms/assignments/objectNav"; // Phase 8c S3; R5 crumbs
 import { Button, ConfirmDialog, EmptyState, LinkButton, PageHeader, TabPanel, Tabs } from "@/components/ui";
 import { inputCls } from "@/components/lms/content/ui";
 import { emptyForm, payloadFromForm } from "@/components/lms/content/types/formModel";
@@ -318,9 +318,10 @@ export function QuizEditor({ initial, mode = "course" }: {
 
   const labels = useMemo(() => cardLabels(a, t), [a, t]);
   const aTitle = pickLocalized(a.title, lang, course.default_language) || t("assessments.untitled");
+  // R5: crumbs follow the course structure («Содержание / <module> / <test>») when opened from a module
   const crumbs = [
-    { label: closeNav.placeLabel, href: closeNav.backHref },
-    { label: aTitle, href: `${base}/${aid}` },
+    ...placeCrumbs(closeNav),
+    { label: aTitle, href: maybeFrom(`${base}/${aid}`, closeNav.from) },
     { label: t("teaching.builderCrumb") },
   ];
   const templatable = canEdit && a.preset === "none" && !a.structure_locked && !a.exam_template?.template_locked;

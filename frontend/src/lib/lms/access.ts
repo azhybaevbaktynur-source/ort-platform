@@ -53,7 +53,6 @@ export interface OfferOut {
   pay_online: boolean;
 }
 
-export const getMyAccess = () => lmsFetch<MyAccessOut>("/me/access");
 export const getMyOffer = () => lmsFetch<OfferOut>("/me/access/offer");
 export const redeemCode = (code: string) => post<RedeemOut>("/me/access/redeem", { code });
 

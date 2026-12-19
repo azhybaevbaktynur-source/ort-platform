@@ -6,7 +6,7 @@ import type { PageOut } from "./types";
 import type { ReleaseIn, ReleaseOut, RegradeOut, UnreleaseOut } from "./gradingTypes";
 import type {
   AssignmentCreateIn, AssignmentListQuery, AssignmentOut, AssignmentStaffOut, AssignmentStaffSummaryOut,
-  AssignmentStudentDetailOut, AssignmentStudentOut, AssignmentSubmissionsPageOut, AssignmentSubmissionStaffOut,
+  AssignmentStudentOut, AssignmentSubmissionsPageOut, AssignmentSubmissionStaffOut,
   AssignmentUpdateIn, HandInIn, HandInOut, ManualGradeIn, RubricCriterionIn, UploadedFileOut,
 } from "./assignmentTypes";
 
@@ -43,8 +43,6 @@ export const putRubric = (courseId: string, assignmentId: string, criteria: Rubr
   lmsFetch<AssignmentStaffOut>(`${one(courseId, assignmentId)}/rubric`, { method: "PUT", body: { criteria } });
 
 // ---- 4.2 Hand-ins and files ----
-export const getMyAssignment = (courseId: string, assignmentId: string) =>
-  lmsFetch<AssignmentStudentDetailOut>(`${one(courseId, assignmentId)}/mine`);
 export const handIn = (courseId: string, assignmentId: string, body: HandInIn) =>
   lmsFetch<HandInOut>(`${one(courseId, assignmentId)}/submissions`, { method: "POST", body });
 

@@ -7,7 +7,7 @@ import { useProviders } from "@/components/auth/ProviderButtons";
 import { AuthSplit, AuthTitle } from "@/components/auth/AuthSplit";
 import { Button, Input, buttonClasses } from "@/components/ui";
 import { useBackendWarmup } from "@/lib/useBackendWarmup";
-import { Mail, ArrowRight, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Mail, AlertCircle, CheckCircle2 } from "lucide-react";
 import { API_BASE_URL } from "@/lib/apiBase";
 
 function ForgotPasswordForm() {
@@ -78,14 +78,13 @@ function ForgotPasswordForm() {
                 className={buttonClasses({ size: "lg", fullWidth: true })}
               >
                 <span>{t("auth.backToLogin")}</span>
-                <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </Link>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <Input label={t("auth.email")} leading={<Mail className="h-4 w-4" />} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("auth.emailPlaceholder")} />
 
-              <Button type="submit" size="lg" fullWidth disabled={loading} loading={loading} rightIcon={<ArrowRight aria-hidden="true" className="h-4 w-4" />}>
+              <Button type="submit" size="lg" fullWidth disabled={loading} loading={loading}>
               {loading ? t("common.loading") : t("auth.sendResetLink")}
             </Button>
 

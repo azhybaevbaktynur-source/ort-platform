@@ -2,7 +2,10 @@
 
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, ChevronDown, Download, LogOut } from "lucide-react";
+import { CaretDownIcon } from "@phosphor-icons/react/dist/csr/CaretDown";
+import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
+import { DownloadSimpleIcon } from "@phosphor-icons/react/dist/csr/DownloadSimple";
+import { SignOutIcon } from "@phosphor-icons/react/dist/csr/SignOut";
 import { useTranslation, type Language } from "@/lib/i18n/context";
 import { usePwa } from "@/components/pwa/PwaProvider";
 import { LogoMark } from "./Logo";
@@ -14,8 +17,9 @@ import { cn, focusRing } from "./utils";
  * App header (Phase 6b S5b, 2026-10-25_PHASE_6_DESIGN.md §3 and §8.3): brand, area switcher with only the areas the
  * person has, and an account menu (name, email, language, extra links, log out). One row of at most
  * 64 px on every width; below 1024 px the switcher and the account become two compact menu buttons.
- * Phase 6b S12: from 1024 px the active area's sections sit in a second row under the main one (in the
- * first row they overlapped the account name); with all four areas the account name shows from 1280 px.
+ * Phase 6b S12: with all four areas the account name shows from 1280 px.
+ * Staff redesign R5 (staff-ui-redesign.md §5, preview v2): the areas are text tabs with a Лазурит underline, Phosphor
+ * icons; an area's sections live in its side menu (`AreaShell`), never in a second header row.
  */
 
 export type AreaKey = "learning" | "teaching" | "organization" | "platform" | "parent"; // Phase 11: "parent"
@@ -26,19 +30,18 @@ export interface AppHeaderLink {
   active?: boolean;
   /** Item 4: a line above this link in a dropdown (the platform admin's "All organizations"). */
   separated?: boolean;
-  /** PERFORMANCE_AUDIT S3: asks the target page's cheap reads on hover or focus, before the click (sections only). */
-  prefetch?: () => void;
 }
 
 export interface AppHeaderArea {
   key: AreaKey;
   label: string;
   href: string;
+  /** Only the student frame's account sheet draws it (its "other areas" rows); the staff header shows text tabs. */
   icon?: React.ReactNode;
   /** Choices inside the area (the organizations of a person who administers several): a dropdown on desktop. */
   choices?: AppHeaderLink[];
-  /** Sections of the area, shown next to the switcher while the area is active (desktop) and under it in the phone menu. */
-  sections?: AppHeaderLink[];
+  /** PERFORMANCE_AUDIT S3: asks the area's first page's cheap reads on hover or focus, before the click. */
+  prefetch?: () => void;
 }
 
 export interface AppHeaderProps {
@@ -99,18 +102,18 @@ function usePopover(routeKey?: string) {
 const PANEL = "absolute top-full z-40 mt-1 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg";
 const ITEM = "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium leading-5";
 
-function MenuLink({ href, active, children, onNavigate, indent = false, prefetch }: { href: string; active?: boolean; children: React.ReactNode; onNavigate: () => void; indent?: boolean; prefetch?: () => void }) {
+function MenuLink({ href, active, children, onNavigate, indent = false }: { href: string; active?: boolean; children: React.ReactNode; onNavigate: () => void; indent?: boolean }) {
   return (
-    <Link href={href} aria-current={active ? "page" : undefined} onClick={onNavigate} onPointerEnter={prefetch} onFocus={prefetch} onTouchStart={prefetch}
+    <Link href={href} aria-current={active ? "page" : undefined} onClick={onNavigate}
       className={cn(ITEM, focusRing, "focus-visible:ring-offset-0", indent && "pl-10",
         active ? "bg-brand-50 text-brand-800" : "text-slate-800 hover:bg-slate-100")}>
       <span className="min-w-0 flex-1 break-words">{children}</span>
-      {active && <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-700" />}
+      {active && <CheckIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-700" />}
     </Link>
   );
 }
 
-/** Phone: one button with the current area that opens the list of areas (and their sections / organizations). */
+/** Phone: one button with the current area that opens the list of areas (and the organizations of one). */
 function AreaMenu({ areas, activeArea, routeKey, className }: { areas: AppHeaderArea[]; activeArea: AreaKey | null; routeKey?: string; className?: string }) {
   const { t } = useTranslation();
   const pop = usePopover(routeKey);
@@ -120,11 +123,10 @@ function AreaMenu({ areas, activeArea, routeKey, className }: { areas: AppHeader
   return (
     <div ref={pop.rootRef} onBlur={pop.onBlur} className={cn("min-w-0", className)}>
       <button ref={pop.buttonRef} type="button" aria-expanded={pop.open} aria-controls={panelId} onClick={() => pop.setOpen(!pop.open)}
-        className={cn("inline-flex h-11 max-w-full items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-ui font-semibold text-slate-800 shadow-sm hover:bg-slate-50", focusRing)}>
+        className={cn("inline-flex h-11 max-w-full items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-ui font-semibold text-slate-800 hover:bg-slate-50", focusRing)}>
         <span className="sr-only">{t("shell.areas.switch")}: </span>
-        {current.icon && <span aria-hidden="true" className="inline-flex shrink-0 text-brand-700 [&>svg]:h-4 [&>svg]:w-4">{current.icon}</span>}
         <span className="min-w-0 truncate">{current.label}</span>
-        <ChevronDown aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-slate-600 transition-transform", pop.open && "rotate-180")} />
+        <CaretDownIcon aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-slate-600 transition-transform", pop.open && "rotate-180")} />
       </button>
       {pop.open && (
         <nav id={panelId} aria-label={t("shell.areas.label")} className={cn(PANEL, "left-4 right-4 max-h-[calc(100vh-5rem)] max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain")}>
@@ -134,15 +136,14 @@ function AreaMenu({ areas, activeArea, routeKey, className }: { areas: AppHeader
                 <Link href={a.href} aria-current={a.key === activeArea ? "true" : undefined} onClick={close}
                   className={cn(ITEM, focusRing, "focus-visible:ring-offset-0",
                     a.key === activeArea ? "bg-brand-50 font-semibold text-brand-800" : "text-slate-800 hover:bg-slate-100")}>
-                  {a.icon && <span aria-hidden="true" className="inline-flex shrink-0 text-brand-700 [&>svg]:h-5 [&>svg]:w-5">{a.icon}</span>}
                   <span className="min-w-0 flex-1 break-words">{a.label}</span>
-                  {a.key === activeArea && <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-700" />}
+                  {a.key === activeArea && <CheckIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-700" />}
                 </Link>
-                {(a.choices?.length || a.sections?.length) ? (
+                {a.choices?.length ? (
                   <ul className="mt-0.5 space-y-0.5">
-                    {[...(a.choices ?? []), ...(a.sections ?? [])].map((s) => (
+                    {a.choices.map((s) => (
                       <li key={s.href} className={s.separated ? "mt-1 border-t border-slate-100 pt-1" : undefined}>
-                        <MenuLink href={s.href} active={s.active} onNavigate={close} indent prefetch={s.prefetch}>{s.label}</MenuLink>
+                        <MenuLink href={s.href} active={s.active} onNavigate={close} indent>{s.label}</MenuLink>
                       </li>
                     ))}
                   </ul>
@@ -156,9 +157,10 @@ function AreaMenu({ areas, activeArea, routeKey, className }: { areas: AppHeader
   );
 }
 
-const PILL = "inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-semibold leading-5 transition-colors";
-const PILL_ON = "bg-brand-50 text-brand-800";
-const PILL_OFF = "text-slate-700 hover:bg-slate-100 hover:text-slate-900";
+// R5 (preview v2): text tabs, the active one underlined in Лазурит on the header's bottom hairline
+const PILL = "inline-flex h-14 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 text-sm font-medium leading-5 transition-colors sm:h-16";
+const PILL_ON = "border-brand-600 text-slate-900";
+const PILL_OFF = "border-transparent text-slate-600 hover:text-slate-900";
 
 /** Desktop pill with a dropdown of choices (several organizations). */
 function AreaDropdown({ area, active, routeKey }: { area: AppHeaderArea; active: boolean; routeKey?: string }) {
@@ -167,10 +169,9 @@ function AreaDropdown({ area, active, routeKey }: { area: AppHeaderArea; active:
   return (
     <div ref={pop.rootRef} onBlur={pop.onBlur} className="relative">
       <button ref={pop.buttonRef} type="button" aria-expanded={pop.open} aria-controls={panelId} onClick={() => pop.setOpen(!pop.open)}
-        className={cn(PILL, focusRing, active ? PILL_ON : PILL_OFF)}>
-        {area.icon && <span aria-hidden="true" className="inline-flex [&>svg]:h-4 [&>svg]:w-4">{area.icon}</span>}
+        className={cn(PILL, focusRing, "focus-visible:ring-offset-0", active ? PILL_ON : PILL_OFF)}>
         {area.label}
-        <ChevronDown aria-hidden="true" className={cn("h-4 w-4 transition-transform", pop.open && "rotate-180")} />
+        <CaretDownIcon aria-hidden="true" className={cn("h-4 w-4 transition-transform", pop.open && "rotate-180")} />
       </button>
       {pop.open && (
         <div id={panelId} className={cn(PANEL, "left-0 w-72")}>
@@ -211,14 +212,14 @@ function AccountMenu({ user, links, onLanguageChange, onLogout, routeKey, nameFr
         className={cn("inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl px-1 text-sm font-medium text-slate-800 hover:bg-slate-100 lg:pr-2", focusRing)}>
         <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-800 text-sm font-semibold text-white">{initials(user.name)}</span>
         <span aria-hidden="true" className={cn("hidden min-w-0 max-w-[12rem] truncate", nameFromXl ? "xl:block" : "lg:block")}>{user.name}</span>
-        <ChevronDown aria-hidden="true" className={cn("hidden h-4 w-4 shrink-0 text-slate-600 transition-transform lg:block", pop.open && "rotate-180")} />
+        <CaretDownIcon aria-hidden="true" className={cn("hidden h-4 w-4 shrink-0 text-slate-600 transition-transform lg:block", pop.open && "rotate-180")} />
       </button>
       {pop.open && (
         <div id={panelId} className={cn(PANEL, "left-4 right-4 flex max-h-[calc(100vh-5rem)] max-h-[calc(100dvh-5rem)] flex-col sm:left-auto sm:right-6 sm:w-80 lg:right-8")}>
           {/* phones: the list scrolls, the sign-out footer below it always stays visible */}
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <div className="px-3 pb-3 pt-2">
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-600">{t("shell.account.signedInAs")}</p>
+            <p className="text-xs font-medium text-slate-600">{t("shell.account.signedInAs")}</p>
             <p className="mt-1 break-words text-base font-semibold leading-6 text-slate-900">{user.name}</p>
             {user.email !== user.name && <p className="break-all text-sm leading-5 text-slate-600">{user.email}</p>}
           </div>
@@ -239,7 +240,7 @@ function AccountMenu({ user, links, onLanguageChange, onLogout, routeKey, nameFr
             <div className="border-t border-slate-100 py-2">
               <button type="button" onClick={() => { pop.setOpen(false); pwa.install(); }}
                 className={cn(ITEM, focusRing, "focus-visible:ring-offset-0 text-slate-800 hover:bg-slate-100")}>
-                <Download aria-hidden="true" className="h-5 w-5 shrink-0 text-slate-600" />
+                <DownloadSimpleIcon aria-hidden="true" className="h-5 w-5 shrink-0 text-slate-600" />
                 {t("pwa.install.menu")}
               </button>
             </div>
@@ -261,7 +262,7 @@ function AccountMenu({ user, links, onLanguageChange, onLogout, routeKey, nameFr
           <div className="mt-2 shrink-0 border-t border-slate-100 pt-2 pb-[env(safe-area-inset-bottom)]">
             <button type="button" onClick={() => { pop.setOpen(false); onLogout(); }}
               className={cn(ITEM, focusRing, "focus-visible:ring-offset-0 text-slate-800 hover:bg-slate-100")}>
-              <LogOut aria-hidden="true" className="h-5 w-5 shrink-0 text-slate-600" />
+              <SignOutIcon aria-hidden="true" className="h-5 w-5 shrink-0 text-slate-600" />
               {t("common.logout")}
             </button>
           </div>
@@ -284,10 +285,9 @@ export function AreaPillsSkeleton() {
 /** The one header of the signed-in app. Areas with a single entry (only Learning) hide the switcher. */
 export function AppHeader({ brandHref, areas, areasLoading = false, activeArea, user, accountLinks = [], onLanguageChange, onLogout, routeKey }: AppHeaderProps) {
   const { t } = useTranslation();
-  // Owner feedback 2026-11-08 (item 2): one area with a sub-menu (a teacher without Learning) still draws it
-  const multi = !areasLoading && (areas.length > 1 || !!areas[0]?.sections?.length || !!areas[0]?.choices?.length);
-  const active = areas.find((a) => a.key === activeArea);
-  const sections = multi && active?.sections && active.sections.length > 0 ? active.sections : null;
+  // Owner feedback 2026-11-08 (item 2): one staff area (a teacher without Learning) still draws its tab; R5: the area's
+  // sections are in its side menu, so the tab only names where you are
+  const multi = !areasLoading && (areas.length > 1 || (areas.length === 1 && areas[0].key !== "learning") || !!areas[0]?.choices?.length);
   return (
     <header className="border-b border-slate-200 bg-white">
       <div className={cn("relative flex h-14 items-center gap-2 sm:h-16 sm:gap-3", SHELL_WIDTH)}>
@@ -304,8 +304,8 @@ export function AppHeader({ brandHref, areas, areasLoading = false, activeArea, 
                       <AreaDropdown area={a} active={a.key === activeArea} routeKey={routeKey} />
                     ) : (
                       <Link href={a.href} aria-current={a.key === activeArea ? "true" : undefined}
-                        className={cn(PILL, focusRing, a.key === activeArea ? PILL_ON : PILL_OFF)}>
-                        {a.icon && <span aria-hidden="true" className="inline-flex [&>svg]:h-4 [&>svg]:w-4">{a.icon}</span>}
+                        onPointerEnter={a.prefetch} onFocus={a.prefetch}
+                        className={cn(PILL, focusRing, "focus-visible:ring-offset-0", a.key === activeArea ? PILL_ON : PILL_OFF)}>
                         {a.label}
                       </Link>
                     )}
@@ -319,23 +319,6 @@ export function AppHeader({ brandHref, areas, areasLoading = false, activeArea, 
           <AccountMenu user={user} links={accountLinks} onLanguageChange={onLanguageChange} onLogout={onLogout} routeKey={routeKey} nameFromXl={areas.length >= 4} />
         </div>
       </div>
-      {sections && active && (
-        <nav aria-label={active.label} className="hidden border-t border-slate-100 lg:block">
-          <div className={SHELL_WIDTH}>
-            {/* -mx-3: the pills' own padding lines their text up with the page content below */}
-            <ul className="-mx-3 flex h-12 items-center gap-1">
-              {sections.map((s) => (
-                <li key={s.href}>
-                  <Link href={s.href} aria-current={s.active ? "page" : undefined} onPointerEnter={s.prefetch} onFocus={s.prefetch}
-                    className={cn(PILL, "font-medium", focusRing, s.active ? "text-brand-800 underline decoration-2 underline-offset-8" : PILL_OFF)}>
-                    {s.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </nav>
-      )}
     </header>
   );
 }

@@ -50,8 +50,8 @@ ROUTE_POLICIES: dict[tuple[str, str], str] = {
 }
 
 # --- Phase 5 S4 begin --- (R2 free-tier guard: PDF files, storage summary and smoke check)
+# Staff redesign R5: the legacy `POST /courses/{course_id}/files` is retired (course files: `/course-files`).
 ROUTE_POLICIES.update({
-    ("POST", "/api/v1/courses/{course_id}/files"): "course:content.manage+ratelimit",
     ("GET", "/api/v1/platform/storage"): "platform_admin",
     ("POST", "/api/v1/platform/storage/smoke"): "platform_admin",  # + rate limit 5/h, audited
 })

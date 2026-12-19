@@ -23,11 +23,16 @@ import { CoverPicker, type PendingCover } from "@/components/lms/course/form/Cov
 import { CoursePreview } from "@/components/lms/course/form/CoursePreview";
 import { listMyOrganizations, orgPickerLabel, type MyOrganizationOut } from "@/lib/lms/organizations"; // Phase 6 S4b
 import { Button, Card, Input, LinkButton, PageHeader, STAFF_WIDTH, Select, Switch, cn, useToast } from "@/components/ui";
+import { TeachingShell } from "@/components/lms/teaching/TeachingShell"; // staff redesign R5: the teaching side menu
 
 /** Modes a new course can have (form modes need an active form, which only exists after create). */
 const CREATE_MODES: EnrollmentMode[] = ["invite_code", "open", "closed"];
 
 export default function NewCoursePage() {
+  return <TeachingShell><NewCoursePageBody /></TeachingShell>;
+}
+
+function NewCoursePageBody() {
   const { lang, t } = useTranslation();
   const router = useRouter();
   const { toast } = useToast();

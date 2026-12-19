@@ -5,15 +5,12 @@ import type { PageOut } from "./types";
 import type { BankOut, ImageOut, QuestionStaffOut } from "./contentTypes";
 import type {
   CardPayload, CommitIn, CommitOut, CopyToBankIn, DraftCreateIn, DraftOut, DraftUpdateIn, QuestionUsageOut,
-  QuizQuestionCreateIn,
 } from "./quizEditorTypes";
 
 const e = encodeURIComponent;
 const c = (courseId: string) => `/courses/${e(courseId)}`;
 const a = (courseId: string, aid: string) => `${c(courseId)}/assessments/${e(aid)}`;
 
-export const createQuizQuestion = (courseId: string, aid: string, body: QuizQuestionCreateIn) =>
-  lmsFetch<CommitOut>(`${a(courseId, aid)}/questions`, { method: "POST", body });
 export const createDraft = (courseId: string, aid: string, body: DraftCreateIn, opts: { keepalive?: boolean } = {}) =>
   lmsFetch<DraftOut>(`${a(courseId, aid)}/drafts`, { method: "POST", body, ...opts });
 export const updateDraft = (courseId: string, aid: string, draftId: string, body: DraftUpdateIn, opts: { keepalive?: boolean } = {}) =>

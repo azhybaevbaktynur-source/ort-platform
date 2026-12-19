@@ -6,7 +6,7 @@
 import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, ArrowRight, CheckCircle2 } from "lucide-react";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/context";
 import { useAuth } from "@/lib/auth-context";
 import { confirmEmailChange } from "@/lib/lms/emailChange";
@@ -63,7 +63,6 @@ function ConfirmEmailForm() {
               </div>
               <button type="button" onClick={() => router.push(`/${lang}/login`)} className={buttonClasses({ size: "lg", fullWidth: true })}>
                 <span>{t("auth.signInButton")}</span>
-                <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </button>
             </div>
           ) : (

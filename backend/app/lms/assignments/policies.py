@@ -28,3 +28,9 @@ ASSIGNMENT_POLICIES.update({
     ("GET", "/api/v1/courses/{course_id}/todo"): "course:content.read+staff",
 })
 # --- Phase 8c S1 end ---
+
+# --- Staff redesign R5 begin --- (staff-ui-redesign.md §6: the caller's own staff enrollments, scoped in the service)
+ASSIGNMENT_POLICIES.update({
+    ("GET", "/api/v1/me/to-grade"): "authenticated",
+})
+# --- Staff redesign R5 end ---

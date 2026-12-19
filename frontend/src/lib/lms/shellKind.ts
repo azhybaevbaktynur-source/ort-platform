@@ -61,6 +61,7 @@ export function areaFromUrl(rest: string): ShellArea {
   if (rest === "/org" || rest.startsWith("/org/")) return "organization";
   if (rest === "/parent" || rest.startsWith("/parent/")) return "parent"; // Phase 11
   if (rest.startsWith("/grading-schemes") || rest === "/courses/new" || rest === "/courses/trash") return "teaching";
+  if (rest === "/courses/to-grade") return "teaching"; // staff redesign R5: «На проверке»
   if (rest.startsWith("/exam-templates")) return "teaching"; // Phase 7b S4
   return "learning";
 }

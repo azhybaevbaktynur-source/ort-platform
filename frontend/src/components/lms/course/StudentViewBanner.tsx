@@ -6,6 +6,7 @@
 import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Eye } from "lucide-react";
+import { EyeIcon } from "@phosphor-icons/react/dist/csr/Eye"; // R5: the staff button is in the staff frame
 import { useTranslation } from "@/lib/i18n/context";
 import { enterStudentView, getStudentView, leaveStudentView, resetStudentView } from "@/lib/api";
 import { lmsErrorKey } from "@/components/lms/ErrorMessage";
@@ -79,7 +80,7 @@ export function StudentViewButton({ courseId }: { courseId: string }) {
     }
   };
   return (
-    <Button size="sm" variant="secondary" leftIcon={<Eye aria-hidden="true" />} loading={busy} onClick={() => void start()}>
+    <Button size="sm" variant="secondary" leftIcon={<EyeIcon aria-hidden="true" />} loading={busy} onClick={() => void start()}>
       {t("studentView.button")}
     </Button>
   );

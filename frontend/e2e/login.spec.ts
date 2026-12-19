@@ -72,3 +72,21 @@ test("P3: the sign-in starts the bootstrap before the route change, and it is as
   expect(boots, "one bootstrap, with the home's reads").toEqual([expect.stringContaining("include=home")]);
   expect(seen.filter((p) => /^\/me\/home(\?|$)/.test(p)), "the home asked nothing of its own").toEqual([]);
 });
+
+/**
+ * Staff redesign R5 (staff-ui-redesign.md §7 R1): the auth pages hydrate without a mismatch (no React hydration error,
+ * no `useId` difference between the server HTML and the browser), at a phone and a desktop width.
+ */
+test("R5: the login page hydrates without a hydration error", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") errors.push(m.text()); });
+  page.on("pageerror", (e) => errors.push(e.message));
+  for (const width of [375, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/${L}/login`);
+    await expect(page.getByRole("button", { name: t("auth.signInButton") })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+  }
+  const hydration = errors.filter((e) => /hydrat|did not match|server rendered|#418|#423|#425/i.test(e));
+  expect(hydration, hydration.join("\n")).toEqual([]);
+});

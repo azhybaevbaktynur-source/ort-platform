@@ -129,3 +129,12 @@ def get_todo(course_id: uuid.UUID, ctx: AuthzContext = Depends(get_authz)):
 
     return todo_svc.todo(ctx.db, ctx, _course(ctx, course_id))
 # --- Phase 8c S1 end ---
+
+
+# --- Staff redesign R5 begin --- (the teacher's «На проверке» page and its side menu count)
+@router.get("/me/to-grade", response_model=sch.MyToGradeOut)
+def get_my_to_grade(cursor: Optional[str] = None, limit: int = 25, ctx: AuthzContext = Depends(get_authz)):
+    from app.lms.assignments import todo as todo_svc
+
+    return todo_svc.my_to_grade(ctx.db, ctx, cursor=cursor, limit=limit)
+# --- Staff redesign R5 end ---

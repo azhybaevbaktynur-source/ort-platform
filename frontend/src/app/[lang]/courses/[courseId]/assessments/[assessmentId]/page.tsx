@@ -11,6 +11,7 @@ import { pickLocalized } from "@/lib/lms/localized";
 import { useCourse } from "@/components/lms/CourseContext";
 import { useCanEditContent } from "@/components/lms/content/StaffGate";
 import { useTabCrumbs } from "@/components/lms/course/StaffCourseUi"; // Phase 6b S5c
+import { maybeFrom, placeCrumbs, useObjectNav } from "@/components/lms/assignments/objectNav"; // R5 crumbs
 import { Card, DescriptionList, EmptyState, LinkButton, PageHeader } from "@/components/ui";
 import { AssessmentError } from "@/components/lms/assessments/AssessmentError";
 import { LobbyView } from "@/components/lms/assessments/LobbyView";
@@ -95,10 +96,13 @@ function StaffOverview({ a, versions, canEdit, onChanged }: { a: AssessmentStaff
   const { course } = useCourse();
   const base = `/${lang}/courses/${course.id}/assessments`;
   const title = pickLocalized(a.title, lang, course.default_language) || t("assessments.untitled");
-  const crumbs = useTabCrumbs("assessments", [{ label: title }], course.id);
+  // R5: opened with a `from` (the outline, a module): crumbs by the course structure; else the Задания crumb as before
+  const nav = useObjectNav();
+  const tabCrumbs = useTabCrumbs("assessments", [{ label: title }], course.id);
+  const crumbs = nav.from ? [...placeCrumbs(nav), { label: title }] : tabCrumbs;
   // Phase 6b S5c (UX T8): one primary per page: "Publish changes" (in the publish panel) when that is the next step, else "Edit".
   const editPrimary = canEdit && !publishIsPrimary(a);
-  const editLink = canEdit ? <LinkButton variant={editPrimary ? "primary" : "secondary"} href={`${base}/${a.id}/edit`}>{t("assessments.list.edit")}</LinkButton> : undefined;
+  const editLink = canEdit ? <LinkButton variant={editPrimary ? "primary" : "secondary"} href={maybeFrom(`${base}/${a.id}/edit`, nav.from)}>{t("assessments.list.edit")}</LinkButton> : undefined;
   return (
     <div className="space-y-4">
       <PageHeader breadcrumbs={crumbs} title={title} className="mb-2"
