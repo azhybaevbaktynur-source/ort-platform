@@ -1591,3 +1591,23 @@ Implements the owner's «Internal names» rule (audit §5.3).
   - no images in version 1;
   - batched counts;
   - «Вам ответили» on the home page only.
+
+### Agent default 2026-12-21, owner may override (night run, `../state/HANDOFF_NEXT_AGENT.md` §0)
+
+The owner asked the agent not to wait on open questions and to take the recommendation. Each line is the
+recommendation from the named design.
+- **Staff preview v2** (https://claude.ai/artifact/FvSP4NteVjHRUYMxKpCE2H; Q1 «build by v2» was answered by the
+  owner):
+  - Q2: «Задания» stays a separate menu item (all tests and assignments with due dates in one list); marks live in
+    «Журнал».
+  - Q3: the quarter mark is proposed automatically (works + lesson marks); the teacher confirms it.
+  - Q4: the journal's «Уроки» goes by the course's lessons, not by dates; the «Урок в классе» column only when the
+    teacher turns it on.
+  - Q5: «Пересчитать сданные работы» is on by default when a key or points are fixed; old grades stay in the history.
+  - Q6: ORT questions are edited inside the test with the structure locked; the ORT baselines are re-approved.
+- **Onboarding** (`../designs/onboarding.md` §4): all eight recommendations (no preselected ORT language in English;
+  invited and code students skip it and get the «О себе» card on `/home`; existing students get the card, never a
+  blocking screen; goal score is optional step 5; exam date and hours stay in the study plan; «Пока просто смотрю»
+  enrols nothing, never both ORT languages; no wished-for ky subjects yet; the catalog's `?welcome=1` line retires).
+- **Ranking window** (`../designs/rankings.md` §7): the ORT board counts the full mocks of the current school year
+  (September–June, Asia/Bishkek).
