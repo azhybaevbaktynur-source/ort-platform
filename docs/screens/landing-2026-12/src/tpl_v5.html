@@ -1,0 +1,907 @@
+<title>BilimSpace Landing v5</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: one white page; the product is the picture. Hero = headline + a layered stack of real screens; then a
+   tabbed tour of five screens in a browser frame; then the catalog with generated covers; one mascot at the end. */
+:root{
+  color-scheme:light;
+  --font:"Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bg:#ffffff; --subtle:#fafafa; --hover:#f4f4f5; --line:#e4e4e7; --line-2:#d4d4d8;
+  --text:#18181b; --text-2:#3f3f46; --muted:#71717a; --faint:#a1a1aa;
+  --co:#0369da; --co-700:#0559c0; --co-800:#0a4aa0; --co-200:#c9defe; --co-50:#edf4fe;
+  --ok:#0a7d3e; --ok-t:#ecfbef; --gold:#f2a900; --gold-t:#fff6d9; --gold-i:#7a5103;
+  --m1:#077fa8; --m1-t:#e7f6ff; --m2:#315fcf; --m2-t:#eef4ff; --an:#7c44c3; --an-t:#f5f1ff;
+  --rd:#067d51; --rd-t:#e0fbeb; --gr:#c85d02; --gr-t:#fff0e8; --bulb:#fcc419; --amb:#a86b00;
+  --ph:#5b4fd0; --ph-t:#f1f0ff; --ch:#05837e; --ch-t:#e0f7f5; --bi:#2f8a2c; --bi-t:#eafbe6; --hi:#9a4b1c; --hi-t:#fdf1e8;
+  --ky:#c6375c; --ky-t:#fdeef1; --ru:#315fcf; --ru-t:#eef4ff; --en:#0e7490; --en-t:#e6f8fb;
+  --acc-h:#10b981; --acc-m:#f59e0b; --acc-l:#f43f5e;
+  --shadow:0 1px 2px rgb(24 24 27 / .05), 0 12px 32px -12px rgb(24 24 27 / .18);
+  --shadow-lg:0 2px 4px rgb(24 24 27 / .04), 0 30px 60px -24px rgb(10 74 160 / .30);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,h5{margin:0;line-height:1.12;text-wrap:balance}
+p{margin:0}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--co);outline-offset:2px;border-radius:6px}
+svg.i{width:1em;height:1em;fill:currentColor;flex:none;display:inline-block;vertical-align:-.125em}
+
+.wrap{max-width:1200px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+
+/* preview bar (not part of the landing) */
+.pv{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:#18181b;color:#e4e4e7;font-size:13px}
+.pv .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:8px}
+.pv b{color:#fff;font-weight:600}
+.pv .seg{display:inline-flex;gap:2px;background:#27272a;border-radius:9px;padding:3px}
+.pv button{font:inherit;font-size:12.5px;border:0;background:transparent;color:#d4d4d8;padding:5px 10px;border-radius:7px;cursor:pointer}
+.pv button[aria-pressed="true"]{background:#fff;color:#18181b;font-weight:600}
+
+/* header */
+.hd{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:18px}
+.brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:19px;letter-spacing:-.025em}
+.brand svg{width:32px;height:32px}
+.nav{display:flex;align-items:center;gap:26px;font-size:15px;color:var(--text-2)}
+.nav a:hover{color:var(--text)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:12px;font-weight:600;font-size:16px;background:var(--co);color:#fff;white-space:nowrap;border:0;cursor:pointer;transition:background .15s}
+.btn:hover{background:var(--co-700)}
+.btn.sm{min-height:40px;padding:0 16px;font-size:14.5px}
+.btn.gh{background:#fff;color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.gh:hover{background:var(--hover)}
+.lang{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:48px;align-items:center;padding-block:40px 72px}
+.hero h1{font-size:clamp(40px,5.6vw,72px);max-width:11ch;font-weight:800;letter-spacing:-.04em;line-height:1.02}
+.hero .lead{font-size:clamp(17px,1.6vw,20px);color:var(--text-2);margin:22px 0 30px;max-width:30em;line-height:1.55}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.hero h1+.ctas{margin-top:34px}
+.exams{display:flex;gap:18px;flex-wrap:wrap;margin-top:22px;font-weight:600;font-size:15px}
+.exams span{display:inline-flex;align-items:center;gap:7px}.exams svg{font-size:20px}.exams em{font-style:normal}
+.facts{display:flex;gap:0;margin-top:30px;border-top:1px solid var(--line);flex-wrap:wrap}
+.facts div{padding:16px 22px 0 0;margin-right:22px;border-right:1px solid var(--line);min-width:0}
+.facts div:last-child{border-right:0}
+.facts b{display:block;font-size:24px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.facts span{font-size:13.5px;color:var(--muted)}
+
+/* the layered stack */
+.stack{position:relative;height:520px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.leo{position:absolute;left:4%;top:0;width:88%;height:auto}
+.stk-sq{position:absolute;right:0;top:34px;padding:12px 14px;display:grid;box-shadow:var(--shadow-lg)}
+.stk-result{position:absolute;right:0;bottom:0;width:50%;padding:18px;box-shadow:var(--shadow-lg)}
+.stk-chip{position:absolute;left:0;bottom:40px;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:14px}
+.stk-chip .fire{width:36px;height:36px;border-radius:10px;background:var(--gold-t);color:#e8590c;display:flex;align-items:center;justify-content:center;font-size:20px}
+.stk-chip b{display:block;font-size:15px}.stk-chip span{font-size:12.5px;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){
+  .stk-sq{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
+  .stk-result{animation:rise .7s .15s cubic-bezier(.2,.7,.2,1) both}
+  .stk-chip{animation:rise .7s .3s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes rise{from{transform:translateY(14px)}to{transform:none}}
+}
+
+/* shared product atoms (as in the app) */
+.tile{width:36px;height:36px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:#fff;box-shadow:inset 0 0 0 1px var(--line);flex:none;font-size:21px}
+.tile.sm{width:26px;height:26px;border-radius:8px;font-size:15px}
+.tile.co{background:var(--co-50);box-shadow:none;color:var(--co)}
+.tile.bulb{--duc:var(--bulb);--du:1}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.sq{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}
+.sq i{width:15px;height:15px;border-radius:4px;box-shadow:inset 0 0 0 1.4px var(--line-2);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:10px}
+.sq i.d{background:var(--co);box-shadow:none}
+.sq i.h{background:var(--co-800);box-shadow:none}
+.sq i.s{background:linear-gradient(135deg,var(--co-200) 50%,#fff 50%);box-shadow:inset 0 0 0 1.4px var(--co)}
+.sq i.r{box-shadow:inset 0 0 0 1.4px var(--gold);color:var(--gold);font-size:11px}
+.sq i.rd{background:var(--gold);box-shadow:none}
+.sq i.nx{outline:2.5px solid var(--co);outline-offset:2px}
+.sq .sep{width:1px;height:15px;background:var(--line);margin:0 2px}
+.bar{height:8px;border-radius:9px;background:var(--hover);overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:var(--co)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.chip.open{background:var(--ok-t);color:var(--ok)}
+.chip.soon{background:var(--hover);color:var(--text-2)}
+.chip.pro{background:var(--gold-t);color:var(--gold-i)}
+.meta{font-size:13px;color:var(--muted)}
+
+/* section heads */
+.sec{padding-block:88px 0}
+.sec h2{font-size:clamp(30px,3.6vw,46px);font-weight:780;letter-spacing:-.035em;line-height:1.05;max-width:18ch}
+.sec .sub{font-size:18px;color:var(--text-2);max-width:38em;margin-top:14px}
+
+
+/* pictures mode: illustrations or real photos */
+.il-ph,.vis-ph{display:none}
+body.photo .il-art{display:none}body.photo .il-ph{display:block}body.photo .vis-ph{display:block}
+.vis-ph{margin:0 0 34px;border-radius:20px;overflow:hidden;aspect-ratio:16/6;max-width:100%}
+.vis-ph img{width:100%;height:100%;object-fit:cover;display:block}
+/* vision + audiences */
+.vis{padding-block:72px 0}
+.vq{font-size:clamp(24px,2.8vw,36px);font-weight:700;letter-spacing:-.025em;line-height:1.22;max-width:30ch;text-wrap:balance}
+.goals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:30px;border-top:1px solid var(--line)}
+.goals div{padding:20px 26px 0 0;display:grid;gap:6px}
+.goals b{font-size:17px;letter-spacing:-.01em}.goals span{color:var(--text-2);font-size:15.5px}
+.who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:34px}
+.wc{overflow:hidden;display:flex;flex-direction:column}
+.wc .ill{aspect-ratio:4/3;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.wc .ill img{width:100%;height:100%;object-fit:cover}
+.wc .bd{padding:18px 20px 20px;display:flex;flex-direction:column;gap:12px;flex:1}
+.wc h3{font-size:20px;letter-spacing:-.02em}
+.wc ul{margin:0;padding:0;list-style:none;display:grid;gap:7px;color:var(--text-2);font-size:15px}
+.wc li{padding-left:18px;position:relative}.wc li::before{content:"";position:absolute;left:2px;top:.6em;width:6px;height:6px;border-radius:50%;background:var(--co)}
+.wc .btn{margin-top:auto;align-self:flex-start}
+
+/* v4: product mockups in «Для кого» */
+.ill.mk{background:radial-gradient(circle at 1px 1px,#e4e4e7 1px,transparent 0) 0 0/16px 16px,var(--subtle);padding:18px;align-items:center}
+.phone{width:172px;height:236px;margin-top:22px;align-self:flex-end;border-radius:24px 24px 0 0;border:6px solid #18181b;border-bottom:0;background:#fff;overflow:hidden;font-size:9.5px;box-shadow:var(--shadow-lg)}
+.ph-top{display:flex;justify-content:space-between;align-items:center;padding:7px 9px;border-bottom:1px solid var(--line)}.ph-top svg{width:16px;height:16px}
+.av2{width:18px;height:18px;border-radius:50%;background:var(--hover);font-size:7.5px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.ph-b{padding:8px;display:grid;gap:7px;position:relative;height:100%}
+.ph-h{font-size:12px;letter-spacing:-.01em}
+.ph-c{border:1px solid var(--line);border-radius:10px;padding:8px;display:grid;gap:4px}.ph-c .meta{font-size:8.5px}.ph-c b{font-size:10px;line-height:1.25}
+.ph-c .sq i{width:10px;height:10px;border-radius:3px}
+.pbtn{display:inline-flex;justify-content:center;align-items:center;background:var(--co);color:#fff;border-radius:7px;font-weight:600;padding:5px 8px;font-size:9px}
+.pbtn.sm{font-size:11px;padding:6px 10px;border-radius:8px}
+.row2{grid-template-columns:1fr auto;align-items:center}.sc2b{font-size:20px;font-weight:800;letter-spacing:-.03em}.sc2b small{font-size:10px;font-weight:500;color:var(--muted)}
+.ph-c .chip{font-size:8.5px;padding:2px 6px}
+.ph-tabs{position:absolute;left:0;right:0;bottom:22px;display:flex;justify-content:space-around;border-top:1px solid var(--line);padding:6px 0;color:var(--faint);font-size:13px}.ph-tabs .on{color:var(--co)}
+.tab,.dash{width:100%;max-width:300px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:var(--shadow-lg);font-size:11px;display:grid;gap:10px}
+.tb-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.tb-top b{font-size:13px}
+.code2{font-weight:700;letter-spacing:.06em;color:var(--co-800);font-size:12px}
+.gb2{display:grid;grid-template-columns:62px repeat(6,1fr);gap:3px;align-items:center;font-size:9.5px}
+.gb2 i{height:16px;border-radius:4px;font-style:normal;font-size:8.5px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.gb2 .nm{color:var(--text-2);white-space:nowrap;overflow:hidden}
+.tb-row{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:9px}.tb-row b{font-size:11.5px}
+.ki3{width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.ds{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:10px}.ds div{padding:7px 9px;display:grid}.ds div+div{border-left:1px solid var(--line)}
+.ds b{font-size:17px}.ds span{font-size:9.5px;color:var(--muted)}
+.bars .meta{font-size:10px}.bc{display:flex;align-items:flex-end;gap:6px;height:74px;margin-top:6px}
+.bc div{flex:1;display:grid;justify-items:center;gap:3px;font-size:8.5px;color:var(--muted)}.bc i{width:100%;border-radius:4px 4px 2px 2px;background:var(--co-200)}.bc .top i{background:var(--co)}
+/* v4: visual steps */
+.steps2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:34px;position:relative}
+.st{display:grid;gap:8px;align-content:start}
+.stv{height:236px;border-radius:18px;background:radial-gradient(circle at 1px 1px,#e4e4e7 1px,transparent 0) 0 0/16px 16px,var(--subtle);display:flex;align-items:center;justify-content:center;padding:18px;margin-bottom:8px;position:relative}
+.st+.st .stv::before{content:"";position:absolute;left:-22px;top:50%;width:22px;border-top:2px dashed var(--co-200)}
+.mini{width:100%;max-width:280px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:var(--shadow);display:grid;gap:4px}
+.mb{display:grid;grid-template-columns:84px 1fr;gap:8px;align-items:center;font-size:11.5px;color:var(--text-2)}
+.mb i{height:6px;border-radius:9px;background:linear-gradient(90deg,var(--c) var(--w),var(--hover) var(--w))}
+.fix{display:flex;align-items:baseline;gap:6px;margin:6px 0 8px;font-size:12.5px;color:var(--muted)}.fix b{font-size:24px;color:var(--text);letter-spacing:-.02em}.fix svg{align-self:center;color:var(--faint)}
+.mr{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:12px}.mr em{font-style:normal;font-weight:600;color:var(--co-700);white-space:nowrap}.mr.ok span{text-decoration:line-through;color:var(--muted)}.mr.ok em{color:var(--ok)}
+.st .n{font-size:13px;font-weight:700;color:var(--co)}.st h3{font-size:21px;letter-spacing:-.02em}.st p{color:var(--text-2);font-size:15.5px}
+/* v4: contact */
+.ct{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+.cti{display:grid;grid-template-columns:42px 1fr;gap:14px;align-items:center;padding:18px}
+.cti b{display:block;font-size:19px;letter-spacing:-.01em;margin-top:2px}
+.ph-ph{color:var(--muted)}
+
+/* v5: five steps (3 + 2) */
+.steps2.five{grid-template-columns:repeat(6,minmax(0,1fr))}
+.steps2.five .stv{height:262px}
+.steps2.five .st{grid-column:span 2}
+.steps2.five .st:nth-child(4){grid-column:2/span 2}
+.steps2.five .st:nth-child(4) .stv::before{display:none}
+.steps2.five .st:nth-child(4) .stv::after{content:"";position:absolute;left:50%;top:-34px;height:34px;border-left:2px dashed var(--co-200)}
+.po{display:grid;gap:5px}.po span{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:9px;padding:6px 9px;font-size:12.5px}
+.po b{width:20px;height:20px;border-radius:6px;background:var(--hover);display:inline-flex;align-items:center;justify-content:center;font-size:11px}
+.po .ok{border-color:#86d9a8;background:var(--ok-t)}.po .ok b{background:var(--ok);color:#fff}.po em{margin-left:auto;font-style:normal;font-size:11.5px;font-weight:650;color:var(--ok)}
+.grow{position:relative;height:120px;margin-top:10px;display:flex;align-items:flex-end;gap:12px;padding:0 4px}
+.grow .gl{position:absolute;left:0;right:0;border-top:2px dashed var(--gold);font-size:10px;color:var(--gold-i)}
+.grow .gl span{position:absolute;right:0;top:-15px}
+.grow div{flex:1;display:grid;justify-items:center;gap:3px;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.grow i{width:100%;border-radius:6px 6px 2px 2px;background:var(--co-200)}.grow div:last-child i{background:var(--co)}
+/* tour */
+.tabs{display:flex;gap:6px;margin-top:34px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.tabs button{font:inherit;font-size:15px;font-weight:600;color:var(--text-2);background:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 16px;cursor:pointer;white-space:nowrap;display:inline-flex;gap:8px;align-items:center}
+.tabs button[aria-selected="true"]{background:var(--text);color:#fff;border-color:var(--text)}
+.tour{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:40px;margin-top:22px;align-items:start}
+.cap h3{font-size:22px;letter-spacing:-.02em}
+.cap p{color:var(--text-2);margin-top:10px;font-size:16px}
+.cap ul{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:10px;font-size:15px;color:var(--text-2)}
+.cap li{display:flex;gap:10px}.cap li svg{color:var(--co);margin-top:4px}
+.browser{border:1px solid var(--line-2);border-radius:16px;overflow:hidden;background:#fff;box-shadow:var(--shadow-lg)}
+.browser .bar2{display:flex;align-items:center;gap:7px;padding:9px 12px;background:var(--hover);border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.browser .bar2 i{width:10px;height:10px;border-radius:50%;background:var(--line-2)}
+.browser .bar2 .url{margin-left:8px;background:#fff;border-radius:7px;padding:3px 10px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.viewport{position:relative;overflow:hidden}
+.screen{width:1040px;transform-origin:0 0;position:absolute;left:0;top:0}
+.screen[hidden]{display:none!important}
+
+/* app chrome inside a screen */
+.app{font-size:14px;line-height:1.45;color:var(--text);background:#fff}
+.ab{display:flex;align-items:center;justify-content:space-between;padding:12px 28px;border-bottom:1px solid var(--line)}
+.ab .l{display:flex;align-items:center;gap:22px}
+.ab .brand{font-size:16px}.ab .brand svg{width:26px;height:26px}
+.ab .srch{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:7px 12px;width:300px;color:var(--faint);font-size:13px}
+.ab .r{display:flex;align-items:center;gap:10px}
+.av{width:32px;height:32px;border-radius:50%;background:var(--hover);box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+.pro{background:var(--gold-t);color:var(--gold-i);font-weight:700;font-size:12px;padding:5px 11px;border-radius:999px}
+.ap{padding:22px 32px 30px}
+.eh{display:flex;gap:12px;align-items:center}
+.eh h4{font-size:21px;letter-spacing:-.02em}.eh small{color:var(--muted);font-size:12.5px}
+.et{display:flex;gap:22px;border-bottom:1px solid var(--line);margin:16px 0 20px;font-size:14px;font-weight:600;color:var(--text-2)}
+.et span{padding:9px 0}.et .on{color:var(--co-800);box-shadow:inset 0 -3px 0 var(--co)}
+
+/* screen: lessons */
+.les{display:grid;grid-template-columns:236px minmax(0,1fr);gap:28px}
+.mn{border-right:1px solid var(--line);padding-right:16px;font-size:13px;align-self:stretch}
+.mn .g{display:flex;align-items:center;gap:9px;font-weight:600;padding:8px 8px 4px}
+.mn .g .n{margin-left:auto;color:var(--muted);font-weight:500}
+.mn .it{padding:7px 8px 7px 25px;border-radius:9px;color:var(--text-2)}
+.mn .it.on{background:var(--co-50);color:var(--co-800);font-weight:600}
+.pg{padding:16px 18px}
+.pg h5{font-size:18px}
+.pg .row{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:12px}
+.lg{display:flex;gap:14px;font-size:12px;color:var(--text-2)}.lg span{display:inline-flex;gap:6px;align-items:center}.lg .sq i{width:12px;height:12px;border-radius:3px}
+.grp{display:flex;align-items:center;gap:10px;margin:22px 0 10px;font-weight:700;font-size:17px}.grp small{font-weight:500;color:var(--muted);font-size:13px}
+.mod{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;gap:14px;align-items:center;padding:14px 18px;margin-bottom:8px}
+.mod.nx{box-shadow:inset 3px 0 0 var(--co)}
+.mod h6{font-size:14.5px;margin:0 0 3px}
+.mod .nxt{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.mod .nxt small{display:block;font-size:12px;color:var(--muted)}.mod .nxt b{display:block;font-size:15px;margin:2px 0}
+.cv{color:var(--faint);font-size:15px}
+
+/* screen: lesson */
+.lsn{display:grid;grid-template-columns:236px minmax(0,1fr);gap:28px}
+.lx{max-width:620px;font-size:16.5px;line-height:1.65}
+.lx .crumb{font-size:12.5px;color:var(--muted)}
+.lx h4{font-size:26px;letter-spacing:-.025em;margin:4px 0 16px}
+.vid{aspect-ratio:16/9;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);position:relative;overflow:hidden;margin-bottom:16px}
+.vid .board{position:absolute;inset:0;background:radial-gradient(120% 90% at 20% 10%,#25344a,#141820);color:#e8eefb;font-size:26px;display:flex;flex-direction:column;justify-content:center;padding:0 42px;gap:8px;letter-spacing:.01em}
+.vid .board .m{font-family:"Times New Roman",serif;font-style:italic;font-size:34px;color:#fff}
+.vid .board .m em{color:#ffd36b;font-style:italic}
+.vid .play{position:absolute;right:18px;bottom:16px;background:rgb(255 255 255 / .95);color:var(--text);border-radius:999px;padding:7px 14px 7px 10px;font-size:13px;font-weight:600;display:flex;gap:6px;align-items:center}
+.vid .prog{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgb(255 255 255 / .2)}.vid .prog i{display:block;height:100%;width:38%;background:var(--co)}
+.mth{font-family:"Times New Roman",serif;font-style:italic;font-size:1.08em}
+.co{margin:14px 0;padding:12px 14px;border-radius:12px;border:1px solid}
+.co .lb{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:650;margin-bottom:2px}
+.co.key{background:#f3f7fe;border-color:#cae0fe}.co.key .lb{color:var(--co-800)}.co.key .lb svg{color:var(--co)}
+.co.trap{background:#fff5ee;border-color:#fed4b9}.co.trap .lb{color:#9a3f00}.co.trap .lb svg{color:var(--gr)}
+.co.chk{background:#f1fcf3;border-color:#beecc6}.co.chk .lb{color:var(--ok)}
+.co.chk .ans{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1px var(--co-200);color:var(--co-700);font-weight:600;font-size:14px;margin-top:8px}
+.tb{width:100%;border:1px solid var(--line);border-radius:12px;border-collapse:separate;border-spacing:0;overflow:hidden;text-align:center;margin:12px 0}
+.tb th{font-size:13px;padding:8px;border-bottom:1px solid var(--line)}.tb td{padding:10px}.tb :is(th,td)+:is(th,td){border-left:1px solid var(--line)}
+
+/* screen: player */
+.ply{background:#fff}
+.pt{display:flex;align-items:center;justify-content:space-between;padding:12px 28px;border-bottom:1px solid var(--line)}
+.pt .tl{font-weight:650}.pt .tl small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.timer{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-variant-numeric:tabular-nums;font-size:17px;padding:7px 14px;border-radius:10px;background:var(--hover)}
+.saved{font-size:12.5px;color:var(--ok);display:inline-flex;gap:5px;align-items:center}
+.pb{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:30px;padding:24px 32px 30px}
+.qn{font-size:13px;color:var(--muted)}
+.qs{font-size:17px;margin:6px 0 14px}
+.colsq{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:14px;overflow:hidden;text-align:center;margin-bottom:16px}
+.colsq div{padding:18px 10px}.colsq div+div{border-left:1px solid var(--line)}.colsq small{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.colsq .mth{font-size:24px}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px}
+.opt b{width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:var(--hover);font-size:13px}
+.opt.sel{border-color:var(--co);box-shadow:0 0 0 1px var(--co);background:#f7faff}.opt.sel b{background:var(--co);color:#fff}
+.pnav{display:flex;justify-content:space-between;margin-top:18px}
+.pal{border:1px solid var(--line);border-radius:14px;padding:14px}
+.pal h6{font-size:13px;margin:0 0 10px}
+.pal .gridq{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.pal .gridq span{height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:inset 0 0 0 1px var(--line);font-variant-numeric:tabular-nums}
+.pal .gridq span.a{background:var(--co-50);box-shadow:inset 0 0 0 1px var(--co-200);color:var(--co-800)}
+.pal .gridq span.c{background:var(--co);color:#fff;box-shadow:none}
+.pal .gridq span.f{position:relative}.pal .gridq span.f::after{content:"";position:absolute;top:3px;right:3px;width:5px;height:5px;border-radius:50%;background:var(--gr)}
+.pal .sec2{margin-top:14px;font-size:12px;color:var(--muted);display:grid;gap:5px}
+.pal .sec2 div{display:flex;justify-content:space-between}
+
+/* screen: result */
+.rs{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px}
+.hero2{padding:22px 24px}
+.hero2 .lbl{font-size:13px;color:var(--muted)}
+.big{display:flex;align-items:baseline;gap:10px}
+.big b{font-size:72px;font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.big span{color:var(--muted);font-size:15px}
+.scale{position:relative;height:42px;margin:18px 0 6px}
+.scale .tr{position:absolute;left:0;right:0;top:14px;height:10px;border-radius:9px;background:linear-gradient(90deg,#e4e4e7,#c9defe 50%,#9fc7fe)}
+.scale .mk{position:absolute;top:6px;width:4px;height:26px;border-radius:3px;background:var(--co-800);transform:translateX(-50%)}
+.scale .gc{position:absolute;top:10px;height:18px;border-left:2px dashed var(--gold)}
+.scale .ticks{position:absolute;left:0;right:0;top:30px;display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pct{margin-top:14px;font-size:14.5px;color:var(--text-2)}
+.raw{display:flex;gap:22px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.raw b{display:block;color:var(--text);font-size:18px;font-variant-numeric:tabular-nums}
+.brk{padding:18px 20px}
+.brk h6{font-size:15px;margin:0 0 12px}
+.brow{display:grid;grid-template-columns:26px minmax(0,1fr) 64px;gap:10px;align-items:center;padding:7px 0}
+.brow .nm{font-size:13.5px;display:flex;justify-content:space-between;gap:8px}
+.brow .nm span{color:var(--muted);font-variant-numeric:tabular-nums}
+.brow .bar{height:7px;margin-top:5px}
+.brow .sc{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;font-size:15px}
+.brow .sc small{display:block;font-weight:500;color:var(--muted);font-size:11px}
+.weakbox{grid-column:1/-1;display:flex;gap:16px;align-items:center;padding:14px 18px;background:#fff8f2;border:1px solid #fed4b9;border-radius:14px;font-size:14px}
+.weakbox b{color:#9a3f00}
+
+/* screen: analytics */
+.an{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.kpi{padding:14px 16px}
+.kpi small{font-size:12.5px;color:var(--muted)}.kpi b{display:block;font-size:30px;font-weight:780;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:var(--muted)}
+.an .wide{grid-column:span 2}
+.blk{padding:16px 18px}
+.blk h6{font-size:15px;margin:0 0 4px}.blk .meta{margin-bottom:12px}
+.wk{display:grid;grid-template-columns:minmax(0,1fr) 52px 72px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}
+.wk:first-of-type{border-top:0}
+.wk .p{font-weight:700;color:var(--acc-l);text-align:right;font-variant-numeric:tabular-nums}
+.wk .pr{font-size:12px;font-weight:600;color:var(--co-700);text-align:right}
+.tp{display:grid;grid-template-columns:150px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:13px;padding:5px 0}
+.tp .bar{height:7px}.tp b{text-align:right;font-variant-numeric:tabular-nums;font-size:13px}
+.chart{display:flex;align-items:flex-end;gap:5px;height:120px;padding-top:6px}
+.chart div{flex:1;display:flex;flex-direction:column-reverse;gap:2px}
+.chart i{display:block;border-radius:3px}
+.chart .c{background:var(--co)}.chart .w{background:#fecdd3}
+.chx{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin-top:6px}
+.heat{display:grid;grid-template-columns:repeat(15,1fr);gap:4px}
+.heat i{aspect-ratio:1;border-radius:4px;background:#f4f4f5}
+.heat i.l1{background:#c9defe}.heat i.l2{background:#9fc7fe}.heat i.l3{background:#5a9fff}.heat i.l4{background:#0369da}
+
+
+/* review screen */
+.rvh{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 18px}
+.rvf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.seg2{display:inline-flex;gap:2px;background:var(--hover);border-radius:10px;padding:3px;font-size:13px}
+.seg2>*{padding:5px 11px;border-radius:8px;color:var(--text-2);font-weight:500}.seg2 b{background:#fff;color:var(--text);font-weight:650;box-shadow:0 0 0 1px var(--line)}
+.fch{font-size:12.5px;padding:5px 11px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);color:var(--text-2)}.fch.on{background:var(--text);color:#fff;box-shadow:none}
+.rvl{display:grid;gap:8px}
+.rvi{display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:12px 16px}
+.rvi b{display:block;font-size:14px;font-weight:600}
+.rvt{font-size:12.5px;color:#be123c;white-space:nowrap}.pr2{font-size:13px;font-weight:600;color:var(--co-700);white-space:nowrap}
+/* analytics screen */
+.ah{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.an4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{position:relative;padding-left:58px}.kpi .ki{position:absolute;left:14px;top:16px;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:19px}
+.an2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.bh{display:flex;justify-content:space-between;align-items:flex-start}
+.lg2{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--text-2)}.lg2 i{width:11px;height:11px;border-radius:3px;display:inline-block;margin-left:8px}
+.hat,.chart .w{background:repeating-linear-gradient(135deg,#f43f5e 0 2px,#fecdd3 2px 5px)!important}
+.chart.tall{height:150px}.chart.hrs{height:110px}
+.chart .c{background:var(--acc-h)}
+.stack3 div{flex-direction:column-reverse}
+.lg3{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text-2);margin-top:10px}.lg3 i{width:11px;height:11px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-1px}
+.tp2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:7px 0;font-size:13.5px}
+.tp2 small{color:var(--muted);font-size:11.5px;text-align:right}.tp2 .bar{height:7px}.tp2 b{font-size:13px;text-align:right}
+.ses{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}.ses:first-of-type{border-top:0}.ses span:nth-child(2){color:var(--muted)}
+.year{display:grid;grid-template-columns:repeat(52,1fr);grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:3px}
+.year i{aspect-ratio:1;border-radius:2.5px;background:#f4f4f5}
+.year i.l1{background:#c9defe}.year i.l2{background:#9fc7fe}.year i.l3{background:#5a9fff}.year i.l4{background:#0369da}
+/* catalog */
+.cat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:36px}
+.cc{overflow:hidden;display:flex;flex-direction:column}
+.cover{position:relative;height:172px;overflow:hidden;background:var(--t)}
+.cover .spec{position:absolute;left:20px;top:16px;font-weight:800;letter-spacing:-.04em;color:var(--i);line-height:.9;font-size:64px;opacity:.95}
+.cover .spec small{display:block;font-size:13px;font-weight:600;letter-spacing:0;color:var(--i);opacity:.75;margin-top:10px;max-width:60%;line-height:1.3}
+.cover .glyph{position:absolute;right:-14px;bottom:-30px;font-size:150px;color:var(--i);transform:rotate(-10deg)}
+.cover .glyph{--du:.2}
+.cover .grid{position:absolute;inset:0;background-image:linear-gradient(var(--gl) 1px,transparent 1px),linear-gradient(90deg,var(--gl) 1px,transparent 1px);background-size:22px 22px;mask-image:linear-gradient(120deg,transparent 30%,#000 80%);-webkit-mask-image:linear-gradient(120deg,transparent 30%,#000 80%)}
+.sc2 .cover .spec.phr{font-size:22px;line-height:1.05;letter-spacing:-.02em;max-width:46%}
+.cover .art{position:absolute;right:0;top:0;height:100%;width:72%;object-fit:cover;object-position:right center;mix-blend-mode:multiply}
+.cover .spec{z-index:1}
+.cover .dots{position:absolute;right:22px;top:20px;display:flex;gap:6px}
+.cover .dots i{width:10px;height:10px;border-radius:50%}
+.cc .bd{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.cc h3{font-size:18px;letter-spacing:-.015em}
+.cc .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:6px}
+.subj{margin-top:20px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.sc2{overflow:hidden}
+.sc2 .cover{height:110px}
+.sc2 .cover .spec{font-size:44px;top:14px;left:16px}
+.sc2 .cover .glyph{font-size:120px;right:-14px;bottom:-22px}
+.sc2 .bd{padding:12px 14px 14px}
+.sc2 h4{font-size:15px}
+.letters{display:flex;gap:16px;align-items:center;margin-top:28px;flex-wrap:wrap}
+.lm{width:56px;height:56px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:28px;letter-spacing:-.04em;background:#fff;box-shadow:inset 0 0 0 1px var(--line);color:var(--i)}
+.lm.sm{width:30px;height:30px;border-radius:9px;font-size:15px}
+.lmcap{font-size:13px;color:var(--muted)}
+
+/* steps strip */
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:34px;border-top:1px solid var(--line)}
+.flow div{padding:22px 26px 0 0}
+.flow .n{font-size:13px;font-weight:700;color:var(--co)}
+.flow h3{font-size:21px;margin:6px 0 6px;letter-spacing:-.02em}
+.flow p{color:var(--text-2);font-size:15.5px}
+
+
+/* teachers composite */
+.tcomp{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;margin-top:34px;align-items:start}
+.tc-main{padding:18px 20px}
+.tch{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.tch h4{font-size:20px;letter-spacing:-.02em;margin-top:2px}
+.code{display:grid;text-align:right}.code b{font-size:18px;letter-spacing:.06em;font-variant-numeric:tabular-nums;color:var(--co-800)}
+.tmods{display:grid;gap:8px;margin-top:16px}
+.tm{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:12px}
+.tm b{display:block;font-size:14.5px}
+.gbk{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.gbh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;gap:10px;flex-wrap:wrap}
+.gbg{display:grid;grid-template-columns:110px repeat(8,1fr);gap:4px;font-size:12px;align-items:center}
+.gbg .nm{color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gbg .hd{color:var(--muted);font-size:11px;text-align:center}
+.gbg i{height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+.tc-side{display:grid;gap:14px}
+.tc-s{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 16px}
+.tc-s b,.orgh b{display:block;font-size:14.5px}
+.ki2{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.tc-org{padding:16px}
+.orgh{display:grid;grid-template-columns:38px minmax(0,1fr);gap:12px;align-items:center}
+.orgs{display:grid;grid-template-columns:repeat(3,1fr);margin:14px 0;border:1px solid var(--line);border-radius:12px}
+.orgs div{padding:10px 12px;display:grid}.orgs div+div{border-left:1px solid var(--line)}
+.orgs b{font-size:20px;font-variant-numeric:tabular-nums}.orgs span{font-size:12px;color:var(--muted)}
+.orgl{display:grid;gap:6px;font-size:13.5px;color:var(--text-2)}
+.orgl span{padding-left:16px;position:relative}.orgl span::before{content:"";position:absolute;left:2px;top:.55em;width:6px;height:6px;border-radius:50%;background:var(--ch)}
+/* teachers + end */
+.teach{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center;margin-top:34px}
+.end{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:end;margin-top:96px;border-top:1px solid var(--line);padding-top:36px}
+.end h2{font-size:clamp(28px,3.4vw,42px);letter-spacing:-.03em;font-weight:780}
+.end p{color:var(--text-2);margin:10px 0 22px;font-size:17px}
+.end img{height:220px;width:auto}
+.ft{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-block:28px 40px;border-top:1px solid var(--line);margin-top:0;font-size:14px;color:var(--muted)}
+.ft nav{display:flex;gap:20px;flex-wrap:wrap}
+.notes{margin-top:56px;padding:20px 22px;border-radius:16px;background:#18181b;color:#e4e4e7;font-size:14.5px}
+.notes h3{color:#fff;font-size:16px;margin-bottom:10px}
+.notes ol{margin:0;padding-left:20px;display:grid;gap:6px}
+.notes b{color:#fff}
+
+@media (max-width:980px){
+  .hero,.tour,.teach,.tcomp{grid-template-columns:1fr}
+  .who,.goals,.steps2,.ct,.steps2.five{grid-template-columns:1fr}
+  .steps2.five .st,.steps2.five .st:nth-child(4){grid-column:auto}
+  .steps2.five .st:nth-child(4) .stv::after{display:none}
+  .st+.st .stv::before{display:none}
+  .stack{height:470px}
+  .cat{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .subj{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nav .hide{display:none}
+}
+@media (max-width:640px){
+  .nav{gap:12px}.nav .lang{display:none}
+  .hero{padding-block:20px 48px;gap:28px}
+  .stack{height:390px}
+  .leo{left:0;width:100%}
+  .stk-sq{display:none}
+  .stk-result{width:72%;padding:14px;bottom:0}
+  .stk-result .big b{font-size:40px!important}
+  .stk-chip{left:0;bottom:118px;padding:9px 12px}
+  .facts div{padding-right:14px;margin-right:14px}
+  .facts b{font-size:20px}
+  .cat,.subj,.flow{grid-template-columns:1fr}
+  .subj{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .sec{padding-block:64px 0}
+  .end{grid-template-columns:1fr}.end img{height:160px}
+}
+</style>
+
+{{SYMBOLS}}
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="crest" viewBox="0 0 512 512"><path fill="#0369da" fill-rule="evenodd" d="{{CREST}}"/></symbol>
+</defs></svg>
+
+<div class="pv" role="region" aria-label="Preview controls">
+  <div class="wrap">
+    <b>Landing preview v5</b><span style="color:#a1a1aa">This bar is not part of the page.</span>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="hd">
+    <a class="brand" href="#"><svg><use href="#crest"/></svg>BilimSpace</a>
+    <nav class="nav">
+      <a class="hide" href="#tour">Что внутри</a><a class="hide" href="#catalog">Экзамены</a><a class="hide" href="#teach">Учителям</a>
+      <span class="lang"><svg class="i"><use href="#r-globe-simple"/></svg>RU</span>
+      <a href="#">Войти</a>
+      <a class="btn sm" href="#">Начать бесплатно</a>
+    </nav>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div>
+      <h1 id="h1">Готовься к экзаменам как к настоящим</h1>
+      <div class="ctas"><a class="btn" href="#">Начать бесплатно</a><a class="btn gh" href="#tour">Посмотреть, что внутри</a></div>
+      <div class="exams"><span><svg class="i" style="color:var(--co)"><use href="#d-exam"/></svg>ОРТ <em class="chip open">открыт</em></span><span><svg class="i" style="color:var(--amb)"><use href="#d-trophy"/></svg>Олимпиады <em class="chip soon">скоро</em></span><span><svg class="i" style="color:var(--ch)"><use href="#d-certificate"/></svg>НЦТ <em class="chip soon">скоро</em></span></div>
+      <div class="facts">
+        <div><b>6 172</b><span>задания в банке</span></div>
+        <div><b>196</b><span>уроков на русском</span></div>
+        <div><b>198</b><span>сабак кыргызча</span></div>
+      </div>
+    </div>
+    <div class="stack" aria-hidden="true">
+      <img class="leo" src="{{IMG_HERO}}" alt="">
+      <div class="card stk-chip"><span class="fire"><svg class="i"><use href="#f-fire"/></svg></span><div><b>Серия 12 дней</b><span>рекорд 19</span></div></div>
+      <div class="card stk-result">
+        <span class="meta">Пробный ОРТ №1 · Ваш балл</span>
+        <div class="big" style="margin-top:4px"><b style="font-size:52px">178</b><span>из 245</span></div>
+        <div class="scale" style="margin:10px 0 2px;height:36px"><span class="tr"></span><span class="gc" style="left:85.4%"></span><span class="mk" style="left:63.2%"></span><span class="ticks"><span>60</span><span>245</span></span></div>
+        <p class="pct" style="font-size:13.5px;margin-top:8px">Выше, чем <b>82,4 %</b> участников</p>
+      </div>
+      <div class="card stk-sq"><span class="meta">Математика · модуль 2</span><span class="sq" style="margin-top:6px"><i class="d"></i><i class="d"></i><i class="h"><svg class="i"><use href="#r-check"/></svg></i><i class="d"></i><i class="s nx"></i><i></i><i></i><span class="sep"></span><i class="r"><svg class="i"><use href="#f-star"/></svg></i></span></div>
+    </div>
+  </section>
+</div>
+
+
+<!-- VISION -->
+<section class="vis">
+  <div class="wrap">
+    <p class="vq">Хорошая подготовка к экзамену не должна зависеть от того, где ты живёшь и в какой школе учишься.</p>
+    <div class="goals">
+      <div><b>Экзамены по их настоящим правилам</b><span>Те же части, таймеры и шкала баллов, что на ОРТ. Затем олимпиады и НЦТ.</span></div>
+      <div><b>Понятный путь для ученика</b><span>Пробный тест показывает пробелы, уроки их закрывают, «Повторение» не даёт забыть.</span></div>
+      <div><b>Одна платформа для всех</b><span>Ученики, учителя, репетиторы и школы работают в одном месте, на кыргызском и русском.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- AUDIENCES -->
+<section class="sec" id="who">
+  <div class="wrap">
+    <h2>Для кого BilimSpace</h2>
+    <div class="who">
+      <article class="card wc"><div class="ill mk"><div class="phone"><div class="ph-top"><svg><use href="#crest"/></svg><span class="av2">АО</span></div><div class="ph-b"><b class="ph-h">Добрый день, Айбек</b>
+  <div class="ph-c"><span class="meta">Продолжить · Математика</span><b>Урок 5 · Выделение полного квадрата</b><span class="sq"><i class="d"></i><i class="d"></i><i class="h"><svg class="i"><use href="#r-check"/></svg></i><i class="d"></i><i class="s nx"></i><i></i><i></i></span><span class="pbtn">Продолжить урок</span></div>
+  <div class="ph-c row2"><div><span class="meta">Пробный ОРТ №1</span><b class="sc2b">178<small> из 245</small></b></div><span class="chip open">выше 82 %</span></div></div></div></div><div class="bd"><h3>Ученикам</h3><ul><li>Первый пробный тест и первые уроки бесплатно</li><li>Балл по шкале ОРТ и разбор по разделам</li><li>Уроки по слабым темам и «Повторение» ошибок</li></ul><a class="btn sm" href="#">Начать бесплатно</a></div></article>
+      <article class="card wc"><div class="ill mk"><div class="tab"><div class="tb-top"><b>Математика, 11 «А»</b><span class="code2">KX7-29Q</span></div>
+  <div class="gb2" id="gb2"></div>
+  <div class="tb-row"><span class="ki3" style="color:var(--gr);background:var(--gr-t)"><svg class="i"><use href="#r-file-text"/></svg></span><b>3 работы на проверке</b><span class="pbtn sm">Проверить</span></div></div></div><div class="bd"><h3>Учителям и репетиторам</h3><ul><li>Свой курс: модули, уроки, тесты из банка заданий</li><li>Ученики входят по коду или приглашению</li><li>Журнал, проверка работ, аналитика по классу</li></ul><a class="btn sm gh" href="#">Подать заявку учителя</a></div></article>
+      <article class="card wc"><div class="ill mk"><div class="dash"><div class="tb-top"><b>Лицей №61</b><span class="meta">организация</span></div>
+  <div class="ds"><div><b>14</b><span>учителей</span></div><div><b>38</b><span>курсов</span></div><div><b>612</b><span>учеников</span></div></div>
+  <div class="bars"><span class="meta">Средний балл пробного ОРТ по классам</span><div class="bc" id="bc"></div></div></div></div><div class="bd"><h3>Школам и учебным центрам</h3><ul><li>Организация с отделами, учителями и классами</li><li>Импорт списков учеников, общие банки заданий</li><li>Администратор видит курсы и результаты всей школы</li></ul><a class="btn sm gh" href="#contact">Связаться с нами</a></div></article>
+    </div>
+  </div>
+</section>
+
+<!-- TOUR -->
+<section class="sec" id="tour">
+  <div class="wrap">
+    <h2>Что внутри</h2>
+    <p class="sub">Так выглядит платформа изнутри: шесть экранов, через которые проходит каждый ученик.</p>
+    <div class="tabs" role="tablist" aria-label="Экраны платформы">
+      <button role="tab" aria-selected="true" data-s="lessons"><svg class="i"><use href="#r-book-open"/></svg>Уроки</button>
+      <button role="tab" aria-selected="false" data-s="lesson"><svg class="i"><use href="#r-file-text"/></svg>Урок</button>
+      <button role="tab" aria-selected="false" data-s="player"><svg class="i"><use href="#r-timer"/></svg>Пробный тест</button>
+      <button role="tab" aria-selected="false" data-s="result"><svg class="i"><use href="#r-flag"/></svg>Результат</button>
+      <button role="tab" aria-selected="false" data-s="review"><svg class="i"><use href="#r-arrow-counter-clockwise"/></svg>Повторение</button>
+      <button role="tab" aria-selected="false" data-s="analytics"><svg class="i"><use href="#r-chart-line-up"/></svg>Аналитика</button>
+    </div>
+    <div class="tour">
+      <div class="browser">
+        <div class="bar2"><i></i><i></i><i></i><span class="url" id="url">bilimspace.org/ru/courses/ort/lessons</span></div>
+        <div class="viewport" id="vp">
+
+          <!-- LESSONS -->
+          <div class="screen app" data-screen="lessons">
+            <div class="ab"><div class="l"><span class="brand"><svg><use href="#crest"/></svg>BilimSpace</span><span style="font-weight:600;font-size:14px">Обзор</span><span class="srch"><svg class="i"><use href="#r-magnifying-glass"/></svg>Поиск курсов</span></div><div class="r"><span class="lang">RU</span><span class="pro">Pro</span><span class="av">АО</span></div></div>
+            <div class="ap">
+              <div class="eh"><span class="tile co" style="width:44px;height:44px;font-size:26px"><svg class="i"><use href="#d-exam"/></svg></span><div><h4>ОРТ (на русском)</h4><small>Общереспубликанское тестирование · основной тест</small></div></div>
+              <div class="et"><span>Сегодня</span><span class="on">Уроки</span><span>Тесты</span><span>Повторение</span><span>Прогресс</span></div>
+              <div class="les">
+                <aside class="mn">
+                  <div class="g"><i class="dot" style="background:var(--bulb)"></i>Общее<span class="n">2</span></div>
+                  <div class="g"><i class="dot" style="background:var(--m2)"></i>Математика<span class="n">12</span></div>
+                  <div class="it">Сравнение величин — метод</div><div class="it on">Выражения и полный квадрат</div><div class="it">Проценты и пропорции</div><div class="it">Уравнения и неравенства</div>
+                  <div class="g"><i class="dot" style="background:var(--an)"></i>Аналогии<span class="n">5</span></div>
+                  <div class="g"><i class="dot" style="background:var(--rd)"></i>Чтение<span class="n">4</span></div>
+                  <div class="g"><i class="dot" style="background:var(--gr)"></i>Грамматика<span class="n">5</span></div>
+                </aside>
+                <div>
+                  <div class="card pg"><h5>Пройдено 34%</h5><div class="bar" style="margin-top:8px"><i style="width:34%"></i></div>
+                    <div class="row"><span class="meta">66 из 196 уроков · 8 из 28 модулей</span><span class="lg"><span><span class="sq"><i class="d"></i></span>Пройден</span><span><span class="sq"><i class="s"></i></span>Начат</span><span><span class="sq"><i class="r"><svg class="i"><use href="#f-star"/></svg></i></span>Обзор модуля</span></span></div></div>
+                  <div class="grp"><span class="tile" style="color:var(--m2)"><svg class="i"><use href="#d-math-operations"/></svg></span>Математика <small>12 модулей</small></div>
+                  <div class="card mod"><div><h6>Сравнение величин — метод</h6><span class="meta">7 из 7 уроков · 1 ч 42 мин</span></div><span class="sq"><i class="d"></i><i class="h"><svg class="i"><use href="#r-check"/></svg></i><i class="d"></i><i class="d"></i><i class="h"><svg class="i"><use href="#r-check"/></svg></i><i class="d"></i><i class="d"></i><span class="sep"></span><i class="rd"><svg class="i"><use href="#f-star"/></svg></i></span><span class="cv"><svg class="i"><use href="#r-caret-down"/></svg></span></div>
+                  <div class="card mod nx"><div><h6>Выражения и полный квадрат</h6><span class="meta">4 из 7 уроков · 1 ч 20 мин</span></div><span class="sq"><i class="d"></i><i class="d"></i><i class="h"><svg class="i"><use href="#r-check"/></svg></i><i class="d"></i><i class="s nx"></i><i></i><i></i><span class="sep"></span><i class="r"><svg class="i"><use href="#f-star"/></svg></i></span><span class="cv"><svg class="i"><use href="#r-caret-down"/></svg></span>
+                    <div class="nxt"><div><small>Далее</small><b>Урок 5 · Выделение полного квадрата</b><span class="meta">Видео 4 мин · текст 9 мин · проверка, 5 вопросов</span></div><span class="btn sm">Продолжить урок</span></div></div>
+                  <div class="card mod"><div><h6>Проценты и пропорции</h6><span class="meta">0 из 6 уроков · 1 ч 05 мин</span></div><span class="sq"><i></i><i></i><i></i><i></i><i></i><i></i><span class="sep"></span><i class="r"><svg class="i"><use href="#f-star"/></svg></i></span><span class="cv"><svg class="i"><use href="#r-caret-down"/></svg></span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LESSON -->
+          <div class="screen app" data-screen="lesson" hidden>
+            <div class="ab"><div class="l"><span class="brand"><svg><use href="#crest"/></svg>BilimSpace</span><span style="font-weight:600;font-size:14px">Обзор</span><span class="srch"><svg class="i"><use href="#r-magnifying-glass"/></svg>Поиск курсов</span></div><div class="r"><span class="lang">RU</span><span class="pro">Pro</span><span class="av">АО</span></div></div>
+            <div class="ap">
+              <div class="lsn">
+                <aside class="mn">
+                  <div class="g"><i class="dot" style="background:var(--m2)"></i>Математика<span class="n">12</span></div>
+                  <div class="it">Сравнение величин — метод</div><div class="it on">Выражения и полный квадрат</div>
+                  <div style="margin:2px 0 6px 25px;border-left:2px solid var(--line);padding-left:8px;font-size:12.5px;display:grid;gap:2px">
+                    <span style="padding:5px 8px">Формулы сокращённого умножения</span><span style="padding:5px 8px">Разность квадратов</span><span style="padding:5px 8px;background:var(--co-50);color:var(--co-800);font-weight:600;border-radius:8px">Выделение полного квадрата</span><span style="padding:5px 8px">Сумма квадратов равна нулю</span>
+                  </div>
+                  <div class="it">Проценты и пропорции</div>
+                </aside>
+                <div class="lx">
+                  <span class="crumb">Математика · модуль 2 · урок 5 из 7</span>
+                  <h4>Выделение полного квадрата</h4>
+                  <div class="vid"><img src="{{POSTER}}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"><span class="play"><svg class="i"><use href="#f-play"/></svg>Видео · 4:12</span><div class="prog"><i></i></div></div>
+                  <p>Выражение с буквой можно сравнить с числом, даже если буква может быть любой: соберите полный квадрат и посмотрите на остаток.</p>
+                  <div class="co key"><div class="lb"><svg class="i"><use href="#r-key"/></svg>Главное</div>Квадрат любого числа не меньше нуля, поэтому <span class="mth">(x − 4)² + 3 ≥ 3</span>.</div>
+                  <table class="tb"><tr><th>Колонка А</th><th>Колонка Б</th></tr><tr><td><span class="mth">x² − 8x + 19</span></td><td><span class="mth">2</span></td></tr></table>
+                  <div class="co trap"><div class="lb"><svg class="i"><use href="#r-warning"/></svg>Ловушка</div>Не подставляйте одно значение x: ответ должен быть верен для любого x.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PLAYER -->
+          <div class="screen app ply" data-screen="player" hidden>
+            <div class="pt"><div class="tl">Пробный ОРТ №1<small>Математика 1 · сравнение величин</small></div><div style="display:flex;gap:16px;align-items:center"><span class="saved"><svg class="i"><use href="#r-check"/></svg>Сохранено</span><span class="timer"><svg class="i"><use href="#r-timer"/></svg>24:18</span><span class="btn gh sm">Завершить раздел</span></div></div>
+            <div class="pb">
+              <div>
+                <span class="qn">Вопрос 12 из 30</span>
+                <p class="qs">Сравните величины в колонках А и Б, если <span class="mth">x</span> — любое число.</p>
+                <div class="colsq"><div><small>Колонка А</small><span class="mth">x² − 8x + 19</span></div><div><small>Колонка Б</small><span class="mth">2</span></div></div>
+                <div class="opts">
+                  <div class="opt sel"><b>А</b>Больше величина в колонке А</div>
+                  <div class="opt"><b>Б</b>Больше величина в колонке Б</div>
+                  <div class="opt"><b>В</b>Величины равны</div>
+                  <div class="opt"><b>Г</b>Информации недостаточно</div>
+                </div>
+                <div class="pnav"><span class="btn gh sm"><svg class="i"><use href="#r-caret-left"/></svg>Назад</span><span style="display:flex;gap:10px"><span class="btn gh sm"><svg class="i"><use href="#r-bookmark-simple"/></svg>Отметить</span><span class="btn sm">Далее</span></span></div>
+              </div>
+              <div class="pal"><h6>Математика 1 · 30 вопросов</h6>
+                <div class="gridq" id="pal"></div>
+                <div class="sec2"><div><span>Разделы</span><span>время</span></div><div><b style="color:var(--text)">1 Математика 1</b><span>30 мин</span></div><div><span>2 Математика 2</span><span>60 мин</span></div><div><span>3 Аналогии</span><span>20 мин</span></div><div><span>4 Чтение</span><span>60 мин</span></div><div><span>5 Грамматика</span><span>35 мин</span></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RESULT -->
+          <div class="screen app" data-screen="result" hidden>
+            <div class="ab"><div class="l"><span class="brand"><svg><use href="#crest"/></svg>BilimSpace</span><span style="font-weight:600;font-size:14px">Обзор</span><span class="srch"><svg class="i"><use href="#r-magnifying-glass"/></svg>Поиск курсов</span></div><div class="r"><span class="lang">RU</span><span class="pro">Pro</span><span class="av">АО</span></div></div>
+            <div class="ap">
+              <span class="meta">Тесты · Пробный ОРТ №1 · отправлено 14 декабря, 12:40</span>
+              <h4 style="font-size:24px;letter-spacing:-.02em;margin:4px 0 16px">Результат пробного теста</h4>
+              <div class="rs">
+                <div class="card hero2">
+                  <span class="lbl">Ваш балл</span>
+                  <div class="big"><b>178</b><span>из 245 · шкала 60–245</span></div>
+                  <div class="scale"><span class="tr"></span><span class="gc" style="left:85.4%"></span><span class="mk" style="left:63.2%"></span><span class="ticks"><span>60</span><span style="margin-left:auto;margin-right:6%;color:var(--gold-i)">219 · золотой сертификат</span><span>245</span></span></div>
+                  <p class="pct">Выше, чем <b>82,4 %</b> участников (по модели шкалы)</p>
+                  <div class="raw"><div><b>104 / 150</b>верных ответов</div><div><b>3 ч 21 мин</b>из 3 ч 25 мин</div><div><b>69 %</b>точность</div></div>
+                </div>
+                <div class="card brk"><h6>По разделам</h6>
+                  <div class="brow"><span class="tile sm" style="color:var(--m1)"><svg class="i"><use href="#d-scales"/></svg></span><div><div class="nm">Математика 1<span>22 / 30</span></div><div class="bar"><i style="width:73%;background:var(--m1)"></i></div></div><div class="sc">39<small>из 50</small></div></div>
+                  <div class="brow"><span class="tile sm" style="color:var(--m2)"><svg class="i"><use href="#d-math-operations"/></svg></span><div><div class="nm">Математика 2<span>24 / 30</span></div><div class="bar"><i style="width:80%;background:var(--m2)"></i></div></div><div class="sc">41<small>из 50</small></div></div>
+                  <div class="brow"><span class="tile sm" style="color:var(--an)"><svg class="i"><use href="#d-arrows-left-right"/></svg></span><div><div class="nm">Аналогии<span>21 / 30</span></div><div class="bar"><i style="width:70%;background:var(--an)"></i></div></div><div class="sc">36<small>из 50</small></div></div>
+                  <div class="brow"><span class="tile sm" style="color:var(--rd)"><svg class="i"><use href="#d-book-open-text"/></svg></span><div><div class="nm">Чтение<span>19 / 30</span></div><div class="bar"><i style="width:63%;background:var(--rd)"></i></div></div><div class="sc">33<small>из 50</small></div></div>
+                  <div class="brow"><span class="tile sm" style="color:var(--gr)"><svg class="i"><use href="#d-text-aa"/></svg></span><div><div class="nm">Грамматика<span>18 / 30</span></div><div class="bar"><i style="width:60%;background:var(--gr)"></i></div></div><div class="sc">29<small>из 45</small></div></div>
+                </div>
+                <div class="weakbox"><svg class="i" style="color:var(--gr);font-size:22px"><use href="#d-target"/></svg><div><b>46 ошибок ушли в «Повторение».</b> Больше всего в темах: проценты, деепричастный оборот, синонимы в аналогиях.</div><span class="btn sm" style="margin-left:auto">Разобрать ошибки</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- REVIEW -->
+          <div class="screen app" data-screen="review" hidden>
+            <div class="ab"><div class="l"><span class="brand"><svg><use href="#crest"/></svg>BilimSpace</span><span style="font-weight:600;font-size:14px">Обзор</span><span class="srch"><svg class="i"><use href="#r-magnifying-glass"/></svg>Поиск курсов</span></div><div class="r"><span class="lang">RU</span><span class="pro">Pro</span><span class="av">АО</span></div></div>
+            <div class="ap">
+              <div class="eh"><span class="tile co" style="width:44px;height:44px;font-size:26px"><svg class="i"><use href="#d-exam"/></svg></span><div><h4>ОРТ (на русском)</h4><small>Общереспубликанское тестирование · основной тест</small></div></div>
+              <div class="et"><span>Сегодня</span><span>Уроки</span><span>Тесты</span><span class="on">Повторение</span><span>Прогресс</span></div>
+              <div class="rv">
+                <div class="card rvh"><div><h5 style="font-size:18px;margin:0">46 ошибок ждут повторения</h5><span class="meta">Из двух пробных тестов и 9 проверок. Верный ответ переносит вопрос в «Исправленные».</span></div><span class="btn sm">Повторить ошибки</span></div>
+                <div class="rvf"><span class="seg2"><b>Открытые 46</b><span>Исправленные 31</span><span>Отмеченные 12</span></span><span class="fch on">Все части</span><span class="fch">Математика 1</span><span class="fch">Математика 2</span><span class="fch">Аналогии</span><span class="fch">Чтение</span><span class="fch">Грамматика</span></div>
+                <div class="rvl">
+                  <div class="card rvi"><span class="tile sm" style="color:var(--m2)"><svg class="i"><use href="#d-math-operations"/></svg></span><div><b>Товар подешевел на 20 %, затем подорожал на 20 %. Как изменилась цена?</b><span class="meta">Математика 2 · Проценты · Пробный ОРТ №1, вопрос 41</span></div><span class="rvt">ваш ответ: не изменилась</span><span class="pr2">Решить снова</span></div>
+                  <div class="card rvi"><span class="tile sm" style="color:var(--gr)"><svg class="i"><use href="#d-text-aa"/></svg></span><div><b>В каком предложении деепричастный оборот выделен запятыми неверно?</b><span class="meta">Грамматика · Деепричастный оборот · Проверка урока 3</span></div><span class="rvt">ваш ответ: Б</span><span class="pr2">Решить снова</span></div>
+                  <div class="card rvi"><span class="tile sm" style="color:var(--an)"><svg class="i"><use href="#d-arrows-left-right"/></svg></span><div><b>ВРАЧ : БОЛЬНИЦА</b><span class="meta">Аналогии · Место работы · Пробный ОРТ №1, вопрос 68</span></div><span class="rvt">ваш ответ: В</span><span class="pr2">Решить снова</span></div>
+                  <div class="card rvi"><span class="tile sm" style="color:var(--m1)"><svg class="i"><use href="#d-scales"/></svg></span><div><b>Сравните: <span class="mth">0,2³</span> и <span class="mth">0,2²</span></b><span class="meta">Математика 1 · Степени · Пробный ОРТ №2, вопрос 7</span></div><span class="rvt">ваш ответ: А</span><span class="pr2">Решить снова</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ANALYTICS -->
+          <div class="screen app" data-screen="analytics" hidden>
+            <div class="ab"><div class="l"><span class="brand"><svg><use href="#crest"/></svg>BilimSpace</span><span style="font-weight:600;font-size:14px">Обзор</span><span class="srch"><svg class="i"><use href="#r-magnifying-glass"/></svg>Поиск курсов</span></div><div class="r"><span class="lang">RU</span><span class="pro">Pro</span><span class="av">АО</span></div></div>
+            <div class="ap">
+              <div class="eh"><span class="tile co" style="width:44px;height:44px;font-size:26px"><svg class="i"><use href="#d-exam"/></svg></span><div><h4>ОРТ (на русском)</h4><small>Общереспубликанское тестирование · основной тест</small></div></div>
+              <div class="et"><span>Сегодня</span><span>Уроки</span><span>Тесты</span><span>Повторение</span><span class="on">Прогресс</span></div>
+              <div class="ah"><h4 style="font-size:22px;letter-spacing:-.02em">Аналитика</h4><span class="seg2"><span>7 дней</span><b>30 дней</b><span>90 дней</span><span>Год</span></span></div>
+              <div class="an4">
+                <div class="card kpi"><span class="ki" style="color:var(--co);background:var(--co-50)"><svg class="i"><use href="#r-check-circle"/></svg></span><small>Вопросов решено</small><b>1 284</b><span>за 30 дней</span></div>
+                <div class="card kpi"><span class="ki" style="color:var(--ok);background:var(--ok-t)"><svg class="i"><use href="#d-target"/></svg></span><small>Точность</small><b>71 %</b><span>верно 912 из 1 284</span></div>
+                <div class="card kpi"><span class="ki" style="color:var(--an);background:var(--an-t)"><svg class="i"><use href="#r-bookmark-simple"/></svg></span><small>Сохранено</small><b>12</b><span>вопросов с флажком</span></div>
+                <div class="card kpi"><span class="ki" style="color:#e8590c;background:var(--gold-t)"><svg class="i"><use href="#f-fire"/></svg></span><small>Серия</small><b>12 дней</b><span>Рекорд: 19 дней</span></div>
+              </div>
+              <div class="card blk" style="margin-top:14px"><div class="bh"><div><h6>Активность</h6><p class="meta">Ответы по дням</p></div><span class="lg2"><i style="background:var(--acc-h)"></i>Верно<i class="hat"></i>Неверно</span></div><div class="chart tall" id="chart"></div><div class="chx"><span>18 нояб.</span><span>28 нояб.</span><span>8 дек.</span><span>17 дек.</span></div></div>
+              <div class="an2">
+                <div class="card blk"><h6>Математика</h6><p class="meta">Точность по темам</p>
+                  <div class="tp2"><span>Сравнение величин</span><small>212 ответов</small><div class="bar"><i style="width:88%;background:var(--acc-h)"></i></div><b style="color:#047857">88 %</b></div>
+                  <div class="tp2"><span>Уравнения</span><small>164 ответа</small><div class="bar"><i style="width:81%;background:var(--acc-m)"></i></div><b style="color:#b45309">81 %</b></div>
+                  <div class="tp2"><span>Дроби</span><small>98 ответов</small><div class="bar"><i style="width:72%;background:var(--acc-m)"></i></div><b style="color:#b45309">72 %</b></div>
+                  <div class="tp2"><span>Проценты</span><small>87 ответов</small><div class="bar"><i style="width:48%;background:var(--acc-l)"></i></div><b style="color:#be123c">48 %</b></div>
+                </div>
+                <div class="card blk"><h6>Язык</h6><p class="meta">Точность по темам</p>
+                  <div class="tp2"><span>Главная мысль</span><small>140 ответов</small><div class="bar"><i style="width:79%;background:var(--acc-m)"></i></div><b style="color:#b45309">79 %</b></div>
+                  <div class="tp2"><span>Детали текста</span><small>122 ответа</small><div class="bar"><i style="width:86%;background:var(--acc-h)"></i></div><b style="color:#047857">86 %</b></div>
+                  <div class="tp2"><span>Синонимы</span><small>76 ответов</small><div class="bar"><i style="width:57%;background:var(--acc-l)"></i></div><b style="color:#be123c">57 %</b></div>
+                  <div class="tp2"><span>Деепричастный оборот</span><small>64 ответа</small><div class="bar"><i style="width:53%;background:var(--acc-l)"></i></div><b style="color:#be123c">53 %</b></div>
+                </div>
+              </div>
+              <div class="card blk" style="margin-top:14px"><h6>Время занятий в день</h6><p class="meta">Минуты по дням и разделам · в среднем 38 мин</p><div class="chart tall stack3" id="time"></div>
+                <div class="lg3"><span><i style="background:var(--m1)"></i>Математика 1</span><span><i style="background:var(--m2)"></i>Математика 2</span><span><i style="background:var(--an)"></i>Аналогии</span><span><i style="background:var(--rd)"></i>Чтение</span><span><i style="background:var(--gr)"></i>Грамматика</span></div></div>
+              <div class="an2">
+                <div class="card blk"><h6>Самое активное время</h6><p class="meta">Чаще всего вы занимаетесь в 20:00–21:00</p><div class="chart hrs" id="hours"></div><div class="chx"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div></div>
+                <div class="card blk"><h6>Сессии занятий</h6><p class="meta">Последние 7 дней</p>
+                  <div class="ses"><span>чт, 17 дек. · 20:05–20:52</span><span>47 мин · 58 ответов</span><b style="color:#047857">верно 81 %</b></div>
+                  <div class="ses"><span>ср, 16 дек. · 19:40–20:15</span><span>35 мин · 41 ответ</span><b style="color:#b45309">верно 68 %</b></div>
+                  <div class="ses"><span>вт, 15 дек. · 21:10–21:34</span><span>24 мин · 30 ответов</span><b style="color:#047857">верно 87 %</b></div>
+                  <div class="ses"><span>пн, 14 дек. · 12:40–16:05</span><span>3 ч 25 мин · 150 ответов</span><b style="color:#b45309">верно 69 %</b></div>
+                </div>
+              </div>
+              <div class="card blk" style="margin-top:14px"><h6>Моя активность</h6><p class="meta">2 914 ответов за год</p><div class="year" id="year"></div></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+      <div class="cap" id="cap"></div>
+    </div>
+  </div>
+</section>
+
+<!-- CATALOG -->
+<section class="sec" id="catalog">
+  <div class="wrap">
+    <h2>Экзамены и курсы</h2>
+    <p class="sub">ОРТ открыт на кыргызском и русском. Предметные тесты ОРТ, олимпиады и НЦТ появятся здесь же.</p>
+    <div class="cat">
+      <article class="card cc">
+        <div class="cover" style="--t:#eef5ff;--i:var(--co-800);--gl:rgb(3 105 218 / .09)"><span class="grid"></span><span class="spec">ЖРТ<small>Жалпы республикалык тестирлөө</small></span><img class="art" src="{{COV_ort}}" alt=""></div>
+        <div class="bd"><h3>ЖРТ (кыргыз тилинде)</h3><span class="meta">31 модуль · 198 сабак · сынамык тесттер</span><div class="row"><span class="chip open">Открыт</span><span class="meta">кыргызча</span></div></div>
+      </article>
+      <article class="card cc">
+        <div class="cover" style="--t:#eef5ff;--i:var(--co-800);--gl:rgb(3 105 218 / .09)"><span class="grid"></span><span class="spec">ОРТ<small>Общереспубликанское тестирование</small></span><img class="art" src="{{COV_ort}}" alt=""></div>
+        <div class="bd"><h3>ОРТ (на русском)</h3><span class="meta">28 модулей · 196 уроков · пробные тесты</span><div class="row"><span class="chip open">Открыт</span><span class="meta">по-русски</span></div></div>
+      </article>
+      <article class="card cc">
+        <div class="cover" style="--t:#fff6dc;--i:#8a5a00;--gl:rgb(168 107 0 / .10)"><span class="grid"></span><span class="spec">Олимп<small>Олимпиады по предметам</small></span><img class="art" src="{{COV_olympiad}}" alt=""></div>
+        <div class="bd"><h3>Олимпиады</h3><span class="meta">Задачи прошлых лет с разборами</span><div class="row"><span class="chip soon">Скоро</span></div></div>
+      </article>
+    </div>
+    <h3 style="font-size:20px;margin-top:40px;letter-spacing:-.02em">Предметные тесты ОРТ <span class="chip soon" style="vertical-align:4px;margin-left:6px">скоро</span></h3>
+    <div class="subj" id="subj"></div>
+  </div>
+</section>
+
+<!-- HOW -->
+<section class="sec">
+  <div class="wrap">
+    <h2>Как идёт подготовка</h2>
+    <p class="sub">Пять шагов, которые повторяются до экзамена. Каждый новый пробный тест показывает, сколько баллов прибавилось.</p>
+    <div class="steps2 five">
+      <article class="st">
+        <div class="stv"><div class="mini"><span class="meta">Пробный ОРТ №1</span><b class="sc2b" style="font-size:34px">178<small> из 245</small></b>
+          <div class="mb"><span>Математика 1</span><i style="--w:73%;--c:var(--m1)"></i></div><div class="mb"><span>Математика 2</span><i style="--w:80%;--c:var(--m2)"></i></div><div class="mb"><span>Аналогии</span><i style="--w:70%;--c:var(--an)"></i></div><div class="mb"><span>Чтение</span><i style="--w:63%;--c:var(--rd)"></i></div><div class="mb"><span>Грамматика</span><i style="--w:60%;--c:var(--gr)"></i></div></div></div>
+        <span class="n">1</span><h3>Пробный тест</h3><p>Все пять частей и таймеры ОРТ. Балл и разделы, где теряются баллы.</p>
+      </article>
+      <article class="st">
+        <div class="stv"><div class="mini"><span class="meta">Грамматика · слабая тема</span><b style="font-size:15px">Деепричастный оборот</b><span class="sq" style="margin:10px 0"><i class="d"></i><i class="d"></i><i class="s nx"></i><i></i><i></i><span class="sep"></span><i class="r"><svg class="i"><use href="#f-star"/></svg></i></span><span class="meta">Видео 4 мин · текст 8 мин · проверка, 5 вопросов</span><span class="pbtn" style="margin-top:10px">Продолжить урок</span></div></div>
+        <span class="n">2</span><h3>Уроки по слабым темам</h3><p>Короткое видео, разбор и проверка из пяти заданий по каждой теме.</p>
+      </article>
+      <article class="st">
+        <div class="stv"><div class="mini"><div style="display:flex;justify-content:space-between;align-items:center"><span class="meta">Практика · Проценты · средний</span><span class="meta">3 / 10</span></div>
+          <b style="font-size:13.5px;line-height:1.35;margin:4px 0 6px">Цена выросла с 400 до 500 сом. На сколько процентов?</b>
+          <div class="po"><span><b>А</b>20 %</span><span class="ok"><b>Б</b>25 %<em>Верно</em></span><span><b>В</b>100 %</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><span class="meta">Лучший результат 80 %</span><span class="pbtn">Дальше</span></div></div></div>
+        <span class="n">3</span><h3>Практика</h3><p>Наборы заданий по разделу, теме и сложности. Ответ и решение сразу после каждого вопроса.</p>
+      </article>
+      <article class="st">
+        <div class="stv"><div class="mini"><span class="meta">Повторение</span><div class="fix"><b>46</b><span>ошибок</span><svg class="i"><use href="#r-arrow-right"/></svg><b style="color:var(--ok)">31</b><span>исправлено</span></div>
+          <div class="mr"><span>Товар подешевел на 20 %…</span><em>Решить снова</em></div><div class="mr"><span>ВРАЧ : БОЛЬНИЦА</span><em>Решить снова</em></div><div class="mr ok"><span>0,2³ и 0,2²</span><em>исправлено</em></div></div></div>
+        <span class="n">4</span><h3>Повторение</h3><p>Ошибки из тестов и практики собираются в одном месте и уходят, когда решены верно.</p>
+      </article>
+      <article class="st">
+        <div class="stv"><div class="mini"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="meta">Пробные тесты</span><b style="color:var(--ok);font-size:14px">+38 баллов</b></div>
+          <div class="grow" id="grow"></div>
+          <div class="chx" style="margin-top:4px"><span>№1</span><span>№2</span><span>№3</span><span>№4</span></div></div></div>
+        <span class="n">5</span><h3>Снова пробный тест</h3><p>Новый вариант каждые одну-две недели. Видно, сколько баллов прибавилось и что осталось подтянуть.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- TEACHERS + SCHOOLS -->
+<section class="sec" id="teach">
+  <div class="wrap">
+    <h2>Учителям, репетиторам и школам</h2>
+    <p class="sub">Учитель может работать один, а школа или учебный центр подключает всех своих учителей и классы. Тот же конструктор курсов, тот же банк заданий.</p>
+    <div class="tcomp">
+      <div class="card tc-main">
+        <div class="tch"><div><span class="meta">Мои курсы · преподаватель</span><h4>Математика, 11 «А»</h4></div><span class="code"><span class="meta">Код курса</span><b>KX7-29Q</b></span></div>
+        <div class="tmods">
+          <div class="tm"><span class="tile sm" style="color:var(--m2)"><svg class="i"><use href="#d-math-operations"/></svg></span><div><b>Модуль 1 · Уравнения</b><span class="meta">4 урока · 2 теста · 1 задание</span></div><span class="chip open">опубликован</span></div>
+          <div class="tm"><span class="tile sm" style="color:var(--m1)"><svg class="i"><use href="#d-scales"/></svg></span><div><b>Модуль 2 · Сравнение величин</b><span class="meta">5 уроков · тест из банка ОРТ, 20 вопросов</span></div><span class="chip open">опубликован</span></div>
+          <div class="tm"><span class="tile sm" style="color:var(--gr)"><svg class="i"><use href="#r-pencil-simple-line"/></svg></span><div><b>Модуль 3 · Проценты</b><span class="meta">черновик · 2 урока</span></div><span class="chip soon">черновик</span></div>
+        </div>
+        <div class="gbk"><div class="gbh"><b>Журнал</b><span class="meta">24 ученика · средний балл 74 %</span></div>
+          <div class="gbg" id="gbg"></div>
+        </div>
+      </div>
+      <div class="tc-side">
+        <div class="card tc-s"><span class="ki2" style="color:var(--gr);background:var(--gr-t)"><svg class="i"><use href="#r-file-text"/></svg></span><div><b>3 работы на проверке</b><span class="meta">Эссе «Мой край» · сдано вчера</span></div><span class="btn sm gh">Проверить</span></div>
+        <div class="card tc-s"><span class="ki2" style="color:var(--co);background:var(--co-50)"><svg class="i"><use href="#d-chart-line-up"/></svg></span><div><b>Слабая тема класса: проценты</b><span class="meta">58 % верных в тесте 2</span></div></div>
+        <div class="card tc-org"><div class="orgh"><span class="ki2" style="color:var(--ch);background:var(--ch-t)"><svg class="i"><use href="#d-bank"/></svg></span><div><b>Лицей №61 · организация</b><span class="meta">администратор школы</span></div></div>
+          <div class="orgs"><div><b>14</b><span>учителей</span></div><div><b>38</b><span>курсов</span></div><div><b>612</b><span>учеников</span></div></div>
+          <div class="orgl"><span>Отделы: математика, языки, естественные науки</span><span>Импорт списков учеников из таблицы</span><span>Общие банки заданий для всех учителей</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="ctas" style="margin-top:26px"><a class="btn" style="background:var(--text)" href="#">Подать заявку учителя</a><a class="btn gh" href="#contact">Подключить школу</a></div>
+  </div>
+</section>
+
+<section class="sec" id="contact">
+  <div class="wrap">
+    <h2>Подключить школу или учебный центр</h2>
+    <p class="sub">Позвоните или напишите: покажем платформу, создадим организацию и перенесём списки учеников.</p>
+    <div class="ct">
+      <div class="card cti"><span class="ki2" style="color:var(--co);background:var(--co-50)"><svg class="i"><use href="#r-clock"/></svg></span><div><span class="meta">Телефон</span><b class="ph-ph">+996 ··· ·· ·· ··</b></div></div>
+      <div class="card cti"><span class="ki2" style="color:var(--ok);background:var(--ok-t)"><svg class="i"><use href="#r-check-circle"/></svg></span><div><span class="meta">WhatsApp и Telegram</span><b class="ph-ph">тот же номер</b></div></div>
+      <div class="card cti"><span class="ki2" style="color:var(--an);background:var(--an-t)"><svg class="i"><use href="#r-file-text"/></svg></span><div><span class="meta">Почта</span><b class="ph-ph">адрес появится</b></div></div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <section class="end">
+    <div><h2>Начни с первого пробного теста</h2><p>Бесплатно. Через три часа ты знаешь свой балл и с чего начать.</p><a class="btn" href="#">Начать бесплатно</a></div>
+  </section>
+  <footer class="ft"><span class="brand" style="font-size:15px"><svg style="width:22px;height:22px"><use href="#crest"/></svg>BilimSpace</span><nav><a href="#">Помощь</a><a href="#">О нас</a><a href="#">Контакты</a><a href="#">Документы</a></nav><span>© 2026 BilimSpace</span></footer>
+
+</div>
+
+<script>
+(function(){
+  const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+
+  // palette 30
+  const pal=$('#pal'); for(let i=1;i<=30;i++){const s=document.createElement('span');s.textContent=i;if(i<12)s.className='a';if(i===12)s.className='c';if(i===7||i===9)s.className+=' f';pal.appendChild(s);}
+  // activity chart (14 days, example)
+  // example student, 30 days
+  const rnd=(i,a)=>Math.abs(Math.sin(i*12.9898+a)*43758.5453)%1;
+  $('#chart').innerHTML=Array.from({length:30},(_,i)=>{const off=rnd(i,1)<.15;const c=off?0:Math.round(18+rnd(i,2)*40+i*.8),w=off?0:Math.round(5+rnd(i,3)*14);return `<div><i class="c" style="height:${c*1.6}px"></i><i class="w" style="height:${w*1.6}px"></i></div>`}).join('');
+  const SC=['--m1','--m2','--an','--rd','--gr'];
+  $('#time').innerHTML=Array.from({length:30},(_,i)=>{const off=rnd(i,1)<.15;if(off)return '<div></div>';return '<div>'+SC.map((v,k)=>`<i style="height:${Math.round(rnd(i,k+5)*14+(k===1?6:2))*1.6}px;background:var(${v});border-radius:0"></i>`).join('')+'</div>'}).join('');
+  const HR=[0,0,0,0,0,0,0,0,1,1,2,3,4,3,2,2,4,7,10,14,22,18,9,3];
+  $('#hours').innerHTML=HR.map((v,i)=>`<div><i class="c" style="height:${v*4.4}px;background:${i===20?'var(--co)':'var(--co-200)'}"></i></div>`).join('');
+  $('#year').innerHTML=Array.from({length:364},(_,i)=>{const w=Math.floor(i/7);const base=w<30?0:w<38?.35:.75;const r=rnd(i,9);const v=r<1-base?0:Math.min(4,1+Math.floor(rnd(i,4)*4*(w/52+.3)));return `<i class="${v?'l'+v:''}"></i>`}).join('');
+
+  // teacher gradebook (example class)
+  const NM=['Айпери Т.','Бектур А.','Дарина К.','Эмир С.','Нурай М.'],HD=['Т1','У2','У3','Т2','У4','Эссе','У5','Т3'];
+  const cell=v=>v===null?'<i style="background:#f4f4f5;color:#a1a1aa">—</i>':`<i style="background:${v>=85?'#d1fae5':v>=60?'#fef3c7':'#ffe4e6'};color:${v>=85?'#047857':v>=60?'#b45309':'#be123c'}">${v}</i>`;
+  let g='<span></span>'+HD.map(h=>`<span class="hd">${h}</span>`).join('');
+  NM.forEach((n,r)=>{g+=`<span class="nm">${n}</span>`+HD.map((_,c)=>{const x=rnd(r*9+c,7);return cell(x<.08?null:Math.round(45+x*55))}).join('')});
+  $('#gbg').innerHTML=g;
+
+  {const nm=['Айпери Т.','Бектур А.','Дарина К.','Эмир С.'];let g='<span></span>'+['Т1','У2','Т2','У3','Эссе','Т3'].map(h=>`<span class="meta" style="font-size:8.5px;text-align:center">${h}</span>`).join('');
+   nm.forEach((n,r)=>{g+=`<span class="nm">${n}</span>`+[0,1,2,3,4,5].map(c=>{const x=rnd(r*7+c,11);const v=x<.1?null:Math.round(45+x*55);return v===null?'<i style="background:#f4f4f5;color:#a1a1aa">—</i>':`<i style="background:${v>=85?'#d1fae5':v>=60?'#fef3c7':'#ffe4e6'};color:${v>=85?'#047857':v>=60?'#b45309':'#be123c'}">${v}</i>`}).join('')});
+   $('#gb2').innerHTML=g;
+   const cls=[['11 «А»',171],['11 «Б»',158],['11 «В»',182],['10 «А»',149],['10 «Б»',163]];
+   $('#bc').innerHTML=cls.map(([c,v])=>`<div class="${v>=180?'top':''}"><b style="font-size:9px;color:var(--text)">${v}</b><i style="height:${(v-120)*0.72}px"></i>${c}</div>`).join('');}
+  {const sc=[158,171,178,196],lo=120,hi=245,H=110;
+   $('#grow').innerHTML=`<span class="gl" style="bottom:${(219-lo)/(hi-lo)*H}px"><span>219 · золотой сертификат</span></span>`+sc.map(v=>`<div>${v}<i style="height:${(v-lo)/(hi-lo)*H}px"></i></div>`).join('');}
+  // subject test covers
+  const COV={math:'{{COV_math}}',physics:'{{COV_physics}}',chemistry:'{{COV_chemistry}}',biology:'',history:'{{COV_history}}',kyrgyz:'{{COV_kyrgyz}}',russian:'{{COV_russian}}',english:'{{COV_english}}'};
+  const S=[['Математика','x²','--m2','--m2-t','math'],['Физика','F=ma','--ph','--ph-t','physics'],['Химия','H₂O','--ch','--ch-t','chemistry'],['Биология','ДНК','--bi','--bi-t','biology'],['История','1991','--hi','--hi-t','history'],['Кыргыз тили','Окуган<br>озот','--ky','--ky-t','kyrgyz'],['Русский язык','Ученье —<br>свет','--ru','--ru-t','russian'],['Английский','Knowledge<br>is power','--en','--en-t','english']];
+  $('#subj').innerHTML=S.map(([n,sp,i,t,k])=>`<article class="card sc2"><div class="cover" style="--t:var(${t});--i:var(${i});--gl:color-mix(in srgb,var(${i}) 10%,transparent)"><span class="grid"></span>${COV[k]?`<img class="art" src="${COV[k]}" alt="">`:`<svg class="i glyph"><use href="#d-dna"/></svg>`}<span class="spec${sp.includes('<br>')?' phr':''}">${sp}</span></div><div class="bd"><h4>${n}</h4><span class="meta">кыргызча · по-русски</span></div></article>`).join('');
+
+  // tour
+  const CAP={
+    lessons:['bilimspace.org/ru/courses/ort/lessons','Уроки по разделам ОРТ','Все модули по пяти частям экзамена. Квадраты показывают каждый урок: пройден, начат, проверка на 85 %+.',['«Далее» всегда на месте: модуль не прыгает','Слева разделы и модули, справа уроки','Звезда: тест по всему модулю']],
+    lesson:['bilimspace.org/ru/courses/ort/modules/…/items/…','Урок: видео, текст, проверка','Короткое видео, объяснение с примерами и «Проверь себя» в конце.',['«Главное», «Ловушка», «Вспомни» разного цвета','Формулы набраны как в учебнике','Читается с телефона, без горизонтальной прокрутки']],
+    player:['bilimspace.org/ru/courses/ort/attempts/…','Пробный тест по правилам ОРТ','Пять частей в том же порядке, с теми же таймерами. К прошлой части не вернуться.',['Ответы сохраняются сразу','Вопросы можно отмечать и вернуться к ним внутри части','Работает с телефона']],
+    result:['bilimspace.org/ru/courses/ort/attempts/…/result','Балл по шкале ОРТ и разбор','Балл 60–245, место среди участников и результат по каждому разделу.',['Видно, сколько до золотого сертификата (219)','Ошибки уходят в «Повторение»','Темы, где теряются баллы']],
+    review:['bilimspace.org/ru/courses/ort/review','Повторение ошибок','Каждый неверный ответ из тестов и проверок попадает сюда и ждёт, пока его не решат правильно.',['Открытые, исправленные и отмеченные вопросы','Фильтр по частям экзамена','«Решить снова» прямо из списка']],
+    analytics:['bilimspace.org/ru/courses/ort/progress','Подробная аналитика','Точность по каждой теме, время по разделам, самые активные часы, сессии и календарь за год.',['Период: 7, 30, 90 дней или год','Темы: хорошо, средне, слабо','Время занятий по пяти частям ОРТ']]};
+  const vp=$('#vp'); let cur='lessons';
+  function fit(){const w=vp.clientWidth,s=w/1040;const el=$(`.screen[data-screen="${cur}"]`);el.style.transform=`scale(${s})`;vp.style.height=Math.ceil(el.offsetHeight*s)+'px';}
+  function show(k){cur=k;$$('.screen').forEach(s=>s.hidden=s.dataset.screen!==k);$$('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.s===k)));
+    const [u,h,p,li]=CAP[k];$('#url').textContent=u;$('#cap').innerHTML=`<h3>${h}</h3><p>${p}</p><ul>${li.map(x=>`<li><svg class="i"><use href="#r-check"/></svg><span>${x}</span></li>`).join('')}</ul>`;fit();}
+  $$('.tabs button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.s)));
+  new ResizeObserver(fit).observe(vp);
+  show('lessons');
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+})();
+</script>

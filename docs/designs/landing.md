@@ -1,6 +1,6 @@
 # Landing page (whole platform: ORT, olympiads, НЦТ; students, teachers, schools)
 
-**Status:** proposed (2026-12-18/19). Preview v4 is the current proposal; not built. Owner decisions so far:
+**Status:** proposed (2026-12-18/19). Preview v5 is the current proposal; not built. Owner decisions so far:
 `../rules/PRODUCT_DECISIONS.md` «Owner 2026-12-18/19 (landing)». Brand: `brand-rework.md`.
 
 ## 1. Previews (each version kept)
@@ -9,13 +9,14 @@
 |---|---|---|
 | v2 | https://claude.ai/artifact/JFpmP1V41jte3Pc3H4PUXa (version 2) | vision, «Для кого» with AI people, six-screen tour, teacher + school view |
 | v3 | https://claude.ai/artifact/CTHVaLnL65dopiqr6dpN1Z | headline B, no lead text, illustrated catalog covers, illustrations vs real photos switch |
-| **v4** | https://claude.ai/artifact/8WeCkXWBVLzDuptVAMNVrT | product mockups instead of AI people, visual steps, proverb language covers, contact block |
+| v4 | https://claude.ai/artifact/8WeCkXWBVLzDuptVAMNVrT | product mockups instead of AI people, visual steps, proverb language covers, contact block |
+| **v5** | https://claude.ai/artifact/RLH1rjobChyXbYPL7ERXwD | v4 + a five-step cycle: mock test → lessons → practice → Повторение → next mock (score growth to the 219 line) |
 
-Sources: `../screens/landing-2026-12/` (`src/tpl_v2|v3|v4.html`, `src/build.py`, `assets/*.webp`, the generated
-originals in `generated/`, built pages in `built/`). Rebuild: `python3 docs/screens/landing-2026-12/src/build.py v4
-/tmp/landing-v4.html`. Always make a new `tpl_vN.html` for a new round; never edit an older one (owner 2026-12-19).
+Sources: `../screens/landing-2026-12/` (`src/tpl_v2|v3|v4|v5.html`, `src/build.py`, `assets/*.webp`, the generated
+originals in `generated/`, built pages in `built/`). Rebuild: `python3 docs/screens/landing-2026-12/src/build.py v5
+/tmp/landing-v5.html`. Always make a new `tpl_vN.html` for a new round; never edit an older one (owner 2026-12-19).
 
-## 2. Page (v4), top to bottom
+## 2. Page (v5), top to bottom
 
 1. **Header:** crest, Что внутри · Экзамены · Учителям, RU, Войти, «Начать бесплатно».
 2. **Hero:** «Готовься к экзаменам как к настоящим» (option B), no lead paragraph; buttons «Начать бесплатно» and
@@ -36,8 +37,10 @@ originals in `generated/`, built pages in `built/`). Rebuild: `python3 docs/scre
 6. **Экзамены и курсы:** ЖРТ / ОРТ / Олимпиады cards and the eight subject-test cards; covers = subject tint +
    typographic specimen (x², F=ma, H₂O, ДНК, 1991) + an illustration on the right; languages carry proverbs instead
    of alphabets («Окуган озот», «Ученье — свет», «Knowledge is power»).
-7. **Как идёт подготовка:** three numbered steps with mini product cards (score by section → lesson on a weak topic
-   → Повторение 46 → 31 исправлено).
+7. **Как идёт подготовка (v5):** five steps that repeat until the exam, each with a mini product card: 1 Пробный тест
+   (score by section) → 2 Уроки по слабым темам → 3 Практика (sets by section, topic, difficulty; answer and solution
+   after each question) → 4 Повторение (46 → 31 исправлено) → 5 Снова пробный тест (158 → 171 → 178 → 196 against
+   the 219 golden-certificate line; example numbers).
 8. **Учителям, репетиторам и школам:** teacher course with code and gradebook, work to check, school organization card;
    buttons «Подать заявку учителя» and «Подключить школу» (→ contact).
 9. **Подключить школу:** phone, WhatsApp/Telegram, e-mail: placeholders until the owner gives the number.
@@ -58,6 +61,6 @@ originals in `generated/`, built pages in `built/`). Rebuild: `python3 docs/scre
    для каждого ученика Кыргызстана, из любого города и села»).
 2. The contact phone number and e-mail for «Подключить школу».
 3. The Free/Pro section (no prices yet; Finik is live but off).
-4. v4 approval; then build: `app/[lang]/page.tsx` + `components/landing/*` (header link to /home when signed in),
+4. v5 approval; then build: `app/[lang]/page.tsx` + `components/landing/*` (header link to /home when signed in),
    real screens rendered from the app components or kept as static images, and the same covers in the in-app catalog
    (`CourseCardCover`, `courseMarkKey`: new language marks).

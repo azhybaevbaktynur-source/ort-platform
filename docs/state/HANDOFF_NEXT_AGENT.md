@@ -20,9 +20,9 @@
   #0369da, `slate` classes carry zinc, white student page, crest logo and app icons, `@phosphor-icons/react`
   (option B; icon rule), mascot cut-outs (only on white), lesson reading CSS, «Уроки» and «Обзор» per preview v4.
   Same deploy: lesson video bar auto-hide (162f3ce9) and module names inside their subject (fc8b16b3).
-- **Landing (in design, not built):** `docs/designs/landing.md`; preview v4 https://claude.ai/artifact/8WeCkXWBVLzDuptVAMNVrT
-  (v2, v3 kept); sources and rebuild script in `docs/screens/landing-2026-12/`. Owner still to give: the vision wording,
-  the contact number, v4 approval; then build it and the same covers in the in-app catalog.
+- **Landing (in design, not built):** `docs/designs/landing.md`; preview v5 https://claude.ai/artifact/RLH1rjobChyXbYPL7ERXwD
+  (v2–v4 kept); sources and rebuild script in `docs/screens/landing-2026-12/`. Owner still to give: the vision wording,
+  the contact number, v5 approval; then build it and the same covers in the in-app catalog.
 - **Next:** Phase 2b (the remaining lucide icons in student pages → Phosphor; no arrows after link text), Phase 3
   landing (parked by the owner; new headline needed; the current landing hero puts the mascot on #edf4fe), student
   video tours (`docs/designs/student-tour-videos.md`: 9:16, the studio's male TTS voice), the real Free/Pro split.
