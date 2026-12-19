@@ -1,6 +1,6 @@
 # Landing page (whole platform: ORT, olympiads, НЦТ; students, teachers, schools)
 
-**Status:** proposed (2026-12-18/19). Preview v5 is the current proposal; not built. Owner decisions so far:
+**Status:** proposed (2026-12-18/19). Preview v6 is the current proposal; not built. Owner decisions so far:
 `../rules/PRODUCT_DECISIONS.md` «Owner 2026-12-18/19 (landing)». Brand: `brand-rework.md`.
 
 ## 1. Previews (each version kept)
@@ -10,11 +10,12 @@
 | v2 | https://claude.ai/artifact/JFpmP1V41jte3Pc3H4PUXa (version 2) | vision, «Для кого» with AI people, six-screen tour, teacher + school view |
 | v3 | https://claude.ai/artifact/CTHVaLnL65dopiqr6dpN1Z | headline B, no lead text, illustrated catalog covers, illustrations vs real photos switch |
 | v4 | https://claude.ai/artifact/8WeCkXWBVLzDuptVAMNVrT | product mockups instead of AI people, visual steps, proverb language covers, contact block |
-| **v5** | https://claude.ai/artifact/RLH1rjobChyXbYPL7ERXwD | v4 + a five-step cycle: mock test → lessons → practice → Повторение → next mock (score growth to the 219 line) |
+| v5 | https://claude.ai/artifact/RLH1rjobChyXbYPL7ERXwD | v4 + a five-step cycle: mock test → lessons → practice → Повторение → next mock (score growth to the 219 line) |
+| **v6** | https://claude.ai/artifact/BmhcGZZnaHYsjoFnDwBoWo | v5 without the dotted grey mockup backgrounds (plain white); «Для кого» teacher and school cards and the teacher section show the redesigned staff screens (`assets/st_*.webp`, rendered from the staff preview `staff-ui-redesign.md` §5) |
 
-Sources: `../screens/landing-2026-12/` (`src/tpl_v2|v3|v4|v5.html`, `src/build.py`, `assets/*.webp`, the generated
-originals in `generated/`, built pages in `built/`). Rebuild: `python3 docs/screens/landing-2026-12/src/build.py v5
-/tmp/landing-v5.html`. Always make a new `tpl_vN.html` for a new round; never edit an older one (owner 2026-12-19).
+Sources: `../screens/landing-2026-12/` (`src/tpl_v2…v6.html`, `src/build.py`, `assets/*.webp`, the generated
+originals in `generated/`, built pages in `built/`). Rebuild: `python3 docs/screens/landing-2026-12/src/build.py v6
+/tmp/landing-v6.html`. Always make a new `tpl_vN.html` for a new round; never edit an older one (owner 2026-12-19).
 
 ## 2. Page (v5), top to bottom
 
@@ -57,14 +58,14 @@ originals in `generated/`, built pages in `built/`). Rebuild: `python3 docs/scre
 
 ## 4. Open (owner)
 
-0. Owner 2026-12-19 on v5: the dotted grey backgrounds behind the mockup cards («Для кого», «Как идёт подготовка»)
-   must go (plain white, or a quieter treatment). The teacher and school cards wait for the staff redesign
-   (`staff-ui-redesign.md`), then show real pages.
+0. Done in v6: the dotted backgrounds are plain white; the teacher and school cards show the proposed staff screens
+   (still renders of the preview: after the staff build, real app screenshots replace `st_*.webp`). The landing header
+   nav is 2 px wider than a 390 px phone (since v5; fix in the real build).
 
 1. The vision line (the draft or: «Знания, а не адрес, должны решать результат экзамена»; «Сильная подготовка к ОРТ —
    для каждого ученика Кыргызстана, из любого города и села»).
 2. The contact phone number and e-mail for «Подключить школу».
 3. The Free/Pro section (no prices yet; Finik is live but off).
-4. v5 approval; then build: `app/[lang]/page.tsx` + `components/landing/*` (header link to /home when signed in),
+4. v6 approval; then build: `app/[lang]/page.tsx` + `components/landing/*` (header link to /home when signed in),
    real screens rendered from the app components or kept as static images, and the same covers in the in-app catalog
    (`CourseCardCover`, `courseMarkKey`: new language marks).

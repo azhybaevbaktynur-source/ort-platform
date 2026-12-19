@@ -1,0 +1,572 @@
+<title>BilimSpace staff redesign v1</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: a review sheet. Each screen sits in a plain browser or phone frame on white, with a short list of what
+   changed (finding ids from staff-ui-redesign.md §4) beside it. The app itself is the student brand: white canvas,
+   zinc hairlines, Лазурит only for actions, active items and links, Phosphor icons. Light only, like the app. */
+:root{
+  color-scheme:light;
+  --font:"Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bg:#ffffff; --subtle:#fafafa; --hover:#f4f4f5; --line:#e4e4e7; --line-2:#d4d4d8;
+  --text:#18181b; --text-2:#3f3f46; --muted:#71717a; --faint:#a1a1aa;
+  --co:#0369da; --co-700:#0559c0; --co-200:#c9defe; --co-50:#edf4fe;
+  --ok:#0a7d3e; --ok-t:#ecfbef; --warn:#a85d00; --warn-t:#fff4e0; --bad:#c22f2f; --bad-t:#fdecec;
+  --gold:#f2a900; --gold-t:#fff6d9;
+  --t-page:#315fcf; --t-test:#7c44c3; --t-task:#c85d02; --t-file:#05837e;
+  --m-math:#315fcf; --m-lang:#c6375c; --m-sci:#05837e;
+  --sheet:#f4f4f5;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+svg.i{width:18px;height:18px;fill:currentColor;flex:none}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--co);outline-offset:2px}
+
+/* ---------- review sheet ---------- */
+.sheet{max-width:1400px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.sheet>header h1{font-size:28px;line-height:1.2;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
+.sheet>header p{margin:0;color:var(--muted);max-width:70ch}
+.nav{display:flex;flex-wrap:wrap;gap:6px;margin:24px 0 8px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:10px 0;z-index:5;border-bottom:1px solid var(--line)}
+.nav a{padding:7px 12px;border-radius:999px;color:var(--text-2);text-decoration:none;font-weight:500}
+.nav a:hover{background:var(--hover)}
+.shot{margin-top:48px;scroll-margin-top:70px}
+.shot>h2{font-size:20px;margin:0 0 4px;letter-spacing:-.01em}
+.shot>.sub{color:var(--muted);margin:0 0 16px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:24px;align-items:start}
+.notes{font-size:13.5px;color:var(--text-2)}
+.notes h3{font-size:13px;margin:0 0 8px;color:var(--text)}
+.notes ul{margin:0;padding-left:18px;display:grid;gap:7px}
+.notes code{font-family:inherit;font-size:12px;color:var(--muted);background:var(--hover);padding:0 4px;border-radius:4px}
+@media (max-width:980px){.pair{grid-template-columns:minmax(0,1fr)}}
+
+/* browser frame: the desktop app at a fixed 1200 px width; scrolls inside its own box on narrow screens */
+.frame{border:1px solid var(--line-2);border-radius:12px;overflow:hidden;background:var(--bg);box-shadow:0 1px 2px rgb(24 24 27/.04),0 18px 40px -24px rgb(24 24 27/.25)}
+.frame .chrome{height:30px;background:var(--sheet);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:0 12px}
+.frame .chrome i{width:9px;height:9px;border-radius:50%;background:var(--line-2)}
+.frame .chrome span{margin-left:12px;font-size:11.5px;color:var(--muted)}
+.scroll{overflow-x:auto}
+.app{min-width:1000px;min-height:560px;font-size:14px}
+
+/* ---------- the app ---------- */
+.top{height:56px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:20px;padding:0 24px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px;letter-spacing:-.02em}
+.brand svg{width:26px;height:26px}
+.areas{display:flex;gap:2px;height:100%;margin-left:8px}
+.areas a{display:flex;align-items:center;padding:0 12px;color:var(--muted);text-decoration:none;font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
+.areas a.on{color:var(--text);border-bottom-color:var(--co)}
+.me{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--text-2);font-weight:500}
+.av{width:30px;height:30px;border-radius:50%;background:var(--co-50);color:var(--co-700);display:grid;place-items:center;font-size:12px;font-weight:600}
+.body{display:grid;grid-template-columns:232px minmax(0,1fr)}
+.side{border-right:1px solid var(--line);padding:20px 12px;min-height:520px}
+.side .grp{font-size:12px;color:var(--muted);padding:14px 10px 4px}
+.side a{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:8px;color:var(--text-2);text-decoration:none;font-weight:500}
+.side a:hover{background:var(--hover)}
+.side a.on{background:var(--co-50);color:var(--co-700)}
+.side .n{font-size:12px;color:var(--co-700);font-weight:600}
+.side .quiet{color:var(--muted);font-weight:400;margin-top:10px}
+.side .who{padding:4px 10px 14px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.side .back{font-size:13px;color:var(--co);text-decoration:none;display:inline-flex;align-items:center;gap:4px;margin-bottom:10px}
+.side .back svg{width:13px;height:13px}
+.side .who b{display:block;font-size:15px;line-height:1.3}
+.side .who small{color:var(--muted)}
+.side .cid{display:flex;gap:10px;align-items:center}
+.tile{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;background:var(--bg);flex:none}
+.tile svg{width:24px;height:24px;fill:currentColor}
+.main{padding:24px 32px 40px;min-width:0}
+.ph{display:flex;align-items:flex-start;gap:12px;margin-bottom:20px}
+.ph h1{font-size:24px;line-height:32px;margin:0;letter-spacing:-.015em}
+.ph .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.crumb{font-size:13px;color:var(--muted);margin-bottom:4px}.crumb a{color:var(--co);text-decoration:none}
+.btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:9px;border:1px solid var(--line-2);background:var(--bg);font-weight:500;white-space:nowrap;cursor:pointer}
+.btn svg{width:16px;height:16px}
+.btn.p{background:var(--co);border-color:var(--co);color:#fff}
+.btn.s{height:30px;padding:0 10px;font-size:13px;border-radius:8px}
+.btn.ic{width:36px;padding:0;justify-content:center}
+.link{color:var(--co);text-decoration:none;font-weight:500}
+.chip{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:500;background:var(--hover);color:var(--text-2);white-space:nowrap}
+.chip svg{width:13px;height:13px}
+.chip.warn{background:var(--warn-t);color:var(--warn)}
+.chip.co{background:var(--co-50);color:var(--co-700)}
+.chip.ok{background:var(--ok-t);color:var(--ok)}
+.muted{color:var(--muted)}
+.sec{margin-top:28px}
+.sec>h2{font-size:16px;margin:0 0 8px;display:flex;align-items:baseline;gap:8px}
+.sec>h2 .muted{font-weight:400;font-size:14px}
+.rows{border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line)}
+.row .grow{flex:1;min-width:0}
+.row b{font-weight:600}
+.row small{display:block;color:var(--muted);font-size:13px}
+.figs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.figs div{padding:14px 16px}
+.figs div+div{border-left:1px solid var(--line)}
+.figs small{display:block;color:var(--muted);font-size:13px}
+.figs b{font-size:26px;line-height:34px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.figs a{color:inherit;text-decoration:none}
+
+/* outline */
+.notice{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--co-200);border-radius:10px;margin-bottom:20px}
+.notice .dot{width:8px;height:8px;border-radius:50%;background:var(--co);flex:none}
+.mod{border-top:1px solid var(--line)}
+.mod:last-of-type{border-bottom:1px solid var(--line)}
+.mh{display:flex;align-items:center;gap:8px;padding:14px 4px 8px}
+.mh b{font-size:16px}
+.mh .muted{font-size:13px}
+.mh .end{margin-left:auto;display:flex;gap:6px;align-items:center}
+.it{display:grid;grid-template-columns:18px 22px minmax(0,1fr) auto auto 32px;align-items:center;gap:10px;padding:8px 4px;border-radius:8px}
+.it:hover{background:var(--subtle)}
+.it .h{color:var(--line-2)}.it .h svg{width:16px;height:16px}
+.it .t{min-width:0}.it .t span{color:var(--muted);margin-left:8px;font-size:13px}
+.it .d{color:var(--muted);font-size:13px;white-space:nowrap}
+.dots{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--muted)}
+.dots:hover{background:var(--hover)}
+.add{display:inline-flex;align-items:center;gap:6px;color:var(--co);font-weight:500;padding:8px 4px 14px 36px}
+.add svg{width:15px;height:15px}
+.ty-page{color:var(--t-page)}.ty-test{color:var(--t-test)}.ty-task{color:var(--t-task)}.ty-file{color:var(--t-file)}
+.hidden-it .t>b,.hidden-it .ty{opacity:.55}
+
+/* tables */
+.tbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.tbl th{font-weight:500;color:var(--muted);font-size:13px;text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:bottom}
+.tbl td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl .r{text-align:right}
+.tbl th small{display:block;font-weight:400;color:var(--faint)}
+.tbl tr:hover td{background:var(--subtle)}
+.gb{overflow-x:auto;border-top:1px solid var(--line)}
+.gb .tbl th:first-child,.gb .tbl td:first-child{position:sticky;left:0;background:var(--bg);border-right:1px solid var(--line);min-width:190px}
+.gb .tbl th:not(:first-child){min-width:150px}
+.colh{display:flex;align-items:center;gap:6px;color:var(--text);font-weight:600}
+.colh svg{width:15px;height:15px}
+.chk{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:8px;background:var(--co);color:#fff;font-size:12.5px;font-weight:600}
+.tools{display:flex;gap:10px;align-items:center;margin-bottom:14px}
+.search{display:flex;align-items:center;gap:8px;height:36px;border:1px solid var(--line-2);border-radius:9px;padding:0 10px;color:var(--faint);width:280px}
+.search svg{width:16px;height:16px}
+
+/* tabs */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:4px 0 18px}
+.tabs a{padding:9px 12px;color:var(--muted);text-decoration:none;font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;display:flex;gap:6px;align-items:center}
+.tabs a.on{color:var(--text);border-bottom-color:var(--co)}
+.tabs .n{font-size:12px;background:var(--co-50);color:var(--co-700);border-radius:999px;padding:0 6px}
+.facts{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--text-2);margin:-8px 0 18px}
+.facts span{display:inline-flex;align-items:center;gap:6px}
+.facts svg{width:15px;height:15px;color:var(--muted)}
+
+/* menu (open ⋯) */
+.menu{position:absolute;right:0;top:40px;width:250px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px -12px rgb(24 24 27/.25);padding:6px;z-index:2}
+.menu a{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:8px;color:var(--text-2);text-decoration:none}
+.menu a:hover{background:var(--hover)}
+.menu a svg{width:16px;height:16px;color:var(--muted)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+.menu .bad{color:var(--bad)}
+
+/* chart */
+.chart{border-top:1px solid var(--line);padding-top:12px}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--text-2);margin-bottom:6px}
+.legend i{display:inline-block;width:10px;height:2px;margin-right:6px;vertical-align:middle}
+
+/* phones */
+.phones{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.phone{width:375px;max-width:100%;border:1px solid var(--line-2);border-radius:28px;overflow:hidden;background:var(--bg);box-shadow:0 18px 40px -24px rgb(24 24 27/.3)}
+.phone .cap{font-size:13px;color:var(--muted);text-align:center;padding:10px;border-top:1px solid var(--line);background:var(--subtle)}
+.p-top{height:56px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 16px}
+.p-top .brand svg{width:28px;height:28px}
+.areasw{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 10px;border:1px solid var(--line-2);border-radius:9px;font-weight:600}
+.areasw svg{width:14px;height:14px}
+.p-body{padding:14px 16px 20px}
+.secbtn{display:flex;align-items:center;gap:8px;height:44px;border:1px solid var(--line-2);border-radius:10px;padding:0 12px;font-weight:500;margin:10px 0 16px}
+.secbtn svg{width:16px;height:16px}
+.secbtn .c{margin-left:auto;color:var(--muted)}
+.p-body h1{font-size:22px;line-height:28px;margin:0 0 12px;letter-spacing:-.015em}
+.p-it{display:grid;grid-template-columns:22px minmax(0,1fr) 32px;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.p-it small{display:block;color:var(--muted);font-size:12.5px}
+.p-mh{display:flex;align-items:center;gap:6px;padding:14px 0 6px;border-bottom:1px solid var(--line)}
+.p-mh b{font-size:15.5px}
+.p-figs{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}
+.p-figs div{padding:12px 4px;border-bottom:1px solid var(--line)}
+.p-figs div:nth-child(odd){border-right:1px solid var(--line);padding-right:12px}
+.p-figs div:nth-child(even){padding-left:14px}
+.p-figs small{display:block;color:var(--muted);font-size:12.5px}.p-figs b{font-size:22px;font-weight:600}
+.p-gb{overflow-x:auto;border-top:1px solid var(--line);margin:0 -16px;padding-left:16px;position:relative}
+.p-gb .tbl{font-size:13px}
+.p-gb .tbl td,.p-gb .tbl th{padding:10px 10px}
+.p-gb .tbl th:first-child,.p-gb .tbl td:first-child{position:sticky;left:0;background:var(--bg);border-right:1px solid var(--line);min-width:120px;max-width:120px}
+.p-gb .tbl th:not(:first-child){min-width:104px}
+.sheetdemo{background:rgb(24 24 27/.35);padding-top:140px}
+.sheetdemo .panel{background:var(--bg);border-radius:18px 18px 0 0;padding:8px 10px 20px}
+.sheetdemo .grab{width:40px;height:4px;border-radius:2px;background:var(--line-2);margin:4px auto 10px}
+.sheetdemo .side{border:0;min-height:0;padding:0}
+
+/* owner questions */
+.qs{margin-top:56px;border-top:1px solid var(--line);padding-top:20px}
+.qs h2{font-size:20px;margin:0 0 12px}
+.qs ol{margin:0;padding-left:20px;display:grid;gap:10px;max-width:90ch}
+.qs b{font-weight:600}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="r-house" viewBox="0 0 256 256"><path d="M219.31,108.68l-80-80a16,16,0,0,0-22.62,0l-80,80A15.87,15.87,0,0,0,32,120v96a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V160h32v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V120A15.87,15.87,0,0,0,219.31,108.68ZM208,208H160V152a8,8,0,0,0-8-8H104a8,8,0,0,0-8,8v56H48V120l80-80,80,80Z"/></symbol><symbol id="r-users" viewBox="0 0 256 256"><path d="M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z"/></symbol><symbol id="r-user-plus" viewBox="0 0 256 256"><path d="M256,136a8,8,0,0,1-8,8H232v16a8,8,0,0,1-16,0V144H200a8,8,0,0,1,0-16h16V112a8,8,0,0,1,16,0v16h16A8,8,0,0,1,256,136Zm-57.87,58.85a8,8,0,0,1-12.26,10.3C165.75,181.19,138.09,168,108,168s-57.75,13.19-77.87,37.15a8,8,0,0,1-12.25-10.3c14.94-17.78,33.52-30.41,54.17-37.17a68,68,0,1,1,71.9,0C164.6,164.44,183.18,177.07,198.13,194.85ZM108,152a52,52,0,1,0-52-52A52.06,52.06,0,0,0,108,152Z"/></symbol><symbol id="r-gear" viewBox="0 0 256 256"><path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm88-29.84q.06-2.16,0-4.32l14.92-18.64a8,8,0,0,0,1.48-7.06,107.21,107.21,0,0,0-10.88-26.25,8,8,0,0,0-6-3.93l-23.72-2.64q-1.48-1.56-3-3L186,40.54a8,8,0,0,0-3.94-6,107.71,107.71,0,0,0-26.25-10.87,8,8,0,0,0-7.06,1.49L130.16,40Q128,40,125.84,40L107.2,25.11a8,8,0,0,0-7.06-1.48A107.6,107.6,0,0,0,73.89,34.51a8,8,0,0,0-3.93,6L67.32,64.27q-1.56,1.49-3,3L40.54,70a8,8,0,0,0-6,3.94,107.71,107.71,0,0,0-10.87,26.25,8,8,0,0,0,1.49,7.06L40,125.84Q40,128,40,130.16L25.11,148.8a8,8,0,0,0-1.48,7.06,107.21,107.21,0,0,0,10.88,26.25,8,8,0,0,0,6,3.93l23.72,2.64q1.49,1.56,3,3L70,215.46a8,8,0,0,0,3.94,6,107.71,107.71,0,0,0,26.25,10.87,8,8,0,0,0,7.06-1.49L125.84,216q2.16.06,4.32,0l18.64,14.92a8,8,0,0,0,7.06,1.48,107.21,107.21,0,0,0,26.25-10.88,8,8,0,0,0,3.93-6l2.64-23.72q1.56-1.48,3-3L215.46,186a8,8,0,0,0,6-3.94,107.71,107.71,0,0,0,10.87-26.25,8,8,0,0,0-1.49-7.06Zm-16.1-6.5a73.93,73.93,0,0,1,0,8.68,8,8,0,0,0,1.74,5.48l14.19,17.73a91.57,91.57,0,0,1-6.23,15L187,173.11a8,8,0,0,0-5.1,2.64,74.11,74.11,0,0,1-6.14,6.14,8,8,0,0,0-2.64,5.1l-2.51,22.58a91.32,91.32,0,0,1-15,6.23l-17.74-14.19a8,8,0,0,0-5-1.75h-.48a73.93,73.93,0,0,1-8.68,0,8,8,0,0,0-5.48,1.74L100.45,215.8a91.57,91.57,0,0,1-15-6.23L82.89,187a8,8,0,0,0-2.64-5.1,74.11,74.11,0,0,1-6.14-6.14,8,8,0,0,0-5.1-2.64L46.43,170.6a91.32,91.32,0,0,1-6.23-15l14.19-17.74a8,8,0,0,0,1.74-5.48,73.93,73.93,0,0,1,0-8.68,8,8,0,0,0-1.74-5.48L40.2,100.45a91.57,91.57,0,0,1,6.23-15L69,82.89a8,8,0,0,0,5.1-2.64,74.11,74.11,0,0,1,6.14-6.14A8,8,0,0,0,82.89,69L85.4,46.43a91.32,91.32,0,0,1,15-6.23l17.74,14.19a8,8,0,0,0,5.48,1.74,73.93,73.93,0,0,1,8.68,0,8,8,0,0,0,5.48-1.74L155.55,40.2a91.57,91.57,0,0,1,15,6.23L173.11,69a8,8,0,0,0,2.64,5.1,74.11,74.11,0,0,1,6.14,6.14,8,8,0,0,0,5.1,2.64l22.58,2.51a91.32,91.32,0,0,1,6.23,15l-14.19,17.74A8,8,0,0,0,199.87,123.66Z"/></symbol><symbol id="r-eye" viewBox="0 0 256 256"><path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"/></symbol><symbol id="r-eye-slash" viewBox="0 0 256 256"><path d="M53.92,34.62A8,8,0,1,0,42.08,45.38L61.32,66.55C25,88.84,9.38,123.2,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208a127.11,127.11,0,0,0,52.07-10.83l22,24.21a8,8,0,1,0,11.84-10.76Zm47.33,75.84,41.67,45.85a32,32,0,0,1-41.67-45.85ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.16,133.16,0,0,1,25,128c4.69-8.79,19.66-33.39,47.35-49.38l18,19.75a48,48,0,0,0,63.66,70l14.73,16.2A112,112,0,0,1,128,192Zm6-95.43a8,8,0,0,1,3-15.72,48.16,48.16,0,0,1,38.77,42.64,8,8,0,0,1-7.22,8.71,6.39,6.39,0,0,1-.75,0,8,8,0,0,1-8-7.26A32.09,32.09,0,0,0,134,96.57Zm113.28,34.69c-.42.94-10.55,23.37-33.36,43.8a8,8,0,1,1-10.67-11.92A132.77,132.77,0,0,0,231.05,128a133.15,133.15,0,0,0-23.12-30.77C185.67,75.19,158.78,64,128,64a118.37,118.37,0,0,0-19.36,1.57A8,8,0,1,1,106,49.79,134,134,0,0,1,128,48c34.88,0,66.57,13.26,91.66,38.35,18.83,18.83,27.3,37.62,27.65,38.41A8,8,0,0,1,247.31,131.26Z"/></symbol><symbol id="r-dots-three" viewBox="0 0 256 256"><path d="M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm56-12a12,12,0,1,0,12,12A12,12,0,0,0,196,116ZM60,116a12,12,0,1,0,12,12A12,12,0,0,0,60,116Z"/></symbol><symbol id="r-dots-six-vertical" viewBox="0 0 256 256"><path d="M104,60A12,12,0,1,1,92,48,12,12,0,0,1,104,60Zm60,12a12,12,0,1,0-12-12A12,12,0,0,0,164,72ZM92,116a12,12,0,1,0,12,12A12,12,0,0,0,92,116Zm72,0a12,12,0,1,0,12,12A12,12,0,0,0,164,116ZM92,184a12,12,0,1,0,12,12A12,12,0,0,0,92,184Zm72,0a12,12,0,1,0,12,12A12,12,0,0,0,164,184Z"/></symbol><symbol id="r-plus" viewBox="0 0 256 256"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></symbol><symbol id="r-magnifying-glass" viewBox="0 0 256 256"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></symbol><symbol id="r-chart-bar" viewBox="0 0 256 256"><path d="M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z"/></symbol><symbol id="r-folder" viewBox="0 0 256 256"><path d="M216,72H131.31L104,44.69A15.86,15.86,0,0,0,92.69,40H40A16,16,0,0,0,24,56V200.62A15.4,15.4,0,0,0,39.38,216H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72ZM40,56H92.69l16,16H40ZM216,200H40V88H216Z"/></symbol><symbol id="r-megaphone" viewBox="0 0 256 256"><path d="M248,120a48.05,48.05,0,0,0-48-48H160.2c-2.91-.17-53.62-3.74-101.91-44.24A16,16,0,0,0,32,40V200a16,16,0,0,0,26.29,12.25c37.77-31.68,77-40.76,93.71-43.3v31.72A16,16,0,0,0,159.12,214l11,7.33A16,16,0,0,0,194.5,212l11.77-44.36A48.07,48.07,0,0,0,248,120ZM48,199.93V40h0c42.81,35.91,86.63,45,104,47.24v65.48C134.65,155,90.84,164.07,48,199.93Zm131,8,0,.11-11-7.33V168h21.6ZM200,152H168V88h32a32,32,0,1,1,0,64Z"/></symbol><symbol id="r-buildings" viewBox="0 0 256 256"><path d="M240,208H224V96a16,16,0,0,0-16-16H144V32a16,16,0,0,0-24.88-13.32L39.12,72A16,16,0,0,0,32,85.34V208H16a8,8,0,0,0,0,16H240a8,8,0,0,0,0-16ZM208,96V208H144V96ZM48,85.34,128,32V208H48ZM112,112v16a8,8,0,0,1-16,0V112a8,8,0,1,1,16,0Zm-32,0v16a8,8,0,0,1-16,0V112a8,8,0,1,1,16,0Zm0,56v16a8,8,0,0,1-16,0V168a8,8,0,0,1,16,0Zm32,0v16a8,8,0,0,1-16,0V168a8,8,0,0,1,16,0Z"/></symbol><symbol id="r-shield-check" viewBox="0 0 256 256"><path d="M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z"/></symbol><symbol id="r-file-text" viewBox="0 0 256 256"><path d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Zm-32-80a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,136Zm0,32a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,168Z"/></symbol><symbol id="r-list-checks" viewBox="0 0 256 256"><path d="M224,128a8,8,0,0,1-8,8H128a8,8,0,0,1,0-16h88A8,8,0,0,1,224,128ZM128,72h88a8,8,0,0,0,0-16H128a8,8,0,0,0,0,16Zm88,112H128a8,8,0,0,0,0,16h88a8,8,0,0,0,0-16ZM82.34,42.34,56,68.69,45.66,58.34A8,8,0,0,0,34.34,69.66l16,16a8,8,0,0,0,11.32,0l32-32A8,8,0,0,0,82.34,42.34Zm0,64L56,132.69,45.66,122.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Zm0,64L56,196.69,45.66,186.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Z"/></symbol><symbol id="r-upload-simple" viewBox="0 0 256 256"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0ZM93.66,77.66,120,51.31V144a8,8,0,0,0,16,0V51.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,77.66Z"/></symbol><symbol id="r-pencil-simple" viewBox="0 0 256 256"><path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"/></symbol><symbol id="r-exam" viewBox="0 0 256 256"><path d="M216,40H40A16,16,0,0,0,24,56V216a8,8,0,0,0,11.58,7.16L64,208.94l28.42,14.22a8,8,0,0,0,7.16,0L128,208.94l28.42,14.22a8,8,0,0,0,7.16,0L192,208.94l28.42,14.22A8,8,0,0,0,232,216V56A16,16,0,0,0,216,40Zm0,163.06-20.42-10.22a8,8,0,0,0-7.16,0L160,207.06l-28.42-14.22a8,8,0,0,0-7.16,0L96,207.06,67.58,192.84a8,8,0,0,0-7.16,0L40,203.06V56H216ZM60.42,167.16a8,8,0,0,0,10.74-3.58L76.94,152h38.12l5.78,11.58a8,8,0,1,0,14.32-7.16l-32-64a8,8,0,0,0-14.32,0l-32,64A8,8,0,0,0,60.42,167.16ZM96,113.89,107.06,136H84.94ZM136,128a8,8,0,0,1,8-8h16V104a8,8,0,0,1,16,0v16h16a8,8,0,0,1,0,16H176v16a8,8,0,0,1-16,0V136H144A8,8,0,0,1,136,128Z"/></symbol><symbol id="r-columns" viewBox="0 0 256 256"><path d="M104,32H64A16,16,0,0,0,48,48V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,104,32Zm0,176H64V48h40ZM192,32H152a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,192,32Zm0,176H152V48h40Z"/></symbol><symbol id="r-question" viewBox="0 0 256 256"><path d="M140,180a12,12,0,1,1-12-12A12,12,0,0,1,140,180ZM128,72c-22.06,0-40,16.15-40,36v4a8,8,0,0,0,16,0v-4c0-11,10.77-20,24-20s24,9,24,20-10.77,20-24,20a8,8,0,0,0-8,8v8a8,8,0,0,0,16,0v-.72c18.24-3.35,32-17.9,32-35.28C168,88.15,150.06,72,128,72Zm104,56A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></symbol><symbol id="r-caret-down" viewBox="0 0 256 256"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></symbol><symbol id="r-caret-right" viewBox="0 0 256 256"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></symbol><symbol id="r-list" viewBox="0 0 256 256"><path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"/></symbol><symbol id="r-book-open" viewBox="0 0 256 256"><path d="M232,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64Z"/></symbol><symbol id="r-copy" viewBox="0 0 256 256"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></symbol><symbol id="r-clock" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"/></symbol><symbol id="r-tray" viewBox="0 0 256 256"><path d="M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm0,16V152h-28.7A15.86,15.86,0,0,0,168,156.69L148.69,176H107.31L88,156.69A15.86,15.86,0,0,0,76.69,152H48V48Zm0,160H48V168H76.69L96,187.31A15.86,15.86,0,0,0,107.31,192h41.38A15.86,15.86,0,0,0,160,187.31L179.31,168H208v40Z"/></symbol><symbol id="r-books" viewBox="0 0 256 256"><path d="M231.65,194.55,198.46,36.75a16,16,0,0,0-19-12.39L132.65,34.42a16.08,16.08,0,0,0-12.3,19l33.19,157.8A16,16,0,0,0,169.16,224a16.25,16.25,0,0,0,3.38-.36l46.81-10.06A16.09,16.09,0,0,0,231.65,194.55ZM136,50.15c0-.06,0-.09,0-.09l46.8-10,3.33,15.87L139.33,66Zm6.62,31.47,46.82-10.05,3.34,15.9L146,97.53Zm6.64,31.57,46.82-10.06,13.3,63.24-46.82,10.06ZM216,197.94l-46.8,10-3.33-15.87L212.67,182,216,197.85C216,197.91,216,197.94,216,197.94ZM104,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V48A16,16,0,0,0,104,32ZM56,48h48V64H56Zm0,32h48v96H56Zm48,128H56V192h48v16Z"/></symbol><symbol id="r-graduation-cap" viewBox="0 0 256 256"><path d="M251.76,88.94l-120-64a8,8,0,0,0-7.52,0l-120,64a8,8,0,0,0,0,14.12L32,117.87v48.42a15.91,15.91,0,0,0,4.06,10.65C49.16,191.53,78.51,216,128,216a130,130,0,0,0,48-8.76V240a8,8,0,0,0,16,0V199.51a115.63,115.63,0,0,0,27.94-22.57A15.91,15.91,0,0,0,224,166.29V117.87l27.76-14.81a8,8,0,0,0,0-14.12ZM128,200c-43.27,0-68.72-21.14-80-33.71V126.4l76.24,40.66a8,8,0,0,0,7.52,0L176,143.47v46.34C163.4,195.69,147.52,200,128,200Zm80-33.75a97.83,97.83,0,0,1-16,14.25V134.93l16-8.53ZM188,118.94l-.22-.13-56-29.87a8,8,0,0,0-7.52,14.12L171,128l-43,22.93L25,96,128,41.07,231,96Z"/></symbol><symbol id="r-sign-out" viewBox="0 0 256 256"><path d="M120,216a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V40a8,8,0,0,1,8-8h64a8,8,0,0,1,0,16H56V208h56A8,8,0,0,1,120,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L204.69,120H112a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,229.66,122.34Z"/></symbol><symbol id="r-barbell" viewBox="0 0 256 256"><path d="M248,120h-8V88a16,16,0,0,0-16-16H208V64a16,16,0,0,0-16-16H168a16,16,0,0,0-16,16v56H104V64A16,16,0,0,0,88,48H64A16,16,0,0,0,48,64v8H32A16,16,0,0,0,16,88v32H8a8,8,0,0,0,0,16h8v32a16,16,0,0,0,16,16H48v8a16,16,0,0,0,16,16H88a16,16,0,0,0,16-16V136h48v56a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16v-8h16a16,16,0,0,0,16-16V136h8a8,8,0,0,0,0-16ZM32,168V88H48v80Zm56,24H64V64H88V192Zm104,0H168V64h24V175.82c0,.06,0,.12,0,.18s0,.12,0,.18V192Zm32-24H208V88h16Z"/></symbol><symbol id="r-check-circle" viewBox="0 0 256 256"><path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></symbol><symbol id="r-warning-circle" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"/></symbol><symbol id="r-calendar" viewBox="0 0 256 256"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Zm-96-88v64a8,8,0,0,1-16,0V132.94l-4.42,2.22a8,8,0,0,1-7.16-14.32l16-8A8,8,0,0,1,112,120Zm59.16,30.45L152,176h16a8,8,0,0,1,0,16H136a8,8,0,0,1-6.4-12.8l28.78-38.37A8,8,0,1,0,145.07,132a8,8,0,1,1-13.85-8A24,24,0,0,1,176,136,23.76,23.76,0,0,1,171.16,150.45Z"/></symbol><symbol id="r-arrows-clockwise" viewBox="0 0 256 256"><path d="M224,48V96a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h28.69L182.06,73.37a79.56,79.56,0,0,0-56.13-23.43h-.45A79.52,79.52,0,0,0,69.59,72.71,8,8,0,0,1,58.41,61.27a96,96,0,0,1,135,.79L208,76.69V48a8,8,0,0,1,16,0ZM186.41,183.29a80,80,0,0,1-112.47-.66L59.31,168H88a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V179.31l14.63,14.63A95.43,95.43,0,0,0,130,222.06h.53a95.36,95.36,0,0,0,67.07-27.33,8,8,0,0,0-11.18-11.44Z"/></symbol><symbol id="r-key" viewBox="0 0 256 256"><path d="M216.57,39.43A80,80,0,0,0,83.91,120.78L28.69,176A15.86,15.86,0,0,0,24,187.31V216a16,16,0,0,0,16,16H72a8,8,0,0,0,8-8V208H96a8,8,0,0,0,8-8V184h16a8,8,0,0,0,5.66-2.34l9.56-9.57A79.73,79.73,0,0,0,160,176h.1A80,80,0,0,0,216.57,39.43ZM224,98.1c-1.09,34.09-29.75,61.86-63.89,61.9H160a63.7,63.7,0,0,1-23.65-4.51,8,8,0,0,0-8.84,1.68L116.69,168H96a8,8,0,0,0-8,8v16H72a8,8,0,0,0-8,8v16H40V187.31l58.83-58.82a8,8,0,0,0,1.68-8.84A63.72,63.72,0,0,1,96,95.92c0-34.14,27.81-62.8,61.9-63.89A64,64,0,0,1,224,98.1ZM192,76a12,12,0,1,1-12-12A12,12,0,0,1,192,76Z"/></symbol><symbol id="r-crown" viewBox="0 0 256 256"><path d="M248,80a28,28,0,1,0-51.12,15.77l-26.79,33L146,73.4a28,28,0,1,0-36.06,0L85.91,128.74l-26.79-33a28,28,0,1,0-26.6,12L47,194.63A16,16,0,0,0,62.78,208H193.22A16,16,0,0,0,209,194.63l14.47-86.85A28,28,0,0,0,248,80ZM128,40a12,12,0,1,1-12,12A12,12,0,0,1,128,40ZM24,80A12,12,0,1,1,36,92,12,12,0,0,1,24,80ZM193.22,192H62.78L48.86,108.52,81.79,149A8,8,0,0,0,88,152a7.83,7.83,0,0,0,1.08-.07,8,8,0,0,0,6.26-4.74l29.3-67.4a27,27,0,0,0,6.72,0l29.3,67.4a8,8,0,0,0,6.26,4.74A7.83,7.83,0,0,0,168,152a8,8,0,0,0,6.21-3l32.93-40.52ZM220,92a12,12,0,1,1,12-12A12,12,0,0,1,220,92Z"/></symbol><symbol id="r-database" viewBox="0 0 256 256"><path d="M128,24C74.17,24,32,48.6,32,80v96c0,31.4,42.17,56,96,56s96-24.6,96-56V80C224,48.6,181.83,24,128,24Zm80,104c0,9.62-7.88,19.43-21.61,26.92C170.93,163.35,150.19,168,128,168s-42.93-4.65-58.39-13.08C55.88,147.43,48,137.62,48,128V111.36c17.06,15,46.23,24.64,80,24.64s62.94-9.68,80-24.64ZM69.61,53.08C85.07,44.65,105.81,40,128,40s42.93,4.65,58.39,13.08C200.12,60.57,208,70.38,208,80s-7.88,19.43-21.61,26.92C170.93,115.35,150.19,120,128,120s-42.93-4.65-58.39-13.08C55.88,99.43,48,89.62,48,80S55.88,60.57,69.61,53.08ZM186.39,202.92C170.93,211.35,150.19,216,128,216s-42.93-4.65-58.39-13.08C55.88,195.43,48,185.62,48,176V159.36c17.06,15,46.23,24.64,80,24.64s62.94-9.68,80-24.64V176C208,185.62,200.12,195.43,186.39,202.92Z"/></symbol><symbol id="r-clipboard-text" viewBox="0 0 256 256"><path d="M168,152a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,152Zm-8-40H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16Zm56-64V216a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V48A16,16,0,0,1,56,32H92.26a47.92,47.92,0,0,1,71.48,0H200A16,16,0,0,1,216,48ZM96,64h64a32,32,0,0,0-64,0ZM200,48H173.25A47.93,47.93,0,0,1,176,64v8a8,8,0,0,1-8,8H88a8,8,0,0,1-8-8V64a47.93,47.93,0,0,1,2.75-16H56V216H200Z"/></symbol><symbol id="r-notebook" viewBox="0 0 256 256"><path d="M184,112a8,8,0,0,1-8,8H112a8,8,0,0,1,0-16h64A8,8,0,0,1,184,112Zm-8,24H112a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16Zm48-88V208a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32H208A16,16,0,0,1,224,48ZM48,208H72V48H48Zm160,0V48H88V208H208Z"/></symbol><symbol id="r-stack" viewBox="0 0 256 256"><path d="M230.91,172A8,8,0,0,1,228,182.91l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,36,169.09l92,53.65,92-53.65A8,8,0,0,1,230.91,172ZM220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09ZM24,80a8,8,0,0,1,4-6.91l96-56a8,8,0,0,1,8.06,0l96,56a8,8,0,0,1,0,13.82l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,24,80Zm23.88,0L128,126.74,208.12,80,128,33.26Z"/></symbol><symbol id="r-tree-structure" viewBox="0 0 256 256"><path d="M160,112h48a16,16,0,0,0,16-16V48a16,16,0,0,0-16-16H160a16,16,0,0,0-16,16V64H128a24,24,0,0,0-24,24v32H72v-8A16,16,0,0,0,56,96H24A16,16,0,0,0,8,112v32a16,16,0,0,0,16,16H56a16,16,0,0,0,16-16v-8h32v32a24,24,0,0,0,24,24h16v16a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V160a16,16,0,0,0-16-16H160a16,16,0,0,0-16,16v16H128a8,8,0,0,1-8-8V88a8,8,0,0,1,8-8h16V96A16,16,0,0,0,160,112ZM56,144H24V112H56v32Zm104,16h48v48H160Zm0-112h48V96H160Z"/></symbol><symbol id="d-math-operations" viewBox="0 0 256 256"><path d="M112,72a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16h64A8,8,0,0,1,112,72Zm-8,104H80V152a8,8,0,0,0-16,0v24H40a8,8,0,0,0,0,16H64v24a8,8,0,0,0,16,0V192h24a8,8,0,0,0,0-16Zm48,0h64a8,8,0,0,0,0-16H152a8,8,0,0,0,0,16Zm64,16H152a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16Zm-61.66-90.34a8,8,0,0,0,11.32,0L184,83.31l18.34,18.35a8,8,0,0,0,11.32-11.32L195.31,72l18.35-18.34a8,8,0,0,0-11.32-11.32L184,60.69,165.66,42.34a8,8,0,0,0-11.32,11.32L172.69,72,154.34,90.34A8,8,0,0,0,154.34,101.66Z"/></symbol><symbol id="d-text-aa" viewBox="0 0 256 256"><path d="M87.24,52.59a8,8,0,0,0-14.48,0l-64,136a8,8,0,1,0,14.48,6.81L39.9,160h80.2l16.66,35.4a8,8,0,1,0,14.48-6.81ZM47.43,144,80,74.79,112.57,144ZM200,96c-12.76,0-22.73,3.47-29.63,10.32a8,8,0,0,0,11.26,11.36c3.8-3.77,10-5.68,18.37-5.68,13.23,0,24,9,24,20v3.22A42.76,42.76,0,0,0,200,128c-22.06,0-40,16.15-40,36s17.94,36,40,36a42.73,42.73,0,0,0,24-7.25,8,8,0,0,0,16-.75V132C240,112.15,222.06,96,200,96Zm0,88c-13.23,0-24-9-24-20s10.77-20,24-20,24,9,24,20S213.23,184,200,184Z"/></symbol><symbol id="d-exam" viewBox="0 0 256 256"><path d="M216,40H40A16,16,0,0,0,24,56V216a8,8,0,0,0,11.58,7.16L64,208.94l28.42,14.22a8,8,0,0,0,7.16,0L128,208.94l28.42,14.22a8,8,0,0,0,7.16,0L192,208.94l28.42,14.22A8,8,0,0,0,232,216V56A16,16,0,0,0,216,40Zm0,163.06-20.42-10.22a8,8,0,0,0-7.16,0L160,207.06l-28.42-14.22a8,8,0,0,0-7.16,0L96,207.06,67.58,192.84a8,8,0,0,0-7.16,0L40,203.06V56H216ZM60.42,167.16a8,8,0,0,0,10.74-3.58L76.94,152h38.12l5.78,11.58a8,8,0,1,0,14.32-7.16l-32-64a8,8,0,0,0-14.32,0l-32,64A8,8,0,0,0,60.42,167.16ZM96,113.89,107.06,136H84.94ZM136,128a8,8,0,0,1,8-8h16V104a8,8,0,0,1,16,0v16h16a8,8,0,0,1,0,16H176v16a8,8,0,0,1-16,0V136H144A8,8,0,0,1,136,128Z"/></symbol><symbol id="d-book-open-text" viewBox="0 0 256 256"><path d="M232,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64ZM160,88h40a8,8,0,0,1,0,16H160a8,8,0,0,1,0-16Zm48,40a8,8,0,0,1-8,8H160a8,8,0,0,1,0-16h40A8,8,0,0,1,208,128Zm0,32a8,8,0,0,1-8,8H160a8,8,0,0,1,0-16h40A8,8,0,0,1,208,160Z"/></symbol><symbol id="d-atom" viewBox="0 0 256 256"><path d="M196.12,128c24.65-34.61,37.22-70.38,19.74-87.86S162.61,35.23,128,59.88C93.39,35.23,57.62,22.66,40.14,40.14S35.23,93.39,59.88,128c-24.65,34.61-37.22,70.38-19.74,87.86h0c5.63,5.63,13.15,8.14,21.91,8.14,18.48,0,42.48-11.17,66-27.88C151.47,212.83,175.47,224,194,224c8.76,0,16.29-2.52,21.91-8.14h0C233.34,198.38,220.77,162.61,196.12,128Zm8.43-76.55c7.64,7.64,2.48,32.4-18.52,63.28a300.33,300.33,0,0,0-21.19-23.57A300.33,300.33,0,0,0,141.27,70C172.15,49,196.91,43.8,204.55,51.45ZM176.29,128a289.14,289.14,0,0,1-22.76,25.53A289.14,289.14,0,0,1,128,176.29a289.14,289.14,0,0,1-25.53-22.76A289.14,289.14,0,0,1,79.71,128,298.62,298.62,0,0,1,128,79.71a289.14,289.14,0,0,1,25.53,22.76A289.14,289.14,0,0,1,176.29,128ZM51.45,51.45c2.2-2.21,5.83-3.35,10.62-3.35C73.89,48.1,92.76,55,114.72,70A304,304,0,0,0,91.16,91.16,300.33,300.33,0,0,0,70,114.73C49,83.85,43.81,59.09,51.45,51.45Zm0,153.1C43.81,196.91,49,172.15,70,141.27a300.33,300.33,0,0,0,21.19,23.57A304.18,304.18,0,0,0,114.73,186C83.85,207,59.09,212.2,51.45,204.55Zm153.1,0c-7.64,7.65-32.4,2.48-63.28-18.52a304.18,304.18,0,0,0,23.57-21.19A300.33,300.33,0,0,0,186,141.27C207,172.15,212.19,196.91,204.55,204.55ZM140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128Z"/></symbol><symbol id="d-flask" viewBox="0 0 256 256"><path d="M221.69,199.77,160,96.92V40h8a8,8,0,0,0,0-16H88a8,8,0,0,0,0,16h8V96.92L34.31,199.77A16,16,0,0,0,48,224H208a16,16,0,0,0,13.72-24.23ZM110.86,103.25A7.93,7.93,0,0,0,112,99.14V40h32V99.14a7.93,7.93,0,0,0,1.14,4.11L183.36,167c-12,2.37-29.07,1.37-51.75-10.11-15.91-8.05-31.05-12.32-45.22-12.81ZM48,208l28.54-47.58c14.25-1.73,30.31,1.85,47.82,10.72,19,9.61,35,12.88,48,12.88a69.89,69.89,0,0,0,19.55-2.7L208,208Z"/></symbol></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="crest" viewBox="0 0 512 512"><path fill="#0369da" fill-rule="evenodd" d="M238.7 23.9L268.9 23.8L295.2 25.4L325.3 29.2L353.0 34.6L383.5 42.7L409.8 51.6L437.1 62.8L463.1 75.6L463.1 192.1L461.2 217.6L456.5 246.2L448.5 276.6L442.6 293.2L436.5 307.9L422.6 334.9L405.0 361.9L454.1 373.3L430.9 347.6L439.8 332.0L478.8 339.4L512.0 347.3L512.0 348.0L480.3 382.7L495.5 428.7L495.4 429.8L444.7 418.6L454.1 376.1L421.3 445.3L379.3 436.7L340.3 430.8L319.9 446.8L300.9 460.4L279.7 474.3L255.8 488.3L233.4 475.0L212.2 461.2L189.1 444.5L171.7 430.8L136.6 436.0L90.7 445.3L57.9 376.2L67.2 418.6L17.7 429.6L16.2 429.4L31.7 382.7L0.0 348.2L-0.0 347.2L33.2 339.4L72.2 332.0L81.0 347.6L57.9 373.3L106.9 361.9L89.0 334.1L82.4 322.2L74.3 305.2L63.5 276.6L58.5 259.3L55.0 243.8L51.2 220.7L48.9 192.1L48.8 75.6L66.4 66.7L89.1 56.6L115.0 47.0L140.4 39.2L165.9 33.1L189.1 28.8L216.5 25.4ZM304.4 67.8L284.4 82.2L284.2 83.0L321.0 94.1L321.2 93.0L316.4 79.9ZM172.5 69.4L161.2 103.0L177.9 156.6L156.4 134.7L152.0 118.7L121.9 138.8L81.0 172.9L81.3 191.8L83.2 214.5L86.0 232.7L89.5 248.4L130.8 210.7L112.6 255.4L103.3 290.5L110.7 306.4L120.2 323.3L130.0 338.4L142.8 355.5L143.9 356.0L170.5 352.5L196.0 350.1L196.6 349.6L191.5 331.4L199.5 286.7L167.4 242.7L182.1 186.1L186.9 237.7L229.6 277.8L272.8 272.7L314.1 289.4L337.2 311.9L372.3 300.6L383.4 278.6L378.9 269.7L326.4 279.6L296.7 260.8L303.8 255.8L299.9 231.5L326.8 210.0L310.9 235.7L310.9 236.9L316.4 254.9L341.8 267.5L381.2 258.2L389.1 244.6L386.8 233.8L371.2 221.8L366.9 207.1L378.1 215.2L389.7 212.4L407.8 217.4L415.0 214.9L408.7 203.3L374.1 162.4L372.6 140.4L336.8 109.0L268.2 89.1L237.3 89.7L246.2 104.2L196.8 74.5ZM180.3 84.9L197.5 92.7L223.5 123.1L199.1 124.6L203.9 133.9L189.1 147.5L188.2 146.6L174.7 103.8ZM323.3 132.0L340.5 150.1L336.0 165.5L354.1 193.3L329.1 177.3L309.1 175.5L295.2 160.1L279.4 150.5L317.2 152.2L328.3 155.9ZM408.6 234.1L395.9 245.7L395.0 247.3L389.2 259.3L391.2 268.2L405.6 251.9L409.1 235.0L409.2 234.2ZM274.3 295.5L236.5 319.9L225.2 347.2L225.2 348.4L262.4 347.7L258.0 325.6ZM255.8 376.4L249.8 396.3L247.0 402.0L243.8 406.7L239.6 409.9L233.4 412.9L213.1 419.4L231.9 425.0L238.8 428.2L243.5 431.4L246.3 435.2L249.7 442.2L255.8 462.0L262.2 442.2L265.4 435.6L268.5 431.4L273.2 428.2L279.7 425.2L298.8 419.4L278.6 412.9L272.4 409.9L268.2 406.7L265.4 402.8L261.9 395.5Z"/></symbol>
+</defs></svg>
+
+<div class="sheet">
+<header>
+  <h1>Кабинет преподавателя и администраторов: новый вид</h1>
+  <p>Те же страницы в языке ученической части: белый фон, тонкие линии вместо карточек, Лазурит только для действий и выбранного пункта, значки Phosphor. Данные взяты из тестового курса (пример). Номера в заметках (S1, T4…) — находки аудита в staff-ui-redesign.md.</p>
+</header>
+<nav class="nav" aria-label="Экраны">
+  <a href="#t-home">Мои курсы</a><a href="#t-course">Содержание курса</a><a href="#t-grades">Оценки</a><a href="#t-task">Задание и тест</a><a href="#o-home">Организация</a><a href="#a-home">Админ-панель</a><a href="#phones">Телефон</a><a href="#questions">Вопросы</a>
+</nav>
+
+<!-- ================= T1 teacher home ================= -->
+<section class="shot" id="t-home">
+  <h2>Преподаватель · Мои курсы</h2>
+  <p class="sub">Что проверить, потом курсы списком.</p>
+  <div class="pair">
+  <div class="frame"><div class="chrome"><i></i><i></i><i></i><span>bilimspace.org/ru/courses</span></div><div class="scroll"><div class="app">
+    <div class="top"><span class="brand"><svg><use href="#crest"/></svg>BilimSpace</span>
+      <nav class="areas"><a class="on">Преподавание</a><a>Организация</a></nav>
+      <span class="me"><span class="av">ГМ</span>Гулзат Мамбетова<svg class="i" style="width:14px"><use href="#r-caret-down"/></svg></span></div>
+    <div class="body">
+      <aside class="side">
+        <a class="on">Курсы</a>
+        <a>На проверке <span class="n">2</span></a>
+        <a>Схемы оценивания</a>
+        <a>Шаблоны тестов</a>
+        <a class="quiet">Удалённые курсы</a>
+      </aside>
+      <main class="main">
+        <div class="ph"><h1>Мои курсы</h1><div class="acts"><span class="btn p"><svg><use href="#r-plus"/></svg>Создать курс</span></div></div>
+        <div class="sec" style="margin-top:0">
+          <h2>Ждут проверки <span class="muted">2</span></h2>
+          <div class="rows">
+            <div class="row"><span class="av" style="background:var(--hover);color:var(--text-2)">ЭЖ</span><div class="grow"><b>Элина Жумабаева</b><small>Задачи на проценты · Математика, 11 класс · сдано 19 дек.</small></div><span class="btn s">Проверить</span></div>
+            <div class="row"><span class="av" style="background:var(--hover);color:var(--text-2)">АО</span><div class="grow"><b>Айбек Осмонов</b><small>Эссе: менин айылым · Кыргыз тили, 11 класс · сдано 18 дек., с опозданием</small></div><span class="btn s">Проверить</span></div>
+          </div>
+        </div>
+        <div class="sec">
+          <h2>Курсы <span class="muted">3</span></h2>
+          <div class="rows">
+            <div class="row"><span class="tile" style="color:var(--m-math)"><svg><use href="#d-math-operations"/></svg></span><div class="grow"><b>Математика, 11 класс</b><small>3 ученика · 3 модуля · код Z46M-RECU</small></div><a class="link">1 на проверке</a></div>
+            <div class="row"><span class="tile" style="color:var(--m-lang)"><svg><use href="#d-text-aa"/></svg></span><div class="grow"><b>Кыргыз тили, 11 класс</b><small>3 ученика · 2 модуля · код K7QD-2PLM</small></div><a class="link">1 на проверке</a></div>
+            <div class="row"><span class="tile" style="color:var(--m-sci)"><svg><use href="#d-flask"/></svg></span><div class="grow"><b>Химия, 10 класс</b><small>Учеников пока нет · 1 модуль</small></div><span class="chip">Черновик</span></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div></div></div>
+  <div class="notes"><h3>Что меняется</h3><ul>
+    <li>Белый фон, без карточек на сером (S1).</li>
+    <li>У преподавателя тоже боковое меню, как у организации и админа; «Создать курс» один раз (T1).</li>
+    <li>Сверху «Ждут проверки» по всем курсам: это главное дело преподавателя. Блок скрыт, если проверять нечего.</li>
+    <li>Курс = строка со значком предмета (как у ученика), числом учеников и кодом. Статус только если не опубликован. Пустые обложки-заглушки убраны.</li>
+  </ul></div>
+  </div>
+</section>
+
+<!-- ================= T2 course outline ================= -->
+<section class="shot" id="t-course">
+  <h2>Преподаватель · Курс · Содержание</h2>
+  <p class="sub">Курс один раз в боковом меню; строка = значок, название, тип, срок, меню.</p>
+  <div class="pair">
+  <div class="frame"><div class="chrome"><i></i><i></i><i></i><span>bilimspace.org/ru/courses/…/modules</span></div><div class="scroll"><div class="app">
+    <div class="top"><span class="brand"><svg><use href="#crest"/></svg>BilimSpace</span>
+      <nav class="areas"><a class="on">Преподавание</a><a>Организация</a></nav>
+      <span class="me"><span class="av">ГМ</span>Гулзат Мамбетова<svg class="i" style="width:14px"><use href="#r-caret-down"/></svg></span></div>
+    <div class="body">
+      <aside class="side">
+        <a class="back" style="padding:0 10px;display:inline-flex"><svg class="i"><use href="#r-caret-right" transform="rotate(180 128 128)"/></svg>Мои курсы</a>
+        <div class="who"><div class="cid"><span class="tile" style="color:var(--m-math)"><svg><use href="#d-math-operations"/></svg></span><div><b>Математика, 11 класс</b><small>Опубликован · 3 ученика</small></div></div></div>
+        <a class="on">Содержание</a><a>Задания</a><a>Ученики</a><a>Оценки <span class="n">1</span></a><a>Аналитика</a><a>Настройки</a>
+        <div class="grp">Ещё</div>
+        <a>Объявления</a><a>Файлы</a><a>Практика</a><a>Банки вопросов</a>
+      </aside>
+      <main class="main">
+        <div class="ph"><h1>Содержание</h1><div class="acts"><span class="btn"><svg><use href="#r-eye"/></svg>Режим ученика</span><span class="btn">Этапы</span><span class="btn p"><svg><use href="#r-plus"/></svg>Новый модуль</span></div></div>
+        <div class="notice"><span class="dot"></span><span class="grow" style="flex:1">1 работа ждёт проверки: <b>Задачи на проценты</b></span><a class="link">Проверить</a></div>
+        <div class="mod">
+          <div class="mh"><svg class="i muted" style="width:15px"><use href="#r-caret-down"/></svg><b>Дроби и проценты</b><span class="muted">3 материала</span><span class="end"><span class="dots"><svg class="i"><use href="#r-dots-three"/></svg></span></span></div>
+          <div class="it"><span class="h"><svg class="i"><use href="#r-dots-six-vertical"/></svg></span><span class="ty ty-page"><svg class="i"><use href="#r-file-text"/></svg></span><span class="t"><b>Обыкновенные дроби</b><span>Урок · 8 мин</span></span><span></span><span class="d"></span><span class="dots"><svg class="i"><use href="#r-dots-three"/></svg></span></div>
+          <div class="it"><span class="h"><svg class="i"><use href="#r-dots-six-vertical"/></svg></span><span class="ty ty-test"><svg class="i"><use href="#r-list-checks"/></svg></span><span class="t"><b>Тест: дроби</b><span>Тест · 2 вопроса</span></span><span></span><span class="d">до 20 дек.</span><span class="dots"><svg class="i"><use href="#r-dots-three"/></svg></span></div>
+          <div class="it" style="position:relative"><span class="h"><svg class="i"><use href="#r-dots-six-vertical"/></svg></span><span class="ty ty-task"><svg class="i"><use href="#r-pencil-simple"/></svg></span><span class="t"><b>Задачи на проценты</b><span>Текстовый ответ</span></span><span class="chip co">1 на проверке</span><span class="d">до 22 дек.</span><span class="dots" style="background:var(--hover)"><svg class="i"><use href="#r-dots-three"/></svg></span>
+            <div class="menu"><a><svg><use href="#r-pencil-simple"/></svg>Изменить</a><a><svg><use href="#r-eye-slash"/></svg>Скрыть от учеников</a><a><svg><use href="#r-clock"/></svg>Время на материал</a><a><svg><use href="#r-tree-structure"/></svg>Перенести в модуль</a><hr><a class="bad">Убрать из модуля</a></div>
+          </div>
+          <span class="add"><svg class="i"><use href="#r-plus"/></svg>Добавить</span>
+        </div>
+        <div class="mod">
+          <div class="mh"><svg class="i muted" style="width:15px"><use href="#r-caret-down"/></svg><b>Уравнения</b><span class="muted">3 материала</span><span class="end"><span class="dots"><svg class="i"><use href="#r-dots-three"/></svg></span></span></div>
+          <div class="it"><span class="h"><svg class="i"><use href="#r-dots-six-vertical"/></svg></span><span class="ty ty-page"><svg class="i"><use href="#r-file-text"/></svg></span><span class="t"><b>Линейные уравнения</b><span>Урок</span></span><span></span><span class="d"></span><span class="dots"><svg class="i"><use href="#r-dots-three"/></svg></span></div>
+          <div class="it"><span class="h"><svg class="i"><use href="#r-dots-six-vertical"/></svg></span><span class="ty ty-test"><svg class="i"><use href="#r-list-checks"/></svg></span><span class="t"><b>Тест: уравнения</b><span>Тест · 2 вопроса</span></span><span></span><span class="d">до 25 дек.</span><span class="dots"><svg class="i"><use href="#r-dots-three"/></svg></span></div>
+          <div class="it hidden-it"><span class="h"><svg class="i"><use href="#r-dots-six-vertical"/></svg></span><span class="ty ty-file"><svg class="i"><use href="#r-upload-simple"/></svg></span><span class="t"><b>Контрольная работа</b><span>Загрузка файла</span></span><span class="chip"><svg><use href="#r-eye-slash"/></svg>Скрыто</span><span class="d">до 28 дек.</span><span class="dots"><svg class="i"><use href="#r-dots-three"/></svg></span></div>
+          <span class="add"><svg class="i"><use href="#r-plus"/></svg>Добавить</span>
+        </div>
+      </main>
+    </div>
+  </div></div></div>
+  <div class="notes"><h3>Что меняется</h3><ul>
+    <li>Название, статус и число учеников один раз, в боковом меню; не повторяются над каждой страницей (S6).</li>
+    <li>Переключатель видимости убран из строки: скрытое помечено «Скрыто», показать/скрыть — в меню «⋯» (T2).</li>
+    <li>«+ мин» стало пунктом меню; время показывается в строке, когда задано.</li>
+    <li>Модуль считает все материалы («3 материала», а не «1 урок»).</li>
+    <li>«На проверку» из третьей колонки стало одной строкой над модулями.</li>
+    <li>Модули разделены линиями, без карточки на каждый.</li>
+  </ul></div>
+  </div>
+</section>
+
+<!-- ================= T3 gradebook ================= -->
+<section class="shot" id="t-grades">
+  <h2>Преподаватель · Курс · Оценки</h2>
+  <p class="sub">Без абзаца и легенды над таблицей; что проверить, видно в самой клетке.</p>
+  <div class="pair">
+  <div class="frame"><div class="chrome"><i></i><i></i><i></i><span>bilimspace.org/ru/courses/…/gradebook</span></div><div class="scroll"><div class="app">
+    <div class="top"><span class="brand"><svg><use href="#crest"/></svg>BilimSpace</span>
+      <nav class="areas"><a class="on">Преподавание</a><a>Организация</a></nav>
+      <span class="me"><span class="av">ГМ</span>Гулзат Мамбетова<svg class="i" style="width:14px"><use href="#r-caret-down"/></svg></span></div>
+    <div class="body">
+      <aside class="side">
+        <a class="back" style="padding:0 10px;display:inline-flex"><svg class="i"><use href="#r-caret-right" transform="rotate(180 128 128)"/></svg>Мои курсы</a>
+        <div class="who"><div class="cid"><span class="tile" style="color:var(--m-math)"><svg><use href="#d-math-operations"/></svg></span><div><b>Математика, 11 класс</b><small>Опубликован · 3 ученика</small></div></div></div>
+        <a>Содержание</a><a>Задания</a><a>Ученики</a><a class="on">Оценки <span class="n">1</span></a><a>Аналитика</a><a>Настройки</a>
+        <div class="grp">Ещё</div>
+        <a>Объявления</a><a>Файлы</a><a>Практика</a><a>Банки вопросов</a>
+      </aside>
+      <main class="main">
+        <div class="ph"><h1>Оценки</h1><div class="acts"><span class="btn"><svg><use href="#r-question"/></svg>Обозначения</span><span class="btn"><svg><use href="#r-columns"/></svg>Столбцы</span></div></div>
+        <div class="tools"><span class="search"><svg><use href="#r-magnifying-glass"/></svg>Найти ученика</span><span class="muted">3 ученика · 4 задания</span></div>
+        <div class="gb"><table class="tbl">
+          <thead><tr><th>Ученик</th>
+            <th><span class="colh"><span class="ty-task"><svg class="i"><use href="#r-pencil-simple"/></svg></span>Задачи на проценты</span><small>из 10 · оценки не опубликованы</small></th>
+            <th><span class="colh"><span class="ty-file"><svg class="i"><use href="#r-upload-simple"/></svg></span>Контрольная работа</span><small>из 20 · срок 28 дек.</small></th>
+            <th><span class="colh"><span class="ty-test"><svg class="i"><use href="#r-list-checks"/></svg></span>Тест: дроби</span><small>из 2</small></th>
+            <th><span class="colh"><span class="ty-test"><svg class="i"><use href="#r-list-checks"/></svg></span>Тест: уравнения</span><small>из 2 · срок 25 дек.</small></th>
+            <th class="r">Итог</th></tr></thead>
+          <tbody>
+            <tr><td><b>Айбек Осмонов</b></td><td>8</td><td class="muted">—</td><td>2</td><td class="muted">—</td><td class="r"><b>83 %</b></td></tr>
+            <tr><td><b>Элина Жумабаева</b></td><td><span class="chk">Проверить</span></td><td class="muted">—</td><td>1</td><td class="muted">—</td><td class="r"><b>50 %</b></td></tr>
+            <tr><td><b>Темирлан Султанов</b></td><td><span class="chip warn"><svg><use href="#r-clock"/></svg>не сдано</span></td><td class="muted">—</td><td>2</td><td class="muted">—</td><td class="r"><b>100 %</b></td></tr>
+          </tbody></table></div>
+      </main>
+    </div>
+  </div></div></div>
+  <div class="notes"><h3>Что меняется</h3><ul>
+    <li>Абзац и легенда из девяти значков ушли за кнопку «Обозначения» (S5, T4).</li>
+    <li>Клетка «нужна проверка» — сама кнопка «Проверить»; просрочка — «не сдано» словом, не только цветом.</li>
+    <li>Под названием столбца: максимум и одно важное состояние словами вместо серых плашек.</li>
+    <li>«Итог» — одно число; «итоговый 5.88 %» уходит в подсказку клетки.</li>
+    <li>Таблица прокручивается в своей рамке, первый столбец закреплён: страница не уезжает вбок на телефоне (T4).</li>
+  </ul></div>
+  </div>
+</section>
+
+<!-- ================= T4 assignment + quiz header ================= -->
+<section class="shot" id="t-task">
+  <h2>Преподаватель · Задание и тест</h2>
+  <p class="sub">Одна шапка для всех заданий: хлебные крошки, одна главная кнопка, остальное в «⋯».</p>
+  <div class="pair">
+  <div style="display:grid;gap:24px;min-width:0">
+  <div class="frame"><div class="chrome"><i></i><i></i><i></i><span>bilimspace.org/ru/courses/…/assignments/…</span></div><div class="scroll"><div class="app" style="min-height:0">
+    <div class="body">
+      <aside class="side" style="min-height:0">
+        <div class="who" style="border:0;margin:0;padding-bottom:0"><div class="cid"><span class="tile" style="color:var(--m-math)"><svg><use href="#d-math-operations"/></svg></span><div><b>Математика, 11 класс</b><small>Опубликован · 3 ученика</small></div></div></div>
+        <div style="height:12px"></div><a>Содержание</a><a class="on">Задания</a><a>Ученики</a><a>Оценки</a>
+      </aside>
+      <main class="main">
+        <div class="crumb"><a>Задания</a> / Задачи на проценты</div>
+        <div class="ph" style="margin-bottom:12px"><h1>Задачи на проценты</h1><span class="chip ok" style="margin-top:6px">Опубликовано</span><div class="acts"><span class="btn"><svg><use href="#r-pencil-simple"/></svg>Изменить</span><span class="btn ic"><svg><use href="#r-dots-three"/></svg></span><span class="btn p">Проверить работы · 1</span></div></div>
+        <div class="facts"><span><svg><use href="#r-pencil-simple"/></svg>Текстовый ответ</span><span>10 баллов</span><span><svg><use href="#r-calendar"/></svg>до 22 дек., 23:59</span><span>Модуль «Дроби и проценты»</span><span>Оценки публикуются вручную</span></div>
+        <div class="tabs"><a class="on">Работы <span class="n">1</span></a><a>Инструкция</a><a>Настройки</a></div>
+        <table class="tbl"><thead><tr><th>Ученик</th><th>Состояние</th><th>Сдано</th><th class="r">Оценка</th><th></th></tr></thead><tbody>
+          <tr><td><b>Элина Жумабаева</b></td><td><span class="chip co">Ждёт проверки</span></td><td>19 дек., 14:19</td><td class="r muted">—</td><td class="r"><span class="btn s">Проверить</span></td></tr>
+          <tr><td><b>Айбек Осмонов</b></td><td>Оценено</td><td>18 дек., 20:02</td><td class="r">8 из 10</td><td class="r"><a class="link">Открыть</a></td></tr>
+          <tr><td><b>Темирлан Султанов</b></td><td class="muted">Не сдано</td><td class="muted">—</td><td class="r muted">—</td><td></td></tr>
+        </tbody></table>
+      </main>
+    </div>
+  </div></div></div>
+  <div class="frame"><div class="chrome"><i></i><i></i><i></i><span>bilimspace.org/ru/courses/…/assessments/…</span></div><div class="scroll"><div class="app" style="min-height:0">
+    <main class="main" style="padding-bottom:24px">
+      <div class="crumb"><a>Задания</a> / Тест: дроби</div>
+      <div class="ph" style="margin-bottom:12px"><h1>Тест: дроби</h1><span class="chip ok" style="margin-top:6px">Опубликовано</span><span class="chip warn" style="margin-top:6px">Есть изменения</span>
+        <div class="acts" style="position:relative"><span class="btn"><svg><use href="#r-eye"/></svg>Как видит ученик</span><span class="btn"><svg><use href="#r-pencil-simple"/></svg>Изменить</span><span class="btn ic" style="background:var(--hover)"><svg><use href="#r-dots-three"/></svg></span><span class="btn p">Опубликовать изменения</span>
+          <div class="menu" style="right:200px;top:44px"><a><svg><use href="#r-check-circle"/></svg>Проверить перед публикацией</a><a><svg><use href="#r-users"/></svg>Попытки учеников</a><a><svg><use href="#r-copy"/></svg>Сохранить как шаблон</a><hr><a class="bad">Снять с публикации</a></div></div></div>
+      <div class="facts"><span>Тест · 2 вопроса · 2 балла</span><span>1 попытка</span><span>Без лимита времени</span><span>Результат сразу после сдачи</span><span>Сдали 1 из 3</span></div>
+      <div class="tabs"><a class="on">Вопросы</a><a>Попытки <span class="n">1</span></a><a>Настройки</a><a>История публикаций</a></div>
+      <div style="height:84px"></div>
+    </main>
+  </div></div></div>
+  </div>
+  <div class="notes"><h3>Что меняется</h3><ul>
+    <li>Везде хлебные крошки вместо кнопки «← Вернуться в раздел» (T5).</li>
+    <li>Главная кнопка — то, что нужно сейчас: «Проверить работы · 1» у задания, «Опубликовать изменения» у теста, когда есть правки.</li>
+    <li>Сведения в одну строку фактов; три карточки «Кратко», «Сданные работы», «Инструкция» → вкладки, первая — работы учеников.</li>
+    <li>Тест: из семи кнопок видны четыре, редкие — в «⋯» (T6). «Версия 1» и «Опубликованные версии» → «История публикаций».</li>
+  </ul></div>
+  </div>
+</section>
+
+<!-- ================= O1 organization ================= -->
+<section class="shot" id="o-home">
+  <h2>Администратор организации · Обзор</h2>
+  <p class="sub">Цифры без значков, курсы школы и приглашения на одной странице.</p>
+  <div class="pair">
+  <div class="frame"><div class="chrome"><i></i><i></i><i></i><span>bilimspace.org/ru/org/…</span></div><div class="scroll"><div class="app">
+    <div class="top"><span class="brand"><svg><use href="#crest"/></svg>BilimSpace</span>
+      <nav class="areas"><a>Преподавание</a><a class="on">Организация</a></nav>
+      <span class="me"><span class="av">АЛ</span>Админ Лицея<svg class="i" style="width:14px"><use href="#r-caret-down"/></svg></span></div>
+    <div class="body">
+      <aside class="side">
+        <div class="who"><b>Лицей № 61</b><small>Организация</small></div>
+        <a class="on">Обзор</a><a>Преподаватели</a><a>Курсы</a><a>Отделы</a><a>Общие банки</a><a>Импорт списков</a><a>Аналитика</a><a>Шаблоны тестов</a><a>Настройки</a>
+      </aside>
+      <main class="main">
+        <div class="ph"><h1>Лицей № 61</h1><div class="acts"><span class="btn">Импорт списков</span><span class="btn p"><svg><use href="#r-user-plus"/></svg>Пригласить преподавателя</span></div></div>
+        <div class="figs"><a><small>Преподаватели</small><b>4</b></a><a><small>Курсы</small><b>6</b></a><a><small>Ученики</small><b>128</b></a><a><small>Ждут проверки</small><b>9</b></a></div>
+        <div class="sec">
+          <h2>Курсы <span class="muted">6</span></h2>
+          <table class="tbl"><thead><tr><th>Курс</th><th>Преподаватель</th><th class="r">Ученики</th><th class="r">Средний балл</th><th class="r">Ждут проверки</th></tr></thead><tbody>
+            <tr><td><span style="display:flex;gap:10px;align-items:center"><span class="tile" style="width:30px;height:30px;color:var(--m-math)"><svg style="width:18px;height:18px"><use href="#d-math-operations"/></svg></span><a class="link">Математика, 11 класс</a></span></td><td>Гулзат Мамбетова</td><td class="r">31</td><td class="r">74 %</td><td class="r">3</td></tr>
+            <tr><td><span style="display:flex;gap:10px;align-items:center"><span class="tile" style="width:30px;height:30px;color:var(--m-lang)"><svg style="width:18px;height:18px"><use href="#d-text-aa"/></svg></span><a class="link">Кыргыз тили, 11 класс</a></span></td><td>Гулзат Мамбетова</td><td class="r">29</td><td class="r">81 %</td><td class="r">4</td></tr>
+            <tr><td><span style="display:flex;gap:10px;align-items:center"><span class="tile" style="width:30px;height:30px;color:var(--m-sci)"><svg style="width:18px;height:18px"><use href="#d-atom"/></svg></span><a class="link">Физика, 10 класс</a></span></td><td>Нурлан Токтогулов</td><td class="r">34</td><td class="r">68 %</td><td class="r">2</td></tr>
+          </tbody></table>
+          <div style="padding:10px 12px"><a class="link">Все курсы</a></div>
+        </div>
+        <div class="sec">
+          <h2>Приглашения <span class="muted">1</span></h2>
+          <div class="rows"><div class="row"><div class="grow"><b>a.saparova@licey61.kg</b><small>Преподаватель · действует до 2 янв.</small></div><span class="dots"><svg class="i"><use href="#r-dots-three"/></svg></span></div></div>
+        </div>
+      </main>
+    </div>
+  </div></div></div>
+  <div class="notes"><h3>Что меняется</h3><ul>
+    <li>Название организации в боковом меню обычным регистром, без «ОРГАНИЗАЦИЯ» капслоком (S3).</li>
+    <li>«Активна» не показывается: метка только когда организация приостановлена.</li>
+    <li>Четыре цифры в одной полосе без иконок; «Ждут проверки» добавлено (O1).</li>
+    <li>Курсы школы с преподавателем, учениками и средним баллом прямо на обзоре.</li>
+    <li>Пустые блоки (аналитика без оценок, отделы) скрываются, а не рисуют пустую рамку (O2).</li>
+  </ul></div>
+  </div>
+</section>
+
+<!-- ================= A1 platform admin ================= -->
+<section class="shot" id="a-home">
+  <h2>Админ-панель · Обзор</h2>
+  <p class="sub">Тот же каркас; группы меню обычным регистром; плитки без значков.</p>
+  <div class="pair">
+  <div class="frame"><div class="chrome"><i></i><i></i><i></i><span>bilimspace.org/ru/admin</span></div><div class="scroll"><div class="app">
+    <div class="top"><span class="brand"><svg><use href="#crest"/></svg>BilimSpace</span>
+      <nav class="areas"><a>Преподавание</a><a>Организация</a><a class="on">Админ-панель</a></nav>
+      <span class="me"><span class="av">БА</span>Бактынур<svg class="i" style="width:14px"><use href="#r-caret-down"/></svg></span></div>
+    <div class="body">
+      <aside class="side">
+        <a class="on">Обзор</a>
+        <div class="grp">Люди</div><a>Пользователи</a><a>Преподаватели <span class="n">3</span></a><a>Объявления</a>
+        <div class="grp">Контент</div><a>Организации</a><a>Курсы</a><a>Каталог</a><a>Шаблоны тестов</a>
+        <div class="grp">Pro</div><a>Тарифы и настройки</a><a>Пользователи Pro</a><a>Коды Pro</a><a>Платные экзамены</a>
+        <div class="grp">Система</div><a>Сервисы</a><a>Состояние системы <span class="n" style="color:var(--bad)">1</span></a><a>Журнал действий</a><a>Безопасность</a><a>Запросы о данных</a>
+      </aside>
+      <main class="main">
+        <div class="ph"><h1>Обзор</h1><div class="acts"><span class="btn">Создать коды</span><span class="btn">Выдать Pro</span><span class="btn p"><svg><use href="#r-plus"/></svg>Курс платформы</span></div></div>
+        <div class="figs"><a><small>Пользователи</small><b>2 418</b></a><a><small>Активные ученики, 7 дней</small><b>612</b></a><a><small>Pro</small><b>47</b></a><a><small>Тестов за неделю</small><b>1 093</b></a></div>
+        <div class="sec">
+          <h2>Требует внимания</h2>
+          <div class="rows">
+            <div class="row"><div class="grow"><b>3 заявки преподавателей</b><small>самая ранняя — 17 дек.</small></div><a class="link">Рассмотреть</a></div>
+            <div class="row"><div class="grow"><b>1 проверка состояния с ошибкой</b><small>Резервные копии: последняя копия 3 дня назад</small></div><a class="link">Открыть</a></div>
+          </div>
+        </div>
+        <div class="sec">
+          <h2>Последние 30 дней</h2>
+          <div class="chart">
+            <div class="legend"><span><i style="background:var(--co)"></i>Регистрации 311</span><span><i style="background:var(--ok)"></i>Активные ученики 612</span><span><i style="background:var(--gold)"></i>Сданные тесты 4 207</span></div>
+            <svg viewBox="0 0 880 170" role="img" aria-label="Пример графика за 30 дней">
+              <g stroke="var(--line)" stroke-width="1"><line x1="40" y1="20" x2="870" y2="20"/><line x1="40" y1="80" x2="870" y2="80"/><line x1="40" y1="140" x2="870" y2="140"/></g>
+              <g fill="var(--muted)" font-size="11" font-family="Onest, sans-serif"><text x="4" y="24">200</text><text x="4" y="84">100</text><text x="18" y="144">0</text><text x="40" y="164">20 нояб.</text><text x="430" y="164">5 дек.</text><text x="830" y="164">19 дек.</text></g>
+              <polyline fill="none" stroke="var(--gold)" stroke-width="2" points="40,92 68,88 96,96 124,84 152,80 180,86 208,74 236,78 264,70 292,76 320,66 348,62 376,70 404,58 432,64 460,54 488,58 516,50 544,56 572,46 600,52 628,40 656,48 684,38 712,44 740,34 768,40 796,30 824,36 852,26 870,30"/>
+              <polyline fill="none" stroke="var(--ok)" stroke-width="2" points="40,104 68,102 96,106 124,100 152,98 180,101 208,94 236,96 264,92 292,95 320,88 348,86 376,90 404,82 432,85 460,80 488,82 516,76 544,79 572,74 600,76 628,70 656,72 684,66 712,69 740,63 768,66 796,60 824,62 852,56 870,58"/>
+              <polyline fill="none" stroke="var(--co)" stroke-width="2" points="40,134 68,133 96,135 124,131 152,132 180,130 208,131 236,128 264,129 292,126 320,128 348,125 376,127 404,123 432,125 460,121 488,123 516,120 544,121 572,117 600,119 628,115 656,117 684,113 712,115 740,111 768,113 796,108 824,110 852,106 870,107"/>
+            </svg>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div></div></div>
+  <div class="notes"><h3>Что меняется</h3><ul>
+    <li>Группы меню «Люди», «Контент», «Pro», «Система» обычным регистром (A1, S3).</li>
+    <li>Плитки без значков в цветных квадратах; быстрые действия — кнопки в шапке (A2).</li>
+    <li>«Требует внимания» говорит, что именно и где.</li>
+    <li>Списки пользователей и курсов: метка только у исключений (заблокирован, админ, снят), не «Активен» на каждой строке (A3).</li>
+    <li>«Сервисы» делятся на вкладки: Расходы · Включение функций · Готовность диагностики · Провайдеры (A4).</li>
+  </ul></div>
+  </div>
+</section>
+
+<!-- ================= phones ================= -->
+<section class="shot" id="phones">
+  <h2>Телефон, 375 px</h2>
+  <p class="sub">Один способ навигации во всех трёх кабинетах: кнопка раздела открывает меню снизу.</p>
+  <div class="phones">
+    <div class="phone">
+      <div class="p-top"><span class="brand"><svg><use href="#crest"/></svg></span><span class="areasw">Преподавание<svg><use href="#r-caret-down"/></svg></span><span class="av" style="margin-left:auto">ГМ</span></div>
+      <div class="p-body">
+        <div style="display:flex;gap:10px;align-items:center"><span class="tile" style="color:var(--m-math);width:36px;height:36px"><svg style="width:22px;height:22px"><use href="#d-math-operations"/></svg></span><div><b style="font-size:15px">Математика, 11 класс</b><div class="muted" style="font-size:12.5px">Опубликован · 3 ученика</div></div></div>
+        <div class="secbtn"><svg><use href="#r-list"/></svg>Содержание<svg class="c"><use href="#r-caret-down"/></svg></div>
+        <div class="notice" style="margin-bottom:8px"><span class="dot"></span><span style="flex:1">1 работа ждёт проверки</span><a class="link">Проверить</a></div>
+        <div style="display:flex;gap:8px;margin:12px 0 4px"><span class="btn p" style="flex:1;justify-content:center;height:44px"><svg><use href="#r-plus"/></svg>Новый модуль</span><span class="btn ic" style="height:44px;width:44px"><svg><use href="#r-dots-three"/></svg></span></div>
+        <div class="p-mh"><svg class="i muted" style="width:14px"><use href="#r-caret-down"/></svg><b>Дроби и проценты</b><span class="muted" style="font-size:12.5px;margin-left:4px">3</span><span class="dots" style="margin-left:auto"><svg class="i"><use href="#r-dots-three"/></svg></span></div>
+        <div class="p-it"><span class="ty-page"><svg class="i"><use href="#r-file-text"/></svg></span><div><b>Обыкновенные дроби</b><small>Урок · 8 мин</small></div><span class="dots"><svg class="i"><use href="#r-dots-three"/></svg></span></div>
+        <div class="p-it"><span class="ty-test"><svg class="i"><use href="#r-list-checks"/></svg></span><div><b>Тест: дроби</b><small>Тест · до 20 дек.</small></div><span class="dots"><svg class="i"><use href="#r-dots-three"/></svg></span></div>
+        <div class="p-it"><span class="ty-task"><svg class="i"><use href="#r-pencil-simple"/></svg></span><div><b>Задачи на проценты</b><small>Текстовый ответ · <span style="color:var(--co-700)">1 на проверке</span></small></div><span class="dots"><svg class="i"><use href="#r-dots-three"/></svg></span></div>
+        <div class="p-mh"><svg class="i muted" style="width:14px"><use href="#r-caret-down"/></svg><b>Уравнения</b><span class="muted" style="font-size:12.5px;margin-left:4px">3</span><span class="dots" style="margin-left:auto"><svg class="i"><use href="#r-dots-three"/></svg></span></div>
+        <div class="p-it"><span class="ty-page"><svg class="i"><use href="#r-file-text"/></svg></span><div><b>Линейные уравнения</b><small>Урок</small></div><span class="dots"><svg class="i"><use href="#r-dots-three"/></svg></span></div>
+        <div class="p-it"><span class="ty-file" style="opacity:.55"><svg class="i"><use href="#r-upload-simple"/></svg></span><div><b style="opacity:.6">Контрольная работа</b><small>Загрузка файла · скрыто</small></div><span class="dots"><svg class="i"><use href="#r-dots-three"/></svg></span></div>
+      </div>
+      <div class="cap">Курс: одна строка на материал (T3)</div>
+    </div>
+
+    <div class="phone">
+      <div class="p-top"><span class="brand"><svg><use href="#crest"/></svg></span><span class="areasw">Преподавание<svg><use href="#r-caret-down"/></svg></span><span class="av" style="margin-left:auto">ГМ</span></div>
+      <div class="p-body">
+        <div style="display:flex;gap:10px;align-items:center"><span class="tile" style="color:var(--m-math);width:36px;height:36px"><svg style="width:22px;height:22px"><use href="#d-math-operations"/></svg></span><div><b style="font-size:15px">Математика, 11 класс</b><div class="muted" style="font-size:12.5px">Опубликован · 3 ученика</div></div></div>
+        <div class="secbtn"><svg><use href="#r-list"/></svg>Оценки<svg class="c"><use href="#r-caret-down"/></svg></div>
+        <div style="display:flex;gap:8px;margin-bottom:12px"><span class="search" style="width:auto;flex:1;height:44px"><svg><use href="#r-magnifying-glass"/></svg>Найти ученика</span><span class="btn ic" style="height:44px;width:44px"><svg><use href="#r-question"/></svg></span></div>
+        <div class="p-gb"><table class="tbl"><thead><tr><th>Ученик</th><th>Проценты<small>из 10</small></th><th>Тест: дроби<small>из 2</small></th><th>Контрольная<small>из 20</small></th><th class="r">Итог</th></tr></thead><tbody>
+          <tr><td><b>Айбек Осмонов</b></td><td>8</td><td>2</td><td class="muted">—</td><td class="r"><b>83 %</b></td></tr>
+          <tr><td><b>Элина Жумабаева</b></td><td><span class="chk">Проверить</span></td><td>1</td><td class="muted">—</td><td class="r"><b>50 %</b></td></tr>
+          <tr><td><b>Темирлан Султанов</b></td><td><span class="chip warn">не сдано</span></td><td>2</td><td class="muted">—</td><td class="r"><b>100 %</b></td></tr>
+        </tbody></table></div>
+        <p class="muted" style="font-size:12.5px;margin:10px 0 0">Таблица листается вбок внутри рамки; имя остаётся на месте.</p>
+      </div>
+      <div class="cap">Оценки: страница не уезжает вбок (T4)</div>
+    </div>
+
+    <div class="phone">
+      <div class="p-top"><span class="brand"><svg><use href="#crest"/></svg></span><span class="areasw">Организация<svg><use href="#r-caret-down"/></svg></span><span class="av" style="margin-left:auto">АЛ</span></div>
+      <div class="sheetdemo">
+        <div class="panel"><div class="grab"></div>
+          <div class="side"><div class="who" style="padding:4px 10px 10px"><b>Лицей № 61</b></div>
+            <a class="on">Обзор</a><a>Преподаватели</a><a>Курсы</a><a>Отделы</a><a>Общие банки</a><a>Импорт списков</a><a>Аналитика</a><a>Шаблоны тестов</a><a>Настройки</a></div>
+        </div>
+      </div>
+      <div class="cap">Организация: меню раздела снизу вместо обрезанной строки вкладок (S4)</div>
+    </div>
+  </div>
+</section>
+
+<section class="qs" id="questions">
+  <h2>Вопросы владельцу</h2>
+  <ol>
+    <li><b>Мои курсы списком</b> (строка со значком предмета) вместо карточек с обложками? Рекомендую список: у преподавателя курсов немного, но важны цифры и «на проверке». Обложки остаются ученикам в каталоге.</li>
+    <li><b>Боковое меню у преподавателя</b> (Курсы · На проверке · Схемы оценивания · Шаблоны тестов), как у организации и админа? Рекомендую: один каркас на все три кабинета.</li>
+    <li><b>Видимость материала</b>: переключатель в каждой строке заменить меткой «Скрыто» и пунктом меню «Скрыть от учеников / Показать». Рекомендую: строка становится спокойной, на телефоне в одну линию.</li>
+    <li><b>Задание</b>: вкладки «Работы · Инструкция · Настройки», первая — работы учеников, главная кнопка «Проверить работы». Рекомендую.</li>
+    <li><b>Телефон</b>: во всех кабинетах кнопка раздела с меню снизу (сейчас у организации — строка вкладок). Рекомендую.</li>
+    <li><b>Админ → Сервисы</b> разбить на вкладки (Расходы · Включение функций · Готовность диагностики · Провайдеры). Рекомендую; страницу видите только вы.</li>
+  </ol>
+  <p class="muted" style="margin-top:16px">После ответа: сборка по частям (каркас и меню → курс и содержание → оценки и задания → организация → админ-панель), проверка экрана на 375 / 1440 / 1920 px, затем эти экраны идут на лендинг в блоки «Учителям» и «Школам».</p>
+</section>
+</div>

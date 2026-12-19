@@ -1,9 +1,24 @@
 # Handoff for the next agent
 
 **Current state only** (AGENTS.md rule 12: replace this file at the end of each session; do not append). History up to
-2026-12-08 is in `docs/archive/HANDOFF_HISTORY_2026-10_to_12.md`. Updated 2026-12-17 (session 8: ORT subject tests).
+2026-12-08 is in `docs/archive/HANDOFF_HISTORY_2026-10_to_12.md`. Updated 2026-12-19 (staff UI audit + redesign preview, landing v6).
 
-## 0. RESUME HERE (2026-12-18: brand rework and Finik payments deployed)
+## 0. RESUME HERE (2026-12-19: staff UI redesign waiting for the owner; landing v6)
+
+- **Staff UI redesign** (`docs/designs/staff-ui-redesign.md`): step 1 audit DONE (§4: shared frame S1–S6, teacher
+  T1–T10, org O1–O4, admin A1–A4; worst: the gradebook scrolls the whole page sideways at 375). Step 2 preview
+  published: https://claude.ai/artifact/5gapfVU3xzPYejQRjdLMKY (sources `docs/screens/staff-audit-2026-12/redesign/src`,
+  `build.py v1 <out>`; icons from `icons.py`). **WAITING for the owner's answers to its six questions (§5 of the design
+  doc); build nothing before.** Then build in slices (frame + nav → course + outline → gradebook + assignment/quiz
+  headers → org → admin), e2e + UX check 375/1440/1920 ru, architect for the gradebook phone table and the outline menu.
+- **Landing v6** https://claude.ai/artifact/BmhcGZZnaHYsjoFnDwBoWo (`landing.md` §1): dotted mockup backgrounds gone
+  (owner item 0), «Для кого» teacher/school cards and the teacher section show the redesigned staff screens
+  (`assets/st_*.webp`, rendered from the staff preview; replace with real app screenshots after the build). Owner
+  still to give: vision wording, contact number, v6 approval. Pre-existing: the landing header nav is 2 px wider than
+  a 390 px phone (fix in the real build).
+- Worktree `~/ort-wt-audit` (branch `staff-audit`, only the uncommitted screenshot spec) kept for the after shots.
+
+## 0b. State from 2026-12-18 (still current)
 
 - **Finik QR payments live but OFF** (`main` bd7b5231, API + Worker on it; Neon head `0046_payments`, backup
   `backup-2026-12-18-before-payments-0046` br-broad-river-b2nw5rbp; `-0040` deleted with the owner's OK; Neon 10/10).
@@ -27,28 +42,6 @@
   landing (parked by the owner; new headline needed; the current landing hero puts the mascot on #edf4fe), student
   video tours (`docs/designs/student-tour-videos.md`: 9:16, the studio's male TTS voice), the real Free/Pro split.
 
-### Before (session 8, 2026-12-17: ORT subject tests)
-
-- **Production = `main` 12931b9** (deployed 2026-12-17; Render `/health` + Worker `SW_VERSION` 12931b9; no migration,
-  Neon head still `0045`; backup `backup-2026-12-17-before-subject-courses` br-snowy-sound-b2861mw4, oldest backup
-  `before-step1-0039` deleted with the owner's OK). Before it: e55e7b1 = session 7 (speed fixes, teacher outline, the
-  whole student redesign `docs/designs/student-khan-layout.md`; details archived in
-  `docs/archive/HANDOFF_HISTORY_2026-10_to_12.md`).
-- **ORT subject tests built** (`docs/designs/ort-subject-tests.md`, approved; audit `docs/state/SUBJECT_TESTS_AUDIT.md`;
-  owner answers `PRODUCT_DECISIONS.md` «Owner 2026-12-14/17»): locked template `ort_subject`, 7 subject profiles, timers
-  80 min math/physics/chemistry and 60 the rest, passages in english/native_language, **13 draft subject courses seeded**
-  (ids in `docs/rules/CONTENT_STUDIO_GUIDE.md` §8.4; verified on production: 13 rows, `exam_family=ort`, B subject,
-  owner + admin enrolled), ORT-family helpers replace hard-coded `"ort"` checks (backend test + `check_ort_constants.py`
-  refuse new ones), main ORT template no longer takes subject tests, hub + catalog fold subject courses into one
-  «Предметные тесты» card, subject course tabs Сегодня · Тесты · Прогресс while there are no lessons.
-- **Next:** the studio (session ort-content-studio-89) runs its acceptance (brief §5: import preview `exam_type=subject`
-  in «ОРТ: Математика», create + preview an 80-min test) and uploads; first test per subject free. The platform admin
-  publishes a subject course when its first test is published. Then UI_CONTRACT §7.3 production journey on a subject
-  course. Not built: a subject picker in the create-course UI for `ort_subject` (courses are seeded).
-- **CI e2e is flaky** (different test each run: student-home P2, teacher-to-student «Сохранить», diagnostic e-mail
-  code, student-shell phone bar); `gh run rerun <id> --failed` until green; `main` needs all 7 checks on the exact sha.
-- Open from session 7: production journey with a test student (no QA account), owner questions (in-app name/password
-  change, lessons Noto Sans → Inter, Q2/Q5/Q7 of the redesign doc). CI Linux has a 15 px scrollbar: phone rows ≤ 360 px.
 
 ## 2. Next
 
